@@ -1263,5 +1263,113 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  const observer=new MutationObserver(mount);observer.observe(document.getElementById("main")||document.body,{childList:true,subtree:true});mount();
 })();
 </script>
+
+<script id="youtubeCreatorSafetyFeature">
+(()=> {
+ "use strict";
+ const KEY="yt_local_accounts_v1",PASS_KEY="yt_account_passwords_v1";
+ const accountInfo=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return {}}};
+ const getActiveId=()=>accountInfo().activeId||"";
+ const readPasswords=()=>{try{return JSON.parse(localStorage.getItem(PASS_KEY)||"{}")}catch(e){return {}}};
+ const writePasswords=x=>localStorage.setItem(PASS_KEY,JSON.stringify(x));
+ const hex=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");
+ async function hashPassword(password,salt){const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return hex(await crypto.subtle.deriveBits({name:"PBKDF2",salt:new Uint8Array(salt.match(/.{2}/g).map(x=>parseInt(x,16))),iterations:120000,hash:"SHA-256"},material,256))}
+ async function setAccountPassword(password){const salt=hex(crypto.getRandomValues(new Uint8Array(16))),hash=await hashPassword(password,salt),id=getActiveId();if(!id)throw new Error("アカウントが見つかりません");const all=readPasswords();all[id]={salt,hash};writePasswords(all)}
+ async function verifyAccountPassword(password,record){return (await hashPassword(password,record.salt))===record.hash}
+ document.addEventListener("click",async e=>{
+  const row=e.target.closest&&e.target.closest("[data-account-id]");if(!row)return;
+  const id=row.dataset.accountId,record=readPasswords()[id];if(!record)return;
+  if(row.dataset.passwordApproved==="once"){delete row.dataset.passwordApproved;return}
+  e.preventDefault();e.stopImmediatePropagation();
+  const password=prompt("このアカウントのパスワードを入力してください");if(password===null)return;
+  try{if(await verifyAccountPassword(password,record)){row.dataset.passwordApproved="once";row.click()}else toast("パスワードが違います")}catch(err){toast("パスワードを確認できませんでした")}
+ },true);
+ const oldEdit=editChannel;
+ editChannel=function(){
+  oldEdit();
+  const form=document.getElementById("channelForm");if(!form)return;
+  const label=document.createElement("label");label.className="field";label.innerHTML='<span>チャンネルバナー画像</span><input id="ytBannerFile" type="file" accept="image/*"><small class="hint">チャンネル上部に表示する横長画像です。</small>';
+  form.appendChild(label);
+  const save=document.getElementById("saveProfile");if(!save)return;
+  const prior=save.onclick;
+  save.onclick=async()=>{let banner="";const file=document.getElementById("ytBannerFile")?.files?.[0];if(file){try{banner=await imageFileToDataURL(file)}catch(e){toast("バナー画像を読み込めませんでした");return}}await prior();if(banner){state.channel.banner=banner;saveState();render()}};
+ };
+ const oldRenderChannel=renderChannel;
+ renderChannel=function(main){oldRenderChannel(main);const hero=main.querySelector(".profilehero");if(!hero||!state.channel.banner)return;const banner=document.createElement("div");banner.className="yt-channel-banner";banner.style.backgroundImage='url("'+state.channel.banner.replace(/["\\]/g,"")+'")';hero.parentNode.insertBefore(banner,hero)};
+ const style=document.createElement("style");style.textContent='.yt-channel-banner{width:100%;height:clamp(110px,20vw,210px);border-radius:16px;margin:8px 0 18px;background-color:#303030;background-position:center;background-size:cover}.yt-comment-pinned{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:8px;background:var(--surface2);font-size:11px}.yt-comment-tools button{margin:4px 5px 0 0}.yt-setting-panel{padding:20px;margin:18px auto;max-width:1000px}.yt-setting-panel input{max-width:360px}.yt-setting-list{display:grid;gap:8px;margin-top:12px}.yt-setting-list>div{padding:10px;border:1px solid var(--border,#555);border-radius:10px}';
+ document.head.appendChild(style);
+ const originalComments=renderComments;
+ renderComments=function(){
+  if(!currentVideoId)return;
+  state.pinnedComments=state.pinnedComments||{};
+  state.blockedUsers=Array.isArray(state.blockedUsers)?state.blockedUsers:[];
+  const source=(state.comments||{})[currentVideoId]||[];
+  const visible=source.filter(c=>!state.blockedUsers.includes(c.handle||c.author));
+  const pinned=state.pinnedComments[currentVideoId];
+  visible.sort((a,b)=>(a.id===pinned?-1:0)-(b.id===pinned?-1:0));
+  state.comments[currentVideoId]=visible;
+  try{originalComments()}finally{state.comments[currentVideoId]=source}
+  const roots=Array.from(document.getElementById("commentsList")?.querySelectorAll(":scope > .comment")||[]);
+  roots.forEach((node,index)=>{
+   const c=visible[index];if(!c)return;
+   const tools=node.querySelector(".commenttools");if(!tools)return;
+   if(c.id===pinned){const mark=document.createElement("span");mark.className="yt-comment-pinned";mark.textContent="📌 固定中";node.querySelector(".commentbody>strong")?.appendChild(mark)}
+   const pin=document.createElement("button");pin.type="button";pin.textContent=c.id===pinned?"📌 固定解除":"📌 ピン留め";pin.onclick=()=>{if(state.pinnedComments[currentVideoId]===c.id)delete state.pinnedComments[currentVideoId];else state.pinnedComments[currentVideoId]=c.id;saveState();renderComments()};tools.appendChild(pin);
+   const report=document.createElement("button");report.type="button";report.textContent="🚩 通報";report.onclick=()=>{const reason=prompt("通報理由を入力してください");if(!reason||!reason.trim())return;state.reports=Array.isArray(state.reports)?state.reports:[];state.reports.push({id:id(),type:"comment",videoId:currentVideoId,commentId:c.id,author:c.author,reason:reason.trim(),createdAt:Date.now()});saveState();toast("通報を記録しました")};tools.appendChild(report);
+   const block=document.createElement("button");block.type="button";block.textContent="🚫 ブロック";block.onclick=()=>{if(!confirm((c.author||"このユーザー")+" をブロックしますか？"))return;const key=c.handle||c.author;if(!state.blockedUsers.includes(key))state.blockedUsers.push(key);saveState();renderComments();toast("ブロックしました")};tools.appendChild(block);
+  });
+ };
+ const priorOpenUpload=openUpload;
+ openUpload=function(){
+  priorOpenUpload();
+  const form=document.getElementById("uploadForm"),buttons=document.getElementById("modalButtons");if(!form||!buttons)return;
+  const extra=document.createElement("div");extra.className="yt-upload-fields";extra.innerHTML='<label class="field"><span>字幕ファイル（.vtt）</span><input id="ytSubtitleFile" type="file" accept=".vtt,text/vtt"><small class="hint">WebVTT形式の字幕を追加できます。</small></label><label class="field"><span>予約投稿日時（任意）</span><input id="ytScheduleAt" type="datetime-local"></label>';
+  form.appendChild(extra);
+  const draft=document.createElement("button");draft.type="button";draft.className="secondary";draft.id="ytSaveDraft";draft.textContent="📝 下書き保存";
+  const schedule=document.createElement("button");schedule.type="button";schedule.className="secondary";schedule.id="ytSchedulePost";schedule.textContent="🕒 予約投稿";
+  buttons.insertBefore(draft,buttons.firstChild);buttons.insertBefore(schedule,buttons.children[1]||null);
+  draft.onclick=()=>saveDraftFromForm(false);schedule.onclick=()=>saveDraftFromForm(true);
+ };
+ async function saveDraftFromForm(scheduled){
+  const file=document.getElementById("videoFile")?.files?.[0],title=document.getElementById("uploadTitle")?.value.trim();if(!file||!file.type.startsWith("video/")){toast("動画ファイルを選択してください");return}if(!title){toast("タイトルを入力してください");return}
+  let at=0;if(scheduled){at=Date.parse(document.getElementById("ytScheduleAt")?.value||"");if(!Number.isFinite(at)||at<Date.now()+60000){toast("1分以上先の日時を指定してください");return}}
+  try{const subFile=document.getElementById("ytSubtitleFile")?.files?.[0],subtitlesVtt=subFile?await subFile.text():"";if(subtitlesVtt&&!subtitlesVtt.trim().startsWith("WEBVTT")){toast("字幕はWebVTT（WEBVTTで始まるファイル）を選んでください");return}
+   const key=(scheduled?"scheduled_":"draft_")+id();await dbPut({id:key,blob:file,kind:scheduled?"scheduled":"draft"});
+   const entry={id:key,title,description:document.getElementById("uploadDesc")?.value||"",category:document.getElementById("uploadCategory")?.value||"その他",contentType:document.getElementById("contentType")?.value||"video",createdAt:Date.now(),scheduledAt:at,subtitlesVtt,fileName:file.name};
+   const list=scheduled?(state.scheduledVideos=Array.isArray(state.scheduledVideos)?state.scheduledVideos:[]):(state.drafts=Array.isArray(state.drafts)?state.drafts:[]);list.unshift(entry);saveState();modalClose();toast(scheduled?"予約投稿を保存しました（このブラウザが開いている間に投稿されます）":"下書きを保存しました");
+  }catch(e){toast("保存できませんでした。端末の空き容量を確認してください")}
+ }
+ const oldPublish=publishVideo;
+ publishVideo=async function(){
+  const subFile=document.getElementById("ytSubtitleFile")?.files?.[0];let subtitlesVtt="";
+  if(subFile){subtitlesVtt=await subFile.text();if(!subtitlesVtt.trim().startsWith("WEBVTT")){toast("字幕ファイルはWebVTT形式にしてください");return}}
+  const before=new Set((state.videos||[]).map(v=>v.id));await oldPublish();const added=(state.videos||[]).find(v=>v&&!before.has(v.id));if(added&&subtitlesVtt){added.subtitlesVtt=subtitlesVtt;saveState()}
+ };
+ async function publishDueSchedules(){
+  if(!db)return;const list=Array.isArray(state.scheduledVideos)?state.scheduledVideos:[],due=list.filter(x=>x.scheduledAt&&x.scheduledAt<=Date.now());if(!due.length)return;
+  for(const item of due){try{const saved=await dbGet(item.id);if(!saved||!saved.blob)continue;const vid={id:id(),title:item.title,description:item.description||"",category:item.category||"その他",channelName:state.channel.name,channelHandle:state.channel.handle,thumb:await makeVideoThumbnail(saved.blob),fileName:item.fileName||saved.blob.name||"",mime:saved.blob.type,size:saved.blob.size,createdAt:Date.now(),date:"予約投稿",views:0,isShort:item.contentType==="short",type:item.contentType==="short"?"short":"video",duration:"",subtitlesVtt:item.subtitlesVtt||""};try{const acc=accountInfo();vid.ownerAccountId=acc.activeId||""}catch(e){}await dbPut({...vid,blob:saved.blob});state.videos.unshift(vid);await dbDelete(item.id);state.scheduledVideos=state.scheduledVideos.filter(x=>x.id!==item.id);saveState();toast("予約していた動画を投稿しました")}catch(e){console.error("Scheduled upload failed",e)}}
+ }
+ const waitDb=()=>{let tries=0;const tick=()=>{if(db){publishDueSchedules();return}if(++tries<80)setTimeout(tick,250)};tick()};waitDb();setInterval(publishDueSchedules,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)publishDueSchedules()});
+ const oldWatch=watch;
+ watch=async function(videoId){await oldWatch(videoId);const v=getVideo(videoId),video=document.getElementById("watchVideo");if(!v||!video||!v.subtitlesVtt)return;const prior=video.querySelector("track[data-yt-subtitle]");if(prior){if(prior.dataset.objectUrl)URL.revokeObjectURL(prior.dataset.objectUrl);prior.remove()}const url=URL.createObjectURL(new Blob([v.subtitlesVtt],{type:"text/vtt"})),track=document.createElement("track");track.kind="subtitles";track.label="日本語";track.srclang="ja";track.default=true;track.dataset.ytSubtitle="1";track.dataset.objectUrl=url;track.src=url;video.appendChild(track);track.track.mode="showing"};
+ const oldClose=closeWatch;
+ closeWatch=function(){const video=document.getElementById("watchVideo");video?.querySelectorAll("track[data-yt-subtitle]").forEach(t=>{if(t.dataset.objectUrl)URL.revokeObjectURL(t.dataset.objectUrl);t.remove()});oldClose()};
+ function mountSettings(){
+  const main=document.getElementById("main"),head=main?.querySelector(".pagehead h1");if(!head||!head.textContent.includes("設定"))return;
+  if(!document.getElementById("ytSecurityPanel")){
+   const sec=document.createElement("section");sec.id="ytSecurityPanel";sec.className="description yt-setting-panel";sec.innerHTML='<h2>🔒 アカウントのパスワード保護</h2><p>アカウント切り替え時にパスワードを求めます。この端末内だけで有効な保護です。</p><input id="ytAccountPassword" type="password" autocomplete="new-password" placeholder="新しいパスワード（8文字以上）"><div class="actions"><button class="primary" id="ytSetPassword">パスワードを設定</button><button class="secondary" id="ytRemovePassword">保護を解除</button></div><p class="muted">ブラウザのデータを直接操作できる人から完全に守るものではありません。</p>';
+   main.appendChild(sec);
+   document.getElementById("ytSetPassword").onclick=async()=>{const p=document.getElementById("ytAccountPassword").value;if(p.length<8){toast("8文字以上のパスワードを入力してください");return}try{await setAccountPassword(p);document.getElementById("ytAccountPassword").value="";toast("このアカウントにパスワードを設定しました")}catch(e){toast("パスワードを設定できませんでした")}};
+   document.getElementById("ytRemovePassword").onclick=()=>{if(!confirm("このアカウントのパスワード保護を解除しますか？"))return;const all=readPasswords();delete all[getActiveId()];writePasswords(all);toast("パスワード保護を解除しました")};
+  }
+  if(!document.getElementById("ytDraftPanel")){
+   const panel=document.createElement("section");panel.id="ytDraftPanel";panel.className="description yt-setting-panel";panel.innerHTML='<h2>📝 下書き・予約投稿</h2><div id="ytDraftList" class="yt-setting-list"></div><p class="muted">予約投稿は、このブラウザが開いている間、または次回アプリを開いたときに予定時刻を過ぎていれば投稿されます。</p>';
+   main.appendChild(panel);
+  }
+  const list=document.getElementById("ytDraftList");if(list){const drafts=Array.isArray(state.drafts)?state.drafts:[],scheduled=Array.isArray(state.scheduledVideos)?state.scheduledVideos:[];list.innerHTML=[...drafts.map(x=>({x,type:"下書き"})),...scheduled.map(x=>({x,type:"予約"}))].map(({x,type})=>'<div><strong>'+type+'：'+esc(x.title)+'</strong><div class="muted">'+(x.scheduledAt?new Date(x.scheduledAt).toLocaleString("ja-JP"):"保存済み")+'</div><button class="secondary" data-delete-draft="'+esc(x.id)+'">削除</button></div>').join("")||'<p class="muted">下書き・予約投稿はありません。</p>';list.querySelectorAll("[data-delete-draft]").forEach(b=>b.onclick=async()=>{const key=b.dataset.deleteDraft;await dbDelete(key);state.drafts=(state.drafts||[]).filter(x=>x.id!==key);state.scheduledVideos=(state.scheduledVideos||[]).filter(x=>x.id!==key);saveState();mountSettings()})}
+ }
+ const observer=new MutationObserver(mountSettings);observer.observe(document.getElementById("main")||document.body,{childList:true,subtree:true});mountSettings();
+})();
+</script>
 </body>
 </html>
