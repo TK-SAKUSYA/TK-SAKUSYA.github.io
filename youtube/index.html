@@ -1371,5 +1371,12 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  const observer=new MutationObserver(mountSettings);observer.observe(document.getElementById("main")||document.body,{childList:true,subtree:true});mountSettings();
 })();
 </script>
+
+<script id="youtubeVideoReportFeature">
+(()=> {
+ const oldWatch=watch;
+ watch=async function(videoId){await oldWatch(videoId);const top=document.querySelector("#playerBg .watchtop");if(!top||top.querySelector("#ytReportVideo"))return;const button=document.createElement("button");button.type="button";button.id="ytReportVideo";button.className="round";button.title="動画を通報";button.textContent="🚩";button.onclick=()=>{const reason=prompt("この動画の通報理由を入力してください");if(!reason||!reason.trim())return;state.reports=Array.isArray(state.reports)?state.reports:[];state.reports.push({id:id(),type:"video",videoId,reason:reason.trim(),createdAt:Date.now()});saveState();toast("動画の通報を記録しました")};top.insertBefore(button,top.lastElementChild)};
+})();
+</script>
 </body>
 </html>
