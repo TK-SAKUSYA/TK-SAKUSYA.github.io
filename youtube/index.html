@@ -1207,5 +1207,61 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  const oldRender=render;render=function(){renameOld();oldRender();$("main")?.classList.toggle("shorts-page-layout",currentPage==="shorts")};
 })();
 </script>
+
+<script id="youtubeBackupRestoreFeature">
+(()=> {
+ "use strict";
+ const KEY_PREFIX="yt_";
+ const waitForDB=()=>new Promise((resolve,reject)=>{let n=0;const tick=()=>{if(db){resolve(db);return}if(++n>80){reject(new Error("データベースを開けませんでした"));return}setTimeout(tick,250)};tick()});
+ const readBlob=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error("動画データを読み込めません"));reader.readAsDataURL(blob)});
+ const allRecords=database=>new Promise((resolve,reject)=>{const req=database.transaction(STORE,"readonly").objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});
+ const download=(name,content)=>{const blob=new Blob([content],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};
+ async function exportBackup(){
+  const button=document.getElementById("ytBackupExport");if(button){button.disabled=true;button.textContent="バックアップを作成中…"}
+  try{
+   saveState();
+   const database=await waitForDB();
+   const records=await allRecords(database),videos=[];
+   for(let i=0;i<records.length;i++){const item=records[i],copy={};for(const k of Object.keys(item))if(k!=="blob")copy[k]=item[k];if(item.blob)copy.blobData=await readBlob(item.blob);videos.push(copy)}
+   const entries=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith(KEY_PREFIX))entries.push([key,localStorage.getItem(key)])}
+   const payload={format:"tk-youtube-local-backup",version:1,createdAt:new Date().toISOString(),localStorage:entries,videos};
+   const json=JSON.stringify(payload),size=new Blob([json]).size;
+   download("youtube-backup-"+new Date().toISOString().slice(0,10)+".json",json);
+   toast("バックアップを書き出しました（"+(size/1024/1024).toFixed(1)+" MB）");
+  }catch(e){console.error(e);toast("書き出しに失敗しました："+(e.message||"容量不足の可能性があります"))}
+  finally{if(button){button.disabled=false;button.textContent="💾 バックアップを書き出す"}}
+ }
+ async function importBackup(file){
+  if(!file)return;
+  if(file.size>1024*1024*1024){toast("バックアップファイルが大きすぎます（上限1GB）");return}
+  const button=document.getElementById("ytBackupImport");if(button){button.disabled=true;button.textContent="読み込み中…"}
+  try{
+   const payload=JSON.parse(await file.text());
+   if(!payload||payload.format!=="tk-youtube-local-backup"||payload.version!==1||!Array.isArray(payload.localStorage)||!Array.isArray(payload.videos))throw new Error("このアプリのバックアップファイルではありません");
+   if(!confirm("現在のアプリデータをバックアップの内容に置き換えます。読み込み前に、現在のデータもバックアップしておくことをおすすめします。続行しますか？"))return;
+   const records=[];
+   for(const item of payload.videos){if(!item||typeof item.id!=="string")continue;const copy={...item};if(typeof copy.blobData==="string"&&copy.blobData.startsWith("data:")){copy.blob=await fetch(copy.blobData).then(x=>x.blob());delete copy.blobData}else delete copy.blobData;records.push(copy)}
+   const database=await waitForDB();
+   await new Promise((resolve,reject)=>{const tx=database.transaction(STORE,"readwrite"),store=tx.objectStore(STORE);store.clear();for(const item of records)store.put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("動画データを復元できませんでした"));tx.onabort=()=>reject(tx.error||new Error("復元処理が中断されました"))});
+   for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith(KEY_PREFIX))localStorage.removeItem(key)}
+   for(const pair of payload.localStorage){if(Array.isArray(pair)&&typeof pair[0]==="string"&&pair[0].startsWith(KEY_PREFIX)&&typeof pair[1]==="string")localStorage.setItem(pair[0],pair[1])}
+   toast("バックアップを読み込みました。再読み込みします");
+   setTimeout(()=>location.reload(),700);
+  }catch(e){console.error(e);toast("読み込みに失敗しました："+(e.message||"ファイルを確認してください"))}
+  finally{if(button){button.disabled=false;button.textContent="📂 バックアップを読み込む"}const input=document.getElementById("ytBackupFile");if(input)input.value=""}
+ }
+ function mount(){
+  const main=document.getElementById("main");if(!main||!main.querySelector(".pagehead h1"))return;
+  if(!main.querySelector(".pagehead h1").textContent.includes("設定")||document.getElementById("ytBackupPanel"))return;
+  const panel=document.createElement("section");panel.id="ytBackupPanel";panel.className="description";panel.style.cssText="padding:20px;margin:18px auto;max-width:1000px";
+  panel.innerHTML='<h2>💾 バックアップ・データ復元</h2><p>チャンネル、アカウント、動画ファイル、コメント、履歴などを1つのファイルにまとめて保存できます。</p><p class="muted">動画ファイルも含むため、バックアップは大きくなる場合があります。安全な場所に保管してください。</p><div class="actions" style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" id="ytBackupExport">💾 バックアップを書き出す</button><button class="secondary" id="ytBackupImport">📂 バックアップを読み込む</button><input id="ytBackupFile" type="file" accept=".json,application/json" hidden></div><p class="muted" style="margin-top:12px">読み込みを行うと、現在のデータはバックアップの内容に置き換わります。</p>';
+  main.appendChild(panel);
+  document.getElementById("ytBackupExport").onclick=exportBackup;
+  document.getElementById("ytBackupImport").onclick=()=>document.getElementById("ytBackupFile").click();
+  document.getElementById("ytBackupFile").onchange=e=>importBackup(e.target.files&&e.target.files[0]);
+ }
+ const observer=new MutationObserver(mount);observer.observe(document.getElementById("main")||document.body,{childList:true,subtree:true});mount();
+})();
+</script>
 </body>
 </html>
