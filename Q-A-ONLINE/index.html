@@ -42,6 +42,53 @@ body{background:#f2f4fa;color:#20243a}
 @media(max-width:760px){.app{padding:12px 14px 40px}.top{margin-bottom:16px}.hero{min-height:185px;padding:30px 24px}.navgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.navcard{min-height:130px;padding:15px}.navicon{width:40px;height:40px;margin-bottom:11px}.cards{gap:11px}.quizbody{padding:13px}.thumb{height:115px}.panel{padding:18px}}
 @media(max-width:420px){.cards{grid-template-columns:1fr}.quizcard{display:grid;grid-template-columns:105px 1fr}.thumb{height:100%;min-height:135px}.quizbody p{min-height:0}}
 
+
+/* Colorful, clearer interface refresh */
+:root{--bg:#f7f5ff;--panel:#fff;--text:#252342;--muted:#77748f;--line:#e9e4f5;--primary:#6554e8;--soft:#f0edff;--shadow:0 10px 28px #44338b12}
+body{background:radial-gradient(ellipse at 8% 0%,#fff0f5 0,transparent 32%),radial-gradient(ellipse at 95% 12%,#e8f7ff 0,transparent 30%),#f7f5ff}
+.top{background:#f7f5ffee;border-color:#e9e4f5}
+.brand{color:#6251df}
+.userpill{background:#fff;border-color:#e6defb;color:#5144bd}
+.hero{background:linear-gradient(115deg,#5949df 0%,#8062ed 48%,#f07eb2 100%);box-shadow:0 16px 35px #7053ce2b}
+.hero p{color:#fff}
+.navcard{position:relative;overflow:hidden;border:1px solid transparent;box-shadow:0 8px 22px #43336b12}
+.navcard:nth-child(1){background:linear-gradient(140deg,#e8f4ff,#fff)}
+.navcard:nth-child(2){background:linear-gradient(140deg,#fff0f5,#fff)}
+.navcard:nth-child(3){background:linear-gradient(140deg,#e9fff5,#fff)}
+.navcard:nth-child(4){background:linear-gradient(140deg,#fff5df,#fff)}
+.navcard:hover{transform:translateY(-4px);box-shadow:0 13px 25px #43336b1b}
+.navcard:nth-child(1) .navicon{background:#d9edff}
+.navcard:nth-child(2) .navicon{background:#ffe0ec}
+.navcard:nth-child(3) .navicon{background:#d9f8e9}
+.navcard:nth-child(4) .navicon{background:#ffebc2}
+.navcard strong{color:#302b52}
+.sectionhead h2{color:#302b52}
+.btn{background:linear-gradient(110deg,#6252e7,#8b63ed);box-shadow:0 5px 12px #6652dc25}
+.btn.secondary{background:#eeeaff;color:#5b4bd0;box-shadow:none}
+.btn.ghost{background:#fff;border-color:#e5e0f0;box-shadow:none}
+.btn.danger{background:#fff0f2;color:#d54b69;box-shadow:none}
+.quizcard{border-color:#ebe6f5;box-shadow:0 8px 22px #43336b10}
+.quizcard:hover{border-color:#c9bfff;box-shadow:0 14px 28px #6652dc1c}
+.thumb,.detailthumb{background:linear-gradient(135deg,#dff3ff,#eee7ff 52%,#ffe4ef)}
+.quizcard:nth-child(3n+2) .thumb{background:linear-gradient(135deg,#fff0d8,#ffe4ef)}
+.quizcard:nth-child(3n) .thumb{background:linear-gradient(135deg,#dff9ed,#e4edff)}
+.tag{background:#eeeaff;color:#5d4bd4}
+.panel{border-color:#eae5f4;box-shadow:0 8px 24px #43336b0d}
+.field input,.field textarea,.field select,.search{border-color:#e4dfef;background:#fdfcff}
+.field input:focus,.field textarea:focus,.field select:focus,.search:focus{border-color:#8b75f0;box-shadow:0 0 0 3px #8b75f020}
+#questionFields>.panel{background:linear-gradient(135deg,#fbfaff,#fff);border:1px solid #e4dcff;border-left:5px solid #8a72ee}
+#questionFields>.panel:nth-child(3n+2){border-left-color:#f08ab1;background:linear-gradient(135deg,#fff9fb,#fff)}
+#questionFields>.panel:nth-child(3n){border-left-color:#54c89b;background:linear-gradient(135deg,#f7fffb,#fff)}
+#questionFields .sectionhead h3{margin:0;color:#5142bd}
+.answer{border-color:#e7e1f1;background:#fdfcff}
+.answer:hover{border-color:#9b89f0;background:#f2efff}
+.progress{background:#ece8f5}.progress span{background:linear-gradient(90deg,#6252e7,#ee83b3)}
+.login{border:1px solid #eee7fb;box-shadow:0 18px 45px #5140a51a}
+.login h1{background:linear-gradient(100deg,#5d4ce0,#e77bb0);background-clip:text;color:transparent}
+.empty{color:#77748f}
+.footer{color:#aaa4bd}
+@media(max-width:760px){.hero{background:linear-gradient(135deg,#5949df,#8062ed 58%,#f07eb2)}.navcard{border-radius:17px}}
+
 </style></head>
 <body>
 <div id="loginView" class="loginwrap hidden"><div class="login"><div class="brand">🌐 Q＆A COMMUNITY</div><h1>Q＆A ONLINE</h1><p>クイズを作って、共有して、みんなで楽しもう！<br>まずはアプリで使うユーザー名を決めよう。</p><div class="field"><label>ユーザー名</label><input id="loginName" maxlength="20" placeholder="例：クイズマスター"></div><button class="btn" style="width:100%" onclick="login()">ログインして始める →</button><p style="font-size:11px">ユーザー名はこのブラウザに保存されます。</p></div></div>
@@ -52,6 +99,10 @@ body{background:#f2f4fa;color:#20243a}
 <script>
 const KEY='qa-online-v1', USER='qa-online-user';
 let data=load(),user=localStorage.getItem(USER)||'',page='home',active=null,qi=0,score=0,answered=false,filter='',sharedQuiz=readSharedQuiz();
+// Remove legacy operator/official quizzes from saved local data.
+const beforeOfficialCleanup=data.quizzes.length;
+data.quizzes=data.quizzes.filter(q=>!(['運営','公式運営','運営チーム','Q＆A運営'].includes(String(q.owner||'')))&&q.category!=='運営クイズ'&&!q.isOfficial&&!q.isAdmin);
+if(data.quizzes.length!==beforeOfficialCleanup)save();
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{quizzes:[]}}catch(e){return{quizzes:[]}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function all(){return data.quizzes}
@@ -67,7 +118,7 @@ function nav(){return `<div class="sectionhead"><h2>メニュー</h2><span class
 <button class="navcard" onclick="go('settings')"><span class="navicon">⚙️</span><strong>設定</strong><small>アカウント設定</small></button></div>`}
 function card(q){return `<article class="quizcard" onclick="openQuiz('${q.id}')"><div class="thumb">${esc(q.emoji||'❓')}</div><div class="quizbody"><span class="tag">${esc(q.category)}</span><h3>${esc(q.title)}</h3><p>${esc(q.desc)}</p><div class="meta"><span>👤 ${esc(q.owner)}</span><span>❓ ${q.questions.length}問</span></div></div></article>`}
 function listing(title,cat,owned=false){let qs=all().filter(q=>owned?q.owner===user:q.category===cat);if(filter)qs=qs.filter(q=>(q.title+' '+q.desc+' '+q.owner).toLowerCase().includes(filter.toLowerCase()));return `<button class="back" onclick="go('home')">← ホームに戻る</button><div class="sectionhead"><h2>${title}</h2><button class="btn" onclick="go('create')">＋ クイズを作成</button></div><div class="toolbar"><input class="search" placeholder="🔎 クイズを検索..." value="${esc(filter)}" oninput="filter=this.value;render()"></div><div class="cards">${qs.length?qs.map(card).join(''):'<div class="panel empty" style="grid-column:1/-1"><b>まだクイズがありません</b>最初のクイズを作ってみよう！</div>'}</div>`}
-function home(){let qs=all().slice(0,3);return `<section class="hero"><h1>Q＆A ONLINE</h1><p>クイズを作ろう。共有しよう。みんなで挑戦しよう。</p></section>${nav()}<div class="sectionhead"><h2>✨ おすすめクイズ</h2><button class="btn secondary small" onclick="go('other')">すべて見る →</button></div><div class="cards">${qs.map(card).join('')}</div>`}
+function home(){let qs=all().slice(0,3);return `<section class="hero"><h1>Q＆A ONLINE</h1><p>クイズを作って、URLでシェア！<br>みんなの問題に挑戦して楽しもう 🎉</p></section>${nav()}<div class="sectionhead"><h2>✨ おすすめクイズ</h2><button class="btn secondary small" onclick="go('other')">すべて見る →</button></div><div class="cards">${qs.map(card).join('')}</div>`}
 function openQuiz(id){active=all().find(q=>q.id===id);if(active)go('detail')}
 function detail(){let q=active;return `<button class="back" onclick="go('${q.category==='学習クイズ'?'study':q.category==='自分のクイズ'?'mine':'other'}')">← 戻る</button><div class="panel detail"><div class="detailtop"><div class="detailthumb">${esc(q.emoji||'❓')}</div><div><span class="tag">${esc(q.category)}</span><h1>${esc(q.title)}</h1><p>${esc(q.desc)}</p><div class="meta"><span>作成者：${esc(q.owner)}</span><span>全${q.questions.length}問</span></div><div class="row" style="margin-top:18px"><button class="btn" onclick="startQuiz()">▶ スタート</button><button class="btn secondary" onclick="shareQuiz()">🔗 URLで共有</button>${sharedQuiz&&q===sharedQuiz?'<button class="btn secondary" onclick="saveSharedQuiz()">＋ 自分の一覧に保存</button>':''}<button class="btn ghost" onclick="go('${q.category==='学習クイズ'?'study':q.category==='自分のクイズ'?'mine':'other'}')">キャンセル</button>${q.owner===user?'<button class="btn danger small" onclick="deleteQuiz()">削除</button>':''}</div></div></div></div><div class="sectionhead"><h2>💬 コメント</h2><span class="muted">${(q.comments||[]).length}件</span></div><div class="panel"><div class="row"><input id="commentInput" class="search" placeholder="クイズへの感想を書こう..." maxlength="180"><button class="btn" onclick="comment()">投稿</button></div><div id="comments">${(q.comments||[]).length?(q.comments||[]).slice().reverse().map(c=>'<div class="comment"><strong>'+esc(c.user)+'</strong><p>'+esc(c.text)+'</p></div>').join(''):'<div class="empty">まだコメントはありません</div>'}</div></div>`}
 function comment(){let v=document.getElementById('commentInput').value.trim();if(!v)return;let q=data.quizzes.find(x=>x.id===active.id);if(!q)return toast('サンプルクイズにはコメントを保存できません');q.comments=q.comments||[];q.comments.push({user,text:v});save();render()}
@@ -80,7 +131,7 @@ function play(){let q=active.questions[qi];if(!q)return result();return `<button
 function answer(i,el){if(answered)return;answered=true;let q=active.questions[qi],buttons=document.querySelectorAll('.answer');buttons[q.c].classList.add('correct');if(i===q.c){score++;document.getElementById('feedback').textContent='🎉 正解！'}else{el.classList.add('wrong');document.getElementById('feedback').textContent='おしい！ 正解は「'+q.a[q.c]+'」'}document.getElementById('nextBtn').classList.remove('hidden')}
 function nextQ(){qi++;answered=false;if(qi>=active.questions.length)go('result');else render()}
 function result(){return `<div class="panel empty"><div style="font-size:58px">🏆</div><h2>クイズ終了！</h2><div style="font-size:36px;font-weight:950;color:var(--primary);margin:15px">${score} / ${active.questions.length}</div><p>正解おめでとう！挑戦ありがとう！</p><button class="btn" onclick="go('detail')">詳細に戻る</button> <button class="btn secondary" onclick="go('home')">ホームへ</button></div>`}
-function create(){return `<button class="back" onclick="go('home')">← ホームに戻る</button><div class="sectionhead"><h2>✏️ クイズを作成</h2></div><div class="panel"><div class="field"><label>タイトル</label><input id="title" maxlength="45" placeholder="例：世界の国旗クイズ"></div><div class="field"><label>概要</label><textarea id="desc" maxlength="180" placeholder="どんなクイズなのか紹介しよう"></textarea></div><div class="field"><label>サムネイルの絵文字</label><input id="emoji" maxlength="4" value="❓"></div><div id="questionFields"></div><button class="btn secondary" onclick="addQuestion()">＋ 問題を追加</button><div class="row" style="margin-top:22px"><button class="btn" onclick="publishQuiz()">クイズを保存</button><button class="btn ghost" onclick="go('home')">キャンセル</button></div></div>`}
+function create(){return `<button class="back" onclick="go('home')">← ホームに戻る</button><div class="sectionhead"><h2>✏️ クイズを作成</h2></div><div class="panel"><div class="field"><label>タイトル</label><input id="title" maxlength="45" placeholder="例：世界の国旗クイズ"></div><div class="field"><label>概要</label><textarea id="desc" maxlength="180" placeholder="どんなクイズなのか紹介しよう"></textarea></div><div class="field"><label>サムネイルの絵文字</label><input id="emoji" maxlength="4" value="❓"><small class="muted">クイズ一覧に表示するアイコンだよ。</small></div><div id="questionFields"></div><button class="btn secondary" onclick="addQuestion()">＋ 問題を追加</button><div class="row" style="margin-top:22px"><button class="btn" onclick="publishQuiz()">クイズを保存</button><button class="btn ghost" onclick="go('home')">キャンセル</button></div></div>`}
 let qcount=0;
 function addQuestion(){qcount++;let d=document.createElement('div');d.className='panel';d.style.marginTop='14px';d.innerHTML='<div class="sectionhead"><h3>問題 '+qcount+'</h3><span class="tag">4択</span></div><div class="field"><label>問題文</label><input class="qtext" maxlength="160" placeholder="問題を入力"></div>'+[0,1,2,3].map((n)=>'<div class="field"><label>選択肢 '+(n+1)+(n===0?'（初期の正解候補）':'')+'</label><input class="opt" maxlength="90" placeholder="選択肢を入力"></div>').join('')+'<div class="field"><label>正解</label><select class="correct">'+[0,1,2,3].map((n)=>'<option value="'+n+'">選択肢 '+(n+1)+'</option>').join('')+'</select></div>';document.getElementById('questionFields').appendChild(d)}
 function publishQuiz(){let title=document.getElementById('title').value.trim(),desc=document.getElementById('desc').value.trim(),blocks=[...document.querySelectorAll('#questionFields>.panel')];if(!title||!desc||!blocks.length)return toast('タイトル・概要・問題を入力してね');let questions=[];for(let b of blocks){let q=b.querySelector('.qtext').value.trim(),a=[...b.querySelectorAll('.opt')].map(x=>x.value.trim()),c=Number(b.querySelector('.correct').value);if(!q||a.some(x=>!x)||new Set(a).size!==4)return toast('問題文と重複のない4つの選択肢を入力してね');questions.push({q,a,c})}data.quizzes.push({id:'q'+Date.now(),owner:user,category:'その他のクイズ',title,desc,emoji:document.getElementById('emoji').value||'❓',questions,comments:[]});save();filter='';toast('クイズを保存したよ！');go('mine')}
