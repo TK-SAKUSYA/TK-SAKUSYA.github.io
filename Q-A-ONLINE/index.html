@@ -110,7 +110,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2200)}
 function boot(){if(user){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');document.getElementById('userLabel').textContent=user;if(sharedQuiz){active=sharedQuiz;go('detail')}else go('home')}else{document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden')}}
 function login(){let n=document.getElementById('loginName').value.trim();if(!n)return toast('ユーザー名を入力してね');user=n;localStorage.setItem(USER,user);boot()}
-function go(p){page=p;render()}
+function go(p){if(p==='create')editingId=null;if(page==='edit'&&p!=='edit')editingId=null;page=p;render()}
 function nav(){return `<div class="sectionhead"><h2>メニュー</h2><span class="muted">ようこそ、${esc(user)}さん！</span></div><div class="navgrid">
 <button class="navcard" onclick="go('study')"><span class="navicon">📚</span><strong>学習クイズ</strong><small>知識を身につけよう</small></button>
 <button class="navcard" onclick="go('mine')"><span class="navicon">🙋</span><strong>自分のクイズ</strong><small>みんなに自分を知ってもらおう</small></button>
