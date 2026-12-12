@@ -180,7 +180,13 @@ canvas{display:block}
   #lobbyLeft{left:8px}#lobbyRight{right:8px}
   #lobbyRight .ruleList,#lobbyRight .mapInfo{display:none}
   .modeCard .modeName{font-size:24px}
-  .playWrap{bottom:176px;width:min(340px,62vw)}
+  .playWrap{bottom:186px;width:min(300px,54vw)}
+  .slotRow .cat{display:none}
+  .slotRow b{font-size:12px}
+  #lobbyLeft .ready{display:none}
+  .topChip{padding:6px 10px;font-size:12px}
+  .lobbyTopRight .topChip:last-child{display:none}
+  .playSub button{padding:9px 4px;font-size:13px}
   #lobbyBattleBtn{padding:12px 6px 9px}
   .playerRow .pname span{display:none}
 }
@@ -650,7 +656,7 @@ function spawnFoe(){
   barFg.position.set(0,2.55,.01); g.add(barFg);
   scene.add(g);
   foeRef={g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:100,maxHp:100,stun:0,
-    speed:w.kind==='melee'?6.1:(w.id==='sniper'?4.8:5.5),shootCd:1.4,strafe:Math.random()<.5?1:-1,strafeT:0,
+    speed:w.kind==='melee'?5.9:(w.id==='sniper'?4.6:5.2),shootCd:1.4,strafe:Math.random()<.5?1:-1,strafeT:0,
     walk:Math.random()*10,armL:armL,armR:armR,legL:legL,legR:legR,weapon:w,
     velY:0,onGround:true,jumps:2,thinkT:0,mode:'approach',slideT:0,crouchT:0,actCd:1+Math.random()*2,burst:4};
   enemies=[foeRef];
@@ -769,7 +775,7 @@ function updateFoe(dt){
   if(w.kind==='melee'){
     if(dist<2.8){ e.shootCd=w.rate/1000*1.2; e.armR.rotation.x=-2.4;
       beep(300,.08,'sawtooth',.06,120);
-      hurtPlayer(w.id==='katana'?55:w.id==='bat'?42:30);
+      hurtPlayer(w.id==='katana'?45:w.id==='bat'?35:25);
       const kb=collide(player.pos.x+ux*1.3,player.pos.z+uz*1.3,feetY()); player.pos.x=kb.x; player.pos.z=kb.z;
       feed('💥 '+foeName+' の '+w.icon+w.name+' が当たった！');
     } else e.shootCd=.12;
@@ -788,16 +794,17 @@ function updateFoe(dt){
     return;
   }
   // 銃：連射武器はバースト、単発は間隔を空ける
-  if(w.auto){ e.burst--; if(e.burst<=0){ e.burst=3+Math.floor(Math.random()*4); e.shootCd=.75+Math.random()*.6; } else e.shootCd=w.rate/1000; }
-  else e.shootCd=w.rate/1000*1.3;
+  if(w.auto){ e.burst--; if(e.burst<=0){ e.burst=3+Math.floor(Math.random()*4); e.shootCd=1.0+Math.random()*.7; } else e.shootCd=w.rate/1000; }
+  else e.shootCd=w.rate/1000*1.55;
   beep(w.id==='sniper'?140:210,.07,'sawtooth',.045,90);
-  const baseHit=dist<8?.5:dist<16?.38:dist<28?.26:.16;
+  let baseHit=dist<8?.42:dist<16?.30:dist<28?.20:.12;
+  if(isSliding)baseHit*=.55; else if(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.x||joy.y)baseHit*=.75; // 動いてると当たりにくい
   for(let pel=0;pel<(w.pellets||1);pel++){
     const hit=Math.random()<baseHit;
     const to=player.pos.clone(); to.y-=.25;
     if(!hit){ to.x+=(Math.random()-.5)*3.2; to.y+=(Math.random()-.5)*1.8; to.z+=(Math.random()-.5)*3.2; }
     addTracer(from,to,0xff5555);
-    if(hit){ const headHit=Math.random()<.12; hurtPlayer(w.dmg*.42*(headHit?1.6:1)); }
+    if(hit){ const headHit=Math.random()<.12; hurtPlayer(w.dmg*.30*(headHit?1.6:1)); }
   }
 }
 function collide(x,z,feet){
@@ -1071,9 +1078,9 @@ function animate(){
   if(lp){
     const flash=performance.now()<sensFlashUntil;
     const fine=matchMedia('(pointer:fine)').matches;
-    const mode=flash?'sens':(canLook()&&fine&&!pointerLocked)?'lock':(canLook()&&!fine&&!touchLookUsed)?'touch':'';
+    const mode=flash?'sens':(canLook()&&fine&&!pointerLocked)?'lock':(inLobby&&!fine&&!touchLookUsed)?'touch':'';
     const key=mode?mode+lookSens:'';
-    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display=mode?'block':'none';
+    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display=mode?'block':'none'; lp.style.top=mode==='touch'?'150px':'62%';
       if(mode) lp.innerHTML=mode==='sens'?('🎯 感度 '+lookSens.toFixed(1)+'<span>[ ]キーで調整できるよ</span>')
         :mode==='touch'?('👆 画面をスワイプで視点が動くよ！<span>左スティックで移動 ・ 右側スワイプで視点 ・ FIREで撃つ</span>')
         :('🖱️ 画面をクリックで視点操作スタート！<span>マウスで視点 ・ 左クリックで撃つ ・ Escで解除 ・ 感度 '+lookSens.toFixed(1)+'（[ ]キーで調整）</span>'); }
@@ -1270,7 +1277,7 @@ function enterLobbyWalk(lock){
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
   gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
   $('overScreen').classList.add('hidden');
-  $('hud').style.display='none'; $('lobbyHud').style.display='block';
+  $('hud').style.display='none'; $('lobbyHud').style.display='block'; $('btnFire').style.display='none'; $('btnReload').style.display='none';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
   if(lock===false) return; // 起動直後はユーザー操作がないので音声だけ止めておく
   try{ac();}catch(e){}
@@ -1280,7 +1287,7 @@ function startGame(){
   matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0;
   $('deployScreen').classList.add('hidden'); $('shopScreen').classList.add('hidden'); deployOpen=false; shopOpen=false;
   gameOver=false; inLobby=false; playing=true; lobbyGroup.visible=false; startTime=performance.now(); elapsed=0;
-  $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block';
+  $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display='';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
   try{ac();}catch(e){}
   startRound(5);
