@@ -151,6 +151,7 @@
     <p class="best-line" id="best-line"></p>
     <p class="howto">
       ⌨️ キーボードでローマ字を打つだけ！<br>
+      🌈 どの式のローマ字でもOK！（shi/si・chi/ti・tsu/tu・fu/hu・ji/zi・nn/n・ou/oo など）<br>
       📱 スマホは画面のキーをタップしてもOK！<br>
       🔥 ミスせず連続で打つとコンボでスコアUP！
     </p>
@@ -231,36 +232,203 @@ const WORDS = {
     ["れきし","rekishi"],["ちり","chiri"],["さんすう","sansuu"],["こくご","kokugo"],["えいご","eigo"]
   ],
   hard: [
-    ["きょうは いい てんきです","kyouhaiitenkidesu"],
-    ["あした がっこうへ いきます","ashitagakkouheikimasu"],
-    ["わたしは ゲームが すきです","watashihage-mugasukidesu"],
+    // 3つ目は読み（助詞の「は」はゎ、「へ」はゑ と書いて wa/ha・e/he 両対応にする）
+    ["きょうは いい てんきです","kyouhaiitenkidesu","きょうゎいいてんきです"],
+    ["あした がっこうへ いきます","ashitagakkouheikimasu","あしたがっこうゑいきます"],
+    ["わたしは ゲームが すきです","watashihage-mugasukidesu","わたしゎげーむがすきです"],
     ["はやく うてるように なりたい","hayakuuteruyouninaritai"],
     ["れんしゅうすれば うまくなる","renshuusurebaumakunaru"],
     ["ともだちと あそびに いく","tomodachitoasobiniiku"],
     ["おいしい ごはんを たべたい","oishiigohanwotabetai"],
-    ["うちゅうへ いってみたいな","uchuuheittemitaina"],
-    ["ゆめは おおきく もとう","yumehaookikumotou"],
+    ["うちゅうへ いってみたいな","uchuuheittemitaina","うちゅうゑいってみたいな"],
+    ["ゆめは おおきく もとう","yumehaookikumotou","ゆめゎおおきくもとう"],
     ["あきらめなければ かてる","akiramenakerebakateru"],
-    ["すごい スピードで うっている","sugoissupi-dodeutteiru"],
+    ["すごい スピードで うっている","sugoisupi-dodeutteiru"],
     ["キーボードを みないで うつ","ki-bo-dowominaideutsu"],
     ["まいにち すこしずつ れんしゅう","mainichisukoshizutsurenshuu"],
     ["コンボを つなげて スコアアップ","konbowotsunagetesukoaappu"],
     ["さいごまで あきらめるな","saigomadeakirameruna"],
     ["やれば できる それが たいせつ","yarebadekirusoregataisetsu"],
     ["あたらしい ゲームを つくった","atarashiige-muwotsukutta"],
-    ["にほんの れきしは おもしろい","nihonnorekishihaomoshiroi"],
+    ["にほんの れきしは おもしろい","nihonnorekishihaomoshiroi","にほんのれきしゎおもしろい"],
     ["さくらの はなが さいている","sakuranohanagasaiteiru"],
-    ["ほしぞらが とても きれいだ","hoshizoragatotomokireida"]
+    ["ほしぞらが とても きれいだ","hoshizoragatotemokireida"]
   ]
 };
-// 「-」は長音として打てるキーに変換（画面キーにも入れる）
+// ===== ローマ字エンジン：どの式のローマ字でも受け付ける =====
+// === ROMAJI ENGINE START ===
+const KANA_BASE = {
+  "あ":["a"],"い":["i"],"う":["u"],"え":["e"],"お":["o"],
+  "か":["ka"],"き":["ki"],"く":["ku"],"け":["ke"],"こ":["ko"],
+  "が":["ga"],"ぎ":["gi"],"ぐ":["gu"],"げ":["ge"],"ご":["go"],
+  "さ":["sa"],"し":["shi","si","ci"],"す":["su"],"せ":["se"],"そ":["so"],
+  "ざ":["za"],"じ":["ji","zi"],"ず":["zu"],"ぜ":["ze"],"ぞ":["zo"],
+  "た":["ta"],"ち":["chi","ti"],"つ":["tsu","tu"],"て":["te"],"と":["to"],
+  "だ":["da"],"ぢ":["ji","di","dji"],"づ":["zu","du","dzu"],"で":["de"],"ど":["do"],
+  "な":["na"],"に":["ni"],"ぬ":["nu"],"ね":["ne"],"の":["no"],
+  "は":["ha"],"ひ":["hi"],"ふ":["fu","hu"],"へ":["he"],"ほ":["ho"],
+  "ば":["ba"],"び":["bi"],"ぶ":["bu"],"べ":["be"],"ぼ":["bo"],
+  "ぱ":["pa"],"ぴ":["pi"],"ぷ":["pu"],"ぺ":["pe"],"ぽ":["po"],
+  "ま":["ma"],"み":["mi"],"む":["mu"],"め":["me"],"も":["mo"],
+  "や":["ya"],"ゆ":["yu"],"よ":["yo"],
+  "ら":["ra"],"り":["ri"],"る":["ru"],"れ":["re"],"ろ":["ro"],
+  "わ":["wa"],"を":["wo","o"],"ゔ":["vu"],
+  "ぁ":["xa","la"],"ぃ":["xi","li"],"ぅ":["xu","lu"],"ぇ":["xe","le"],"ぉ":["xo","lo"],
+  "ゃ":["xya","lya"],"ゅ":["xyu","lyu"],"ょ":["xyo","lyo"],
+  "ゎ":["wa","ha"],   // 助詞の「は」マーカー（wa / ha 両対応）
+  "ゑ":["e","he"]     // 助詞の「へ」マーカー（e / he 両対応）
+};
+const KANA_COMBO = {
+  "きゃ":["kya"],"きゅ":["kyu"],"きょ":["kyo"],"ぎゃ":["gya"],"ぎゅ":["gyu"],"ぎょ":["gyo"],
+  "しゃ":["sha","sya"],"しゅ":["shu","syu"],"しょ":["sho","syo"],
+  "じゃ":["ja","jya","zya"],"じゅ":["ju","jyu","zyu"],"じょ":["jo","jyo","zyo"],
+  "ちゃ":["cha","tya","cya"],"ちゅ":["chu","tyu","cyu"],"ちょ":["cho","tyo","cyo"],
+  "ぢゃ":["ja","dya"],"ぢゅ":["ju","dyu"],"ぢょ":["jo","dyo"],
+  "にゃ":["nya"],"にゅ":["nyu"],"にょ":["nyo"],
+  "ひゃ":["hya"],"ひゅ":["hyu"],"ひょ":["hyo"],
+  "びゃ":["bya"],"びゅ":["byu"],"びょ":["byo"],
+  "ぴゃ":["pya"],"ぴゅ":["pyu"],"ぴょ":["pyo"],
+  "みゃ":["mya"],"みゅ":["myu"],"みょ":["myo"],
+  "りゃ":["rya"],"りゅ":["ryu"],"りょ":["ryo"],
+  "しぇ":["she","sye"],"ちぇ":["che","tye","cye"],"じぇ":["je","jye","zye"],
+  "きぇ":["kye"],"ぎぇ":["gye"],"にぇ":["nye"],"ひぇ":["hye"],
+  "びぇ":["bye"],"ぴぇ":["pye"],"みぇ":["mye"],"りぇ":["rye"],
+  "ふぁ":["fa"],"ふぃ":["fi"],"ふぇ":["fe"],"ふぉ":["fo"],"ふゅ":["fyu"],
+  "うぃ":["wi"],"うぇ":["we"],"うぉ":["wo"],
+  "てぃ":["ti"],"でぃ":["di"],"とぅ":["tu"],"どぅ":["du"],
+  "つぁ":["tsa"],"つぃ":["tsi"],"つぇ":["tse"],"つぉ":["tso"]
+};
+// っ の重ねる子音（次の仮名ごと）
+const SOKUON = { "し":"s","ち":"t","つ":"t","ふ":"f","じ":"jz","ぢ":"jd","づ":"zd",
+                 "は":"p","ひ":"p","へ":"p","ほ":"p" };
+function kataToHira(s){
+  return s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
+function readingOf(entry){
+  return entry[2] || kataToHira(entry[0].replace(/\s/g, ""));
+}
+function vowelOf(options){
+  const last = options[0][options[0].length - 1];
+  return "aiueo".includes(last) ? last : null;
+}
+// 読み仮名 → 打ち方の候補を持つ単位の列
+function kanaToUnits(reading){
+  const chars = [...reading];
+  const units = [];
+  for (let i = 0; i < chars.length; i++){
+    const two = chars[i] + (chars[i+1] || "");
+    if (KANA_COMBO[two]){
+      const opts = KANA_COMBO[two].slice();
+      // き+xya のような分解打ちもOKにする
+      for (const b of KANA_BASE[chars[i]] || [])
+        for (const s of KANA_BASE[chars[i+1]] || [])
+          if (!opts.includes(b + s)) opts.push(b + s);
+      units.push({ kana: two, options: opts });
+      i++;
+    } else if (chars[i] === "っ" || chars[i] === "ん" || chars[i] === "ー"){
+      units.push({ kana: chars[i], options: [] }); // 後で決める
+    } else {
+      units.push({ kana: chars[i], options: (KANA_BASE[chars[i]] || [chars[i]]).slice() });
+    }
+  }
+  for (let i = 0; i < units.length; i++){
+    const u = units[i], prev = units[i-1], next = units[i+1];
+    const prevVowel = prev && prev.options.length ? vowelOf(prev.options) : null;
+    if (u.kana === "っ"){
+      let dbl = "";
+      if (next && next.options.length){
+        dbl = SOKUON[next.kana[0]] ||
+              ("aiueo".includes(next.options[0][0]) ? "" : next.options[0][0]);
+      }
+      u.options = [...new Set([...dbl, "xtu", "ltu", "xtsu", "ltsu"])];
+    } else if (u.kana === "ん"){
+      u.options = ["n", "nn"];
+      // ば行・ぱ行・ま行の前は m でもOK（kompasu など）
+      if (next && "ばびぶべぼぱぴぷぺぽまみむめも".includes(next.kana[0])) u.options.push("m");
+    } else if (u.kana === "ー"){
+      u.options = ["-"];
+      if (prevVowel){
+        u.options.push(prevVowel);
+        if (prevVowel === "o") u.options.push("u", "h");
+        if (prevVowel === "e") u.options.push("i");
+      }
+    } else if (u.kana === "う" && prevVowel === "o"){
+      u.options = ["u", "o", "h"];          // こう = kou / koo / koh
+    } else if (u.kana === "い" && prevVowel === "e"){
+      u.options = ["i", "e"];               // せんせい = sensei / sensee
+    } else if (u.kana === "お" && prevVowel === "o"){
+      u.options = ["o", "h"];               // おおきい = ookii / ohkii
+    }
+  }
+  return units;
+}
+function canonicalOf(units){ return units.map(u => u.options[0]).join(""); }
+// 状態の集合で進める（打ち方が複数あるので候補を全部持つ）
+function pruneStates(units, states){
+  const seen = new Set(), out = [];
+  for (const s of states){
+    if (s.u < units.length && s.p === 0 && s.singleN &&
+        "aiueoy".includes(units[s.u].options[s.o][0])) continue; // ん+n の後に母音/yは来ない
+    const key = s.u + "," + s.o + "," + s.p + "," + (s.singleN ? 1 : 0);
+    if (!seen.has(key)){ seen.add(key); out.push(s); }
+  }
+  return out;
+}
+function initialStates(units){
+  return pruneStates(units, units[0].options.map((_, o) => ({ u:0, o, p:0, singleN:false })));
+}
+// 1文字進める。ミスなら null。complete=単語クリア
+function feedChar(units, states, ch){
+  const next = [];
+  let complete = false, swallow = null;
+  for (const s of states){
+    if (s.u >= units.length) continue;
+    const opt = units[s.u].options[s.o];
+    if (opt[s.p] !== ch) continue;
+    if (s.p + 1 < opt.length){
+      next.push({ u:s.u, o:s.o, p:s.p + 1, singleN:false });
+    } else if (s.u + 1 >= units.length){
+      complete = true;
+    } else {
+      const singleN = units[s.u].kana === "ん" && opt === "n";
+      units[s.u+1].options.forEach((_, o) =>
+        next.push({ u:s.u + 1, o, p:0, singleN }));
+    }
+  }
+  if (!next.length && !complete) return null;
+  const pruned = pruneStates(units, next);
+  if (complete){
+    // 最後の「ん」を n で終えた時、nn派の2つ目の n を次で無視できるようにする
+    for (const s of pruned)
+      if (s.u < units.length) swallow = units[s.u].options[s.o][s.p];
+  }
+  return { states: pruned, complete, swallow };
+}
+function bestState(states){
+  return states.slice().sort((a, b) =>
+    b.u - a.u || b.p - a.p || a.o - b.o)[0];
+}
+function remainingOf(units, states){
+  if (!states.length) return "";
+  const s = bestState(states);
+  if (s.u >= units.length) return "";
+  return units[s.u].options[s.o].slice(s.p) +
+         units.slice(s.u + 1).map(u => u.options[0]).join("");
+}
+function nextKeysOf(units, states){
+  const keys = new Set();
+  for (const s of states)
+    if (s.u < units.length) keys.add(units[s.u].options[s.o][s.p]);
+  return keys;
+}
+// === ROMAJI ENGINE END ===
 const $ = id => document.getElementById(id);
 const screens = { start:$("screen-start"), game:$("screen-game"), result:$("screen-result") };
 function show(name){ for (const k in screens) screens[k].classList.toggle("hidden", k!==name); }
 
 let diff = "normal", totalTime = 60;
 let playing = false, timeLeft = 0, timerId = null, lastTick = 0;
-let queue = [], current = null, pos = 0;
+let queue = [], current = null, units = [], states = [], typedStr = "", swallowChar = null;
 let score = 0, combo = 0, maxCombo = 0, typed = 0, correct = 0, miss = 0, wordsCleared = 0;
 let soundOn = true, audioCtx = null;
 
@@ -308,21 +476,26 @@ function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.rand
 function refillQueue(){ queue = shuffle(WORDS[diff].slice()); }
 function nextWord(){
   if (queue.length < 2) refillQueue();
-  current = queue.shift(); pos = 0;
-  renderWord();
+  current = queue.shift();
+  units = kanaToUnits(readingOf(current));
+  states = initialStates(units);
+  typedStr = "";
+  renderWord(false);
   const nx = queue[0];
   $("next-word").textContent = nx ? "つぎ ▶ " + nx[0] : "";
 }
 function renderWord(wrong){
   $("jp").textContent = current[0];
-  const r = current[1];
+  const rest = remainingOf(units, states);
   let html = "";
-  for (let i=0;i<r.length;i++){
-    const cls = i < pos ? "done" : (i === pos ? ("cur" + (wrong ? " wrongflash" : "")) : "rest");
-    html += '<span class="' + cls + '">' + r[i] + "</span>";
+  for (const ch of typedStr) html += '<span class="done">' + ch + "</span>";
+  for (let i=0;i<rest.length;i++){
+    const cls = i === 0 ? ("cur" + (wrong ? " wrongflash" : "")) : "rest";
+    html += '<span class="' + cls + '">' + rest[i] + "</span>";
   }
   $("romaji").innerHTML = html;
-  for (const k in keyEls) keyEls[k].classList.toggle("next", k === r[pos]);
+  const keys = nextKeysOf(units, states);
+  for (const k in keyEls) keyEls[k].classList.toggle("next", keys.has(k));
 }
 function updateHud(){
   $("hud-time").textContent = Math.ceil(timeLeft);
@@ -349,20 +522,26 @@ function pressKey(ch){
   if (!playing || !current) return;
   ch = ch.toLowerCase();
   if (!/^[a-z-]$/.test(ch)) return;
+  if (swallowChar){
+    const sw = swallowChar; swallowChar = null;
+    if (ch === sw) return; // 最後の「ん」の2つ目の n はミスにしない
+  }
   typed++;
-  const target = current[1][pos];
-  if (ch === target){
+  const res = feedChar(units, states, ch);
+  if (res){
     correct++; combo++; maxCombo = Math.max(maxCombo, combo);
     score += 10 + Math.min(40, Math.floor(combo / 10) * 5);
-    pos++;
+    typedStr += ch;
+    states = res.states;
     flashKey(ch, "hit");
     beep(520 + Math.min(combo, 40) * 9, .045);
-    if (pos >= current[1].length){
+    if (res.complete){
       wordsCleared++;
-      const bonus = current[1].length * 5;
+      const bonus = canonicalOf(units).length * 5;
       score += bonus;
       popText("+" + bonus + " 🎉");
       beep(880, .09); setTimeout(() => beep(1320, .12), 70);
+      swallowChar = res.swallow;
       nextWord();
     } else {
       renderWord(false);
@@ -402,7 +581,7 @@ function beep(freq, dur, type){
 
 function startGame(){
   score = 0; combo = 0; maxCombo = 0; typed = 0; correct = 0; miss = 0; wordsCleared = 0;
-  timeLeft = totalTime; playing = true;
+  timeLeft = totalTime; playing = true; swallowChar = null;
   refillQueue(); nextWord(); updateHud();
   show("game");
   beep(784, .1); setTimeout(() => beep(1047, .14), 110);
