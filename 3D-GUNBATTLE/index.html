@@ -453,6 +453,12 @@ function buildViewmodel(def){
   else if(id==='mpistol'){ gunBody=box(.13,.18,.36,0x374151,0,0,0,gunGroup); gunBarrel=box(.06,.06,.22,0x111827,0,.05,-.25,gunGroup); box(.06,.26,.06,0x111827,0,-.22,.05,gunGroup); }
   else if(id==='revolver'){ gunBody=box(.13,.18,.36,0x4a044e,0,0,0,gunGroup); gunBarrel=box(.06,.06,.3,0x111827,0,.05,-.28,gunGroup); box(.11,.11,.14,0x9ca3af,0,.02,-.08,gunGroup); box(.05,.16,.05,0x451a03,0,-.15,.08,gunGroup); }
   else { gunBody=box(.16,.22,.62,0x1f2937,0,0,0,gunGroup); gunBarrel=box(.07,.07,.42,0x111827,0,.06,-.45,gunGroup); box(.12,.12,.18,0xff3d2e,0,.02,.22,gunGroup); box(.05,.18,.05,0x374151,0,-.18,.12,gunGroup); }
+  // Roblox風の黄色いブロック腕（右手＋左手）
+  const armSkin=0xf5cd30, sleeve=0x2563eb;
+  const ra=box(.17,.17,.6,armSkin,.03,-.2,.22,gunGroup); ra.rotation.x=.45;
+  const rs=box(.19,.19,.24,sleeve,.05,-.32,.42,gunGroup); rs.rotation.x=.45;
+  if(def.kind==='gun'){ const la=box(.16,.16,.55,armSkin,-.14,-.22,-.18,gunGroup); la.rotation.x=.35; la.rotation.z=-.25;
+    const ls=box(.18,.18,.22,sleeve,-.24,-.34,.02,gunGroup); ls.rotation.x=.35; }
   gunGroup.traverse(o=>{o.castShadow=false});
 }
 buildSlots(); buildViewmodel(curDef());
@@ -477,15 +483,57 @@ box(.18,1.7,.18,0x78350f,-9.2,1.85,17.5,lobbyGroup); box(.18,1.7,.18,0x78350f,-5
 box(.5,.5,.5,0xffb800,-7.5,1.45,17.5,lobbyGroup);
 const shopLight=new THREE.PointLight(0xffb800,.9,11); shopLight.position.set(-7.5,2.4,17.5); lobbyGroup.add(shopLight);
 // lobby NPC rivals (friendly in lobby, wave in place)
+// Roblox風アバター（R6体型）
+function makeRobloxAvatar(g,o){
+  o=o||{};
+  const shirt=o.shirt||0x3b82f6, pants=o.pants||0x1e3a5f, skin=o.skin||0xf5cd30, hairC=o.hairColor||0x3b2314;
+  // 脚（股関節ピボット、ズボン＋靴）
+  function leg(x){ const piv=new THREE.Group(); piv.position.set(x,.82,0); g.add(piv);
+    box(.38,.82,.42,pants,0,-.41,0,piv); box(.4,.16,.46,0x111827,0,-.74,.02,piv); return piv; }
+  const legL=leg(-.21), legR=leg(.21);
+  // 胴体（シャツ＋前面デザイン）
+  const torso=box(1.0,1.0,.5,shirt,0,1.32,0,g);
+  box(.62,.62,.03,o.accent||0xffffff,0,1.36,.26,g);
+  box(.34,.34,.04,shirt,0,1.36,.27,g);
+  box(1.02,.14,.52,0x111827,0,.86,0,g); // ベルト
+  // 腕（肩ピボット、袖＋素肌ブロック）
+  function arm(x){ const piv=new THREE.Group(); piv.position.set(x,1.78,0); g.add(piv);
+    box(.38,.3,.42,shirt,0,-.15,0,piv); box(.36,.68,.4,skin,0,-.63,0,piv); return piv; }
+  const armL=arm(-.71), armR=arm(.71);
+  // 頭（四角＋クラシック顔）
+  const head=box(.64,.64,.64,skin,0,2.16,0,g);
+  if(o.face==='cool'){ box(.56,.16,.03,0x111827,0,2.24,.33,g); } // サングラス
+  else { box(.08,.14,.03,0x111827,-.15,2.24,.33,g); box(.08,.14,.03,0x111827,.15,2.24,.33,g); }
+  if(o.face==='angry'){ const b1=box(.2,.05,.03,0x111827,-.15,2.4,.33,g); b1.rotation.z=-.5;
+    const b2=box(.2,.05,.03,0x111827,.15,2.4,.33,g); b2.rotation.z=.5;
+    box(.26,.05,.03,0x111827,0,1.98,.33,g); }
+  else { // クラシックなニコニコ口（3ピースの弧）
+    box(.22,.05,.03,0x111827,0,1.97,.33,g);
+    const m1=box(.14,.05,.03,0x111827,-.16,2.02,.33,g); m1.rotation.z=.55;
+    const m2=box(.14,.05,.03,0x111827,.16,2.02,.33,g); m2.rotation.z=-.55; }
+  // 髪・帽子
+  const hs=o.hair||'flat';
+  if(hs==='cap'){ box(.7,.18,.7,o.capColor||0xdc2626,0,2.52,0,g); box(.6,.07,.4,o.capColor||0xdc2626,0,2.46,.5,g); }
+  else if(hs==='spiky'){ box(.68,.16,.68,hairC,0,2.52,0,g);
+    [-.2,0,.2].forEach(x=>{ const sp=box(.16,.34,.16,hairC,x,2.72,0,g); sp.rotation.z=x*.8; }); }
+  else if(hs==='mohawk'){ box(.14,.4,.66,hairC,0,2.66,0,g); }
+  else if(hs==='flat'){ box(.68,.2,.68,hairC,0,2.52,-.02,g); box(.68,.34,.12,hairC,0,2.36,-.3,g); }
+  if(o.headphones){ box(.1,.34,.34,0x111827,-.38,2.16,0,g); box(.1,.34,.34,0x111827,.38,2.16,0,g); box(.7,.09,.12,0x111827,0,2.54,0,g); }
+  return {head:head,torso:torso,armL:armL,armR:armR,legL:legL,legR:legR};
+}
+let npcStyleIdx=0;
+const NPC_STYLES=[
+  {hair:'cap',capColor:0xdc2626,pants:0x1e3a5f,accent:0xffffff,face:'smile'},
+  {hair:'spiky',hairColor:0xec4899,pants:0x7c3aed,accent:0xfbcfe8,face:'smile'},
+  {hair:'flat',hairColor:0x111827,pants:0x374151,accent:0xfacc15,face:'cool',headphones:true},
+  {hair:'mohawk',hairColor:0x06b6d4,pants:0x111827,accent:0xffffff,face:'smile'}
+];
 function makeLobbyNPC(x,z,c,skin,faceDir){
   const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=faceDir||0; lobbyGroup.add(g);
-  box(.85,1.05,.45,c,0,1.05,0,g); box(.58,.58,.58,skin,0,1.88,0,g);
-  box(.09,.09,.02,0x111827,-.14,1.92,.30,g); box(.09,.09,.02,0x111827,.14,1.92,.30,g); box(.22,.05,.02,0x111827,0,1.72,.30,g);
-  box(.62,.14,.62,0x111827,0,2.22,0,g);
-  const armL=box(.26,.85,.26,c,-.58,1.08,0,g), armR=box(.26,.85,.26,c,.58,1.08,0,g);
-  box(.32,.55,.32,0x1e3a5f,-.22,.28,0,g); box(.32,.55,.32,0x1e3a5f,.22,.28,0,g);
-  armR.rotation.x=-2.4; // waving pose
-  lobbyNPCs.push({g:g,armR:armR,armL:armL,phase:Math.random()*6});
+  const st=NPC_STYLES[npcStyleIdx++%NPC_STYLES.length];
+  const av=makeRobloxAvatar(g,Object.assign({shirt:c,skin:skin},st));
+  av.armR.rotation.x=-2.4; // waving pose
+  lobbyNPCs.push({g:g,armR:av.armR,armL:av.armL,phase:Math.random()*6});
   return g;
 }
 // RIVALS風の装飾：赤青バナー＋表彰台＋トロフィー
@@ -493,10 +541,10 @@ function makeLobbyNPC(x,z,c,skin,faceDir){
 box(4.6,.5,3,0x334155,0,.25,7,lobbyGroup); box(3.2,.5,2.4,0x475569,0,.75,7,lobbyGroup); box(1.8,.5,1.8,0xffb800,0,1.25,7,lobbyGroup);
 box(.55,.7,.55,0xfacc15,0,1.95,7,lobbyGroup); box(.3,.35,.3,0xb45309,0,1.62,7,lobbyGroup);
 const trophyLight=new THREE.PointLight(0xffd166,1.1,12); trophyLight.position.set(0,3.4,7); lobbyGroup.add(trophyLight);
-makeLobbyNPC(-4.5,17,0x3b82f6,0xfcd9b8,Math.PI);
-makeLobbyNPC(4.5,17,0xec4899,0xffdbac,Math.PI);
-makeLobbyNPC(-3.2,-4.5,0x22c55e,0xc68642,0);
-makeLobbyNPC(3.2,-11.5,0xeab308,0x8d5524,0);
+makeLobbyNPC(-4.5,17,0x3b82f6,0xf5cd30,Math.PI);
+makeLobbyNPC(4.5,17,0xec4899,0xf5cd30,Math.PI);
+makeLobbyNPC(-3.2,-4.5,0x22c55e,0xf5cd30,0);
+makeLobbyNPC(3.2,-11.5,0xeab308,0xc68642,0);
 function animateLobbyNPCs(t){
   lobbyNPCs.forEach(n=>{ n.armR.rotation.x=-2.4+Math.sin(t*.006+n.phase)*.45; n.armL.rotation.x=Math.sin(t*.002+n.phase)*.15; n.g.position.y=Math.abs(Math.sin(t*.003+n.phase))*.06; });
   gateRing.rotation.z=t*.001; const s=1+Math.sin(t*.004)*.06; gateRing.scale.set(s,s,1);
@@ -643,25 +691,29 @@ function spawnFoe(){
   foeWeapon=randomFoeWeapon();
   foeName=FOE_NAMES[Math.floor(Math.random()*FOE_NAMES.length)];
   const g=new THREE.Group(); g.position.set(0,0,-22);
-  const c=COLORS[Math.floor(Math.random()*COLORS.length)], skin=SKIN[Math.floor(Math.random()*SKIN.length)];
-  const torso=box(.85,1.05,.45,c,0,1.05,0,g);
-  const head=box(.58,.58,.58,skin,0,1.88,0,g);
-  box(.09,.09,.02,0x111827,-.14,1.92,.30,g); box(.09,.09,.02,0x111827,.14,1.92,.30,g); box(.22,.05,.02,0x111827,0,1.72,.30,g);
-  box(.62,.14,.62,0x111827,0,2.22,0,g);
-  const armL=box(.26,.85,.26,c,-.58,1.08,0,g), armR=box(.26,.85,.26,c,.58,1.08,0,g);
-  const legL=box(.32,.55,.32,0x1e3a5f,-.22,.28,0,g), legR=box(.32,.55,.32,0x1e3a5f,.22,.28,0,g);
-  // 武器モデル（種類で見た目が変わる）
-  const w=foeWeapon;
-  if(w.kind==='melee'){ const bl=box(.05,w.id==='bat'?.8:1.0,.09,w.id==='bat'?0xb45309:0xe5e7eb,.58,1.55,.35,g); bl.rotation.x=.7; }
-  else if(w.id==='rpg'){ box(.2,.26,1.05,0x4d7c0f,.58,1.3,.35,g); box(.24,.3,.2,0xf97316,.58,1.3,.85,g); }
-  else if(w.id==='sniper'){ box(.12,.18,1.15,0x14532d,.58,1.25,.4,g); box(.09,.12,.2,0x111827,.58,1.42,.3,g); }
-  else if(w.id==='shotgun'){ box(.16,.22,.7,0x7c2d12,.58,1.22,.35,g); }
-  else if(w.cat==='sub'){ box(.11,.16,.42,0x374151,.58,1.2,.32,g); }
-  else { box(.13,.2,.72,0x1f2937,.58,1.22,.35,g); box(.1,.1,.14,0xff3d2e,.58,1.22,.68,g); }
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const av=makeRobloxAvatar(g,{
+    shirt:pick(COLORS), pants:pick([0x1e3a5f,0x111827,0x374151,0x7c2d12,0x14532d,0x581c87]),
+    skin:pick([0xf5cd30,0xf5cd30,0xf5cd30,0xfcd9b8,0xc68642]),
+    accent:pick([0xffffff,0xfacc15,0x111827,0xfbcfe8]),
+    face:pick(['smile','smile','angry','cool']),
+    hair:pick(['cap','spiky','flat','mohawk','none']),
+    hairColor:pick([0x3b2314,0x111827,0xfacc15,0xec4899,0x06b6d4,0xdc2626]),
+    capColor:pick(COLORS), headphones:Math.random()<.25
+  });
+  const head=av.head, torso=av.torso, armL=av.armL, armR=av.armR, legL=av.legL, legR=av.legR;
+  // 武器モデル（右手に持つ。種類で見た目が変わる）
+  const w=foeWeapon, hand=armR;
+  if(w.kind==='melee'){ const bl=box(.05,w.id==='bat'?.85:1.05,.09,w.id==='bat'?0xb45309:0xe5e7eb,0,-1.25,.1,hand); }
+  else if(w.id==='rpg'){ box(.2,.26,1.05,0x4d7c0f,0,-.95,.3,hand); box(.24,.3,.2,0xf97316,0,-.95,.8,hand); }
+  else if(w.id==='sniper'){ box(.12,.18,1.15,0x14532d,0,-.95,.35,hand); box(.09,.12,.2,0x111827,0,-.78,.25,hand); }
+  else if(w.id==='shotgun'){ box(.16,.22,.7,0x7c2d12,0,-.95,.3,hand); }
+  else if(w.cat==='sub'){ box(.11,.16,.42,0x374151,0,-.95,.28,hand); }
+  else { box(.13,.2,.72,0x1f2937,0,-.95,.3,hand); box(.1,.1,.14,0xff3d2e,0,-.95,.63,hand); }
   const barBg=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.14),new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide}));
-  barBg.position.set(0,2.55,0); g.add(barBg);
+  barBg.position.set(0,2.85,0); g.add(barBg);
   const barFg=new THREE.Mesh(new THREE.PlaneGeometry(1.04,.09),new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide}));
-  barFg.position.set(0,2.55,.01); g.add(barFg);
+  barFg.position.set(0,2.85,.01); g.add(barFg);
   scene.add(g);
   foeRef={g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:100,maxHp:100,stun:0,
     speed:w.kind==='melee'?5.9:(w.id==='sniper'?4.6:5.2),shootCd:1.4,strafe:Math.random()<.5?1:-1,strafeT:0,
@@ -723,7 +775,7 @@ function updateFoe(dt){
   e.barFg.lookAt(camera.position); e.barBg.lookAt(camera.position);
   const pct=Math.max(0,e.hp/e.maxHp); e.barFg.scale.x=pct; e.barFg.material.color.setHex(pct>.5?0x22c55e:pct>.25?0xeab308:0xef4444);
   if(roundPhase!=='fight'){ // カウントダウン中はその場で構える
-    e.armR.rotation.x=-1.2+Math.sin(performance.now()*.004)*.08; e.armL.rotation.x=Math.sin(performance.now()*.004)*.1;
+    e.armR.rotation.x=-1.45+Math.sin(performance.now()*.004)*.08; e.armL.rotation.x=Math.sin(performance.now()*.004)*.1;
     return;
   }
   if(e.stun>0){ e.stun-=dt; if(Math.random()<dt*6) addParticles(e.g.position.clone().add(new THREE.Vector3(0,2.4,0)),0xfacc15,2); return; }
@@ -774,14 +826,14 @@ function updateFoe(dt){
   e.walk+=dt*(moved>.001?9:2); const sw=Math.sin(e.walk)*.4;
   e.legL.rotation.x=-sw; e.legR.rotation.x=sw; e.armL.rotation.x=sw*.8;
   const aimPitch=Math.atan2((player.pos.y-.2)-(e.g.position.y+1.25),dist);
-  e.armR.rotation.x=-1.35+aimPitch+(e.slideT>0?.5:0);
+  e.armR.rotation.x=-1.57+aimPitch+(e.slideT>0?.5:0);
   const targetScaleY=(e.slideT>0||e.crouchT>0)?.72:1;
   e.g.scale.y+=(targetScaleY-e.g.scale.y)*Math.min(1,dt*12);
   // 攻撃
   e.shootCd-=dt;
   if(e.shootCd>0) return;
   if(w.kind==='melee'){
-    if(dist<2.8){ e.shootCd=w.rate/1000*1.2; e.armR.rotation.x=-2.4;
+    if(dist<2.8){ e.shootCd=w.rate/1000*1.2; e.armR.rotation.x=-2.8;
       beep(300,.08,'sawtooth',.06,120);
       hurtPlayer(w.id==='katana'?45:w.id==='bat'?35:25);
       const kb=collide(player.pos.x+ux*1.3,player.pos.z+uz*1.3,feetY()); player.pos.x=kb.x; player.pos.z=kb.z;
