@@ -84,7 +84,7 @@
     <canvas id="game" width="960" height="540" aria-label="ルフィのアクションゲーム画面"></canvas>
     <div class="overlay" id="overlay">
       <h2 id="ovTitle">いくぞ！<br><span>出航だー！！</span></h2>
-      <p id="ovText">左右に動いて、ジャンプして、ゴムゴムの〜！<br>空中＝ストーム🌪️ ダッシュ中＝ガトリング👊👊 空中でS＋ゴムゴムの〜＝斧🪓<br>敵を倒すと たまに「肉🍖」が出るよ。食べると体力回復！</p>
+      <p id="ovText">左右に動いて、ジャンプして、ゴムゴムの〜！<br>空中＝ストーム🌪️ ダッシュ中＝ガトリング👊👊 空中でS＋ゴムゴムの〜＝斧🪓<br>ギアセカンド中は全部<b>JET</b>化して超高速に！！⚡<br>敵を倒すと たまに「肉🍖」が出るよ。食べると体力回復！</p>
       <div class="final" id="ovFinal" hidden></div>
       <button class="bigbtn" id="startBtn">▶ ゲームスタート</button>
     </div>
@@ -98,7 +98,7 @@
     <span><b>空中＋J</b> ストーム🌪️</span>
     <span><b>ダッシュ＋J</b> ガトリング👊👊</span>
     <span><b>空中でS＋J</b> 斧🪓</span>
-    <span><b>地上でS</b> ギアセカンド🔥</span>
+    <span><b>地上でS</b> ギアセカンド🔥（技が全部JET化⚡）</span>
     <span>📱 下のボタンでも遊べるよ（斧はギア2ボタン長押し＋空中でゴムゴムの〜）</span>
   </div>
 
@@ -116,7 +116,7 @@
   </div>
 
   <div class="tips">
-    <b>コマンド集：</b> ゴムゴムの〜だけ＝<b>ピストル</b>👊／空中でゴムゴムの〜＝<b>ストーム</b>🌪️（上に連続パンチ）／ダッシュ中にゴムゴムの〜＝<b>ガトリング</b>👊👊（前に連続パンチ）／空中でSを押しながらゴムゴムの〜＝<b>斧</b>🪓（足を伸ばして叩きつけ！）／地上でS＝<b>ギアセカンド</b>🔥。ストームとガトリングはボタンを長押しすると続くぞ。敵に囲まれたらジャンプで逃げて、ギアセカンドで一気に形勢逆転！
+    <b>コマンド集：</b> ゴムゴムの〜だけ＝<b>ピストル</b>👊／空中でゴムゴムの〜＝<b>ストーム</b>🌪️（上に連続パンチ）／ダッシュ中にゴムゴムの〜＝<b>ガトリング</b>👊👊（前に連続パンチ）／空中でSを押しながらゴムゴムの〜＝<b>斧</b>🪓（足を伸ばして叩きつけ！）／地上でS＝<b>ギアセカンド</b>🔥。ストームとガトリングはボタンを長押しすると続くぞ。<b>ギアセカンド中は全部JET化</b>⚡：JETピストル（見えないほど速い一撃）／JETストーム／JETガトリング（連続パンチが約2倍速）／JET斧（叩きつけが超高速）。敵に囲まれたらジャンプで逃げて、ギアセカンドで一気に形勢逆転！
   </div>
 </div>
 
@@ -148,6 +148,7 @@ var sRapid=function(n){beep(300+(n%4)*70,0.07,'square',0.04,-120);};
 var sStorm=function(){beep(240,0.4,'sawtooth',0.06,620);};
 var sAxeUp=function(){beep(160,0.35,'sine',0.07,700);};
 var sAxeSlam=function(){beep(70,0.35,'sawtooth',0.1,-30);};
+var sJet=function(){beep(700,0.14,'square',0.06,900);};
 
 /* ---------- state ---------- */
 var running=false, over=false, frame=0, shake=0;
@@ -161,7 +162,8 @@ var P=null;
 function newPlayer(){
   return {x:180,y:GROUND,w:46,h:96,vx:0,vy:0,face:1,onGround:true,hp:100,maxhp:100,
     punchT:0,punchCd:0,hurtT:0,walkT:0,gearT:0,gearGauge:100,gearCd:0,
-    atkMode:null,atkT:0,atkAge:0,atkTick:0,axeT:0,axePhase:0,dashing:false};
+    atkMode:null,atkT:0,atkAge:0,atkTick:0,axeT:0,axePhase:0,dashing:false,
+    atkJet:false,punchJet:false,punchId:0};
 }
 P=newPlayer();
 
@@ -213,7 +215,14 @@ function pressPunch(){
   if(!running||over)return;
   if(P.punchCd<=0&&!P.atkMode){
     var gear=P.gearT>0;
-    P.punchT=gear?10:13; P.punchCd=gear?13:20; sPunch();
+    P.punchJet=gear; P.punchId++;
+    if(gear){
+      /* JETピストル: 見えないほど速い一撃 */
+      P.punchT=6; P.punchCd=11; sJet();
+      burst(P.x+P.face*80,P.y-90,'#ff8fab',10,'ゴムゴムのJETピストル!!');
+    }else{
+      P.punchT=13; P.punchCd=20; sPunch();
+    }
   }
 }
 /* ゴムゴムの〜 : 状況で技が変わるコマンド集 */
@@ -230,13 +239,17 @@ function pressGomu(){
 }
 function startBarrage(mode){
   P.atkMode=mode; P.atkT=52; P.atkAge=0; P.atkTick=0; P.punchT=0;
-  if(mode==='storm'){ sStorm(); burst(P.x,P.y-150,'#7dd7f7',16,'ゴムゴムのストーム!!'); }
-  else{ sRapid(0); burst(P.x+P.face*70,P.y-90,'#ffd94d',14,'ゴムゴムのガトリング!!'); }
+  P.atkJet=P.gearT>0;
+  var jet=P.atkJet?'JET':'';
+  if(mode==='storm'){ sStorm(); if(P.atkJet)sJet(); burst(P.x,P.y-150,'#7dd7f7',16,'ゴムゴムの'+jet+'ストーム!!'); }
+  else{ sRapid(0); if(P.atkJet)sJet(); burst(P.x+P.face*70,P.y-90,'#ffd94d',14,'ゴムゴムの'+jet+'ガトリング!!'); }
 }
 function startAxe(){
-  P.atkMode='axe'; P.axeT=20; P.axePhase=0; P.punchT=0;
-  P.vy=Math.min(P.vy,-4.5); sAxeUp();
-  burst(P.x,P.y-170,'#ffc627',14,'ゴムゴムの斧!!');
+  P.atkMode='axe'; P.axePhase=0; P.punchT=0;
+  P.atkJet=P.gearT>0;
+  P.axeT=P.atkJet?9:20;              /* JET斧は足を伸ばすのも速い */
+  P.vy=Math.min(P.vy,P.atkJet?-6.5:-4.5); sAxeUp(); if(P.atkJet)sJet();
+  burst(P.x,P.y-170,'#ffc627',14,'ゴムゴムの'+(P.atkJet?'JET':'')+'斧!!');
 }
 document.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
@@ -336,26 +349,26 @@ function update(){
     particles.push({x:P.x-P.face*22,y:GROUND-6,vx:-P.face*2.4,vy:-0.8,life:16,max:16,color:'rgba(255,255,255,0.8)',r:4,label:null});
   /* 斧: 足を伸ばす間は浮いて、叩きつけで一気に落下 */
   if(P.atkMode==='axe'&&P.axePhase===0){ P.vy+=(-2.2-P.vy)*0.16; }
-  else if(P.atkMode==='axe'&&P.axePhase===1){ P.vy=19; }
+  else if(P.atkMode==='axe'&&P.axePhase===1){ P.vy=P.atkJet?28:19; }
   else P.vy+=0.75;
   var wasAir=!P.onGround;
   P.y+=P.vy;
   if(P.y>=GROUND){
     P.y=GROUND;P.vy=0;P.onGround=true;
-    if(wasAir&&P.atkMode==='axe'&&P.axePhase===1)axeLand(gear);
+    if(wasAir&&P.atkMode==='axe'&&P.axePhase===1)axeLand(P.atkJet);
   }
   if(P.punchCd>0)P.punchCd--;
   if(P.punchT>0)P.punchT--;
   if(P.hurtT>0)P.hurtT--;
 
-  /* punch hit: stretched arm zone (ピストル) */
-  if(P.punchT>6){
-    var reach=gear?168:132, px=P.face>0?P.x+16:P.x-16-reach, py=P.y-78;
+  /* punch hit: stretched arm zone (ピストル / JETピストル) */
+  if(P.punchT>0){
+    var reach=P.punchJet?196:132, px=P.face>0?P.x+16:P.x-16-reach, py=P.y-78;
     enemies.forEach(function(en){
-      if(en.dead||en.hitMark===frame)return;
+      if(en.dead||en.punchHitId===P.punchId)return;
       if(px<en.x+en.w/2&&px+reach>en.x-en.w/2&&py<en.y&&py+44>en.y-en.h){
-        en.hitMark=frame;
-        damageEnemy(en,gear?20:12,P.face*(gear?16:10));
+        en.punchHitId=P.punchId;
+        damageEnemy(en,P.punchJet?26:12,P.face*(P.punchJet?24:10));
       }
     });
   }
@@ -365,19 +378,19 @@ function update(){
     P.atkAge++; P.atkTick++;
     if(gomuHeld&&P.atkAge<180&&P.atkT<40)P.atkT++;  /* 長押しで継続(最大3秒) */
     P.atkT--;
-    var storm=P.atkMode==='storm';
-    if(P.atkTick%(storm?6:5)===0){
-      sRapid(P.atkTick);
+    var storm=P.atkMode==='storm', jet=P.atkJet;
+    if(P.atkTick%(jet?3:(storm?6:5))===0){
+      sRapid(P.atkTick+(jet?2:0));
       enemies.forEach(function(en){
         if(en.dead)return;
         var hit;
         if(storm){
-          hit=Math.abs(en.x-P.x)<98&&en.y>P.y-215&&en.y-en.h<P.y+12;
-          if(hit)damageEnemy(en,gear?8:5,(en.x>=P.x?1:-1)*4);
+          hit=Math.abs(en.x-P.x)<(jet?108:98)&&en.y>P.y-(jet?235:215)&&en.y-en.h<P.y+12;
+          if(hit)damageEnemy(en,jet?6:5,(en.x>=P.x?1:-1)*4);
         }else{
-          var r2=gear?195:170, gx=P.face>0?P.x+14:P.x-14-r2;
+          var r2=jet?222:170, gx=P.face>0?P.x+14:P.x-14-r2;
           hit=gx<en.x+en.w/2&&gx+r2>en.x-en.w/2&&P.y-112<en.y&&P.y-24>en.y-en.h;
-          if(hit)damageEnemy(en,gear?6:4,P.face*5);
+          if(hit)damageEnemy(en,jet?5:4,P.face*5);
         }
       });
     }
@@ -385,7 +398,7 @@ function update(){
   }
   if(P.atkMode==='axe'&&P.axePhase===0){
     P.axeT--;
-    if(P.axeT<=0){ P.axePhase=1; P.vy=19; sAxeSlam(); }
+    if(P.axeT<=0){ P.axePhase=1; P.vy=P.atkJet?28:19; sAxeSlam(); }
   }
 
   /* spawn */
@@ -442,13 +455,13 @@ function damageEnemy(en,dmg,knockX){
   sHit(); if(!reduced)shake=Math.max(shake,3);
   if(en.hp<=0)killEnemy(en);
 }
-function axeLand(gear){
-  P.atkMode=null; P.axePhase=0; P.punchCd=Math.max(P.punchCd,16);
-  burst(P.x+P.face*30,GROUND-16,'#ffc627',30,'ドーン!!');
-  if(!reduced)shake=Math.max(shake,11);
+function axeLand(jet){
+  P.atkMode=null; P.axePhase=0; P.punchCd=Math.max(P.punchCd,jet?12:16);
+  burst(P.x+P.face*30,GROUND-16,'#ffc627',jet?42:30,'ドーン!!');
+  if(!reduced)shake=Math.max(shake,jet?14:11);
   enemies.forEach(function(en){
     if(en.dead)return;
-    if(Math.abs(en.x-P.x)<158)damageEnemy(en,gear?48:34,(en.x>=P.x?1:-1)*28);
+    if(Math.abs(en.x-P.x)<(jet?188:158))damageEnemy(en,jet?58:34,(en.x>=P.x?1:-1)*(jet?36:28));
   });
 }
 function killEnemy(en){
@@ -540,30 +553,46 @@ function drawLuffy(){
   if(P.atkMode==='storm'||P.atkMode==='gatling'){
     /* 連続パンチ: 腕が何本にも見えるくらい高速で放つ */
     ctx.strokeStyle=skin; ctx.lineWidth=10; ctx.lineCap='round';
-    for(var ai=0;ai<5;ai++){
+    var spdMul=P.atkJet?2.3:1, armN=P.atkJet?7:5;
+    for(var ai=0;ai<armN;ai++){
       var sx=ai%2?-13:13;
+      if(P.atkJet)ctx.globalAlpha=ai<2?1:0.55;  /* JETは残像つき */
       ctx.beginPath(); ctx.moveTo(sx,-94);
       if(P.atkMode==='storm'){
-        var tx=-30+ai*15+Math.sin(frame*0.9+ai*1.7)*7;
-        var ty=-94-(105+((frame*13+ai*41)%58)+(gear?26:0));
+        var tx=-36+ai*12+Math.sin(frame*0.9*spdMul+ai*1.7)*7;
+        var ty=-94-(105+((frame*13*spdMul+ai*41)%58)+(P.atkJet?34:0));
         ctx.lineTo(tx,ty); ctx.stroke();
         ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(tx,ty,10,0,7); ctx.fill();
       }else{
-        var gy=-106+ai*12+Math.sin(frame*1.1+ai*1.9)*4;
-        var gx=16+(92+((frame*17+ai*47)%72)+(gear?28:0));
+        var gy=-110+ai*10+Math.sin(frame*1.1*spdMul+ai*1.9)*4;
+        var gx=16+(92+((frame*17*spdMul+ai*47)%72)+(P.atkJet?44:0));
         ctx.lineTo(gx,gy); ctx.stroke();
         ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(gx,gy,10,0,7); ctx.fill();
       }
+      ctx.globalAlpha=1;
     }
     ctx.fillStyle='#d92b23'; roundRect(-22,-100,11,16,4); ctx.fill(); roundRect(11,-100,11,16,4); ctx.fill();
   }else{
     /* back arm */
     roundRect(-24,-98,9,30,4); ctx.fill();
     /* punching arm (stretches!) */
-    var ext=P.punchT>0? (P.punchT>9? (gear?150:118) : (gear?150:118)*(P.punchT/9)) : 0;
+    var ext=0;
+    if(P.punchT>0){
+      if(P.punchJet)ext=178;  /* JETピストルは一瞬で伸びきる */
+      else ext=P.punchT>9?118:118*(P.punchT/9);
+    }
     ctx.fillStyle='#d92b23'; roundRect(12,-100,10,16,4); ctx.fill(); /* sleeve */
     ctx.fillStyle=skin;
-    if(ext>0){ roundRect(16,-96,ext,11,5); ctx.fill(); ctx.beginPath(); ctx.arc(20+ext,-90,10,0,7); ctx.fill(); }
+    if(ext>0){
+      if(P.punchJet){
+        /* 見えないほど速い: 残像の線と拳だけ */
+        ctx.strokeStyle='rgba(255,143,171,0.85)'; ctx.lineWidth=4; ctx.lineCap='round';
+        for(var ji=0;ji<3;ji++){ ctx.beginPath(); ctx.moveTo(18,-98+ji*7); ctx.lineTo(16+ext-14,-98+ji*7); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(20+ext,-90,11,0,7); ctx.fill();
+      }else{
+        roundRect(16,-96,ext,11,5); ctx.fill(); ctx.beginPath(); ctx.arc(20+ext,-90,10,0,7); ctx.fill();
+      }
+    }
     else{ roundRect(14,-96,9,28,4); ctx.fill(); }
   }
   /* head */
