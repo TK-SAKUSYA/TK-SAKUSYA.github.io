@@ -140,6 +140,51 @@ canvas{display:block}
 .chip.locked{opacity:.6}
 .shopMiniBtn{margin-top:10px;width:100%;border:1px solid rgba(255,184,0,.5);background:rgba(255,184,0,.12);color:#fcd34d;border-radius:12px;padding:11px;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit}
 #shopScreen,#deployScreen{z-index:30}
+/* ===== 1v1 HUD ===== */
+.scoreBox,.waveBox{display:none}
+#versusBar{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(540px,94vw);background:rgba(10,12,18,.85);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:8px 14px 6px;display:flex;align-items:center;gap:10px;backdrop-filter:blur(8px);box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.vsSide{flex:1;text-align:center}
+.vsSide span{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsSide b{font-size:34px;line-height:1}
+.vsSide.you b{color:#4ade80}.vsSide.foe b{color:#f87171}
+.pips{font-size:13px;letter-spacing:3px;line-height:1.2}
+.vsSide.you .pips{color:#4ade80}.vsSide.foe .pips{color:#f87171}
+.vsMid{text-align:center;font-weight:900;font-size:20px;color:var(--accent2)}
+.vsMid small{display:block;font-size:10px;color:#fff;opacity:.8;letter-spacing:.08em}
+#foeInfo{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;background:rgba(10,12,18,.75);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:5px 14px;font-size:12px;font-weight:800}
+#countdown{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;display:none;text-shadow:0 6px 24px #000;z-index:7}
+#countdown .vsCard{background:rgba(10,12,18,.82);border:1px solid rgba(255,184,0,.5);border-radius:18px;padding:14px 26px;font-weight:900;font-size:clamp(16px,3.4vw,24px)}
+#countdown .vsCard small{display:block;margin-top:4px;font-size:13px;color:#fcd34d}
+#countdown .num{font-size:clamp(72px,16vw,140px);font-weight:900;line-height:1.05;color:#fff;-webkit-text-stroke:3px #ff3d2e}
+/* ===== RIVALS風ロビー ===== */
+.lobbyTopBar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:linear-gradient(180deg,rgba(5,6,10,.75),transparent)}
+.logo{font-size:clamp(24px,4.5vw,40px);font-weight:900;letter-spacing:.04em;text-shadow:0 4px 0 rgba(0,0,0,.45)}
+.logo span{color:#ff3d2e}
+.lobbyTopRight{display:flex;gap:8px;pointer-events:auto}
+.topChip{background:rgba(10,12,18,.85);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 14px;font-weight:900;font-size:14px}
+.lobbyPanel{top:84px;border-radius:18px}
+#lobbyLeft{left:14px}
+#lobbyRight{right:14px}
+.modeCard{background:linear-gradient(150deg,#7c2d12,#b91c1c 55%,#7f1d1d);border:2px solid rgba(255,184,0,.65);border-radius:16px;padding:14px;text-align:center}
+.modeCard .modeName{font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1}
+.modeCard .modeSub{font-size:12px;font-weight:800;opacity:.92;margin-top:5px;line-height:1.6}
+.ruleList{font-size:12px;line-height:1.9;font-weight:700;opacity:.92;margin-top:10px}
+.playWrap{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);text-align:center;pointer-events:auto;width:min(460px,92vw)}
+.playMode{display:inline-block;background:rgba(10,12,18,.85);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 16px;font-weight:900;font-size:13px;margin-bottom:8px}
+#lobbyBattleBtn{display:block;width:100%;border:0;border-bottom:7px solid #15803d;border-radius:20px;padding:18px 10px 14px;font-size:clamp(34px,7vw,52px);font-weight:900;letter-spacing:.14em;color:#fff;background:linear-gradient(180deg,#4ade80,#22c55e 55%,#16a34a);cursor:pointer;box-shadow:0 18px 44px rgba(34,197,94,.45);font-family:inherit}
+#lobbyBattleBtn:active{transform:translateY(4px);border-bottom-width:3px}
+.playSub{display:flex;gap:10px;margin-top:10px}
+.playSub button{flex:1;border:1px solid rgba(255,255,255,.3);background:rgba(10,12,18,.85);color:#fff;border-radius:14px;padding:12px;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
+@media(max-width:760px){
+  .lobbyPanel{top:70px;width:158px;padding:9px}
+  #lobbyLeft{left:8px}#lobbyRight{right:8px}
+  #lobbyRight .ruleList,#lobbyRight .mapInfo{display:none}
+  .modeCard .modeName{font-size:24px}
+  .playWrap{bottom:176px;width:min(340px,62vw)}
+  #lobbyBattleBtn{padding:12px 6px 9px}
+  .playerRow .pname span{display:none}
+}
+@media(max-height:520px){.lobbyPanel{transform:scale(.8)}#lobbyLeft{transform-origin:top left}#lobbyRight{transform-origin:top right}.playWrap{bottom:10px}#lobbyBattleBtn{font-size:34px;padding:10px 6px 8px}.logo{font-size:24px}}
 /* mobile controls */
 #mobile{position:fixed;inset:0;z-index:8;pointer-events:none;display:none}
 @media(pointer:coarse){#mobile{display:block}}
@@ -169,10 +214,12 @@ canvas{display:block}
     <div class="pill scoreBox"><span>SCORE</span><b id="score">0</b><div style="font-size:12px;opacity:.8">KO <b id="kills" style="font-size:12px">0</b> ・ 最高 <span id="best">0</span></div><div style="font-size:13px;font-weight:900;color:#fbbf24">🔑 <span id="keysHud">40</span></div></div>
     <div class="pill waveBox"><div>WAVE</div><b id="wave">1</b><div>残り敵 <span id="left">0</span> 体</div><div id="timer">00:00</div></div>
   </div>
+  <div id="versusBar"><div class="vsSide you"><span>😎 YOU</span><b id="vsYou">0</b><div class="pips" id="pipsYou"></div></div><div class="vsMid">VS<small id="vsRound">1v1 ・ 先に5点</small></div><div class="vsSide foe"><span id="vsFoeName">RIVAL</span><b id="vsFoe">0</b><div class="pips" id="pipsFoe"></div></div><div id="foeInfo"></div></div>
+  <div id="countdown"><div class="vsCard" id="vsCard"></div><div class="num" id="countNum">5</div></div>
   <div id="killfeed"></div>
   <div id="centerMsg"></div>
   <div class="bottom">
-    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">100 / 100</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ 画面クリックで視点ロック（マウスで視点） ・ 左クリック 攻撃 ・ 赤い爆発タルを撃つと大爆発で周りの敵を攻撃できる ・ Shift ダッシュ ・ Space ジャンプ（空中でもう1回で2段ジャンプ、ブロックに乗れる！） ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
+    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">100 / 100</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ 画面クリックで視点ロック（マウスで視点） ・ 左クリック 攻撃 ・ 先に5点で勝利🏆 赤い爆発タルを撃つと大爆発 ・ Shift ダッシュ ・ Space ジャンプ（空中でもう1回で2段ジャンプ、ブロックに乗れる！） ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
     <div><div id="reloadHint"></div><div class="ammoBox"><div id="ammo">30 <small>/ ∞</small></div><div id="weaponName">🔫 アサルトライフル [1]</div><div class="weapons" id="slotBtns"></div></div></div>
   </div>
 </div>
@@ -185,26 +232,27 @@ canvas{display:block}
   <button class="mbtn" id="btnCrouch">C<br>しゃがみ</button>
 </div>
 
-<!-- WALKABLE 3D LOBBY HUD (the lobby is the 3D scene itself — no 2D start card) -->
+<!-- RIVALS風ロビー（歩ける3Dロビー＋下部PLAYボタン） -->
 <div id="lobbyHud">
-  <div class="lobbyBanner"><b>🏠 LOBBY — ロビー</b><div>ここがスタート地点のロビーだよ！WASD／スティックで歩き回れるよ🚶<br>🔑 所持キー <b class="keysVal">40</b> ・ ショップで新しい武器を買えるよ！正面の光るゲートに入るか下のボタンで出撃準備へ⚔️<br>🆕視点の感度アップ＋2段ジャンプでブロックに乗れるようになったよ！画面をクリックするとマウスで視点が動くよ🖱️（Escで解除／Bでショップ／Enterで出撃準備）Cキーでしゃがみ、移動しながらCでスライディング💨</div></div>
-  <section class="lobbyPanel" id="lobbyPlayers" aria-label="参加プレイヤー">
-    <h3>👥 参加プレイヤー ・ <span class="lobbyCount">参加中 1 / 4</span></h3>
-    <div class="playerRow"><div class="avatar" style="background:#ff3d2e">😎</div><div class="pname"><b>YOU（あなた）</b><span>ホスト • レベル 12</span></div><span class="ready">READY ✅</span></div>
-    <div class="playerRow"><div class="avatar" style="background:#3b82f6">🧢</div><div class="pname"><b>BLOCK BOY</b><span>ライバル • レベル 9</span></div><span class="ready lobbyBotHud">参加中…</span></div>
-    <div class="playerRow"><div class="avatar" style="background:#ec4899">🎀</div><div class="pname"><b>NEON GIRL</b><span>ライバル • レベル 15</span></div><span class="ready lobbyBotHud">参加中…</span></div>
-    <div class="playerRow"><div class="avatar" style="background:#22c55e">🎯</div><div class="pname"><b>SNIPER KID</b><span>ライバル • レベル 7</span></div><span class="ready lobbyBotHud">参加中…</span></div>
-  </section>
-  <section class="lobbyPanel" id="lobbyLoadoutPanel" aria-label="バトル準備">
-    <h3>🎒 ロードアウト（4分類）</h3>
+  <div class="lobbyTopBar">
+    <div class="logo">⚔️ BLOCK <span>RIVALS</span></div>
+    <div class="lobbyTopRight"><span class="topChip">🔑 <b class="keysVal">40</b></span><span class="topChip">⭐ Lv.12</span></div>
+  </div>
+  <section class="lobbyPanel" id="lobbyLeft" aria-label="プレイヤーと装備">
+    <div class="playerRow"><div class="avatar" style="background:#ff3d2e">😎</div><div class="pname"><b>YOU（あなた）</b><span>1v1に挑戦中！</span></div><span class="ready">READY ✅</span></div>
+    <h3 style="margin-top:10px">🎒 ロードアウト（タップで変更）</h3>
     <div id="lobbySlotsHud"></div>
     <button class="shopMiniBtn" id="shopBtnHud" type="button">🛒 ショップ（🔑 <span class="keysVal">40</span>）</button>
-    <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>ARENA 01 — WAVEバトル</b><span>敵を倒すと +100、ヘッドショット +150<br>WAVEクリアで HP +35 回復 / HP 0 で終了</span></div></div>
-    <div class="mapInfo"><div class="mapThumb" style="background:#232839">⌨️</div><div><b>操作</b><span>PC：WASD移動、画面クリックで視点ロック→マウスで視点、左クリックで武器、Shift ダッシュ、R リロード、C しゃがみ／移動中C スライディング、[ ]キーで感度調整<br>スマホ：左スティック移動＋画面右側スワイプで視点、FIREボタン、JUMP2回で2段ジャンプ（ブロックに乗れる！）、Cボタンでしゃがみ／スライディング</span></div></div>
   </section>
-  <div class="lobbyActions">
-    <button id="lobbyBattleBtn" type="button">⚔️ バトルスタート</button>
-    <button id="lobbyShopBtn" type="button" class="ghost">🛒 ショップ</button>
+  <section class="lobbyPanel" id="lobbyRight" aria-label="ゲームモード">
+    <div class="modeCard"><div class="modeName">⚔️ 1v1</div><div class="modeSub">先に <b>5点</b> 取った方の勝ち！<br>敵の武器は毎ラウンド ランダム🎲</div></div>
+    <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>ARENA 01</b><span>ブロックに乗って戦おう！<br>爆発タルも使える🛢️💥</span></div></div>
+    <div class="ruleList">👆 スワイプ／マウスで視点<br>🦘 JUMP×2で2段ジャンプ<br>🎯 照準は画面中央<br>🚶 ロビーは歩き回れるよ</div>
+  </section>
+  <div class="playWrap">
+    <div class="playMode">🎯 1v1 ARENA ・ 先に5点で勝利🏆</div>
+    <button id="lobbyBattleBtn" type="button">▶ PLAY</button>
+    <div class="playSub"><button id="lobbyLoadoutBtn" type="button">🎒 装備を変える</button><button id="lobbyShopBtn" type="button">🛒 ショップ</button></div>
   </div>
 </div>
 
@@ -216,7 +264,7 @@ canvas{display:block}
       <div class="lobbyStatus">🔑 所持キー <b class="keysVal">40</b></div>
     </div>
     <h1 style="font-size:clamp(28px,5vw,40px)">武器ショップ</h1>
-    <p>鍵🔑はバトルで敵を倒すと +1（ヘッドショットKOで +2）、WAVEクリアで +5 もらえるよ。買った武器は出撃前のロードアウトで選べるようになるよ！</p>
+    <p>鍵🔑は1v1でポイントを取ると +1（ヘッドショットKOで +2）、試合に勝つと +10 もらえるよ。買った武器は出撃前のロードアウトで選べるようになるよ！</p>
     <div class="shopTabs" id="shopTabs"></div>
     <div class="shopGrid" id="shopGrid"></div>
     <button class="cta walk" id="shopCloseBtn" type="button" style="margin-top:14px;width:100%">✕ 閉じる</button>
@@ -231,10 +279,10 @@ canvas{display:block}
       <div class="lobbyStatus">🔑 所持キー <b class="keysVal">40</b></div>
     </div>
     <h1 style="font-size:clamp(28px,5vw,40px)">バトル開始前に決めよう！</h1>
-    <p>本家ライバルと同じく「メイン」「サブ」「近接」「ユーティリティ」の4分類から1つずつ選んで出撃！バトル中は 1〜4 キー／画面下のボタンで持ち替えできるよ。</p>
+    <p>本家ライバルと同じく「メイン」「サブ」「近接」「ユーティリティ」の4分類から1つずつ選ぼう！1v1中は 1〜4 キー／画面下のボタンで持ち替えできるよ。決めたらロビーのPLAYボタンで出撃！</p>
     <div id="deploySecs"></div>
     <div class="ctaRow" style="margin-top:16px">
-      <button class="cta" id="deployGoBtn" type="button">⚔️ この装備で出撃！</button>
+      <button class="cta" id="deployGoBtn" type="button">▶ この装備でPLAY！</button>
       <button class="cta walk" id="deployShopBtn" type="button">🛒 ショップで買う</button>
     </div>
     <button class="cta walk" id="deployCancelBtn" type="button" style="margin-top:10px;width:100%">← ロビーにもどる</button>
@@ -244,13 +292,13 @@ canvas{display:block}
 <!-- GAME OVER -->
 <div class="overlay hidden" id="overScreen">
   <div class="card" style="text-align:center">
-    <span class="badge">GAME OVER</span>
-    <h1 style="font-size:42px">やられた…！💥</h1>
+    <span class="badge" id="overBadge">RESULT</span>
+    <h1 id="overTitle" style="font-size:42px">VICTORY!🏆</h1>
     <p id="finalStats" style="font-size:18px;font-weight:800;color:#fff"></p>
     <p id="finalSub"></p>
-    <button class="cta" id="restartBtn">↻ もう一度バトル</button>
+    <button class="cta" id="lobbyReturnBtn" type="button" style="background:linear-gradient(180deg,#4ade80,#16a34a);border-bottom:6px solid #15803d">🏠 終了してロビーへ</button>
+    <button class="cta walk" id="restartBtn" type="button" style="margin-top:10px;width:100%">↻ もう一度 1v1</button>
     <button class="cta walk" id="overShopBtn" type="button" style="margin-top:10px;width:100%">🛒 ショップで武器を買う（🔑 <span class="keysVal">40</span>）</button>
-    <button class="cta walk" id="lobbyReturnBtn" type="button" style="margin-top:10px;width:100%">🏠 ロビーに戻る</button>
   </div>
 </div>
 
@@ -426,6 +474,11 @@ function makeLobbyNPC(x,z,c,skin,faceDir){
   lobbyNPCs.push({g:g,armR:armR,armL:armL,phase:Math.random()*6});
   return g;
 }
+// RIVALS風の装飾：赤青バナー＋表彰台＋トロフィー
+[-6.5,6.5].forEach((x,i)=>{ box(.35,7,.35,0x1f2937,x,3.5,9,lobbyGroup); box(1.7,4.6,.12,i?0x2563eb:0xdc2626,x,4.6,9,lobbyGroup); box(1.7,.5,.14,0xffb800,x,6.6,9,lobbyGroup); });
+box(4.6,.5,3,0x334155,0,.25,7,lobbyGroup); box(3.2,.5,2.4,0x475569,0,.75,7,lobbyGroup); box(1.8,.5,1.8,0xffb800,0,1.25,7,lobbyGroup);
+box(.55,.7,.55,0xfacc15,0,1.95,7,lobbyGroup); box(.3,.35,.3,0xb45309,0,1.62,7,lobbyGroup);
+const trophyLight=new THREE.PointLight(0xffd166,1.1,12); trophyLight.position.set(0,3.4,7); lobbyGroup.add(trophyLight);
 makeLobbyNPC(-4.5,17,0x3b82f6,0xfcd9b8,Math.PI);
 makeLobbyNPC(4.5,17,0xec4899,0xffdbac,Math.PI);
 makeLobbyNPC(-3.2,-4.5,0x22c55e,0xc68642,0);
@@ -443,6 +496,9 @@ let projectiles=[], wasInGate=false, shopOpen=false, deployOpen=false, underlay=
 let enemies=[], tracers=[], particles=[], enemyShots=[];
 let explosions=[], pendingBooms=[]; // 爆発エフェクト（火球・衝撃波・閃光）と誘爆キュー
 let toSpawn=0, spawnTimer=0, betweenWaves=false, waveTimer=0;
+// ===== 1v1マッチ状態 =====
+let matchYou=0, matchFoeScore=0, roundPhase='lobby', phaseT=0, lastCountSec=99, foeRef=null, foeName='RIVAL', foeWeapon=null;
+const WIN_POINTS=5;
 const player={pos:new THREE.Vector3(0,1.7,22), vel:new THREE.Vector3(), onGround:true};
 const keys={};
 let joy={x:0,y:0,active:false};
@@ -550,6 +606,13 @@ function updateHUD(){
  document.querySelectorAll('#slotBtns button').forEach((b,i)=>b.classList.toggle('active',i===wi));
  const kh=$('keysHud'); if(kh)kh.textContent=keysBalance;
  const m=Math.floor(elapsed/60),s=Math.floor(elapsed%60); $('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+ const vy=$('vsYou'); if(vy){ vy.textContent=matchYou; $('vsFoe').textContent=matchFoeScore;
+   $('pipsYou').textContent='●'.repeat(Math.min(WIN_POINTS,matchYou))+'○'.repeat(Math.max(0,WIN_POINTS-matchYou));
+   $('pipsFoe').textContent='●'.repeat(Math.min(WIN_POINTS,matchFoeScore))+'○'.repeat(Math.max(0,WIN_POINTS-matchFoeScore));
+   $('vsFoeName').textContent='💀 '+foeName;
+   $('vsRound').textContent='ROUND '+(matchYou+matchFoeScore+1)+' ・ 先に5点';
+   $('foeInfo').textContent=(foeWeapon?('敵の武器 '+foeWeapon.icon+' '+foeWeapon.name+' ・ 敵HP '+Math.max(0,Math.ceil(foeRef?foeRef.hp:100))+' ・ '):'')+'🔑 '+keysBalance+' ・ '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+ }
 }
 function updateKeysUI(){ document.querySelectorAll('.keysVal').forEach(e=>e.textContent=keysBalance); const kh=$('keysHud'); if(kh)kh.textContent=keysBalance; }
 function buildSlotButtons(){ const c=$('slotBtns'); if(!c)return; c.innerHTML=''; slots.forEach((s,i)=>{ const b=document.createElement('button'); b.type='button'; b.dataset.w=i; b.textContent=(i+1)+' '+s.def.icon; b.title=s.def.name; c.appendChild(b); }); }
@@ -559,39 +622,183 @@ function feed(txt){const d=document.createElement('div');d.className='feed';d.te
 // ---------- Enemies (blocky rivals) ----------
 const COLORS=[0xef4444,0x3b82f6,0x22c55e,0xeab308,0xa855f7,0xec4899,0xf97316,0x06b6d4];
 const SKIN=[0xfcd9b8,0xc68642,0x8d5524,0xffdbac];
-function spawnEnemy(){
-  const angle=Math.random()*Math.PI*2, dist=24+Math.random()*6;
-  let x=Math.max(-29,Math.min(29,player.pos.x+Math.cos(angle)*dist));
-  let z=Math.max(-29,Math.min(29,player.pos.z+Math.sin(angle)*dist));
-  // spawn at edges if too close
-  if(Math.hypot(x-player.pos.x,z-player.pos.z)<14){x=(Math.random()<.5?-28:28); z=(Math.random()*40-20);}
-  const g=new THREE.Group(); g.position.set(x,0,z);
+const FOE_NAMES=['BLOCK BOY','NEON GIRL','SNIPER KID','DARK ACE','TURBO REX','PIXEL QUEEN','SHADOW FOX','MEGA BYTE'];
+function randomFoeWeapon(){ const pool=[].concat(CATALOG.main,CATALOG.sub,CATALOG.melee); return pool[Math.floor(Math.random()*pool.length)]; }
+function foePrefRange(w){ if(w.kind==='melee')return 1.9; if(w.id==='shotgun')return 7.5; if(w.id==='sniper')return 19; if(w.id==='rpg')return 16; if(w.id==='revolver')return 13; if(w.id==='smg'||w.id==='mpistol')return 9; return 12; }
+function spawnFoe(){
+  foeWeapon=randomFoeWeapon();
+  foeName=FOE_NAMES[Math.floor(Math.random()*FOE_NAMES.length)];
+  const g=new THREE.Group(); g.position.set(0,0,-22);
   const c=COLORS[Math.floor(Math.random()*COLORS.length)], skin=SKIN[Math.floor(Math.random()*SKIN.length)];
   const torso=box(.85,1.05,.45,c,0,1.05,0,g);
   const head=box(.58,.58,.58,skin,0,1.88,0,g);
-  // face
   box(.09,.09,.02,0x111827,-.14,1.92,.30,g); box(.09,.09,.02,0x111827,.14,1.92,.30,g); box(.22,.05,.02,0x111827,0,1.72,.30,g);
-  // cap
   box(.62,.14,.62,0x111827,0,2.22,0,g);
   const armL=box(.26,.85,.26,c,-.58,1.08,0,g), armR=box(.26,.85,.26,c,.58,1.08,0,g);
   const legL=box(.32,.55,.32,0x1e3a5f,-.22,.28,0,g), legR=box(.32,.55,.32,0x1e3a5f,.22,.28,0,g);
-  // enemy gun
-  box(.1,.1,.55,0x111827,.58,1.15,.3,g);
-  // HP bar sprite (two planes)
+  // 武器モデル（種類で見た目が変わる）
+  const w=foeWeapon;
+  if(w.kind==='melee'){ const bl=box(.05,w.id==='bat'?.8:1.0,.09,w.id==='bat'?0xb45309:0xe5e7eb,.58,1.55,.35,g); bl.rotation.x=.7; }
+  else if(w.id==='rpg'){ box(.2,.26,1.05,0x4d7c0f,.58,1.3,.35,g); box(.24,.3,.2,0xf97316,.58,1.3,.85,g); }
+  else if(w.id==='sniper'){ box(.12,.18,1.15,0x14532d,.58,1.25,.4,g); box(.09,.12,.2,0x111827,.58,1.42,.3,g); }
+  else if(w.id==='shotgun'){ box(.16,.22,.7,0x7c2d12,.58,1.22,.35,g); }
+  else if(w.cat==='sub'){ box(.11,.16,.42,0x374151,.58,1.2,.32,g); }
+  else { box(.13,.2,.72,0x1f2937,.58,1.22,.35,g); box(.1,.1,.14,0xff3d2e,.58,1.22,.68,g); }
   const barBg=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.14),new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide}));
   barBg.position.set(0,2.55,0); g.add(barBg);
   const barFg=new THREE.Mesh(new THREE.PlaneGeometry(1.04,.09),new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide}));
   barFg.position.set(0,2.55,.01); g.add(barFg);
   scene.add(g);
-  const maxHp=80+wave*18;
-  enemies.push({g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:maxHp,maxHp:maxHp,stun:0,speed:2.1+Math.random()*1.1+wave*.12,shootCd:1+Math.random()*1.6,strafe:Math.random()<.5?1:-1,strafeT:0,walk:Math.random()*10,armL:armL,armR:armR,legL:legL,legR:legR});
+  foeRef={g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:100,maxHp:100,stun:0,
+    speed:w.kind==='melee'?6.1:(w.id==='sniper'?4.8:5.5),shootCd:1.4,strafe:Math.random()<.5?1:-1,strafeT:0,
+    walk:Math.random()*10,armL:armL,armR:armR,legL:legL,legR:legR,weapon:w,
+    velY:0,onGround:true,jumps:2,thinkT:0,mode:'approach',slideT:0,crouchT:0,actCd:1+Math.random()*2,burst:4};
+  enemies=[foeRef];
+  return foeRef;
 }
-function startWave(){
-  wave++; toSpawn=3+wave*2; spawnTimer=0; betweenWaves=false;
-  barrels.forEach(b=>{ if(!b.alive){ b.alive=true; b.g.visible=true; b.ob.hx=.85; b.ob.hz=.85; } }); // 爆発タルはWAVEごとに復活
-  slots.forEach(s=>{ if(s.def&&s.def.charges) s.charges=s.def.charges; }); if(slots[wi]) charges=slots[wi].charges; // ユーティリティはWAVEごとに補充
-  centerMsg('<h2>WAVE '+wave+'</h2><p>敵 '+toSpawn+' 体が接近中！</p>',2200); beep(440,.15,'sine',.14); setTimeout(()=>beep(660,.2,'sine',.14),150);
-  feed('🌊 WAVE '+wave+' スタート！'); updateHUD();
+function startRound(countSec){
+  cleanupBattle();
+  hp=100; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+  buildViewmodel(curDef()); buildSlotButtons();
+  player.pos.set(0,1.7,22); player.vel.set(0,0,0); resetLook();
+  isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; jumpsLeft=2;
+  camera.fov=75; camera.updateProjectionMatrix(); camera.rotation.order='YXZ'; camera.rotation.set(0,0,0);
+  spawnFoe();
+  roundPhase='count'; phaseT=countSec; lastCountSec=Math.ceil(countSec);
+  const cd=$('countdown'); cd.style.display='block';
+  $('vsCard').innerHTML='😎 YOU　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>敵の武器：'+foeWeapon.icon+' '+foeWeapon.name+'（ランダム🎲）・ 先に5点で勝利🏆</small>';
+  $('countNum').textContent=lastCountSec;
+  feed('⚔️ ROUND '+(matchYou+matchFoeScore+1)+' 敵の武器は '+foeWeapon.icon+' '+foeWeapon.name+'！');
+  updateHUD();
+}
+function endRound(winner,head){
+  if(roundPhase!=='fight') return;
+  roundPhase='end'; phaseT=2.4; mouseDown=false; touchFire=false;
+  if(winner==='you'){
+    matchYou++;
+    if(foeRef){ foeRef.g.rotation.x=-1.45; foeRef.g.position.y=.35; }
+    centerMsg('<h2>🎉 ポイントゲット！</h2><p>'+matchYou+' - '+matchFoeScore+(head?' ・ ヘッドショットKO🎯':'')+'</p>',2300);
+    beep(880,.16,'sine',.14); setTimeout(()=>beep(1320,.2,'sine',.14),140);
+  } else {
+    matchFoeScore++;
+    pitch=-.45;
+    centerMsg('<h2>💥 やられた…</h2><p>'+matchYou+' - '+matchFoeScore+' ・ 次のラウンドで取り返そう！</p>',2300);
+    beep(220,.25,'sawtooth',.1,110);
+  }
+  updateHUD();
+}
+function endMatch(){
+  roundPhase='over'; gameOver=true; playing=false; inLobby=false;
+  document.exitPointerLock&&document.exitPointerLock();
+  const won=matchYou>=WIN_POINTS;
+  const reward=won?10:3; keysBalance+=reward; runKeys+=reward; updateKeysUI();
+  $('overBadge').textContent=won?'🏆 VICTORY':'💀 DEFEAT';
+  $('overTitle').textContent=won?'勝ったー！！🏆🎉':'負けた…💥';
+  $('finalStats').textContent='😎 YOU '+matchYou+' - '+matchFoeScore+' 💀 '+foeName;
+  $('finalSub').textContent=(won?'5点先取で勝利！すごい！！👑':'あと少しだった…！次は勝てる🔥')+' 🔑 +'+reward+' ゲット（所持 '+keysBalance+'）';
+  $('countdown').style.display='none';
+  $('overScreen').classList.remove('hidden'); $('hud').style.display='none'; $('mobile').style.display='none'; $('lobbyHud').style.display='none';
+  if(won){ beep(784,.18,'sine',.14); setTimeout(()=>beep(988,.18,'sine',.14),160); setTimeout(()=>beep(1319,.3,'sine',.16),330); }
+}
+// 敵AI：プレイヤーのように走る・跳ぶ（2段も）・スライディング・しゃがみ・武器で撃つ
+function updateFoe(dt){
+  const e=foeRef; if(!e) return;
+  const dx=player.pos.x-e.g.position.x, dz=player.pos.z-e.g.position.z;
+  const dist=Math.hypot(dx,dz)||.001, ux=dx/dist, uz=dz/dist;
+  e.g.lookAt(player.pos.x,e.g.position.y,player.pos.z);
+  e.barFg.lookAt(camera.position); e.barBg.lookAt(camera.position);
+  const pct=Math.max(0,e.hp/e.maxHp); e.barFg.scale.x=pct; e.barFg.material.color.setHex(pct>.5?0x22c55e:pct>.25?0xeab308:0xef4444);
+  if(roundPhase!=='fight'){ // カウントダウン中はその場で構える
+    e.armR.rotation.x=-1.2+Math.sin(performance.now()*.004)*.08; e.armL.rotation.x=Math.sin(performance.now()*.004)*.1;
+    return;
+  }
+  if(e.stun>0){ e.stun-=dt; if(Math.random()<dt*6) addParticles(e.g.position.clone().add(new THREE.Vector3(0,2.4,0)),0xfacc15,2); return; }
+  const w=e.weapon, pref=foePrefRange(w);
+  // 思考：接近／間合い維持／回り込み／突撃／後退
+  e.thinkT-=dt;
+  if(e.thinkT<=0){ e.thinkT=.7+Math.random()*.9;
+    if(Math.random()<.55) e.strafe*=-1;
+    const r=Math.random();
+    e.mode=dist>pref+2?(r<.3?'rush':'approach'):dist<pref-2.2?(r<.6?'retreat':'strafe'):(r<.55?'strafe':r<.8?'hold':'rush');
+  }
+  let radial=0;
+  if(e.mode==='approach'||e.mode==='rush') radial=dist>pref*.8?1:.25;
+  else if(e.mode==='retreat') radial=-1;
+  else if(e.mode==='hold') radial=dist>pref+1?.6:dist<pref-1?-.6:0;
+  const strafeAmt=e.mode==='strafe'?1:.55;
+  let mx=ux*radial+(-uz)*e.strafe*strafeAmt, mz=uz*radial+(ux)*e.strafe*strafeAmt;
+  const ml=Math.hypot(mx,mz); if(ml>1){mx/=ml;mz/=ml;}
+  // アクション：スライディング／しゃがみ／ジャンプ
+  e.actCd-=dt; e.slideT=Math.max(0,e.slideT-dt); e.crouchT=Math.max(0,e.crouchT-dt);
+  if(e.actCd<=0){ e.actCd=1.4+Math.random()*2.2; const r=Math.random();
+    if(r<.3&&e.onGround){ e.slideT=.55; }
+    else if(r<.5){ e.crouchT=.7; }
+    else if(e.onGround){ e.velY=8.6; e.onGround=false; e.jumps=1; }
+  }
+  const speed=e.speed*(e.mode==='rush'?1.35:1)*(e.slideT>0?1.7:1)*(e.crouchT>0?.45:1);
+  const px=e.g.position.x, pz=e.g.position.z;
+  let nx=px+mx*speed*dt, nz=pz+mz*speed*dt;
+  const cc=collide(nx,nz,e.g.position.y); nx=cc.x; nz=cc.z;
+  const moved=Math.hypot(nx-px,nz-pz), expected=Math.hypot(mx,mz)*speed*dt;
+  e.g.position.x=nx; e.g.position.z=nz;
+  if(expected>.01&&moved<expected*.35){ // ブロックに引っかかったら跳んで乗る
+    if(e.onGround){ e.velY=8.6; e.onGround=false; e.jumps=1; }
+    else if(e.jumps>0&&e.velY<2.5){ e.jumps--; e.velY=8.2; }
+  } else if(!e.onGround&&e.jumps>0&&e.velY<-1&&Math.random()<dt*1.2){ e.jumps--; e.velY=8.2; } // たまに2段ジャンプ
+  // 縦の物理（ブロックの上に乗れる・端から落ちる）
+  if(e.onGround){
+    const floor=groundHeightAt(e.g.position.x,e.g.position.z,e.g.position.y);
+    if(e.g.position.y>floor+.45){ e.onGround=false; e.velY=0; } else e.g.position.y=floor;
+  }
+  if(!e.onGround){
+    const prevY=e.g.position.y;
+    e.velY-=18*dt; e.g.position.y+=e.velY*dt;
+    const floor=groundHeightAt(e.g.position.x,e.g.position.z,prevY);
+    if(e.velY<=0&&e.g.position.y<=floor&&prevY>=floor-.56){ e.g.position.y=floor; e.velY=0; e.onGround=true; e.jumps=2; }
+  }
+  // 見た目：走り・構え・しゃがみ／スライディングで縮む
+  e.walk+=dt*(moved>.001?9:2); const sw=Math.sin(e.walk)*.4;
+  e.legL.rotation.x=-sw; e.legR.rotation.x=sw; e.armL.rotation.x=sw*.8;
+  const aimPitch=Math.atan2((player.pos.y-.2)-(e.g.position.y+1.25),dist);
+  e.armR.rotation.x=-1.35+aimPitch+(e.slideT>0?.5:0);
+  const targetScaleY=(e.slideT>0||e.crouchT>0)?.72:1;
+  e.g.scale.y+=(targetScaleY-e.g.scale.y)*Math.min(1,dt*12);
+  // 攻撃
+  e.shootCd-=dt;
+  if(e.shootCd>0) return;
+  if(w.kind==='melee'){
+    if(dist<2.8){ e.shootCd=w.rate/1000*1.2; e.armR.rotation.x=-2.4;
+      beep(300,.08,'sawtooth',.06,120);
+      hurtPlayer(w.id==='katana'?55:w.id==='bat'?42:30);
+      const kb=collide(player.pos.x+ux*1.3,player.pos.z+uz*1.3,feetY()); player.pos.x=kb.x; player.pos.z=kb.z;
+      feed('💥 '+foeName+' の '+w.icon+w.name+' が当たった！');
+    } else e.shootCd=.12;
+    return;
+  }
+  if(dist>40){ e.shootCd=.2; return; }
+  const from=e.g.position.clone().add(new THREE.Vector3(0,1.3,0));
+  if(w.explosive){ // RPG：ロケットを撃ってくる
+    e.shootCd=2.3;
+    const dir=new THREE.Vector3(player.pos.x-from.x,(player.pos.y-.4)-from.y,player.pos.z-from.z).normalize();
+    const rm=new THREE.Mesh(new THREE.BoxGeometry(.17,.17,.55),mat(0x9ca3af)); rm.castShadow=true;
+    rm.position.copy(from).add(dir.clone().multiplyScalar(.9)); rm.lookAt(rm.position.clone().add(dir)); scene.add(rm);
+    box(.24,.24,.12,0xf97316,0,0,.3,rm);
+    projectiles.push({mesh:rm,vel:dir.multiplyScalar(30),fuse:2.2,type:'rocket',dmg:55,foe:true});
+    beep(160,.2,'sawtooth',.09,60); feed('🚀 '+foeName+' がロケット発射！避けろ！');
+    return;
+  }
+  // 銃：連射武器はバースト、単発は間隔を空ける
+  if(w.auto){ e.burst--; if(e.burst<=0){ e.burst=3+Math.floor(Math.random()*4); e.shootCd=.75+Math.random()*.6; } else e.shootCd=w.rate/1000; }
+  else e.shootCd=w.rate/1000*1.3;
+  beep(w.id==='sniper'?140:210,.07,'sawtooth',.045,90);
+  const baseHit=dist<8?.5:dist<16?.38:dist<28?.26:.16;
+  for(let pel=0;pel<(w.pellets||1);pel++){
+    const hit=Math.random()<baseHit;
+    const to=player.pos.clone(); to.y-=.25;
+    if(!hit){ to.x+=(Math.random()-.5)*3.2; to.y+=(Math.random()-.5)*1.8; to.z+=(Math.random()-.5)*3.2; }
+    addTracer(from,to,0xff5555);
+    if(hit){ const headHit=Math.random()<.12; hurtPlayer(w.dmg*.42*(headHit?1.6:1)); }
+  }
 }
 function collide(x,z,feet){
   if(x<-30.5)x=-30.5; if(x>30.5)x=30.5; if(z<-30.5)z=-30.5; if(z>30.5)z=30.5;
@@ -612,7 +819,7 @@ function addParticles(pos,color,n){
   for(let i=0;i<(n||10);i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.09),new THREE.MeshBasicMaterial({color:color})); m.position.copy(pos); scene.add(m); particles.push({m:m,vel:new THREE.Vector3((Math.random()-.5)*4,Math.random()*3.5,(Math.random()-.5)*4),life:.45}); }
 }
 function shoot(){
-  if(!playing||gameOver||reloading) return;
+  if(!playing||gameOver||reloading||roundPhase!=='fight') return;
   const now=performance.now(), w=curDef();
   if(!w) return;
   if(w.kind==='melee'){ meleeAttack(w); return; }
@@ -713,9 +920,12 @@ function createExplosionFX(pos,big){
   addParticles(pos,0xf97316,big?30:22); addParticles(pos,0xfacc15,14); addParticles(pos,0x57534e,12); addParticles(pos,0x1c1917,8);
 }
 // 爆発で攻撃する：範囲内の敵に距離で減衰するダメージ＋爆風で吹き飛ばし。近くの爆発タルは誘爆（連鎖爆発）する
-function explodeAt(pos,radius,dmg,big){
+function explodeAt(pos,radius,dmg,big,fromFoe){
   createExplosionFX(pos,big);
   beep(85,.4,'sawtooth',.3,38); setTimeout(()=>beep(55,.3,'sawtooth',.2,30),40);
+  if(fromFoe){ const pd=Math.hypot(player.pos.x-pos.x,player.pos.z-pos.z);
+    if(pd<radius+1) hurtPlayer(Math.round(dmg*(1-Math.max(0,pd-1)/(radius+1)*.7)));
+  } else {
   enemies.slice().forEach(e=>{
     const d=Math.hypot(e.g.position.x-pos.x,e.g.position.z-pos.z);
     if(d<radius){
@@ -728,6 +938,7 @@ function explodeAt(pos,radius,dmg,big){
       if(e.hp<=0) killEnemy(e,false);
     }
   });
+  }
   barrels.forEach(b=>{ if(b.alive&&Math.hypot(b.g.position.x-pos.x,b.g.position.z-pos.z)<radius+.6){ b.alive=false; b.g.visible=false; b.ob.hx=.001; b.ob.hz=.001; pendingBooms.push({pos:b.g.position.clone().add(new THREE.Vector3(0,.8,0)),timer:.16}); } });
   updateHUD();
 }
@@ -740,7 +951,7 @@ function explodeBarrel(b){
 function explodeProj(p){
   const pos=p.mesh.position.clone();
   if(p.type==='grenade'||p.type==='rocket'){
-    explodeAt(pos,p.type==='rocket'?5.6:4.8,p.dmg,p.type==='rocket');
+    explodeAt(pos,p.type==='rocket'?5.6:4.8,p.dmg,p.type==='rocket',p.foe);
   } else {
     beep(1200,.2,'sine',.16,1800); addParticles(pos,0xffffff,22);
     let hitAny=false;
@@ -752,11 +963,12 @@ function explodeProj(p){
 function killEnemy(e,head){
   const idx=enemies.indexOf(e); if(idx<0)return;
   addParticles(e.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0xffffff,18);
-  scene.remove(e.g); enemies.splice(idx,1);
-  kills++; const pts=head?150:100; score+=pts; if(score>best)best=score;
+  enemies.splice(idx,1);
+  kills++; score+=head?150:100; if(score>best)best=score;
   const keyGain=head?2:1; keysBalance+=keyGain; runKeys+=keyGain; updateKeysUI();
-  sKill(); feed((head?'🎯 ヘッドショット！ +150 🔑+2':'💥 KO！ +100 🔑+1'));
-  updateHUD(); checkWaveEnd();
+  sKill(); feed((head?'🎯 ヘッドショットKO！ +1点 🔑+2':'💥 KO！ +1点 🔑+1'));
+  endRound('you',head);
+  updateHUD();
 }
 function startReload(){
   const d=curDef(); if(reloading||!d||d.kind!=='gun'||ammo===d.mag) return; reloading=true; sReload(); $('reloadHint').textContent='🔄 リロード中…';
@@ -767,16 +979,10 @@ function switchSlot(i){
   if(i===wi||reloading||!slots[i]) return; if(slots[wi]){ slots[wi].ammo=ammo; slots[wi].charges=charges; }
   wi=i; ammo=slots[wi].ammo; charges=slots[wi].charges; buildViewmodel(curDef()); beep(300,.06,'square',.08); updateHUD();
 }
-function checkWaveEnd(){
-  if(enemies.length===0&&toSpawn===0&&!betweenWaves&&playing&&!gameOver){
-    betweenWaves=true; waveTimer=3.2; hp=Math.min(100,hp+35);
-    keysBalance+=5; runKeys+=5; updateKeysUI();
-    score+=200; centerMsg('<h2>WAVE CLEAR! 🎉</h2><p>+200点 ・ HP回復 +35 ・ 🔑 +5<br>次のWAVEまで 3秒…</p>',3000); feed('✅ WAVEクリア！ +200 🔑+5'); updateHUD();
-  }
-}
+function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
 function hurtPlayer(dmg){
-  if(gameOver)return; hp-=dmg; sHurt(); $('damageVignette').classList.add('hit'); setTimeout(()=>$('damageVignette').classList.remove('hit'),180);
-  if(hp<=0){ hp=0; endGame(); } updateHUD();
+  if(gameOver||roundPhase!=='fight')return; hp-=dmg; sHurt(); $('damageVignette').classList.add('hit'); setTimeout(()=>$('damageVignette').classList.remove('hit'),180);
+  if(hp<=0){ hp=0; endRound('foe',false); } updateHUD();
 }
 function cleanupBattle(){
   enemies.forEach(e=>scene.remove(e.g)); enemies=[];
@@ -787,12 +993,6 @@ function cleanupBattle(){
   projectiles.forEach(p=>scene.remove(p.mesh)); projectiles=[];
   toSpawn=0; betweenWaves=false; mouseDown=false; touchFire=false; isSliding=false; isCrouching=false; slideTimer=0; mobileCrouch=false; wasCrouchHeld=false; const _sl=$('stanceLabel'); if(_sl){_sl.textContent=''; _sl.classList.remove('on');}
 }
-function endGame(){
-  gameOver=true; playing=false; inLobby=false; document.exitPointerLock&&document.exitPointerLock();
-  $('finalStats').textContent='スコア '+score+' ・ KO '+kills+' ・ WAVE '+wave+' 到達 ・ 🔑 +'+runKeys+' ゲット（所持 '+keysBalance+'）';
-  $('finalSub').textContent=score>=2000?'すごい！アリーナの王者級の腕前だよ👑':score>=1000?'ナイスファイト！もう少しで王者級🔥':'次は遮蔽物を使って、頭を狙ってみよう🎯';
-  $('overScreen').classList.remove('hidden'); $('hud').style.display='none'; $('mobile').style.display='none'; $('lobbyHud').style.display='none';
-}
 
 // ---------- Input ----------
 document.addEventListener('keydown',e=>{ keys[e.code]=true;
@@ -800,7 +1000,7 @@ document.addEventListener('keydown',e=>{ keys[e.code]=true;
   if(e.code==='Digit1')switchSlot(0); if(e.code==='Digit2')switchSlot(1); if(e.code==='Digit3')switchSlot(2); if(e.code==='Digit4')switchSlot(3);
   if(e.code==='BracketLeft'||e.code==='BracketRight'){ lookSens=Math.max(.4,Math.min(2.5,Math.round((lookSens+(e.code==='BracketRight'?.1:-.1))*10)/10)); try{localStorage.setItem('br3d-look-sens',String(lookSens));}catch(err){} sensFlashUntil=performance.now()+1200; }
   if(inLobby&&!shopOpen&&!deployOpen&&e.code==='KeyB')openShop(null,'lobby'); // ロック中でもショップを開ける
-  if(inLobby&&!shopOpen&&!deployOpen&&e.code==='Enter')openDeploy('walk'); // ロック中でも出撃準備へ
+  if(inLobby&&!shopOpen&&!deployOpen&&e.code==='Enter')startGame(); // EnterでPLAY
   if(e.code==='Space'&&!e.repeat)jump();
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
 });
@@ -842,7 +1042,7 @@ $('btnFire').addEventListener('mousedown',()=>touchFire=true); $('btnFire').addE
 $('btnJump').addEventListener('touchstart',e=>{e.preventDefault(); jump();},{passive:false}); $('btnJump').addEventListener('click',jump);
 $('btnReload').addEventListener('touchstart',e=>{e.preventDefault();startReload();},{passive:false}); $('btnReload').addEventListener('click',startReload);
 $('btnCrouch').addEventListener('touchstart',e=>{e.preventDefault();mobileCrouch=true;},{passive:false}); $('btnCrouch').addEventListener('touchend',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mousedown',()=>mobileCrouch=true); $('btnCrouch').addEventListener('mouseup',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mouseleave',()=>mobileCrouch=false);
-function jump(){ if(!(playing||inLobby)||shopOpen||deployOpen)return; if(isCrouching&&!isSliding)return;
+function jump(){ if(!(playing||inLobby)||shopOpen||deployOpen)return; if(playing&&roundPhase!=='fight')return; if(isCrouching&&!isSliding)return;
   if(player.onGround){ isSliding=false; slideCooldown=.22; player.vel.y=8.6; player.onGround=false; jumpsLeft=1; }
   else if(jumpsLeft>0){ jumpsLeft--; player.vel.y=8.2; try{beep(620,.09,'sine',.07,900);}catch(e){} addParticles(new THREE.Vector3(player.pos.x,player.pos.y-1.5,player.pos.z),0xffffff,8); } // 2段ジャンプ！
 }
@@ -907,19 +1107,29 @@ function animate(){
     gunGroup.position.y=-.38+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
     // walk through the gate -> deploy (loadout) screen
     const inGate=Math.abs(player.pos.x)<2.4&&player.pos.z>-9.6&&player.pos.z<-6.4;
-    if(inGate&&!wasInGate){ openDeploy('walk'); }
+    if(inGate&&!wasInGate){ startGame(); }
     wasInGate=inGate;
   } else if(playing&&!gameOver){
     elapsed=(performance.now()-startTime)/1000;
-    // spawning
-    if(toSpawn>0){ spawnTimer-=dt; if(spawnTimer<=0){ spawnEnemy(); toSpawn--; spawnTimer=.7; updateHUD(); } }
-    if(betweenWaves){ waveTimer-=dt; if(waveTimer<=0) startWave(); }
+    // 1v1フェーズ進行（5秒カウントダウン→戦闘→ラウンド終了→次ラウンド／試合終了）
+    if(roundPhase==='count'||roundPhase==='end'){
+      phaseT-=dt;
+      if(roundPhase==='count'){
+        const sec=Math.max(0,Math.ceil(phaseT));
+        if(sec!==lastCountSec){ lastCountSec=sec; $('countNum').textContent=sec; if(sec>0)beep(660,.09,'sine',.08); }
+        if(phaseT<=0){ roundPhase='fight'; $('countdown').style.display='none'; centerMsg('<h2>⚔️ FIGHT!</h2>',800); beep(990,.22,'sine',.15); }
+      } else if(phaseT<=0){
+        if(matchYou>=WIN_POINTS||matchFoeScore>=WIN_POINTS) endMatch(); else startRound(3);
+      }
+    }
     // movement
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
     const sprint=(keys['ShiftLeft']||keys['ShiftRight'])?1.55:1;
     let mx=0,mz=0;
-    if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1; if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1;
-    if(joy.x||joy.y){mx+=joy.x; mz+=joy.y;}
+    if(roundPhase==='fight'){
+      if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1; if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1;
+      if(joy.x||joy.y){mx+=joy.x; mz+=joy.y;}
+    }
     const len=Math.hypot(mx,mz); const mag=Math.min(1,len);
     const nMx=len>1?mx/len:mx, nMz=len>1?mz/len:mz;
     // forward vector (-sin yaw, -cos yaw)
@@ -944,47 +1154,15 @@ function animate(){
     gunGroup.position.y=-.38+Math.abs(bob)*.6-(STAND_EYE-player.pos.y)*.12;
     // shooting auto
     if(mouseDown||touchFire){ const cd=curDef(); if(cd&&cd.kind==='gun'&&cd.auto) shoot(); else { shoot(); mouseDown=false; touchFire=false; } }
-    // enemies AI
-    enemies.forEach(e=>{
-      const dx=player.pos.x-e.g.position.x, dz=player.pos.z-e.g.position.z, dist=Math.hypot(dx,dz);
-      e.g.lookAt(player.pos.x,0,player.pos.z);
-      e.barFg.lookAt(camera.position); e.barBg.lookAt(camera.position);
-      const pct=Math.max(0,e.hp/e.maxHp); e.barFg.scale.x=pct; e.barFg.material.color.setHex(pct>.5?0x22c55e:pct>.25?0xeab308:0xef4444);
-      if(e.stun>0){ e.stun-=dt; } else {
-      e.walk+=dt*8; const sw=Math.sin(e.walk)*.35;
-      e.armL.rotation.x=sw; e.armR.rotation.x=-sw; e.legL.rotation.x=-sw; e.legR.rotation.x=sw;
-      e.strafeT-=dt; if(e.strafeT<=0){e.strafeT=1+Math.random()*1.5; e.strafe*=-1;}
-      if(dist>7){
-        let nx=e.g.position.x+(dx/dist)*e.speed*dt + (-dz/dist)*e.strafe*.7*dt;
-        let nz=e.g.position.z+(dz/dist)*e.speed*dt + (dx/dist)*e.strafe*.7*dt;
-        const cc=collide(nx,nz); e.g.position.x=cc.x; e.g.position.z=cc.z;
-      } else {
-        // melee-ish pressure + strafing
-        let nx=e.g.position.x+(-dz/dist)*e.strafe*1.4*dt, nz=e.g.position.z+(dx/dist)*e.strafe*1.4*dt;
-        const cc=collide(nx,nz); e.g.position.x=cc.x; e.g.position.z=cc.z;
-        if(dist<2.2){ /* close hit */ e.shootCd-=dt*1.6; }
-      }
-      e.shootCd-=dt;
-      if(e.shootCd<=0&&dist<36){
-        e.shootCd=1.3+Math.random()*1.4 - Math.min(.4,wave*.03);
-        const from=e.g.position.clone().add(new THREE.Vector3(0,1.35,0));
-        const to=player.pos.clone(); to.y-=0.1;
-        addTracer(from,to,0xff5555);
-        beep(200,.08,'sawtooth',.05,80);
-        const hitChance=dist<10?.55:dist<20?.38:.22;
-        if(Math.random()<hitChance) hurtPlayer(6+Math.random()*8+wave*.4);
-        // visual enemy shot projectile
-        enemyShots.push({from:from,to:to,t:0});
-      }
-      }
-    });
+    updateFoe(dt); // 1v1の相手AI
     // utility projectiles (grenade / flash)
     for(let i=projectiles.length-1;i>=0;i--){ const p=projectiles[i]; p.fuse-=dt;
       if(p.type==='rocket'){
         // ロケットは重力を受けず直進し、敵・壁・地面に触れたら爆発する（煙の軌跡つき）
         p.mesh.position.addScaledVector(p.vel,dt); addParticles(p.mesh.position,0xd1d5db,1);
         let boom=p.fuse<=0||p.mesh.position.y<.2||Math.abs(p.mesh.position.x)>31||Math.abs(p.mesh.position.z)>31;
-        if(!boom){ for(const e of enemies){ if(p.mesh.position.y<2.7&&Math.hypot(e.g.position.x-p.mesh.position.x,e.g.position.z-p.mesh.position.z)<1.3){ boom=true; break; } } }
+        if(!boom&&p.foe){ if(Math.hypot(player.pos.x-p.mesh.position.x,player.pos.z-p.mesh.position.z)<1.4&&Math.abs(player.pos.y-p.mesh.position.y)<2.2) boom=true; }
+        if(!boom&&!p.foe){ for(const e of enemies){ if(p.mesh.position.y<2.7+e.g.position.y&&Math.hypot(e.g.position.x-p.mesh.position.x,e.g.position.z-p.mesh.position.z)<1.3){ boom=true; break; } } }
         if(boom){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1); }
         continue;
       }
@@ -1013,13 +1191,7 @@ function animate(){
 animate();
 
 // ---------- Lobby flow ----------
-function refreshLobby(){
-  const botsHud=document.querySelectorAll('.lobbyBotHud'), counts=document.querySelectorAll('.lobbyCount');
-  const setCount=t=>counts.forEach(c=>c.textContent=t);
-  botsHud.forEach(b=>{b.textContent='参加中…'; b.classList.add('wait');});
-  setCount('参加中 1 / 4');
-  botsHud.forEach((b,i)=>{ setTimeout(()=>{ b.textContent='READY ✅'; b.classList.remove('wait'); setCount('参加中 '+(i+2)+' / 4'); try{beep(700+i*120,.07,'sine',.06);}catch(e){} },700+i*650); });
-}
+function refreshLobby(){ updateKeysUI(); }
 // ---------- Shop & Deploy (loadout) ----------
 function renderSlots(){
   updateKeysUI();
@@ -1096,7 +1268,7 @@ function enterLobbyWalk(lock){
   hp=100; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false; buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
   player.pos.set(0,1.7,22); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
-  gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true;
+  gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
   $('overScreen').classList.add('hidden');
   $('hud').style.display='none'; $('lobbyHud').style.display='block';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
@@ -1104,25 +1276,25 @@ function enterLobbyWalk(lock){
   try{ac();}catch(e){}
 }
 function startGame(){
-  // battle start from the lobby (button, lobby HUD, or walking through the gate)
-  cleanupBattle();
-  hp=100;score=0;kills=0;wave=0;runKeys=0;buildSlots();wi=0;ammo=slots[0].ammo;charges=slots[0].charges;reloading=false; buildViewmodel(curDef()); buildSlotButtons();
+  // PLAYボタン／ゲート／Enter：1v1マッチ開始（5秒待機→FIGHT、先に5点で勝利）
+  matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0;
   $('deployScreen').classList.add('hidden'); $('shopScreen').classList.add('hidden'); deployOpen=false; shopOpen=false;
-  player.pos.set(0,1.7,22); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
-  camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
   gameOver=false; inLobby=false; playing=true; lobbyGroup.visible=false; startTime=performance.now(); elapsed=0;
   $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
-  ac(); startWave(); feed('🚪 ロビーからバトルに出撃！'); updateHUD();
+  try{ac();}catch(e){}
+  startRound(5);
+  feed('⚔️ 1v1スタート！5秒後にFIGHT！');
 }
-$('restartBtn').addEventListener('click',()=>openDeploy('over'));
-$('lobbyBattleBtn').addEventListener('click',()=>openDeploy('walk'));
+$('restartBtn').addEventListener('click',()=>startGame());
+$('lobbyBattleBtn').addEventListener('click',()=>startGame());
+$('lobbyLoadoutBtn').addEventListener('click',()=>openDeploy('walk'));
 $('lobbyReturnBtn').addEventListener('click',enterLobbyWalk);
 $('shopBtnHud').addEventListener('click',()=>openShop(null,'lobby'));
 $('lobbyShopBtn').addEventListener('click',()=>openShop(null,'lobby'));
 $('overShopBtn').addEventListener('click',()=>openShop(null,'over'));
 $('shopCloseBtn').addEventListener('click',closeShop);
-$('deployGoBtn').addEventListener('click',deployGo);
+$('deployGoBtn').addEventListener('click',deployGo); // 装備を決めてそのまま1v1へ
 $('deployCancelBtn').addEventListener('click',closeDeploy);
 $('deployShopBtn').addEventListener('click',()=>openShop(null,'deploy'));
 refreshLobby();
