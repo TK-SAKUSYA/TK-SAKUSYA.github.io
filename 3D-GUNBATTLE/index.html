@@ -186,7 +186,15 @@ canvas{display:block}
   #lobbyLeft .ready{display:none}
   .topChip{padding:6px 10px;font-size:12px}
   .lobbyTopRight .topChip:last-child{display:none}
-  .playSub button{padding:9px 4px;font-size:13px}
+  .playSub button{padding:9px 2px;font-size:12px;white-space:nowrap}
+  .slotRow button{display:none}
+  .hpWrap{width:150px}
+  .help{display:none}
+  #joyBase{bottom:118px}
+  #btnFire{bottom:122px}
+  #btnJump{bottom:110px}
+  #btnCrouch{bottom:182px}
+  #btnReload{bottom:222px}
   #lobbyBattleBtn{padding:12px 6px 9px}
   .playerRow .pname span{display:none}
 }
@@ -1080,7 +1088,7 @@ function animate(){
     const fine=matchMedia('(pointer:fine)').matches;
     const mode=flash?'sens':(canLook()&&fine&&!pointerLocked)?'lock':(inLobby&&!fine&&!touchLookUsed)?'touch':'';
     const key=mode?mode+lookSens:'';
-    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display=mode?'block':'none'; lp.style.top=mode==='touch'?'150px':'62%';
+    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display=mode?'block':'none'; lp.style.top=mode==='touch'?'auto':'62%'; lp.style.bottom=mode==='touch'?'352px':'auto';
       if(mode) lp.innerHTML=mode==='sens'?('🎯 感度 '+lookSens.toFixed(1)+'<span>[ ]キーで調整できるよ</span>')
         :mode==='touch'?('👆 画面をスワイプで視点が動くよ！<span>左スティックで移動 ・ 右側スワイプで視点 ・ FIREで撃つ</span>')
         :('🖱️ 画面をクリックで視点操作スタート！<span>マウスで視点 ・ 左クリックで撃つ ・ Escで解除 ・ 感度 '+lookSens.toFixed(1)+'（[ ]キーで調整）</span>'); }
@@ -1277,7 +1285,7 @@ function enterLobbyWalk(lock){
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
   gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
   $('overScreen').classList.add('hidden');
-  $('hud').style.display='none'; $('lobbyHud').style.display='block'; $('btnFire').style.display='none'; $('btnReload').style.display='none';
+  $('hud').style.display='none'; $('lobbyHud').style.display='block'; $('btnFire').style.display='none'; $('btnReload').style.display='none'; $('btnCrouch').style.display='none';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
   if(lock===false) return; // 起動直後はユーザー操作がないので音声だけ止めておく
   try{ac();}catch(e){}
@@ -1287,7 +1295,7 @@ function startGame(){
   matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0;
   $('deployScreen').classList.add('hidden'); $('shopScreen').classList.add('hidden'); deployOpen=false; shopOpen=false;
   gameOver=false; inLobby=false; playing=true; lobbyGroup.visible=false; startTime=performance.now(); elapsed=0;
-  $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display='';
+  $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display='';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
   try{ac();}catch(e){}
   startRound(5);
