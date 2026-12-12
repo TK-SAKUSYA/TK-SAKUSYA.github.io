@@ -15,13 +15,15 @@ button{min-height:40px}
 #game{position:fixed;inset:0}
 canvas{display:block}
 .hud{position:fixed;inset:0;pointer-events:none;z-index:5}
-/* crosshair (照準はカーソルの位置に追従する) */
+/* crosshair (照準は常に画面中央。視点そのものを動かして狙うFPS方式) */
 #aimCross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:36px;height:36px;z-index:9;pointer-events:none;display:none}
 #aimCross:before,#aimCross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 4px #000}
 #aimCross:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 38%,0 38%,0 62%,100% 62%,100% 100%,0 100%)}
 #aimCross:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%);clip-path:polygon(0 0,38% 0,38% 100%,0 100%,62% 0,100% 0,100% 100%,62% 100%)}
 #aimDot{position:absolute;left:50%;top:50%;width:4px;height:4px;background:var(--accent);border-radius:50%;transform:translate(-50%,-50%)}
-#game canvas{cursor:none}
+#game canvas{cursor:crosshair;touch-action:none}
+#lookPrompt{position:fixed;left:50%;top:62%;transform:translate(-50%,-50%);z-index:9;pointer-events:none;display:none;text-align:center;background:rgba(10,12,18,.78);border:1px solid rgba(255,184,0,.55);border-radius:14px;padding:12px 20px;font-weight:900;font-size:17px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#lookPrompt span{display:block;margin-top:4px;font-size:12px;font-weight:700;opacity:.85}
 #hitmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);font-size:28px;font-weight:900;color:#fff;opacity:0;transition:opacity .08s;text-shadow:0 0 8px #f00}
 #hitmark.on{opacity:1;color:var(--accent2)}
 /* top */
@@ -157,6 +159,7 @@ canvas{display:block}
 <body>
 <div id="game"></div>
 <div id="aimCross"><div id="aimDot"></div></div>
+<div id="lookPrompt"></div>
 
 <div class="hud" id="hud" style="display:none">
   <div id="damageVignette"></div>
@@ -169,7 +172,7 @@ canvas{display:block}
   <div id="killfeed"></div>
   <div id="centerMsg"></div>
   <div class="bottom">
-    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">100 / 100</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ カーソルで照準（視点が一瞬で合う） ・ 左クリック 攻撃 ・ 赤い爆発タルを撃つと大爆発で周りの敵を攻撃できる ・ Shift ダッシュ ・ Space ジャンプ ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
+    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">100 / 100</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ 画面クリックで視点ロック（マウスで視点） ・ 左クリック 攻撃 ・ 赤い爆発タルを撃つと大爆発で周りの敵を攻撃できる ・ Shift ダッシュ ・ Space ジャンプ ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
     <div><div id="reloadHint"></div><div class="ammoBox"><div id="ammo">30 <small>/ ∞</small></div><div id="weaponName">🔫 アサルトライフル [1]</div><div class="weapons" id="slotBtns"></div></div></div>
   </div>
 </div>
@@ -184,7 +187,7 @@ canvas{display:block}
 
 <!-- WALKABLE 3D LOBBY HUD (the lobby is the 3D scene itself — no 2D start card) -->
 <div id="lobbyHud">
-  <div class="lobbyBanner"><b>🏠 LOBBY — ロビー</b><div>ここがスタート地点のロビーだよ！WASD／スティックで歩き回れるよ🚶<br>🔑 所持キー <b class="keysVal">40</b> ・ ショップで新しい武器を買えるよ！正面の光るゲートに入るか下のボタンで出撃準備へ⚔️（カーソルを合わせたところに照準と視点がついてくるよ🖱️）Cキーでしゃがみ、移動しながらCでスライディング💨</div></div>
+  <div class="lobbyBanner"><b>🏠 LOBBY — ロビー</b><div>ここがスタート地点のロビーだよ！WASD／スティックで歩き回れるよ🚶<br>🔑 所持キー <b class="keysVal">40</b> ・ ショップで新しい武器を買えるよ！正面の光るゲートに入るか下のボタンで出撃準備へ⚔️<br>🆕視点操作をFPS式に直したよ！画面をクリックするとマウスで視点が動くよ🖱️（Escで解除／Bでショップ／Enterで出撃準備）Cキーでしゃがみ、移動しながらCでスライディング💨</div></div>
   <section class="lobbyPanel" id="lobbyPlayers" aria-label="参加プレイヤー">
     <h3>👥 参加プレイヤー ・ <span class="lobbyCount">参加中 1 / 4</span></h3>
     <div class="playerRow"><div class="avatar" style="background:#ff3d2e">😎</div><div class="pname"><b>YOU（あなた）</b><span>ホスト • レベル 12</span></div><span class="ready">READY ✅</span></div>
@@ -197,7 +200,7 @@ canvas{display:block}
     <div id="lobbySlotsHud"></div>
     <button class="shopMiniBtn" id="shopBtnHud" type="button">🛒 ショップ（🔑 <span class="keysVal">40</span>）</button>
     <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>ARENA 01 — WAVEバトル</b><span>敵を倒すと +100、ヘッドショット +150<br>WAVEクリアで HP +35 回復 / HP 0 で終了</span></div></div>
-    <div class="mapInfo"><div class="mapThumb" style="background:#232839">⌨️</div><div><b>操作</b><span>PC：WASD移動、カーソルで照準＆視点、左クリックで武器、Shift ダッシュ、R リロード、C しゃがみ／移動中C スライディング<br>スマホ：左スティック＋スワイプ視点、FIREボタン、Cボタンでしゃがみ／スライディング</span></div></div>
+    <div class="mapInfo"><div class="mapThumb" style="background:#232839">⌨️</div><div><b>操作</b><span>PC：WASD移動、画面クリックで視点ロック→マウスで視点、左クリックで武器、Shift ダッシュ、R リロード、C しゃがみ／移動中C スライディング、[ ]キーで感度調整<br>スマホ：左スティック移動＋画面右側スワイプで視点、FIREボタン、Cボタンでしゃがみ／スライディング</span></div></div>
   </section>
   <div class="lobbyActions">
     <button id="lobbyBattleBtn" type="button">⚔️ バトルスタート</button>
@@ -443,34 +446,38 @@ let toSpawn=0, spawnTimer=0, betweenWaves=false, waveTimer=0;
 const player={pos:new THREE.Vector3(0,1.7,22), vel:new THREE.Vector3(), onGround:true};
 const keys={};
 let joy={x:0,y:0,active:false};
-// ===== 視点移動（カーソル照準方式）=====
-// カーソルの画面上の位置に照準と視点を合わせる：
-// ・照準（#aimCross）はカーソルの真下に表示される
-// ・視点は「アンカー視点（baseYaw/basePitch）＋カーソルの中央からのずれ分」向きになるので、
-//   カーソルを置いた場所がそのまま視界のその位置に来る
-// ・射撃はカーソル位置を通るレイで判定するので、弾は必ず照準の場所に当たる
-// ・カーソルを画面端に押し続けるとアンカー視点が回り続けるので、後ろにも振り向ける
-let targetYaw=0, targetPitch=0;
-let baseYaw=0, basePitch=0;
-let mousePX=innerWidth/2, mousePY=innerHeight/2, mouseNX=0, mouseNY=0;
-function queueLook(dx,dy){ // タッチのスワイプ視点用：アンカー視点を回す
-  if(shopOpen||deployOpen) return;
-  baseYaw-=dx*.0021;
-  basePitch-=dy*.0021;
-  basePitch=Math.max(-1.2,Math.min(1.2,basePitch));
+// ===== 視点移動（FPS方式）=====
+// PC：画面クリックでポインターロック→マウスを動かした量だけ視点が回る（本家Rivalsと同じ方式）。
+//     ロックできない環境では右ドラッグ／矢印キーでも回せる。照準は常に画面中央で、弾も中央へ飛ぶ。
+// スマホ：画面スワイプで視点。左スティックやFIREボタンの指とは別々に追跡するので干渉しない。
+let lookSens=1; try{ const _s=parseFloat(localStorage.getItem('br3d-look-sens')); if(_s>=.4&&_s<=2.5) lookSens=_s; }catch(e){}
+let pointerLocked=false, dragLook=null, sensFlashUntil=0, lockAttemptAt=0;
+const PITCH_MAX=1.45; // 上下は約83度まで（ひっくり返らない）
+function clampPitch(){ pitch=Math.max(-PITCH_MAX,Math.min(PITCH_MAX,pitch)); }
+function canLook(){ return (playing||inLobby)&&!gameOver&&!shopOpen&&!deployOpen; }
+function queueLook(dx,dy){ // タッチスワイプ用：指を動かした量だけ回す
+  if(!canLook()) return;
+  yaw-=dx*.0034*lookSens; pitch-=dy*.0034*lookSens; clampPitch();
 }
-function updateLook(dt){
-  // カーソルを画面端に押し続けたらアンカー視点が回り続ける（振り向き用）
-  if(Math.abs(mouseNX)>.82) baseYaw-=(mouseNX-Math.sign(mouseNX)*.82)*dt*6;
-  if(Math.abs(mouseNY)>.85){ basePitch-=(mouseNY-Math.sign(mouseNY)*.85)*dt*5; basePitch=Math.max(-1.2,Math.min(1.2,basePitch)); }
-  const halfV=camera.fov*Math.PI/360, halfH=Math.atan(Math.tan(halfV)*camera.aspect);
-  targetYaw=baseYaw-mouseNX*halfH;
-  targetPitch=Math.max(-1.35,Math.min(1.35,basePitch-mouseNY*halfV));
-  // 視点はカーソルの位置へ一瞬で合わせる（スムージングなし・遅延ゼロで即スナップ）
-  yaw=targetYaw;
-  pitch=Math.max(-1.35,Math.min(1.35,targetPitch));
+function updateLook(dt){ // 矢印キー（ロックできない時の保険＋微調整用）
+  if(!canLook()) return;
+  const sp=1.9*dt;
+  if(keys['ArrowLeft']) yaw+=sp;
+  if(keys['ArrowRight']) yaw-=sp;
+  if(keys['ArrowUp']) pitch+=sp*.7;
+  if(keys['ArrowDown']) pitch-=sp*.7;
+  clampPitch();
 }
-function resetLook(){ yaw=0; pitch=0; targetYaw=0; targetPitch=0; baseYaw=0; basePitch=0; mouseNX=0; mouseNY=0; mousePX=innerWidth/2; mousePY=innerHeight/2; }
+function resetLook(){ yaw=0; pitch=0; dragLook=null; lockAttemptAt=0; }
+function requestLookLock(){
+  if(pointerLocked||!canLook()) return;
+  if(!matchMedia('(pointer:fine)').matches) return; // スマホではロックしない
+  try{
+    const r=renderer.domElement.requestPointerLock({unadjustedMovement:true});
+    if(r&&r.catch) r.catch(()=>{ try{ const r2=renderer.domElement.requestPointerLock(); if(r2&&r2.catch) r2.catch(()=>{}); }catch(e){} });
+  }catch(e){ try{ renderer.domElement.requestPointerLock(); }catch(e2){} }
+}
+document.addEventListener('pointerlockchange',()=>{ pointerLocked=document.pointerLockElement===renderer.domElement; mouseDown=false; dragLook=null; });
 // ===== しゃがみ / スライディング =====
 let isCrouching=false, isSliding=false, slideTimer=0, slideCooldown=0, slideDirX=0, slideDirZ=0, wasCrouchHeld=false, mobileCrouch=false;
 const STAND_EYE=1.7, CROUCH_EYE=1.12, SLIDE_EYE=.92;
@@ -598,9 +605,9 @@ function shoot(){
   if(ammo<=0){ startReload(); return; }
   lastShot=now; ammo--; if(slots[wi])slots[wi].ammo=ammo; sShoot(w); muzzle.intensity=2.2; setTimeout(()=>muzzle.intensity=0,45);
   gunGroup.position.z=-.62; setTimeout(()=>gunGroup.position.z=-.7,55);
-  basePitch=Math.max(-1.2,Math.min(1.2,basePitch+w.kick)); pitch=Math.max(-1.35,Math.min(1.35,pitch+w.kick)); // recoil（反動で視点が上限を超えてひっくり返らないようクランプ）
+  pitch+=w.kick; clampPitch(); // recoil（反動。上下の上限を超えてひっくり返らない）
   const origin=camera.position.clone();
-  raycaster.setFromCamera({x:mouseNX,y:-mouseNY},camera); // 照準（カーソル）の位置を通るレイで撃つ
+  raycaster.setFromCamera({x:0,y:0},camera); // 照準は画面中央。弾は中央へ飛ぶ
   const aimDir=raycaster.ray.direction.clone();
   if(w.explosive){
     // RPG：ロケット弾を実体として発射し、着弾で爆発させる
@@ -643,7 +650,7 @@ function meleeAttack(def){
   const now=performance.now(); if(now-lastShot<def.rate) return; lastShot=now; sShoot(def);
   gunGroup.rotation.x=-1.1; setTimeout(()=>{gunGroup.rotation.x=0;},130);
   const origin=camera.position.clone();
-  raycaster.setFromCamera({x:mouseNX,y:-mouseNY},camera); raycaster.far=3.1; // 照準（カーソル）の方向へ振る
+  raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=3.1; // 画面中央の方向へ振る
   let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso); });
   const hits=raycaster.intersectObjects(targets,false);
   if(hits.length){
@@ -668,7 +675,7 @@ function useUtility(def){
   lastShot=now; charges--; if(slots[wi])slots[wi].charges=charges; sShoot(def);
   const isNade=def.utilType==='grenade';
   const m=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.22),mat(isNade?0x4d7c0f:0xd1d5db)); m.castShadow=true;
-  raycaster.setFromCamera({x:mouseNX,y:-mouseNY},camera); // 照準（カーソル）の方向へ投げる
+  raycaster.setFromCamera({x:0,y:0},camera); // 画面中央の方向へ投げる
   const dir=raycaster.ray.direction.clone();
   m.position.copy(camera.position).add(dir.clone().multiplyScalar(.7)); scene.add(m);
   projectiles.push({mesh:m,vel:dir.multiplyScalar(17).add(new THREE.Vector3(0,3.5,0)),fuse:isNade?1.0:.8,type:def.utilType,dmg:def.dmg||0});
@@ -775,26 +782,36 @@ function endGame(){
 document.addEventListener('keydown',e=>{ keys[e.code]=true;
   if(e.code==='KeyR')startReload();
   if(e.code==='Digit1')switchSlot(0); if(e.code==='Digit2')switchSlot(1); if(e.code==='Digit3')switchSlot(2); if(e.code==='Digit4')switchSlot(3);
-  if(e.code==='Space')e.preventDefault();
+  if(e.code==='BracketLeft'||e.code==='BracketRight'){ lookSens=Math.max(.4,Math.min(2.5,Math.round((lookSens+(e.code==='BracketRight'?.1:-.1))*10)/10)); try{localStorage.setItem('br3d-look-sens',String(lookSens));}catch(err){} sensFlashUntil=performance.now()+1200; }
+  if(inLobby&&!shopOpen&&!deployOpen&&e.code==='KeyB')openShop(null,'lobby'); // ロック中でもショップを開ける
+  if(inLobby&&!shopOpen&&!deployOpen&&e.code==='Enter')openDeploy('walk'); // ロック中でも出撃準備へ
+  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
 });
 document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{
-  // カーソルの位置を記録する（照準の表示位置・視点の向き・射撃レイすべてがこの位置に合う）
-  mousePX=e.clientX; mousePY=e.clientY;
-  mouseNX=(e.clientX/Math.max(1,innerWidth))*2-1;
-  mouseNY=(e.clientY/Math.max(1,innerHeight))*2-1;
+  if(!canLook()) return;
+  if(pointerLocked){ // マウスを動かした量だけ視点が回る
+    yaw-=e.movementX*.0023*lookSens; pitch-=e.movementY*.0023*lookSens; clampPitch();
+  }else if(dragLook){ // 右ドラッグ視点（ロックできない環境用の保険）
+    yaw-=(e.clientX-dragLook.x)*.0032*lookSens; pitch-=(e.clientY-dragLook.y)*.0032*lookSens; clampPitch();
+    dragLook.x=e.clientX; dragLook.y=e.clientY;
+  }
 });
 document.addEventListener('mousedown',e=>{
-  // 左クリックで武器を使用（ポインターロック中でも、ロックなしでも撃てる）
-  if(e.button===0&&playing&&!gameOver&&!shopOpen&&!deployOpen&&e.target===renderer.domElement){ mouseDown=true; shoot(); }
+  if(e.target!==renderer.domElement||!canLook()) return;
+  if(e.button===2){ dragLook={x:e.clientX,y:e.clientY}; return; }
+  if(e.button===0){ const now=performance.now(); const firstClick=!pointerLocked&&now-lockAttemptAt>1500; lockAttemptAt=now; requestLookLock(); if(playing&&!firstClick){ mouseDown=true; shoot(); } } // 最初のクリックは視点ロック開始だけ（誤射防止）。ロックできなくても次のクリックから撃てる
 });
-document.addEventListener('mouseup',()=>mouseDown=false);
-// ポインターロックは使わない：カーソルが見えたまま、その位置に照準が合う方式
+document.addEventListener('mouseup',e=>{ mouseDown=false; if(e.button===2) dragLook=null; });
+document.addEventListener('contextmenu',e=>{ if(canLook()) e.preventDefault(); });
 $('slotBtns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) switchSlot(+b.dataset.w); });
-// touch look
+// touch look（changedTouchesで「今触れた指」だけを追跡する。スティックやFIREの指と混ざらない）
 let lastTouch=null;
-renderer.domElement.addEventListener('touchstart',e=>{ const t=e.touches[0]; lastTouch={x:t.clientX,y:t.clientY,id:t.identifier}; },{passive:true});
-renderer.domElement.addEventListener('touchmove',e=>{ if(!lastTouch)return; for(const t of e.touches){ if(t.identifier===lastTouch.id){ queueLook((t.clientX-lastTouch.x)*2.2,(t.clientY-lastTouch.y)*2.2); lastTouch.x=t.clientX; lastTouch.y=t.clientY; } } },{passive:true});
+renderer.domElement.addEventListener('touchstart',e=>{ if(lastTouch)return; const t=e.changedTouches[0]; if(t) lastTouch={x:t.clientX,y:t.clientY,id:t.identifier}; },{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{ if(!lastTouch)return; e.preventDefault(); for(const t of e.changedTouches){ if(t.identifier===lastTouch.id){ queueLook(t.clientX-lastTouch.x,t.clientY-lastTouch.y); lastTouch.x=t.clientX; lastTouch.y=t.clientY; } } },{passive:false});
+const endLookTouch=e=>{ for(const t of e.changedTouches) if(lastTouch&&t.identifier===lastTouch.id) lastTouch=null; };
+renderer.domElement.addEventListener('touchend',endLookTouch);
+renderer.domElement.addEventListener('touchcancel',endLookTouch);
 // joystick
 const joyBase=$('joyBase'),joyKnob=$('joyKnob'); let joyId=null;
 joyBase.addEventListener('touchstart',e=>{e.preventDefault(); const t=e.changedTouches[0]; joyId=t.identifier; moveJoy(t);},{passive:false});
@@ -828,12 +845,20 @@ function animate(){
   const dt=Math.min(clock.getDelta(),.05);
   animateLobbyNPCs(performance.now());
   // 照準はカーソルの位置に表示する（ロビー／バトル中のみ、画面が開いているときは隠す）
-  const aimEl=$('aimCross');
-  if(aimEl){ const showAim=(playing||inLobby)&&!gameOver&&!shopOpen&&!deployOpen; aimEl.style.display=showAim?'block':'none'; if(showAim){ aimEl.style.left=mousePX+'px'; aimEl.style.top=mousePY+'px'; } }
-  if(playing){ const hmEl=$('hitmark'); if(hmEl){ hmEl.style.left=mousePX+'px'; hmEl.style.top=mousePY+'px'; } }
+  const aimEl=$('aimCross'); // 照準は画面中央に固定
+  if(aimEl) aimEl.style.display=canLook()?'block':'none';
+  const lp=$('lookPrompt');
+  if(lp){
+    const flash=performance.now()<sensFlashUntil;
+    const show=(canLook()&&!pointerLocked&&matchMedia('(pointer:fine)').matches)||flash;
+    const key=show?(flash?'sens':'lock')+lookSens:'';
+    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display=show?'block':'none';
+      if(show) lp.innerHTML=flash?('🎯 感度 '+lookSens.toFixed(1)+'<span>[ ]キーで調整できるよ</span>')
+        :('🖱️ 画面をクリックで視点操作スタート！<span>マウスで視点 ・ 左クリックで撃つ ・ Escで解除 ・ 感度 '+lookSens.toFixed(1)+'（[ ]キーで調整）</span>'); }
+  }
   if(inLobby){
     // walk around the 3D lobby (no enemies / no shooting)
-    updateLook(dt); // 視点はカーソルの位置へ一瞬で合う
+    updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
     const sprintL=(keys['ShiftLeft']||keys['ShiftRight'])?1.55:1;
     let mxL=0,mzL=0;
     if(keys['KeyW'])mzL-=1; if(keys['KeyS'])mzL+=1; if(keys['KeyA'])mxL-=1; if(keys['KeyD'])mxL+=1;
@@ -868,7 +893,7 @@ function animate(){
     if(toSpawn>0){ spawnTimer-=dt; if(spawnTimer<=0){ spawnEnemy(); toSpawn--; spawnTimer=.7; updateHUD(); } }
     if(betweenWaves){ waveTimer-=dt; if(waveTimer<=0) startWave(); }
     // movement
-    updateLook(dt); // 視点はカーソルの位置へ一瞬で合う
+    updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
     const sprint=(keys['ShiftLeft']||keys['ShiftRight'])?1.55:1;
     let mx=0,mz=0;
     if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1; if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1;
