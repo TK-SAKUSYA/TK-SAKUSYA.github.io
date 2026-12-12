@@ -172,7 +172,7 @@ canvas{display:block}
   <div id="killfeed"></div>
   <div id="centerMsg"></div>
   <div class="bottom">
-    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">100 / 100</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ 画面クリックで視点ロック（マウスで視点） ・ 左クリック 攻撃 ・ 赤い爆発タルを撃つと大爆発で周りの敵を攻撃できる ・ Shift ダッシュ ・ Space ジャンプ ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
+    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">100 / 100</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ 画面クリックで視点ロック（マウスで視点） ・ 左クリック 攻撃 ・ 赤い爆発タルを撃つと大爆発で周りの敵を攻撃できる ・ Shift ダッシュ ・ Space ジャンプ（空中でもう1回で2段ジャンプ、ブロックに乗れる！） ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
     <div><div id="reloadHint"></div><div class="ammoBox"><div id="ammo">30 <small>/ ∞</small></div><div id="weaponName">🔫 アサルトライフル [1]</div><div class="weapons" id="slotBtns"></div></div></div>
   </div>
 </div>
@@ -187,7 +187,7 @@ canvas{display:block}
 
 <!-- WALKABLE 3D LOBBY HUD (the lobby is the 3D scene itself — no 2D start card) -->
 <div id="lobbyHud">
-  <div class="lobbyBanner"><b>🏠 LOBBY — ロビー</b><div>ここがスタート地点のロビーだよ！WASD／スティックで歩き回れるよ🚶<br>🔑 所持キー <b class="keysVal">40</b> ・ ショップで新しい武器を買えるよ！正面の光るゲートに入るか下のボタンで出撃準備へ⚔️<br>🆕視点操作をFPS式に直したよ！画面をクリックするとマウスで視点が動くよ🖱️（Escで解除／Bでショップ／Enterで出撃準備）Cキーでしゃがみ、移動しながらCでスライディング💨</div></div>
+  <div class="lobbyBanner"><b>🏠 LOBBY — ロビー</b><div>ここがスタート地点のロビーだよ！WASD／スティックで歩き回れるよ🚶<br>🔑 所持キー <b class="keysVal">40</b> ・ ショップで新しい武器を買えるよ！正面の光るゲートに入るか下のボタンで出撃準備へ⚔️<br>🆕視点の感度アップ＋2段ジャンプでブロックに乗れるようになったよ！画面をクリックするとマウスで視点が動くよ🖱️（Escで解除／Bでショップ／Enterで出撃準備）Cキーでしゃがみ、移動しながらCでスライディング💨</div></div>
   <section class="lobbyPanel" id="lobbyPlayers" aria-label="参加プレイヤー">
     <h3>👥 参加プレイヤー ・ <span class="lobbyCount">参加中 1 / 4</span></h3>
     <div class="playerRow"><div class="avatar" style="background:#ff3d2e">😎</div><div class="pname"><b>YOU（あなた）</b><span>ホスト • レベル 12</span></div><span class="ready">READY ✅</span></div>
@@ -200,7 +200,7 @@ canvas{display:block}
     <div id="lobbySlotsHud"></div>
     <button class="shopMiniBtn" id="shopBtnHud" type="button">🛒 ショップ（🔑 <span class="keysVal">40</span>）</button>
     <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>ARENA 01 — WAVEバトル</b><span>敵を倒すと +100、ヘッドショット +150<br>WAVEクリアで HP +35 回復 / HP 0 で終了</span></div></div>
-    <div class="mapInfo"><div class="mapThumb" style="background:#232839">⌨️</div><div><b>操作</b><span>PC：WASD移動、画面クリックで視点ロック→マウスで視点、左クリックで武器、Shift ダッシュ、R リロード、C しゃがみ／移動中C スライディング、[ ]キーで感度調整<br>スマホ：左スティック移動＋画面右側スワイプで視点、FIREボタン、Cボタンでしゃがみ／スライディング</span></div></div>
+    <div class="mapInfo"><div class="mapThumb" style="background:#232839">⌨️</div><div><b>操作</b><span>PC：WASD移動、画面クリックで視点ロック→マウスで視点、左クリックで武器、Shift ダッシュ、R リロード、C しゃがみ／移動中C スライディング、[ ]キーで感度調整<br>スマホ：左スティック移動＋画面右側スワイプで視点、FIREボタン、JUMP2回で2段ジャンプ（ブロックに乗れる！）、Cボタンでしゃがみ／スライディング</span></div></div>
   </section>
   <div class="lobbyActions">
     <button id="lobbyBattleBtn" type="button">⚔️ バトルスタート</button>
@@ -305,17 +305,17 @@ box(66,5,.8,0x334155,0,2.5,-WALL); box(66,5,.8,0x334155,0,2.5,WALL); box(.8,5,66
 // colorful top trim
 box(66,.5,.9,0xff3d2e,0,5.1,-WALL); box(66,.5,.9,0xffb800,0,5.1,WALL); box(.9,.5,66,0x22c55e,-WALL,5.1,0); box(.9,.5,66,0x3b82f6,WALL,5.1,0);
 
-const obstacles=[]; // {x,z,hx,hz}
-function crate(x,z,s,c,h){ box(s,h||s,s,c,x,(h||s)/2,z); obstacles.push({x:x,z:z,hx:s/2+.35,hz:s/2+.35}); }
+const obstacles=[]; // {x,z,hx,hz,top} top=上面の高さ（上に乗れる）
+function crate(x,z,s,c,h){ box(s,h||s,s,c,x,(h||s)/2,z); obstacles.push({x:x,z:z,hx:s/2+.35,hz:s/2+.35,top:h||s}); }
 crate(-10,-10,3,0xf59e0b); crate(10,-12,3,0xef4444); crate(-12,10,3,0x3b82f6); crate(12,12,3,0x22c55e);
 crate(0,-18,4,0xa855f7); crate(-9,19,4,0xec4899); // スポーン正面(z=22→-z方向)を塞がない位置 crate(-20,0,3,0xf97316); crate(20,0,3,0x06b6d4);
 crate(-6,6,2,0xeab308); crate(7,-5,2,0x84cc16); crate(-18,-18,2.5,0x64748b); crate(18,20,2.5,0x78716c);
 crate(5,14,2,0xf43f5e); crate(-15,18,2,0x14b8a6);
 // ramps / towers (visual)
-box(6,1,6,0x94a3b8,-22,0.5,-22); box(4,2,4,0x94a3b8,-22,1,-22); obstacles.push({x:-22,z:-22,hx:3.2,hz:3.2});
-box(6,1,6,0x94a3b8,22,0.5,22); box(4,2,4,0x94a3b8,22,1,22); obstacles.push({x:22,z:22,hx:3.2,hz:3.2});
+box(6,1,6,0x94a3b8,-22,0.5,-22); box(4,2,4,0x94a3b8,-22,1,-22); obstacles.push({x:-22,z:-22,hx:3.35,hz:3.35,top:1},{x:-22,z:-22,hx:2.35,hz:2.35,top:2});
+box(6,1,6,0x94a3b8,22,0.5,22); box(4,2,4,0x94a3b8,22,1,22); obstacles.push({x:22,z:22,hx:3.35,hz:3.35,top:1},{x:22,z:22,hx:2.35,hz:2.35,top:2});
 // trees
-function tree(x,z){box(.6,2.4,.6,0x92400e,x,1.2,z); const c=new THREE.Mesh(new THREE.ConeGeometry(1.8,3.2,8),mat(0x15803d));c.position.set(x,3.8,z);c.castShadow=true;scene.add(c); obstacles.push({x:x,z:z,hx:.7,hz:.7});}
+function tree(x,z){box(.6,2.4,.6,0x92400e,x,1.2,z); const c=new THREE.Mesh(new THREE.ConeGeometry(1.8,3.2,8),mat(0x15803d));c.position.set(x,3.8,z);c.castShadow=true;scene.add(c); obstacles.push({x:x,z:z,hx:.7,hz:.7,top:5.4});}
 tree(-26,12);tree(26,-14);tree(-8,24);tree(14,-24);tree(24,6);
 // ---------- 爆発タル（撃つと大爆発して周りの敵を攻撃できる） ----------
 const barrels=[];
@@ -324,7 +324,7 @@ function makeBarrel(x,z){
   const body=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,1.3,14),mat(0xdc2626)); body.position.y=.65; body.castShadow=true; g.add(body);
   const band=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.22,14),mat(0xfacc15)); band.position.y=.65; g.add(band);
   const top=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.1,14),mat(0x991b1b)); top.position.y=1.32; g.add(top);
-  const ob={x:x,z:z,hx:.85,hz:.85}; obstacles.push(ob);
+  const ob={x:x,z:z,hx:.85,hz:.85,top:1.35}; obstacles.push(ob);
   const b={g:g,body:body,alive:true,ob:ob};
   body.userData={barrel:b};
   barrels.push(b);
@@ -458,11 +458,11 @@ function canLook(){ return (playing||inLobby)&&!gameOver&&!shopOpen&&!deployOpen
 function queueLook(dx,dy){ // タッチスワイプ用：指を動かした量だけ回す
   if(!canLook()) return;
   touchLookUsed=true;
-  yaw-=dx*.0034*lookSens; pitch-=dy*.0034*lookSens; clampPitch();
+  yaw-=dx*.0046*lookSens; pitch-=dy*.0046*lookSens; clampPitch();
 }
 function updateLook(dt){ // 矢印キー（ロックできない時の保険＋微調整用）
   if(!canLook()) return;
-  const sp=1.9*dt;
+  const sp=2.3*dt;
   if(keys['ArrowLeft']) yaw+=sp;
   if(keys['ArrowRight']) yaw-=sp;
   if(keys['ArrowUp']) pitch+=sp*.7;
@@ -507,17 +507,30 @@ function updateStance(dt,mag,dirX,dirZ){
   }
   const cb=$('btnCrouch'); if(cb) cb.classList.toggle('on',held);
 }
-// 地面にいるときは姿勢に合わせて目の高さを滑らかに変え、空中では重力と着地を処理する
+// ブロックの上に乗れる物理：足元の高さで「床」を決める
+let jumpsLeft=2;
+function feetY(){ return player.pos.y-(player.onGround?groundEye():STAND_EYE); }
+function groundHeightAt(x,z,feet){ // 足元以下（＋よじ登り分0.56）で一番高い上面が床になる
+  let g=0;
+  for(const o of obstacles){ if(o.top===undefined) continue;
+    if(Math.abs(x-o.x)<o.hx-.08&&Math.abs(z-o.z)<o.hz-.08&&o.top<=feet+.56&&o.top>g) g=o.top; }
+  return g;
+}
 function updateVertical(dt){
+  const eye=groundEye();
   if(player.onGround){
-    const ge=groundEye();
-    player.pos.y+=(ge-player.pos.y)*Math.min(1,dt*16);
-    if(Math.abs(player.pos.y-ge)<.015) player.pos.y=ge;
-    player.vel.y=0;
-  } else {
+    const target=groundHeightAt(player.pos.x,player.pos.z,feetY())+eye;
+    if(player.pos.y>target+.45){ player.onGround=false; player.vel.y=0; } // ブロックの端から歩いて落ちる
+    else { player.pos.y+=(target-player.pos.y)*Math.min(1,dt*16); if(Math.abs(player.pos.y-target)<.015) player.pos.y=target; player.vel.y=0; }
+  }
+  if(!player.onGround){
+    const prevFeet=player.pos.y-STAND_EYE;
     player.vel.y-=18*dt; player.pos.y+=player.vel.y*dt;
-    const ge=groundEye();
-    if(player.pos.y<=ge){ player.pos.y=ge; player.vel.y=0; player.onGround=true; }
+    const feet=player.pos.y-STAND_EYE;
+    const floor=groundHeightAt(player.pos.x,player.pos.z,prevFeet);
+    if(player.vel.y<=0&&feet<=floor&&prevFeet>=floor-.56){ // 上面に着地（少し下からでもよじ登る）
+      player.pos.y=floor+eye; player.vel.y=0; player.onGround=true; jumpsLeft=2;
+    }
   }
   // スライディング中は少しだけ視野を広げてスピード感を出す
   const targetFov=isSliding?84:75;
@@ -580,9 +593,11 @@ function startWave(){
   centerMsg('<h2>WAVE '+wave+'</h2><p>敵 '+toSpawn+' 体が接近中！</p>',2200); beep(440,.15,'sine',.14); setTimeout(()=>beep(660,.2,'sine',.14),150);
   feed('🌊 WAVE '+wave+' スタート！'); updateHUD();
 }
-function collide(x,z){
+function collide(x,z,feet){
   if(x<-30.5)x=-30.5; if(x>30.5)x=30.5; if(z<-30.5)z=-30.5; if(z>30.5)z=30.5;
-  for(const o of obstacles){ const dx=x-o.x,dz=z-o.z; if(Math.abs(dx)<o.hx&&Math.abs(dz)<o.hz){ if(Math.abs(dx)/o.hx>Math.abs(dz)/o.hz) x=o.x+Math.sign(dx||1)*o.hx; else z=o.z+Math.sign(dz||1)*o.hz; } }
+  const f=feet||0;
+  for(const o of obstacles){ if(o.top!==undefined&&o.top<=f+.56) continue; // 上面近くまで来たら中に入って乗れる
+    const dx=x-o.x,dz=z-o.z; if(Math.abs(dx)<o.hx&&Math.abs(dz)<o.hz){ if(Math.abs(dx)/o.hx>Math.abs(dz)/o.hz) x=o.x+Math.sign(dx||1)*o.hx; else z=o.z+Math.sign(dz||1)*o.hz; } }
   return {x:x,z:z};
 }
 
@@ -786,15 +801,16 @@ document.addEventListener('keydown',e=>{ keys[e.code]=true;
   if(e.code==='BracketLeft'||e.code==='BracketRight'){ lookSens=Math.max(.4,Math.min(2.5,Math.round((lookSens+(e.code==='BracketRight'?.1:-.1))*10)/10)); try{localStorage.setItem('br3d-look-sens',String(lookSens));}catch(err){} sensFlashUntil=performance.now()+1200; }
   if(inLobby&&!shopOpen&&!deployOpen&&e.code==='KeyB')openShop(null,'lobby'); // ロック中でもショップを開ける
   if(inLobby&&!shopOpen&&!deployOpen&&e.code==='Enter')openDeploy('walk'); // ロック中でも出撃準備へ
+  if(e.code==='Space'&&!e.repeat)jump();
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
 });
 document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{
   if(!canLook()) return;
   if(pointerLocked){ // マウスを動かした量だけ視点が回る
-    yaw-=e.movementX*.0023*lookSens; pitch-=e.movementY*.0023*lookSens; clampPitch();
+    yaw-=e.movementX*.0028*lookSens; pitch-=e.movementY*.0028*lookSens; clampPitch();
   }else if(dragLook){ // ドラッグ視点（ロックできない環境用の保険。左でも右でもOK）
-    yaw-=(e.clientX-dragLook.x)*.0032*lookSens; pitch-=(e.clientY-dragLook.y)*.0032*lookSens; clampPitch();
+    yaw-=(e.clientX-dragLook.x)*.0043*lookSens; pitch-=(e.clientY-dragLook.y)*.0043*lookSens; clampPitch();
     dragLook.x=e.clientX; dragLook.y=e.clientY;
   }
 });
@@ -826,7 +842,10 @@ $('btnFire').addEventListener('mousedown',()=>touchFire=true); $('btnFire').addE
 $('btnJump').addEventListener('touchstart',e=>{e.preventDefault(); jump();},{passive:false}); $('btnJump').addEventListener('click',jump);
 $('btnReload').addEventListener('touchstart',e=>{e.preventDefault();startReload();},{passive:false}); $('btnReload').addEventListener('click',startReload);
 $('btnCrouch').addEventListener('touchstart',e=>{e.preventDefault();mobileCrouch=true;},{passive:false}); $('btnCrouch').addEventListener('touchend',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mousedown',()=>mobileCrouch=true); $('btnCrouch').addEventListener('mouseup',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mouseleave',()=>mobileCrouch=false);
-function jump(){ if(!player.onGround||!(playing||inLobby))return; if(isCrouching&&!isSliding)return; isSliding=false; slideCooldown=.22; player.vel.y=7.2; player.onGround=false; }
+function jump(){ if(!(playing||inLobby)||shopOpen||deployOpen)return; if(isCrouching&&!isSliding)return;
+  if(player.onGround){ isSliding=false; slideCooldown=.22; player.vel.y=8.6; player.onGround=false; jumpsLeft=1; }
+  else if(jumpsLeft>0){ jumpsLeft--; player.vel.y=8.2; try{beep(620,.09,'sine',.07,900);}catch(e){} addParticles(new THREE.Vector3(player.pos.x,player.pos.y-1.5,player.pos.z),0xffffff,8); } // 2段ジャンプ！
+}
 
 // ---------- Minimap ----------
 const mm=$('minimap').getContext('2d');
@@ -879,8 +898,8 @@ function animate(){
       const speedL=6.2*sprintL*(isCrouching?.45:1);
       player.pos.x+=moveXL*speedL*dt; player.pos.z+=moveZL*speedL*dt;
     }
-    const cl=collide(player.pos.x,player.pos.z); player.pos.x=cl.x; player.pos.z=cl.z;
-    if(keys['Space']) jump();
+    const cl=collide(player.pos.x,player.pos.z,feetY()); player.pos.x=cl.x; player.pos.z=cl.z;
+    if(keys['Space']&&player.onGround) jump();
     updateVertical(dt);
     const bobL=(!isCrouching&&!isSliding&&(Math.abs(moveXL)+Math.abs(moveZL))>0.1)?Math.sin(performance.now()*.012)*.035:0;
     camera.position.set(player.pos.x,player.pos.y+bobL,player.pos.z);
@@ -915,8 +934,8 @@ function animate(){
       const speed=6.2*sprint*(isCrouching?.45:1);
       player.pos.x+=moveX*speed*dt; player.pos.z+=moveZ*speed*dt;
     }
-    const c=collide(player.pos.x,player.pos.z); player.pos.x=c.x; player.pos.z=c.z;
-    if(keys['Space']) jump();
+    const c=collide(player.pos.x,player.pos.z,feetY()); player.pos.x=c.x; player.pos.z=c.z;
+    if(keys['Space']&&player.onGround) jump();
     updateVertical(dt);
     // bob（しゃがみ／スライディング中は揺らさない）
     const bob=(!isCrouching&&!isSliding&&(Math.abs(moveX)+Math.abs(moveZ))>0.1)?Math.sin(performance.now()*.012)*.035:0;
