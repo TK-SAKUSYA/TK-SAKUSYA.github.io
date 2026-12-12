@@ -451,12 +451,13 @@ let joy={x:0,y:0,active:false};
 //     ロックできない環境では右ドラッグ／矢印キーでも回せる。照準は常に画面中央で、弾も中央へ飛ぶ。
 // スマホ：画面スワイプで視点。左スティックやFIREボタンの指とは別々に追跡するので干渉しない。
 let lookSens=1; try{ const _s=parseFloat(localStorage.getItem('br3d-look-sens')); if(_s>=.4&&_s<=2.5) lookSens=_s; }catch(e){}
-let pointerLocked=false, dragLook=null, sensFlashUntil=0, lockAttemptAt=0;
+let pointerLocked=false, dragLook=null, sensFlashUntil=0, lockAttemptAt=0, touchLookUsed=false;
 const PITCH_MAX=1.45; // 上下は約83度まで（ひっくり返らない）
 function clampPitch(){ pitch=Math.max(-PITCH_MAX,Math.min(PITCH_MAX,pitch)); }
 function canLook(){ return (playing||inLobby)&&!gameOver&&!shopOpen&&!deployOpen; }
 function queueLook(dx,dy){ // タッチスワイプ用：指を動かした量だけ回す
   if(!canLook()) return;
+  touchLookUsed=true;
   yaw-=dx*.0034*lookSens; pitch-=dy*.0034*lookSens; clampPitch();
 }
 function updateLook(dt){ // 矢印キー（ロックできない時の保険＋微調整用）
@@ -792,7 +793,7 @@ document.addEventListener('mousemove',e=>{
   if(!canLook()) return;
   if(pointerLocked){ // マウスを動かした量だけ視点が回る
     yaw-=e.movementX*.0023*lookSens; pitch-=e.movementY*.0023*lookSens; clampPitch();
-  }else if(dragLook){ // 右ドラッグ視点（ロックできない環境用の保険）
+  }else if(dragLook){ // ドラッグ視点（ロックできない環境用の保険。左でも右でもOK）
     yaw-=(e.clientX-dragLook.x)*.0032*lookSens; pitch-=(e.clientY-dragLook.y)*.0032*lookSens; clampPitch();
     dragLook.x=e.clientX; dragLook.y=e.clientY;
   }
@@ -800,9 +801,9 @@ document.addEventListener('mousemove',e=>{
 document.addEventListener('mousedown',e=>{
   if(e.target!==renderer.domElement||!canLook()) return;
   if(e.button===2){ dragLook={x:e.clientX,y:e.clientY}; return; }
-  if(e.button===0){ const now=performance.now(); const firstClick=!pointerLocked&&now-lockAttemptAt>1500; lockAttemptAt=now; requestLookLock(); if(playing&&!firstClick){ mouseDown=true; shoot(); } } // 最初のクリックは視点ロック開始だけ（誤射防止）。ロックできなくても次のクリックから撃てる
+  if(e.button===0){ dragLook={x:e.clientX,y:e.clientY}; const now=performance.now(); const firstClick=!pointerLocked&&now-lockAttemptAt>1500; lockAttemptAt=now; requestLookLock(); if(playing&&!firstClick){ mouseDown=true; shoot(); } } // 最初のクリックは視点ロック開始だけ（誤射防止）。ロックできなくても左ドラッグで視点＋次のクリックから撃てる
 });
-document.addEventListener('mouseup',e=>{ mouseDown=false; if(e.button===2) dragLook=null; });
+document.addEventListener('mouseup',e=>{ mouseDown=false; dragLook=null; });
 document.addEventListener('contextmenu',e=>{ if(canLook()) e.preventDefault(); });
 $('slotBtns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) switchSlot(+b.dataset.w); });
 // touch look（changedTouchesで「今触れた指」だけを追跡する。スティックやFIREの指と混ざらない）
@@ -850,10 +851,12 @@ function animate(){
   const lp=$('lookPrompt');
   if(lp){
     const flash=performance.now()<sensFlashUntil;
-    const show=(canLook()&&!pointerLocked&&matchMedia('(pointer:fine)').matches)||flash;
-    const key=show?(flash?'sens':'lock')+lookSens:'';
-    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display=show?'block':'none';
-      if(show) lp.innerHTML=flash?('🎯 感度 '+lookSens.toFixed(1)+'<span>[ ]キーで調整できるよ</span>')
+    const fine=matchMedia('(pointer:fine)').matches;
+    const mode=flash?'sens':(canLook()&&fine&&!pointerLocked)?'lock':(canLook()&&!fine&&!touchLookUsed)?'touch':'';
+    const key=mode?mode+lookSens:'';
+    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display=mode?'block':'none';
+      if(mode) lp.innerHTML=mode==='sens'?('🎯 感度 '+lookSens.toFixed(1)+'<span>[ ]キーで調整できるよ</span>')
+        :mode==='touch'?('👆 画面をスワイプで視点が動くよ！<span>左スティックで移動 ・ 右側スワイプで視点 ・ FIREで撃つ</span>')
         :('🖱️ 画面をクリックで視点操作スタート！<span>マウスで視点 ・ 左クリックで撃つ ・ Escで解除 ・ 感度 '+lookSens.toFixed(1)+'（[ ]キーで調整）</span>'); }
   }
   if(inLobby){
