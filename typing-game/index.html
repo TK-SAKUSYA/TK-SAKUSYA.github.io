@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>タイピングゲーム⌨️⚡</title>
+<meta name="description" content="ローマ字タイピングゲーム。60秒でどれだけ打てるか挑戦しよう！">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#0f1226; --card:#1b1f3d; --card2:#232850; --text:#f4f6ff; --muted:#9aa3d0;
+    --accent:#ffd93d; --accent2:#6c5ce7; --good:#2ee6a8; --bad:#ff5d73; --key:#2a2f5c;
+  }
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:radial-gradient(1000px 600px at 20% -10%, #2b2f6e 0%, transparent 60%),
+               radial-gradient(900px 500px at 110% 10%, #4a2b6e 0%, transparent 55%),
+               var(--bg);
+    color:var(--text); min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    padding:16px 12px 28px; user-select:none;
+  }
+  h1{ font-size:clamp(26px,6vw,40px); letter-spacing:.04em; text-align:center; margin:6px 0 2px; }
+  h1 .zap{ color:var(--accent); }
+  .sub{ color:var(--muted); font-size:14px; text-align:center; margin-bottom:14px; }
+  .wrap{ width:min(860px,100%); }
+  .card{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid #343a75; border-radius:20px; padding:20px;
+    box-shadow:0 18px 40px rgba(0,0,0,.35);
+  }
+  .hidden{ display:none !important; }
+
+  /* 設定 */
+  .label{ font-size:13px; color:var(--muted); margin:14px 0 8px; font-weight:700; letter-spacing:.08em; }
+  .label:first-child{ margin-top:0; }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; }
+  .opt{
+    flex:1; min-width:96px; padding:14px 10px; border-radius:14px; cursor:pointer; text-align:center;
+    background:var(--key); border:2px solid transparent; color:var(--text); font-size:17px; font-weight:800;
+    font-family:inherit; transition:transform .08s, border-color .15s, background .15s;
+  }
+  .opt small{ display:block; font-size:12px; color:var(--muted); font-weight:600; margin-top:3px; }
+  .opt:active{ transform:scale(.97); }
+  .opt.sel{ border-color:var(--accent); background:#3a3f7d; }
+  .start-btn{
+    width:100%; margin-top:22px; padding:18px; border:none; border-radius:16px; cursor:pointer;
+    background:linear-gradient(90deg,var(--accent),#ffb03d); color:#3a2a00;
+    font-size:22px; font-weight:900; font-family:inherit; letter-spacing:.06em;
+    box-shadow:0 10px 24px rgba(255,185,61,.35); transition:transform .08s;
+  }
+  .start-btn:active{ transform:scale(.98); }
+  .best-line{ text-align:center; color:var(--muted); margin-top:14px; font-size:14px; }
+  .best-line b{ color:var(--accent); font-size:17px; }
+  .howto{ margin-top:16px; color:var(--muted); font-size:13.5px; line-height:1.9; text-align:center; }
+
+  /* ゲーム画面 */
+  .hud{ display:flex; gap:10px; margin-bottom:12px; }
+  .hud .box{
+    flex:1; background:var(--card); border:1px solid #343a75; border-radius:14px;
+    padding:10px 6px; text-align:center;
+  }
+  .hud .k{ font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.1em; }
+  .hud .v{ font-size:clamp(20px,5vw,28px); font-weight:900; font-variant-numeric:tabular-nums; }
+  .hud .v.combo-hot{ color:var(--accent); }
+  .timebar{ height:12px; background:#141737; border-radius:99px; overflow:hidden; margin-bottom:14px; border:1px solid #343a75; }
+  .timebar > div{ height:100%; width:100%; border-radius:99px;
+    background:linear-gradient(90deg,var(--good),#57c8ff); transition:width .1s linear; }
+  .timebar.low > div{ background:linear-gradient(90deg,var(--bad),#ffb03d); }
+
+  .stage{ text-align:center; padding:30px 12px 26px; position:relative; overflow:hidden; }
+  .stage.shake{ animation:shake .22s; }
+  @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .jp{ font-size:clamp(24px,6vw,38px); font-weight:900; margin-bottom:8px; min-height:1.3em; }
+  .romaji{
+    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:clamp(26px,7vw,46px); font-weight:700; letter-spacing:.14em; word-break:break-all; line-height:1.35;
+  }
+  .romaji .done{ color:var(--good); }
+  .romaji .cur{ color:var(--accent); border-bottom:4px solid var(--accent); }
+  .romaji .rest{ color:#6d76b8; }
+  .romaji .wrongflash{ color:var(--bad) !important; border-color:var(--bad) !important; }
+  .next-word{ margin-top:16px; color:var(--muted); font-size:14px; min-height:1.4em; }
+  .pop{
+    position:absolute; left:50%; top:38%; transform:translate(-50%,-50%);
+    font-size:30px; font-weight:900; color:var(--accent); pointer-events:none; opacity:0;
+    text-shadow:0 4px 18px rgba(0,0,0,.5);
+  }
+  .pop.go{ animation:pop .7s ease-out; }
+  @keyframes pop{ 0%{opacity:0; transform:translate(-50%,-30%) scale(.7)}
+                  25%{opacity:1; transform:translate(-50%,-55%) scale(1.15)}
+                  100%{opacity:0; transform:translate(-50%,-110%) scale(1)} }
+
+  /* キーボード */
+  .kb{ margin-top:14px; display:flex; flex-direction:column; gap:7px; align-items:center; }
+  .kb .krow{ display:flex; gap:7px; justify-content:center; width:100%; }
+  .key{
+    width:min(64px,8.6vw); aspect-ratio:1/1.05; border-radius:11px; border:1px solid #3a4080;
+    background:var(--key); color:#c9cfff; font-size:clamp(14px,3.6vw,20px); font-weight:800;
+    font-family:inherit; cursor:pointer; text-transform:uppercase; padding:0;
+    box-shadow:0 4px 0 #171b42; transition:transform .05s, background .1s, color .1s;
+  }
+  .key.next{ background:var(--accent); color:#3a2a00; border-color:#ffe98a; box-shadow:0 4px 0 #b98a1e, 0 0 18px rgba(255,217,61,.55); }
+  .key.hit{ background:var(--good); color:#04382a; }
+  .key.miss{ background:var(--bad); color:#fff; }
+  .key:active{ transform:translateY(3px); box-shadow:0 1px 0 #171b42; }
+
+  .ctl-row{ display:flex; gap:10px; margin-top:16px; }
+  .ctl{
+    flex:1; padding:13px; border-radius:13px; border:1px solid #3a4080; background:var(--card);
+    color:var(--text); font-size:15px; font-weight:800; font-family:inherit; cursor:pointer;
+  }
+  .ctl:active{ transform:scale(.98); }
+
+  /* 結果 */
+  .result{ text-align:center; }
+  .rank{ font-size:96px; font-weight:900; line-height:1.05;
+    background:linear-gradient(180deg,#ffe98a,var(--accent) 55%,#ff9d3d);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 8px 22px rgba(255,185,61,.35)); }
+  .rank-word{ font-size:19px; font-weight:800; margin-bottom:6px; }
+  .newbest{ color:var(--good); font-weight:900; font-size:17px; min-height:1.4em; }
+  .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:18px 0 4px; }
+  .stats .box{ background:#171b42; border:1px solid #343a75; border-radius:14px; padding:14px 4px; }
+  .stats .k{ font-size:11.5px; color:var(--muted); font-weight:700; letter-spacing:.08em; }
+  .stats .v{ font-size:clamp(20px,5.4vw,29px); font-weight:900; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .stats .v small{ font-size:13px; color:var(--muted); font-weight:700; }
+  footer{ margin-top:20px; color:#5d66a3; font-size:12px; text-align:center; }
+  .confetti{ position:fixed; top:-12px; width:10px; height:16px; z-index:50; pointer-events:none; border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⌨️ タイピング<span class="zap">ゲーム</span> ⚡</h1>
+  <p class="sub">ローマ字を打って、スコアを稼ごう！🔥</p>
+
+  <!-- スタート画面 -->
+  <section id="screen-start" class="card">
+    <div class="label">🎯 むずかしさ</div>
+    <div class="row" id="diff-row">
+      <button class="opt" data-diff="easy">😊 やさしい<small>短いことば</small></button>
+      <button class="opt sel" data-diff="normal">😎 ふつう<small>ながめのことば</small></button>
+      <button class="opt" data-diff="hard">👹 むずかしい<small>文章に挑戦！</small></button>
+    </div>
+    <div class="label">⏰ じかん</div>
+    <div class="row" id="time-row">
+      <button class="opt" data-time="30">30秒<small>サクッと</small></button>
+      <button class="opt sel" data-time="60">60秒<small>おすすめ</small></button>
+      <button class="opt" data-time="90">90秒<small>じっくり</small></button>
+    </div>
+    <button class="start-btn" id="btn-start">▶ スタート！</button>
+    <p class="best-line" id="best-line"></p>
+    <p class="howto">
+      ⌨️ キーボードでローマ字を打つだけ！<br>
+      📱 スマホは画面のキーをタップしてもOK！<br>
+      🔥 ミスせず連続で打つとコンボでスコアUP！
+    </p>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="screen-game" class="hidden">
+    <div class="hud">
+      <div class="box"><div class="k">⏰ のこり</div><div class="v" id="hud-time">60</div></div>
+      <div class="box"><div class="k">⭐ スコア</div><div class="v" id="hud-score">0</div></div>
+      <div class="box"><div class="k">🔥 コンボ</div><div class="v" id="hud-combo">0</div></div>
+      <div class="box"><div class="k">✅ クリア</div><div class="v" id="hud-words">0</div></div>
+    </div>
+    <div class="timebar" id="timebar"><div id="timefill"></div></div>
+
+    <div class="card stage" id="stage">
+      <div class="jp" id="jp"></div>
+      <div class="romaji" id="romaji"></div>
+      <div class="next-word" id="next-word"></div>
+      <div class="pop" id="pop"></div>
+    </div>
+
+    <div class="kb" id="kb"></div>
+
+    <div class="ctl-row">
+      <button class="ctl" id="btn-sound">🔊 音ON</button>
+      <button class="ctl" id="btn-quit">🏳️ やめる</button>
+    </div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="screen-result" class="card result hidden">
+    <div class="rank" id="rank">S</div>
+    <div class="rank-word" id="rank-word"></div>
+    <div class="newbest" id="newbest"></div>
+    <div class="stats">
+      <div class="box"><div class="k">⭐ スコア</div><div class="v" id="st-score">0</div></div>
+      <div class="box"><div class="k">⌨️ 打ったキー</div><div class="v" id="st-typed">0</div></div>
+      <div class="box"><div class="k">🎯 正確さ</div><div class="v" id="st-acc">0<small>%</small></div></div>
+      <div class="box"><div class="k">✅ クリアした言葉</div><div class="v" id="st-words">0</div></div>
+      <div class="box"><div class="k">🔥 最大コンボ</div><div class="v" id="st-combo">0</div></div>
+      <div class="box"><div class="k">⚡ 1分あたり</div><div class="v" id="st-kpm">0<small>キー</small></div></div>
+    </div>
+    <button class="start-btn" id="btn-retry">🔁 もう一回！</button>
+    <div class="ctl-row">
+      <button class="ctl" id="btn-back">⚙️ 設定を変える</button>
+    </div>
+  </section>
+
+  <footer>キーボードでも、画面のキーでも遊べるよ⌨️✨</footer>
+</div>
+
+<script>
+"use strict";
+const WORDS = {
+  easy: [
+    ["ねこ","neko"],["いぬ","inu"],["そら","sora"],["うみ","umi"],["やま","yama"],
+    ["はな","hana"],["つき","tsuki"],["ほし","hoshi"],["あめ","ame"],["ゆき","yuki"],
+    ["かぜ","kaze"],["もり","mori"],["とり","tori"],["さかな","sakana"],["りんご","ringo"],
+    ["みかん","mikan"],["すし","sushi"],["らーめん","ra-men"],["ぱん","pan"],["ぎゅうにゅう","gyuunyuu"],
+    ["でんしゃ","densha"],["くるま","kuruma"],["ひこうき","hikouki"],["ふね","fune"],["じてんしゃ","jitensha"],
+    ["がっこう","gakkou"],["せんせい","sensei"],["ともだち","tomodachi"],["かぞく","kazoku"],["いえ","ie"],
+    ["あさ","asa"],["ひる","hiru"],["よる","yoru"],["はる","haru"],["なつ","natsu"],
+    ["あき","aki"],["ふゆ","fuyu"],["たいよう","taiyou"],["くも","kumo"],["かわ","kawa"],
+    ["うた","uta"],["おんがく","ongaku"],["えいが","eiga"],["ほん","hon"],["てがみ","tegami"],
+    ["さくら","sakura"],["もも","momo"],["いちご","ichigo"],["ぶどう","budou"],["すいか","suika"]
+  ],
+  normal: [
+    ["パソコン","pasokon"],["スマホ","sumaho"],["キーボード","ki-bo-do"],["マウス","mausu"],["ゲーム","ge-mu"],
+    ["ユーチューブ","yu-chu-bu"],["アニメ","anime"],["マンガ","manga"],["サッカー","sakka-"],["やきゅう","yakyuu"],
+    ["バドミントン","badominton"],["すいえい","suiei"],["マラソン","marason"],["キャンプ","kyanpu"],["りょこう","ryokou"],
+    ["おにぎり","onigiri"],["カレーライス","kare-raisu"],["ハンバーガー","hanba-ga-"],["ピザ","piza"],["アイスクリーム","aisukuri-mu"],
+    ["チョコレート","chokore-to"],["クッキー","kukki-"],["ジュース","ju-su"],["コーヒー","ko-hi-"],["おちゃ","ocha"],
+    ["でんき","denki"],["ロボット","robotto"],["うちゅう","uchuu"],["ちきゅう","chikyuu"],["ロケット","roketto"],
+    ["ひみつ","himitsu"],["ぼうけん","bouken"],["ゆうしゃ","yuusha"],["まほう","mahou"],["ドラゴン","doragon"],
+    ["おしろ","oshiro"],["たからもの","takaramono"],["ちず","chizu"],["コンパス","konpasu"],["ぼうえんきょう","bouenkyou"],
+    ["じてん","jiten"],["けいさん","keisan"],["じっけん","jikken"],["はつめい","hatsumei"],["かがく","kagaku"],
+    ["れきし","rekishi"],["ちり","chiri"],["さんすう","sansuu"],["こくご","kokugo"],["えいご","eigo"]
+  ],
+  hard: [
+    ["きょうは いい てんきです","kyouhaiitenkidesu"],
+    ["あした がっこうへ いきます","ashitagakkouheikimasu"],
+    ["わたしは ゲームが すきです","watashihage-mugasukidesu"],
+    ["はやく うてるように なりたい","hayakuuteruyouninaritai"],
+    ["れんしゅうすれば うまくなる","renshuusurebaumakunaru"],
+    ["ともだちと あそびに いく","tomodachitoasobiniiku"],
+    ["おいしい ごはんを たべたい","oishiigohanwotabetai"],
+    ["うちゅうへ いってみたいな","uchuuheittemitaina"],
+    ["ゆめは おおきく もとう","yumehaookikumotou"],
+    ["あきらめなければ かてる","akiramenakerebakateru"],
+    ["すごい スピードで うっている","sugoissupi-dodeutteiru"],
+    ["キーボードを みないで うつ","ki-bo-dowominaideutsu"],
+    ["まいにち すこしずつ れんしゅう","mainichisukoshizutsurenshuu"],
+    ["コンボを つなげて スコアアップ","konbowotsunagetesukoaappu"],
+    ["さいごまで あきらめるな","saigomadeakirameruna"],
+    ["やれば できる それが たいせつ","yarebadekirusoregataisetsu"],
+    ["あたらしい ゲームを つくった","atarashiige-muwotsukutta"],
+    ["にほんの れきしは おもしろい","nihonnorekishihaomoshiroi"],
+    ["さくらの はなが さいている","sakuranohanagasaiteiru"],
+    ["ほしぞらが とても きれいだ","hoshizoragatotomokireida"]
+  ]
+};
+// 「-」は長音として打てるキーに変換（画面キーにも入れる）
+const $ = id => document.getElementById(id);
+const screens = { start:$("screen-start"), game:$("screen-game"), result:$("screen-result") };
+function show(name){ for (const k in screens) screens[k].classList.toggle("hidden", k!==name); }
+
+let diff = "normal", totalTime = 60;
+let playing = false, timeLeft = 0, timerId = null, lastTick = 0;
+let queue = [], current = null, pos = 0;
+let score = 0, combo = 0, maxCombo = 0, typed = 0, correct = 0, miss = 0, wordsCleared = 0;
+let soundOn = true, audioCtx = null;
+
+function bestKey(){ return "typing-best-" + diff + "-" + totalTime; }
+function getBest(){ return Number(localStorage.getItem(bestKey()) || 0); }
+function refreshBest(){
+  const b = getBest();
+  $("best-line").innerHTML = b > 0
+    ? "🏆 この設定のベストスコア：<b>" + b.toLocaleString() + "</b> 点"
+    : "🏆 まだ記録がないよ。最初の記録を作ろう！";
+}
+
+// 設定ボタン
+$("diff-row").addEventListener("click", e => {
+  const btn = e.target.closest("[data-diff]"); if(!btn) return;
+  diff = btn.dataset.diff;
+  document.querySelectorAll("#diff-row .opt").forEach(b => b.classList.toggle("sel", b===btn));
+  refreshBest(); beep(660, .05);
+});
+$("time-row").addEventListener("click", e => {
+  const btn = e.target.closest("[data-time]"); if(!btn) return;
+  totalTime = Number(btn.dataset.time);
+  document.querySelectorAll("#time-row .opt").forEach(b => b.classList.toggle("sel", b===btn));
+  refreshBest(); beep(660, .05);
+});
+
+// キーボード表示
+const KB_ROWS = ["qwertyuiop", "asdfghjkl-", "zxcvbnm"];
+const keyEls = {};
+(function buildKb(){
+  const kb = $("kb");
+  for (const row of KB_ROWS){
+    const div = document.createElement("div"); div.className = "krow";
+    for (const ch of row){
+      const b = document.createElement("button");
+      b.className = "key"; b.textContent = ch; b.dataset.key = ch;
+      b.addEventListener("pointerdown", ev => { ev.preventDefault(); pressKey(ch); });
+      keyEls[ch] = b; div.appendChild(b);
+    }
+    kb.appendChild(div);
+  }
+})();
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function refillQueue(){ queue = shuffle(WORDS[diff].slice()); }
+function nextWord(){
+  if (queue.length < 2) refillQueue();
+  current = queue.shift(); pos = 0;
+  renderWord();
+  const nx = queue[0];
+  $("next-word").textContent = nx ? "つぎ ▶ " + nx[0] : "";
+}
+function renderWord(wrong){
+  $("jp").textContent = current[0];
+  const r = current[1];
+  let html = "";
+  for (let i=0;i<r.length;i++){
+    const cls = i < pos ? "done" : (i === pos ? ("cur" + (wrong ? " wrongflash" : "")) : "rest");
+    html += '<span class="' + cls + '">' + r[i] + "</span>";
+  }
+  $("romaji").innerHTML = html;
+  for (const k in keyEls) keyEls[k].classList.toggle("next", k === r[pos]);
+}
+function updateHud(){
+  $("hud-time").textContent = Math.ceil(timeLeft);
+  $("hud-score").textContent = score.toLocaleString();
+  const c = $("hud-combo");
+  c.textContent = combo;
+  c.classList.toggle("combo-hot", combo >= 20);
+  $("hud-words").textContent = wordsCleared;
+  const pct = Math.max(0, timeLeft / totalTime * 100);
+  $("timefill").style.width = pct + "%";
+  $("timebar").classList.toggle("low", timeLeft <= 10);
+}
+function popText(txt){
+  const p = $("pop"); p.textContent = txt;
+  p.classList.remove("go"); void p.offsetWidth; p.classList.add("go");
+}
+function flashKey(ch, cls){
+  const el = keyEls[ch]; if(!el) return;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 130);
+}
+
+function pressKey(ch){
+  if (!playing || !current) return;
+  ch = ch.toLowerCase();
+  if (!/^[a-z-]$/.test(ch)) return;
+  typed++;
+  const target = current[1][pos];
+  if (ch === target){
+    correct++; combo++; maxCombo = Math.max(maxCombo, combo);
+    score += 10 + Math.min(40, Math.floor(combo / 10) * 5);
+    pos++;
+    flashKey(ch, "hit");
+    beep(520 + Math.min(combo, 40) * 9, .045);
+    if (pos >= current[1].length){
+      wordsCleared++;
+      const bonus = current[1].length * 5;
+      score += bonus;
+      popText("+" + bonus + " 🎉");
+      beep(880, .09); setTimeout(() => beep(1320, .12), 70);
+      nextWord();
+    } else {
+      renderWord(false);
+    }
+  } else {
+    miss++; combo = 0;
+    flashKey(ch, "miss");
+    beep(150, .12, "square");
+    const st = $("stage");
+    st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake");
+    renderWord(true);
+    setTimeout(() => { if (playing) renderWord(false); }, 160);
+  }
+  updateHud();
+}
+
+document.addEventListener("keydown", e => {
+  if (!playing) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape"){ quitGame(); return; }
+  if (e.key.length === 1){ e.preventDefault(); pressKey(e.key); }
+});
+
+function beep(freq, dur, type){
+  if (!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(_){}
+}
+
+function startGame(){
+  score = 0; combo = 0; maxCombo = 0; typed = 0; correct = 0; miss = 0; wordsCleared = 0;
+  timeLeft = totalTime; playing = true;
+  refillQueue(); nextWord(); updateHud();
+  show("game");
+  beep(784, .1); setTimeout(() => beep(1047, .14), 110);
+  lastTick = performance.now();
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    const now = performance.now();
+    timeLeft -= (now - lastTick) / 1000;
+    lastTick = now;
+    if (timeLeft <= 0){ timeLeft = 0; updateHud(); finishGame(); return; }
+    updateHud();
+  }, 100);
+}
+function stopTimer(){ clearInterval(timerId); timerId = null; }
+function quitGame(){
+  playing = false; stopTimer();
+  show("start"); refreshBest();
+}
+function finishGame(){
+  playing = false; stopTimer();
+  beep(659, .14); setTimeout(() => beep(880, .14), 140); setTimeout(() => beep(1175, .25), 280);
+  const acc = typed ? Math.round(correct / typed * 100) : 0;
+  const kpm = Math.round(correct / totalTime * 60);
+  // ランクは1分あたりの正打数で判定
+  let rank, word;
+  if (kpm >= 220){ rank="S"; word="👑 タイピングの神！！"; }
+  else if (kpm >= 170){ rank="A"; word="🔥 めちゃくちゃ速い！！"; }
+  else if (kpm >= 120){ rank="B"; word="😎 かなり速い！"; }
+  else if (kpm >= 80){ rank="C"; word="👍 いいペース！"; }
+  else if (kpm >= 45){ rank="D"; word="🌱 伸びしろたっぷり！"; }
+  else { rank="E"; word="🐣 まずはホームポジションから！"; }
+  $("rank").textContent = rank;
+  $("rank-word").textContent = word;
+  $("st-score").textContent = score.toLocaleString();
+  $("st-typed").textContent = typed.toLocaleString();
+  $("st-acc").innerHTML = acc + "<small>%</small>";
+  $("st-words").textContent = wordsCleared;
+  $("st-combo").textContent = maxCombo;
+  $("st-kpm").innerHTML = kpm + "<small>キー</small>";
+  const prevBest = getBest();
+  if (score > prevBest){
+    localStorage.setItem(bestKey(), String(score));
+    $("newbest").textContent = prevBest > 0 ? "🎊 ベストスコア更新！！ 🎊" : "🎊 はじめての記録！！ 🎊";
+    confetti();
+  } else {
+    $("newbest").textContent = "🏆 ベスト：" + prevBest.toLocaleString() + " 点";
+  }
+  show("result");
+}
+function confetti(){
+  const colors = ["#ffd93d","#2ee6a8","#57c8ff","#ff5d73","#b388ff"];
+  for (let i=0;i<70;i++){
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = Math.random()*100 + "vw";
+    d.style.background = colors[i % colors.length];
+    d.style.transform = "rotate(" + Math.random()*360 + "deg)";
+    document.body.appendChild(d);
+    d.animate([
+      { transform:"translateY(0) rotate(0deg)", opacity:1 },
+      { transform:"translateY(105vh) rotate(" + (360+Math.random()*540) + "deg)", opacity:.9 }
+    ], { duration: 1800 + Math.random()*1600, delay: Math.random()*350, easing:"cubic-bezier(.2,.7,.4,1)" })
+    .onfinish = () => d.remove();
+  }
+}
+
+$("btn-start").addEventListener("click", startGame);
+$("btn-retry").addEventListener("click", startGame);
+$("btn-back").addEventListener("click", () => { show("start"); refreshBest(); });
+$("btn-quit").addEventListener("click", quitGame);
+$("btn-sound").addEventListener("click", () => {
+  soundOn = !soundOn;
+  $("btn-sound").textContent = soundOn ? "🔊 音ON" : "🔇 音OFF";
+  if (soundOn) beep(880, .07);
+});
+refreshBest();
+</script>
+</body>
+</html>
