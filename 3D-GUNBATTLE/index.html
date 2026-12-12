@@ -308,7 +308,7 @@ box(66,.5,.9,0xff3d2e,0,5.1,-WALL); box(66,.5,.9,0xffb800,0,5.1,WALL); box(.9,.5
 const obstacles=[]; // {x,z,hx,hz}
 function crate(x,z,s,c,h){ box(s,h||s,s,c,x,(h||s)/2,z); obstacles.push({x:x,z:z,hx:s/2+.35,hz:s/2+.35}); }
 crate(-10,-10,3,0xf59e0b); crate(10,-12,3,0xef4444); crate(-12,10,3,0x3b82f6); crate(12,12,3,0x22c55e);
-crate(0,-18,4,0xa855f7); crate(0,18,4,0xec4899); crate(-20,0,3,0xf97316); crate(20,0,3,0x06b6d4);
+crate(0,-18,4,0xa855f7); crate(-9,19,4,0xec4899); // スポーン正面(z=22→-z方向)を塞がない位置 crate(-20,0,3,0xf97316); crate(20,0,3,0x06b6d4);
 crate(-6,6,2,0xeab308); crate(7,-5,2,0x84cc16); crate(-18,-18,2.5,0x64748b); crate(18,20,2.5,0x78716c);
 crate(5,14,2,0xf43f5e); crate(-15,18,2,0x14b8a6);
 // ramps / towers (visual)
