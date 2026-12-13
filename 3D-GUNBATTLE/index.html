@@ -1377,8 +1377,8 @@ function animate(){
     // idle camera spin on menu
     if(!playing&&!gameOver){ const t=performance.now()*.00012; camera.position.set(Math.sin(t)*24,10,Math.cos(t)*24); camera.lookAt(0,1,0); }
   }
-  // ズーム：左クリック長押し（撃ちながら）／右クリック長押しで覗き込み
-  zooming=playing&&!gameOver&&(mouseDown||rightHeld);
+  // ズーム（照準）：右クリック長押しで覗き込み
+  zooming=playing&&!gameOver&&rightHeld; // 照準（ズーム）は右クリック長押しだけ。左クリックは射撃専用
   gunGroup.position.x+=((zooming?0:.42)-gunGroup.position.x)*Math.min(1,dt*12);
   if(!playing||gameOver){ if(Math.abs(camera.fov-75)>.05){ camera.fov+=(75-camera.fov)*Math.min(1,dt*10); camera.updateProjectionMatrix(); } }
   // 武器切り替え：クルッと1回転＋少し沈む
