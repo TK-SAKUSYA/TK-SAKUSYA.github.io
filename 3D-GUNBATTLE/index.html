@@ -169,7 +169,19 @@ canvas{display:block}
 .modeCard .modeName{font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1}
 .modeCard .modeSub{font-size:12px;font-weight:800;opacity:.92;margin-top:5px;line-height:1.6}
 .ruleList{font-size:12px;line-height:1.9;font-weight:700;opacity:.92;margin-top:10px}
-.playWrap{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);text-align:center;pointer-events:auto;width:min(460px,92vw)}
+.lobbyMenuBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;background:rgba(8,10,16,.82);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:8px 10px;pointer-events:auto;backdrop-filter:blur(8px);z-index:5}
+.lobbyMenuBar button{border:0;background:transparent;color:#fff;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px;border-radius:14px}
+.lobbyMenuBar button:hover{background:rgba(255,255,255,.12)}
+.lobbyMenuBar .mi{font-size:26px;line-height:1}
+#menuScreen{z-index:32}
+.menuRow{display:flex;align-items:center;gap:12px;background:#1a1e2b;border:2px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;margin-top:10px}
+.menuRow .ic{font-size:30px}
+.menuRow b{flex:1;font-size:15px}
+.menuRow small{display:block;color:#cbd5e1;font-weight:700;margin-top:2px;line-height:1.5}
+.menuRow button{border:0;border-radius:10px;padding:11px 16px;font-weight:900;font-size:13px;cursor:pointer;background:var(--accent2);color:#1a1207;font-family:inherit;white-space:nowrap}
+.menuRow button:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.55);cursor:default}
+#rangeExitBtn{position:absolute;top:14px;right:14px;z-index:9;border:0;border-radius:999px;padding:12px 20px;font-weight:900;font-size:15px;background:#ef4444;color:#fff;cursor:pointer;font-family:inherit;display:none}
+.playWrap{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);text-align:center;pointer-events:auto;width:min(460px,92vw)}
 .playMode{display:inline-block;background:rgba(10,12,18,.85);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 16px;font-weight:900;font-size:13px;margin-bottom:8px}
 #lobbyBattleBtn{display:block;width:100%;border:0;border-bottom:7px solid #15803d;border-radius:20px;padding:18px 10px 14px;font-size:clamp(34px,7vw,52px);font-weight:900;letter-spacing:.14em;color:#fff;background:linear-gradient(180deg,#4ade80,#22c55e 55%,#16a34a);cursor:pointer;box-shadow:0 18px 44px rgba(34,197,94,.45);font-family:inherit}
 #lobbyBattleBtn:active{transform:translateY(4px);border-bottom-width:3px}
@@ -180,7 +192,7 @@ canvas{display:block}
   #lobbyLeft{left:8px}#lobbyRight{right:8px}
   #lobbyRight .ruleList,#lobbyRight .mapInfo{display:none}
   .modeCard .modeName{font-size:24px}
-  .playWrap{bottom:186px;width:min(300px,54vw)}
+  .playWrap{bottom:250px;width:min(300px,54vw)}
   .slotRow .cat{display:none}
   .slotRow b{font-size:12px}
   #lobbyLeft .ready{display:none}
@@ -261,12 +273,34 @@ canvas{display:block}
   <section class="lobbyPanel" id="lobbyRight" aria-label="ゲームモード">
     <div class="modeCard"><div class="modeName">⚔️ 1v1</div><div class="modeSub">先に <b>5点</b> 取った方の勝ち！<br>敵の武器は毎ラウンド ランダム🎲</div></div>
     <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>ARENA 01</b><span>ブロックに乗って戦おう！<br>爆発タルも使える🛢️💥</span></div></div>
-    <div class="ruleList">👆 スワイプ／マウスで視点<br>🦘 JUMP×2で2段ジャンプ<br>🎯 照準は画面中央<br>🚶 ロビーは歩き回れるよ<br>🕺 Tキーでエモート（三人称）<br>💾 鍵・武器・装備は自動セーブ！</div>
+    <div class="ruleList">👆 スワイプ／マウスで視点<br>🦘 JUMP×2で2段ジャンプ<br>🎯 照準は画面中央<br>🚶 ロビーは歩き回れるよ<br>🕺 Tキーでエモート（三人称）<br>🚶 左=武器屋 右=マーケット 前=マッチ場 後ろ=射撃場<br>💾 鍵・武器・装備は自動セーブ！</div>
   </section>
   <div class="playWrap">
     <div class="playMode">🎯 1v1 ARENA ・ 先に5点で勝利🏆</div>
     <button id="lobbyBattleBtn" type="button">▶ PLAY</button>
-    <div class="playSub"><button id="lobbyLoadoutBtn" type="button">🎒 装備を変える</button><button id="lobbyShopBtn" type="button">🛒 ショップ</button></div>
+    <div class="playSub"><button id="lobbyLoadoutBtn" type="button">🎒 装備を変える</button><button id="lobbyShopBtn" type="button">🛒 武器屋</button></div>
+  </div>
+  <nav class="lobbyMenuBar" aria-label="ロビーメニュー">
+    <button type="button" data-menu="weapons"><span class="mi">🔫</span>武器</button>
+    <button type="button" data-menu="tasks"><span class="mi">📋</span>タスク</button>
+    <button type="button" data-menu="market"><span class="mi">🛍️</span>ショップ</button>
+    <button type="button" data-menu="pass"><span class="mi">🪽</span>パス</button>
+    <button type="button" data-menu="settings"><span class="mi">⚙️</span>設定</button>
+    <button type="button" data-menu="event"><span class="mi">❄️</span>イベント</button>
+  </nav>
+</div>
+<button id="rangeExitBtn" type="button">🚪 射撃場を出る</button>
+<!-- ロビーメニュー（タスク／マーケット／パス／設定／イベント） -->
+<div class="overlay hidden" id="menuScreen">
+  <div class="card shopCard">
+    <div class="lobbyTop">
+      <span class="badge" id="menuBadge">MENU</span>
+      <div class="lobbyStatus">🔑 所持キー <b class="keysVal">40</b></div>
+    </div>
+    <h1 id="menuTitle" style="font-size:clamp(28px,5vw,40px)">メニュー</h1>
+    <p id="menuDesc"></p>
+    <div id="menuBody"></div>
+    <button class="cta walk" id="menuCloseBtn" type="button" style="margin-top:14px;width:100%">✕ 閉じる</button>
   </div>
 </div>
 
@@ -336,7 +370,7 @@ if(!window.THREE){
 }
 // ---------- Audio ----------
 let AC=null; function ac(){if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended')AC.resume(); return AC;}
-function beep(freq,dur,type,vol,slide){try{const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type||'square';o.frequency.value=freq;if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+dur);g.gain.setValueAtTime(vol||.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur);}catch(e){}}
+function beep(freq,dur,type,vol,slide){if(typeof saveStats!=='undefined'&&saveStats.sound===false)return;try{const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type||'square';o.frequency.value=freq;if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+dur);g.gain.setValueAtTime(vol||.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur);}catch(e){}}
 function sShoot(d){ if(!d)return; if(d.kind==='melee'){beep(300,.08,'sawtooth',.09,720);return;} if(d.kind==='util'){beep(520,.07,'sine',.1,240);return;} if(d.id==='rpg'){beep(120,.32,'sawtooth',.24,45)} else if(d.id==='shotgun'){beep(160,.18,'sawtooth',.22,40)} else if(d.id==='sniper'||d.id==='revolver'){beep(230,.16,'sawtooth',.2,55)} else if(d.cat==='sub'){beep(520,.09,'square',.15,120)} else {beep(340,.07,'square',.13,90)} }
 function sHit(head){beep(head?900:650,.06,'sine',.14)}
 function sKill(){beep(520,.12,'sine',.16); setTimeout(()=>beep(880,.16,'sine',.16),70)}
@@ -425,13 +459,13 @@ CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{w.cat=c.id;}));
 let keysBalance=40, runKeys=0;
 const owned={}; CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{ if(w.price===0) owned[w.id]=true; }));
 const loadoutSel={main:'rifle',sub:'pistol',melee:'knife',util:'grenade'};
-let saveStats={wins:0,losses:0,best:0};
+let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true};
 function saveGame(){ try{ localStorage.setItem('br3d-save',JSON.stringify({keys:keysBalance,owned:Object.keys(owned),loadout:loadoutSel,stats:saveStats})); }catch(e){} }
 function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||'null'); if(!d)return;
   if(typeof d.keys==='number') keysBalance=d.keys;
   if(Array.isArray(d.owned)) d.owned.forEach(id=>owned[id]=true);
   if(d.loadout) CATMETA.forEach(c=>{ if(d.loadout[c.id]&&owned[d.loadout[c.id]]) loadoutSel[c.id]=d.loadout[c.id]; });
-  if(d.stats) saveStats={wins:d.stats.wins|0,losses:d.stats.losses|0,best:d.stats.best|0};
+  if(d.stats) saveStats=Object.assign(saveStats,d.stats);
 }catch(e){} }
 loadGame();
 let slots=[];
@@ -552,6 +586,8 @@ function buildViewmodel(def){
   const rs=box(.19,.19,.24,sleeve,.05,-.32,.42,G); rs.rotation.x=.45;
   if(def.kind==='gun'){ const la=box(.16,.16,.55,armSkin,-.14,-.22,-.18,G); la.rotation.x=.35; la.rotation.z=-.25;
     const ls=box(.18,.18,.22,sleeve,-.24,-.34,.02,G); ls.rotation.x=.35; }
+  if(saveStats.skin){ const sk=new THREE.Color(saveStats.skin);
+    G.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color&&(o.material.color.getHex()===0x1f2937||o.material.color.getHex()===0x374151)){ o.material=o.material.clone(); o.material.color.copy(sk); } }); }
   G.traverse(o=>{o.castShadow=false});
 }
 buildSlots(); buildViewmodel(curDef());
@@ -575,6 +611,49 @@ box(3.4,.95,1.1,0x92400e,-7.5,.48,11,lobbyGroup); box(3.8,.18,1.5,0xffb800,-7.5,
 box(.18,1.7,.18,0x78350f,-9.2,1.85,11,lobbyGroup); box(.18,1.7,.18,0x78350f,-5.8,1.85,11,lobbyGroup); box(3.8,.16,1.6,0xff3d2e,-7.5,2.75,11,lobbyGroup);
 box(.5,.5,.5,0xffb800,-7.5,1.45,11,lobbyGroup);
 const shopLight=new THREE.PointLight(0xffb800,.9,11); shopLight.position.set(-7.5,2.4,11); lobbyGroup.add(shopLight);
+// ===== ロビー大幅アップデート：武器屋（左）／マーケット（右）／マッチ場（前）／射撃場（後ろ） =====
+function makeSign(text,color,x,y,z,ry,w){
+  const cv=document.createElement('canvas'); cv.width=512; cv.height=128;
+  const cx=cv.getContext('2d'); cx.fillStyle='rgba(8,10,16,.92)'; cx.fillRect(0,0,512,128);
+  cx.strokeStyle=color; cx.lineWidth=8; cx.strokeRect(6,6,500,116);
+  cx.font='900 58px sans-serif'; cx.textAlign='center'; cx.textBaseline='middle';
+  cx.fillStyle=color; cx.shadowColor=color; cx.shadowBlur=18; cx.fillText(text,256,68);
+  const tex=new THREE.CanvasTexture(cv);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w||7,(w||7)/4),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
+  m.position.set(x,y,z); m.rotation.y=ry||0; lobbyGroup.add(m); return m;
+}
+function arch(x,z,ry,color){ // 入口アーチ
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; lobbyGroup.add(g);
+  box(.8,5,.8,color,-3.2,2.5,0,g); box(.8,5,.8,color,3.2,2.5,0,g); box(7.6,.9,.9,0x111827,0,5.2,0,g);
+  box(6,.14,3,0xb91c1c,0,.07,0,g); // 赤いカーペット
+  return g;
+}
+arch(-14,19,Math.PI/2,0xec4899); makeSign('WEAPONS','#f472b6',-14,6.4,19,Math.PI/2,8);
+arch(14,19,-Math.PI/2,0xf59e0b); makeSign('MARKET','#fbbf24',14,6.4,19,-Math.PI/2,8);
+makeSign('DUELS','#c084fc',0,6.6,-8,0,7);
+arch(0,28.5,0,0x06b6d4); makeSign('SHOOTING RANGE','#22d3ee',0,6.4,28.5,Math.PI,10);
+// 赤カーペットの道（前・左・右・後ろ）
+box(4,.1,16,0xb91c1c,0,.05,4,lobbyGroup); box(16,.1,4,0xb91c1c,-8,.05,19,lobbyGroup);
+box(16,.1,4,0xb91c1c,8,.05,19,lobbyGroup); box(4,.1,8,0xb91c1c,0,.05,25,lobbyGroup);
+// マッチ場：1v1パッドとドア
+[-6,0,6].forEach(x=>{ box(4,.16,4,0x1e293b,x,.08,-15,lobbyGroup);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,1.5,28),new THREE.MeshBasicMaterial({color:0x22d3ee,side:THREE.DoubleSide,transparent:true,opacity:.9}));
+  ring.rotation.x=-Math.PI/2; ring.position.set(x,.18,-15); lobbyGroup.add(ring);
+  box(3,4.4,.5,0x334155,x,2.2,-18,lobbyGroup); box(2.2,3.4,.2,0x0ea5e9,x,1.7,-17.7,lobbyGroup); });
+makeSign('1v1','#38bdf8',0,5.6,-17.6,0,4);
+// クリスマスツリー＆飾り
+function xmasTree(x,z){ box(.4,.8,.4,0x78350f,x,.4,z,lobbyGroup);
+  [[1.9,1.6],[1.45,2.6],[1,3.5]].forEach(([r,y])=>{ const cone=new THREE.Mesh(new THREE.ConeGeometry(r,1.7,10),mat(0x166534)); cone.position.set(x,y,z); lobbyGroup.add(cone); });
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.32),new THREE.MeshBasicMaterial({color:0xfacc15})); star.position.set(x,4.6,z); lobbyGroup.add(star);
+  [0xef4444,0xfacc15,0x38bdf8,0xec4899].forEach((c,i)=>{ const b=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),new THREE.MeshBasicMaterial({color:c}));
+    const a=i*1.7; b.position.set(x+Math.cos(a)*1.1,1.8+i*.55,z+Math.sin(a)*1.1); lobbyGroup.add(b); });
+  box(.7,.7,.7,0xef4444,x+1.2,.35,z+.6,lobbyGroup); box(.55,.55,.55,0x22c55e,x-1.1,.28,z+.4,lobbyGroup);
+}
+xmasTree(-10,25); xmasTree(10,25); xmasTree(-10,-2); xmasTree(10,-2); xmasTree(-20,19); xmasTree(20,19);
+// 武器屋・マーケットの棚
+[-22,-19].forEach(z=>{ box(1,2.2,3,0x334155,-19,1.1,z+38,lobbyGroup); });
+box(3,1.1,1.2,0x92400e,19,.55,19,lobbyGroup); box(3.4,.16,1.5,0xf59e0b,19,1.2,19,lobbyGroup);
+box(.6,.6,.6,0xec4899,18.2,1.6,19,lobbyGroup); box(.6,.6,.6,0x38bdf8,19.8,1.6,19,lobbyGroup);
 // lobby NPC rivals (friendly in lobby, wave in place)
 // Roblox風アバター（R6体型）
 function makeRobloxAvatar(g,o){
@@ -645,7 +724,7 @@ playerAvatar=new THREE.Group();
 const _pa=makeRobloxAvatar(playerAvatar,{skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,accent:0xff3d2e,face:'smile',hair:'spiky',hairColor:0x111827,headphones:true});
 playerAvatar.userData.parts=_pa; playerAvatar.visible=false; scene.add(playerAvatar);
 function setEmote(on){ emoteOn=on; emoteT=0; if(playerAvatar)playerAvatar.visible=on; gunGroup.visible=!on;
-  if(on){ feed('🕺 エモート！（移動／Tキーで終了）'); try{beep(660,.1,'sine',.12); setTimeout(()=>beep(880,.1,'sine',.12),120); setTimeout(()=>beep(1100,.14,'sine',.12),240);}catch(e){} } }
+  if(on){ saveStats.emotes=(saveStats.emotes||0)+1; saveGame(); feed('🕺 エモート！（移動／Tキーで終了）'); try{beep(660,.1,'sine',.12); setTimeout(()=>beep(880,.1,'sine',.12),120); setTimeout(()=>beep(1100,.14,'sine',.12),240);}catch(e){} } }
 const lobbyColliders=[
   {x:0,z:19,hx:6,hz:5,top:.14},          // カーペット
   {x:0,z:-8,hx:2.8,hz:1.1,top:.12},      // ゲートの床
@@ -1050,7 +1129,7 @@ function addParticles(pos,color,n){
 }
 function shoot(){
   if(emoteOn) setEmote(false);
-  if(!playing||gameOver||reloading||roundPhase!=='fight') return;
+  if(!playing||gameOver||reloading||(roundPhase!=='fight'&&roundPhase!=='range')) return;
   const now=performance.now(), w=curDef();
   if(!w) return;
   if(w.kind==='melee'){ meleeAttack(w); return; }
@@ -1081,12 +1160,18 @@ function shoot(){
     // gather enemy meshes（＋爆発タルも撃てる：当たると大爆発で攻撃できる）
     let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso); });
     barrels.forEach(b=>{ if(b.alive) targets.push(b.body); });
+    if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
     const hits=raycaster.intersectObjects(targets,false);
     const wallDist=rayBlockDist(origin,dir,90);
     const end=origin.clone().add(dir.clone().multiplyScalar(Math.min(60,wallDist)));
     if(hits.length&&hits[0].distance<wallDist){
       const h=hits[0]; addTracer(origin,h.point,w.infinite?0x67e8f9:0xffe066);
       if(h.object.userData.barrel){ explodeBarrel(h.object.userData.barrel); continue; }
+      if(h.object.userData.rangeTarget){ const g=h.object.userData.rangeTarget; g.userData.down=true; g.rotation.x=-1.35;
+        rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame(); sHit(true);
+        $('hitmark').classList.add('on'); $('hitmark').style.color='#ffb800'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
+        addParticles(h.point,0xef4444,10); feed('🎯 的に命中！（'+rangeHitCount+'個目）');
+        setTimeout(()=>{ g.rotation.x=0; g.userData.down=false; },1600); continue; }
       const e=enemies[h.object.userData.eIdx]; if(!e) continue;
       const isHead=h.object.userData.part==='head';
       const dmg=Math.round(w.dmg*(isHead?w.head:1)*(0.9+Math.random()*.2));
@@ -1206,7 +1291,7 @@ function killEnemy(e,head){
   const idx=enemies.indexOf(e); if(idx<0)return;
   addParticles(e.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0xffffff,18);
   enemies.splice(idx,1);
-  kills++; score+=head?150:100; if(score>best)best=score;
+  kills++; saveStats.kills=(saveStats.kills||0)+1; score+=head?150:100; if(score>best)best=score;
   const keyGain=head?2:1; keysBalance+=keyGain; runKeys+=keyGain; saveGame(); updateKeysUI();
   sKill(); feed((head?'🎯 ヘッドショットKO！ +1点 🔑+2':'💥 KO！ +1点 🔑+1'));
   endRound('you',head);
@@ -1246,7 +1331,8 @@ document.addEventListener('keydown',e=>{ keys[e.code]=true;
   if(inLobby&&!shopOpen&&!deployOpen&&e.code==='Enter')startGame(); // EnterでPLAY
   if(e.code==='KeyT'&&!shopOpen&&!deployOpen&&!gameOver){ setEmote(!emoteOn); return; }
   if(e.code==='KeyM'&&!shopOpen&&!deployOpen&&!gameOver){
-    if(playing&&(roundPhase==='count'||roundPhase==='end')){ openDeploy('match'); return; }
+    if(inRange){ openDeploy('range'); return; }
+if(playing&&(roundPhase==='count'||roundPhase==='end')){ openDeploy('match'); return; }
     if(inLobby){ openDeploy('walk'); return; }
   }
   if(e.code==='Space'&&!e.repeat)jump();
@@ -1303,7 +1389,7 @@ $('btnFire').addEventListener('mousedown',()=>touchFire=true); $('btnFire').addE
 $('btnJump').addEventListener('touchstart',e=>{e.preventDefault(); jump();},{passive:false}); $('btnJump').addEventListener('click',jump);
 $('btnReload').addEventListener('touchstart',e=>{e.preventDefault();startReload();},{passive:false}); $('btnReload').addEventListener('click',startReload);
 $('btnCrouch').addEventListener('touchstart',e=>{e.preventDefault();mobileCrouch=true;},{passive:false}); $('btnCrouch').addEventListener('touchend',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mousedown',()=>mobileCrouch=true); $('btnCrouch').addEventListener('mouseup',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mouseleave',()=>mobileCrouch=false);
-function jump(){ if(!(playing||inLobby)||shopOpen||deployOpen)return; if(playing&&roundPhase!=='fight')return; if(isCrouching&&!isSliding)return;
+function jump(){ if(!(playing||inLobby)||shopOpen||deployOpen)return; if(playing&&roundPhase!=='fight'&&roundPhase!=='range')return; if(isCrouching&&!isSliding)return;
   if(player.onGround){ isSliding=false; slideCooldown=.22; player.vel.y=8.6; player.onGround=false; jumpsLeft=1; }
   else if(jumpsLeft>0){ jumpsLeft--; player.vel.y=8.2; try{beep(620,.09,'sine',.07,900);}catch(e){} addParticles(new THREE.Vector3(player.pos.x,player.pos.y-1.5,player.pos.z),0xffffff,8); } // 2段ジャンプ！
 }
@@ -1370,8 +1456,9 @@ function animate(){
       emoteT+=dt; const t=emoteT, parts=playerAvatar.userData.parts;
       const feet=player.pos.y-STAND_EYE;
       playerAvatar.position.set(player.pos.x,feet+Math.abs(Math.sin(t*6))*.35,player.pos.z);
-      playerAvatar.rotation.y=yaw+Math.PI+Math.sin(t*3)*.6; // カメラ側を向いてノリノリ
-      if(parts){ parts.armL.rotation.x=Math.PI+Math.sin(t*6)*.9; parts.armR.rotation.x=Math.PI-Math.sin(t*6)*.9;
+      playerAvatar.rotation.y=saveStats.emote==='spin'?yaw+Math.PI+t*7:yaw+Math.PI+Math.sin(t*3)*.6; // カメラ側を向いてノリノリ
+      if(parts&&saveStats.emote==='wave'){ parts.armR.rotation.x=Math.PI; parts.armR.rotation.z=-.4+Math.sin(t*10)*.55; parts.armL.rotation.x=Math.sin(t*3)*.3; parts.legL.rotation.x=0; parts.legR.rotation.x=0; }
+      else if(parts){ parts.armL.rotation.x=Math.PI+Math.sin(t*6)*.9; parts.armR.rotation.x=Math.PI-Math.sin(t*6)*.9;
         parts.armL.rotation.z=.5+Math.sin(t*6)*.4; parts.armR.rotation.z=-.5-Math.sin(t*6)*.4;
         parts.legL.rotation.x=Math.sin(t*6)*.7; parts.legR.rotation.x=-Math.sin(t*6)*.7; }
       const back=4.8;
@@ -1383,6 +1470,12 @@ function animate(){
     const inGate=Math.abs(player.pos.x)<2.4&&player.pos.z>-9.6&&player.pos.z<-6.4;
     if(inGate&&!wasInGate){ startGame(); }
     wasInGate=inGate;
+    // ロビーのエリアに入ったら開く（武器屋／マーケット／射撃場）
+    if(!shopOpen&&!deployOpen&&!menuOpen){
+      if(player.pos.x<-16&&Math.abs(player.pos.z-19)<4){ player.pos.x=-15; openShop(null,'lobby'); }
+      else if(player.pos.x>16&&Math.abs(player.pos.z-19)<4){ player.pos.x=15; openMenu('market'); }
+      else if(player.pos.z>27&&Math.abs(player.pos.x)<3.4){ enterRange(); }
+    }
   } else if(playing&&!gameOver){
     elapsed=(performance.now()-startTime)/1000;
     // 1v1フェーズ進行（5秒カウントダウン→戦闘→ラウンド終了→次ラウンド／試合終了）
@@ -1430,8 +1523,9 @@ function animate(){
       emoteT+=dt; const t=emoteT, parts=playerAvatar.userData.parts;
       const feet=player.pos.y-STAND_EYE;
       playerAvatar.position.set(player.pos.x,feet+Math.abs(Math.sin(t*6))*.35,player.pos.z);
-      playerAvatar.rotation.y=yaw+Math.PI+Math.sin(t*3)*.6; // カメラ側を向いてノリノリ
-      if(parts){ parts.armL.rotation.x=Math.PI+Math.sin(t*6)*.9; parts.armR.rotation.x=Math.PI-Math.sin(t*6)*.9;
+      playerAvatar.rotation.y=saveStats.emote==='spin'?yaw+Math.PI+t*7:yaw+Math.PI+Math.sin(t*3)*.6; // カメラ側を向いてノリノリ
+      if(parts&&saveStats.emote==='wave'){ parts.armR.rotation.x=Math.PI; parts.armR.rotation.z=-.4+Math.sin(t*10)*.55; parts.armL.rotation.x=Math.sin(t*3)*.3; parts.legL.rotation.x=0; parts.legR.rotation.x=0; }
+      else if(parts){ parts.armL.rotation.x=Math.PI+Math.sin(t*6)*.9; parts.armR.rotation.x=Math.PI-Math.sin(t*6)*.9;
         parts.armL.rotation.z=.5+Math.sin(t*6)*.4; parts.armR.rotation.z=-.5-Math.sin(t*6)*.4;
         parts.legL.rotation.x=Math.sin(t*6)*.7; parts.legR.rotation.x=-Math.sin(t*6)*.7; }
       const back=4.8;
@@ -1526,10 +1620,10 @@ function renderDeploy(){
     const row=document.createElement('div'); row.className='chipRow';
     CATALOG[c.id].forEach(d=>{
       const chip=document.createElement('button'); chip.type='button';
-      if(owned[d.id]){
+      if(owned[d.id]||deployFrom==='range'){
         chip.className='chip'+(loadoutSel[c.id]===d.id?' active':'');
         chip.innerHTML=d.icon+' '+d.name+'<br><small style="opacity:.7;font-weight:600">'+(d.kind==='util'?('所持数 ×'+d.charges):('威力 '+d.dmg))+'</small>';
-        chip.addEventListener('click',()=>{ loadoutSel[c.id]=d.id; saveGame(); try{beep(500,.05,'square',.07);}catch(e){} renderDeploy(); renderSlots(); });
+        chip.addEventListener('click',()=>{ loadoutSel[c.id]=d.id; if(deployFrom!=='range') saveGame(); try{beep(500,.05,'square',.07);}catch(e){} renderDeploy(); renderSlots(); });
       } else {
         chip.className='chip locked';
         chip.innerHTML='🔒 '+d.name+'<br><small>🔑 '+d.price+' ・ ショップで購入</small>';
@@ -1554,14 +1648,20 @@ function closeShop(){
 function openDeploy(from){
   if(deployOpen||shopOpen) return;
   deployFrom=from||'walk'; if(from==='walk') underlay='walk';
-  $('deployGoBtn').textContent=from==='match'?'✅ この装備で次のラウンドへ！':'▶ この装備でPLAY！';
-  $('deployCancelBtn').textContent=from==='match'?'← 試合にもどる':'← ロビーにもどる';
+  $('deployGoBtn').textContent=from==='match'?'✅ この装備で次のラウンドへ！':from==='range'?'🎯 この装備で射撃場へ！':'▶ この装備でPLAY！';
+  $('deployCancelBtn').textContent=from==='match'?'← 試合にもどる':from==='range'?'← 射撃場にもどる':'← ロビーにもどる';
   deployOpen=true; renderDeploy(); $('deployScreen').classList.remove('hidden');
   document.exitPointerLock&&document.exitPointerLock();
   try{ac();}catch(e){}
 }
 function closeDeploy(){ $('deployScreen').classList.add('hidden'); deployOpen=false; }
 function deployGo(){
+  if(deployFrom==='range'){ // 射撃場：無料で好きな武器を試せる（ロビーの装備には影響しない）
+    closeDeploy(); buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+    buildViewmodel(curDef()); buildSlotButtons(); updateHUD();
+    feed('🎯 '+curDef().icon+curDef().name+' を試し撃ち！');
+    return;
+  }
   if(deployFrom==='match'){ // 待機時間中のロードアウト変更：試合はそのまま続く
     closeDeploy(); buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
     buildViewmodel(curDef()); buildSlotButtons(); updateHUD(); saveGame();
@@ -1606,6 +1706,142 @@ $('shopCloseBtn').addEventListener('click',closeShop);
 $('deployGoBtn').addEventListener('click',deployGo); // 装備を決めてそのまま1v1へ
 $('deployCancelBtn').addEventListener('click',closeDeploy);
 $('deployShopBtn').addEventListener('click',()=>openShop(null,'deploy'));
+
+// ===== ロビーメニュー：タスク／マーケット／パス／設定／イベント =====
+let menuOpen=false;
+let inRange=false, rangeTargets=[], rangeHitCount=0, savedLoadout=null;
+const rangeGroup=new THREE.Group(); rangeGroup.visible=false; scene.add(rangeGroup);
+function spawnRangeTargets(){
+  while(rangeGroup.children.length) rangeGroup.remove(rangeGroup.children[0]);
+  rangeTargets=[];
+  // 白い壁＋赤い的がたくさんある広い射撃場
+  box(56,9,.6,0xe5e7eb,0,4.5,-28,rangeGroup);
+  const spots=[[-20,2,-26],[-12,3.4,-26],[-4,1.8,-26],[4,4.2,-26],[12,2.6,-26],[20,3.8,-26],
+               [-16,5.6,-27.6],[-6,6.4,-27.6],[6,5.8,-27.6],[16,6.6,-27.6],
+               [-24,1.6,-14],[24,1.6,-14],[-18,2.8,-6],[18,2.8,-6],[0,2.2,-16]];
+  spots.forEach(([x,y,z])=>{
+    const g=new THREE.Group(); g.position.set(x,y,z); rangeGroup.add(g);
+    const board=box(1.7,1.7,.18,0xffffff,0,0,0,g); board.userData.rangeTarget=g;
+    const ring=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.1,24),new THREE.MeshBasicMaterial({color:0xef4444}));
+    ring.rotation.x=Math.PI/2; ring.position.z=.12; ring.userData.rangeTarget=g; g.add(ring);
+    const dot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.12,18),new THREE.MeshBasicMaterial({color:0xffffff}));
+    dot.rotation.x=Math.PI/2; dot.position.z=.14; dot.userData.rangeTarget=g; g.add(dot);
+    box(.18,y,.18,0x6b7280,0,-y/2,0,g);
+    g.userData.down=false; rangeTargets.push(board,ring,dot);
+  });
+}
+function enterRange(){
+  if(inRange) return;
+  savedLoadout=Object.assign({},loadoutSel);
+  inRange=true; rangeHitCount=0;
+  if(emoteOn) setEmote(false);
+  cleanupBattle(); spawnRangeTargets(); rangeGroup.visible=true;
+  hp=100; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+  buildViewmodel(curDef()); buildSlotButtons(); updateHUD();
+  player.pos.set(0,1.7,24); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; player.onGround=true;
+  gameOver=false; playing=true; inLobby=false; lobbyGroup.visible=false; roundPhase='range'; foeRef=null;
+  $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block';
+  $('versusBar').style.display='none'; $('rangeExitBtn').style.display='block';
+  $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display='';
+  if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
+  feed('🎯 射撃場！Mキーで好きな武器を無料で試せるよ！的を撃ってみよう！');
+}
+function exitRange(){
+  if(!inRange) return;
+  inRange=false; rangeGroup.visible=false;
+  if(savedLoadout){ Object.assign(loadoutSel,savedLoadout); savedLoadout=null; }
+  $('versusBar').style.display=''; $('rangeExitBtn').style.display='none';
+  enterLobbyWalk();
+  feed('🏠 ロビーに戻ったよ！');
+}
+$('rangeExitBtn').addEventListener('click',exitRange);
+const MARKET_ITEMS=[
+  {id:'emote-spin',icon:'🌀',name:'エモート「スピン」',price:30,desc:'Tキーでクルクル回転！',kind:'emote',value:'spin'},
+  {id:'emote-wave',icon:'👋',name:'エモート「ウェーブ」',price:20,desc:'Tキーで手を振るよ！',kind:'emote',value:'wave'},
+  {id:'skin-red',icon:'🔴',name:'武器カラー「クリムゾン」',price:25,desc:'銃の本体が赤くなる',kind:'skin',value:0xdc2626},
+  {id:'skin-gold',icon:'🟡',name:'武器カラー「ゴールド」',price:40,desc:'銃の本体が金色になる',kind:'skin',value:0xd97706},
+  {id:'skin-cyan',icon:'🔵',name:'武器カラー「サイバー」',price:25,desc:'銃の本体が水色になる',kind:'skin',value:0x0891b2},
+  {id:'skin-purple',icon:'🟣',name:'武器カラー「バイオレット」',price:25,desc:'銃の本体が紫になる',kind:'skin',value:0x7c3aed}
+];
+const TASKS=[
+  {id:'win1',icon:'🏆',name:'1v1で1回勝つ',goal:1,reward:10,get:()=>saveStats.wins||0},
+  {id:'win5',icon:'👑',name:'1v1で5回勝つ',goal:5,reward:30,get:()=>saveStats.wins||0},
+  {id:'kill10',icon:'💀',name:'敵を10回倒す',goal:10,reward:15,get:()=>saveStats.kills||0},
+  {id:'kill50',icon:'☠️',name:'敵を50回倒す',goal:50,reward:40,get:()=>saveStats.kills||0},
+  {id:'emote5',icon:'🕺',name:'エモートを5回する',goal:5,reward:10,get:()=>saveStats.emotes||0},
+  {id:'target20',icon:'🎯',name:'射撃場で的を20個当てる',goal:20,reward:15,get:()=>saveStats.targets||0}
+];
+const PASS_REWARDS=[5,8,10,12,15,20,30];
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function menuRow(icon,title,desc,btnText,disabled,onClick){
+  const row=document.createElement('div'); row.className='menuRow';
+  row.innerHTML='<div class="ic">'+icon+'</div><b>'+title+'<small>'+desc+'</small></b>';
+  const btn=document.createElement('button'); btn.type='button'; btn.textContent=btnText; btn.disabled=!!disabled;
+  if(onClick) btn.addEventListener('click',onClick);
+  row.appendChild(btn); return row;
+}
+function openMenu(kind){
+  if(kind==='weapons'){ openShop(null,'lobby'); return; }
+  menuOpen=true; updateKeysUI();
+  const body=$('menuBody'); body.innerHTML='';
+  const titles={tasks:['📋 TASKS','タスク','達成すると鍵🔑がもらえるクエストだよ！'],
+    market:['🛍️ MARKET','マーケット','鍵🔑でエモートや武器カラーが買えるよ！（武器は左の武器屋）'],
+    pass:['🪽 PASS','シーズンパス','毎日1回、報酬の鍵🔑がもらえるよ！'],
+    settings:['⚙️ SETTINGS','設定','感度や音を変えられるよ！'],
+    event:['❄️ EVENT','クリスマスイベント🎄','期間中は毎日プレゼントの鍵🔑がもらえるよ！']};
+  const t=titles[kind]||titles.tasks;
+  $('menuBadge').textContent=t[0]; $('menuTitle').textContent=t[1]; $('menuDesc').textContent=t[2];
+  if(kind==='tasks'){
+    TASKS.forEach(task=>{
+      const cur=Math.min(task.get(),task.goal), done=cur>=task.goal, claimed=!!(saveStats.claimed||{})[task.id];
+      body.appendChild(menuRow(task.icon,task.name,cur+' / '+task.goal+' ・ 報酬 🔑'+task.reward,
+        claimed?'✅ 受取済み':done?'🎁 受け取る':'進行中',claimed||!done,
+        ()=>{ saveStats.claimed=saveStats.claimed||{}; saveStats.claimed[task.id]=true; keysBalance+=task.reward; saveGame(); updateKeysUI(); beep(880,.15,'sine',.14); openMenu('tasks'); }));
+    });
+  } else if(kind==='market'){
+    MARKET_ITEMS.forEach(item=>{
+      const ownedItem=!!(saveStats.items||{})[item.id];
+      const equipped=item.kind==='emote'?saveStats.emote===item.value:saveStats.skin===item.value;
+      body.appendChild(menuRow(item.icon,item.name,item.desc,
+        equipped?'✅ 装備中':ownedItem?'🎒 装備する':'🔑 '+item.price,
+        equipped||(!ownedItem&&keysBalance<item.price),
+        ()=>{
+          if(!ownedItem){ keysBalance-=item.price; saveStats.items=saveStats.items||{}; saveStats.items[item.id]=true; }
+          if(item.kind==='emote') saveStats.emote=item.value; else saveStats.skin=item.value;
+          saveGame(); updateKeysUI(); buildViewmodel(curDef()); beep(880,.12,'sine',.14); openMenu('market');
+        }));
+    });
+    body.appendChild(menuRow('🕺','エモート「ダンス」（初期）','いつものダンス',saveStats.emote==='dance'?'✅ 装備中':'🎒 装備する',saveStats.emote==='dance',
+      ()=>{ saveStats.emote='dance'; saveGame(); openMenu('market'); }));
+    body.appendChild(menuRow('🔫','武器カラー「ノーマル」（初期）','元の色に戻す',!saveStats.skin?'✅ 装備中':'🎒 装備する',!saveStats.skin,
+      ()=>{ saveStats.skin=null; saveGame(); buildViewmodel(curDef()); openMenu('market'); }));
+  } else if(kind==='pass'){
+    const canClaim=saveStats.passDate!==todayStr();
+    PASS_REWARDS.forEach((r,i)=>{
+      const day=i+1, got=day<=(saveStats.passDay||0), isNext=day===(saveStats.passDay||0)+1;
+      body.appendChild(menuRow(got?'✅':'🎁','DAY '+day,'報酬 🔑'+r,
+        got?'受取済み':isNext?(canClaim?'🎁 受け取る':'明日また来てね'):'🔒',!isNext||!canClaim,
+        ()=>{ saveStats.passDay=day; saveStats.passDate=todayStr(); keysBalance+=r; saveGame(); updateKeysUI(); beep(988,.15,'sine',.14); openMenu('pass'); }));
+    });
+  } else if(kind==='settings'){
+    body.appendChild(menuRow('🎯','視点感度','今は '+lookSens.toFixed(1)+'（[ ]キーでも調整できる）','＋ 上げる',false,
+      ()=>{ lookSens=Math.min(2.5,Math.round((lookSens+.1)*10)/10); try{localStorage.setItem('br3d-look-sens',String(lookSens));}catch(e){} openMenu('settings'); }));
+    body.appendChild(menuRow('🎯','視点感度を下げる','今は '+lookSens.toFixed(1),'− 下げる',false,
+      ()=>{ lookSens=Math.max(.4,Math.round((lookSens-.1)*10)/10); try{localStorage.setItem('br3d-look-sens',String(lookSens));}catch(e){} openMenu('settings'); }));
+    body.appendChild(menuRow(saveStats.sound===false?'🔇':'🔊','サウンド','効果音のオン／オフ',saveStats.sound===false?'🔊 オンにする':'🔇 オフにする',false,
+      ()=>{ saveStats.sound=saveStats.sound===false; saveGame(); openMenu('settings'); }));
+  } else if(kind==='event'){
+    const canClaim=saveStats.eventDate!==todayStr();
+    body.appendChild(menuRow('🎄','クリスマスプレゼント','毎日 🔑10 がもらえるよ！',canClaim?'🎁 受け取る':'✅ 今日は受取済み',!canClaim,
+      ()=>{ saveStats.eventDate=todayStr(); keysBalance+=10; saveGame(); updateKeysUI(); beep(1319,.2,'sine',.14); openMenu('event'); }));
+    body.appendChild(menuRow('⛄','ロビーはクリスマス仕様！','ツリーと飾り付けを見てみてね🎄','OK',true,null));
+  }
+  $('menuScreen').classList.remove('hidden');
+  document.exitPointerLock&&document.exitPointerLock();
+}
+function closeMenu(){ menuOpen=false; $('menuScreen').classList.add('hidden'); }
+document.querySelectorAll('.lobbyMenuBar button').forEach(b=>b.addEventListener('click',()=>openMenu(b.dataset.menu)));
+$('menuCloseBtn').addEventListener('click',closeMenu);
 refreshLobby();
 renderSlots(); renderShop();
 enterLobbyWalk(false); // 起動したら2Dメニューは一切出さず、本家Rivals風にいきなり歩ける3Dロビーから始める
