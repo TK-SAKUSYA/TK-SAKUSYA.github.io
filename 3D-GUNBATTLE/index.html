@@ -252,7 +252,7 @@ canvas{display:block}
   <div id="killfeed"></div>
   <div id="centerMsg"></div>
   <div class="bottom">
-    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">100 / 100</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ 画面クリックで視点ロック（マウスで視点） ・ 左クリック 攻撃 ・ 先に5点で勝利🏆 赤い爆発タルを撃つと大爆発 ・ Shift ダッシュ ・ Space ジャンプ（空中でもう1回で2段ジャンプ、ブロックに乗れる！） ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
+    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">150 / 150</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ 画面クリックで視点ロック（マウスで視点） ・ 左クリック 攻撃 ・ 先に5点で勝利🏆 赤い爆発タルを撃つと大爆発 ・ Shift ダッシュ ・ Space ジャンプ（空中でもう1回で2段ジャンプ、ブロックに乗れる！） ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
     <div><div id="reloadHint"></div><div class="ammoBox"><div id="ammo">30 <small>/ ∞</small></div><div id="weaponName">🔫 アサルトライフル [1]</div><div class="weapons" id="slotBtns"></div></div></div>
   </div>
 </div>
@@ -454,8 +454,8 @@ const CATALOG={
   {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:70,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'二丁拳銃！弾数無限・リロード不要・リコイル無し'}
  ],
  melee:[
-  {id:'knife',name:'ナイフ',icon:'🔪',price:0,kind:'melee',dmg:55,rate:420,desc:'素早い斬撃・弾いらず'},
-  {id:'bat',name:'バット',icon:'🏏',price:35,kind:'melee',dmg:80,rate:560,desc:'フルスイングで大ダメージ'},
+  {id:'knife',name:'ナイフ',icon:'🔪',price:0,kind:'melee',dmg:55,rate:420,desc:'左クリック斬撃／右クリック突き刺し（背後150ダメージ！）'},
+  {id:'bat',name:'バット',icon:'🏏',price:35,kind:'melee',dmg:80,rate:560,desc:'右クリック長押しでタメ！動けない代わりに威力最大220'},
   {id:'katana',name:'カタナ',icon:'⚔️',price:80,kind:'melee',dmg:120,rate:640,desc:'一閃！近接最強クラス'}
  ],
  util:[
@@ -762,7 +762,7 @@ function animateLobbyNPCs(t){
 
 // ---------- Game state ----------
 let playing=false, gameOver=false, inLobby=false;
-let yaw=0,pitch=0, hp=100, score=0,kills=0,best=0,wave=0, startTime=0, elapsed=0;
+let yaw=0,pitch=0, hp=150, score=0,kills=0,best=0,wave=0, startTime=0, elapsed=0;
 let ammo=30, charges=0, reloading=false, lastShot=0, mouseDown=false;
 let projectiles=[], wasInGate=false, shopOpen=false, deployOpen=false, underlay='walk', shopFrom='lobby', deployFrom='walk', shopCat='main';
 let enemies=[], tracers=[], particles=[], enemyShots=[];
@@ -774,7 +774,8 @@ const WIN_POINTS=5;
 const player={pos:new THREE.Vector3(0,1.7,22), vel:new THREE.Vector3(), onGround:true};
 let knockX=0, knockZ=0; // 爆風の吹き飛び速度
 let recoilStreak=0; // ワイルドキャットの連射リコイル
-let flareLeft=2, flareZones=[]; // フレアガンは1試合2弾まで／残留ゾーン
+let flareLeft=2, flareZones=[];
+let prevRight=false, batCharge=0, batCharging=false; // バットのタメ // フレアガンは1試合2弾まで／残留ゾーン
 const keys={};
 let joy={x:0,y:0,active:false};
 // ===== 視点移動（FPS方式）=====
@@ -877,8 +878,8 @@ function updateVertical(dt){
 // HUD refs
 const $=id=>document.getElementById(id);
 function updateHUD(){
- $('hpFill').style.width=Math.max(0,hp)+'%'; $('hpFill').className=hp<=30?'low':''; $('hpFill').id='hpFill';
- $('hpText').textContent=Math.max(0,Math.ceil(hp))+' / 100';
+ $('hpFill').style.width=Math.max(0,hp/1.5)+'%'; $('hpFill').className=hp<=45?'low':''; $('hpFill').id='hpFill';
+ $('$('hpText').textContent=Math.ceil(Math.max(0,hp))+' / 150';
  $('score').textContent=score; $('kills').textContent=kills; $('best').textContent=best;
  $('wave').textContent=Math.max(1,wave); $('left').textContent=enemies.length+toSpawn;
  $('ammo').innerHTML=ammo+' <small>/ ∞</small>';
@@ -892,7 +893,7 @@ function updateHUD(){
    $('pipsFoe').textContent='●'.repeat(Math.min(WIN_POINTS,matchFoeScore))+'○'.repeat(Math.max(0,WIN_POINTS-matchFoeScore));
    $('vsFoeName').textContent='💀 '+foeName;
    $('vsRound').textContent='ROUND '+(matchYou+matchFoeScore+1)+' ・ 先に5点';
-   $('foeInfo').textContent=(foeWeapon?('敵の武器 '+foeWeapon.icon+' '+foeWeapon.name+' ・ 敵HP '+Math.max(0,Math.ceil(foeRef?foeRef.hp:100))+' ・ '):'')+'🔑 '+keysBalance+' ・ '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+   $('foeInfo').textContent=(foeWeapon?('敵の武器 '+foeWeapon.icon+' '+foeWeapon.name+' ・ 敵HP '+Math.max(0,Math.ceil(foeRef?foeRef.hp:150))+' ・ '):'')+'🔑 '+keysBalance+' ・ '+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
  }
 }
 function updateKeysUI(){ document.querySelectorAll('.keysVal').forEach(e=>e.textContent=keysBalance); const kh=$('keysHud'); if(kh)kh.textContent=keysBalance; const lc=$('levelChip'); if(lc)lc.textContent='⭐ Lv.'+(1+Math.floor(saveStats.wins/3))+'（'+saveStats.wins+'勝）'; }
@@ -934,7 +935,7 @@ function spawnFoe(){
   const barFg=new THREE.Mesh(new THREE.PlaneGeometry(1.04,.09),new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide}));
   barFg.position.set(0,2.85,.01); g.add(barFg);
   scene.add(g);
-  foeRef={g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:100,maxHp:100,stun:0,
+  foeRef={g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:150,maxHp:150,stun:0,
     speed:w.kind==='melee'?5.9:(w.id==='sniper'?4.6:5.2),shootCd:1.4,strafe:Math.random()<.5?1:-1,strafeT:0,
     walk:Math.random()*10,armL:armL,armR:armR,legL:legL,legR:legR,weapon:w,
     velY:0,onGround:true,jumps:2,thinkT:0,mode:'approach',slideT:0,crouchT:0,actCd:1+Math.random()*2,burst:4};
@@ -943,7 +944,7 @@ function spawnFoe(){
 }
 function startRound(countSec){
   cleanupBattle();
-  hp=100; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+  hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
   buildViewmodel(curDef()); buildSlotButtons();
   player.pos.set(0,1.7,22); player.vel.set(0,0,0); resetLook();
   isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; jumpsLeft=2;
@@ -1246,8 +1247,8 @@ function useUtility(def){
   const now=performance.now(); if(now-lastShot<450) return;
   if(def.utilType==='medkit'){
     if(charges<=0){ feed('💊 メディキットが空！次のWAVEで補充されるよ'); beep(160,.12,'square',.1); return; }
-    if(hp>=100){ feed('❤️ HPは満タンだよ'); return; }
-    lastShot=now; charges--; if(slots[wi])slots[wi].charges=charges; hp=Math.min(100,hp+def.heal); sShoot(def); beep(740,.12,'sine',.12);
+    if(hp>=150){ feed('❤️ HPは満タンだよ'); return; }
+    lastShot=now; charges--; if(slots[wi])slots[wi].charges=charges; hp=Math.min(150,hp+def.heal); sShoot(def); beep(740,.12,'sine',.12);
     feed('💊 HP +'+def.heal+' 回復！'); updateHUD(); return;
   }
   if(charges<=0){ feed('🧨 ユーティリティが空！次のWAVEで補充されるよ'); beep(160,.12,'square',.1); return; }
@@ -1544,7 +1545,7 @@ function animate(){
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
     const sprint=(keys['ShiftLeft']||keys['ShiftRight'])?1.55:1;
     let mx=0,mz=0;
-    if(roundPhase==='fight'||roundPhase==='range'){
+    if((roundPhase==='fight'||roundPhase==='range')&&!batCharging){
       if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1; if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1;
       if(joy.x||joy.y){mx+=joy.x; mz+=joy.y;}
     }
@@ -1584,6 +1585,70 @@ function animate(){
       camera.lookAt(player.pos.x,player.pos.y-.4,player.pos.z);
     }
     gunGroup.position.y=-.38+Math.abs(bob)*.6-(STAND_EYE-player.pos.y)*.12;
+    // 右クリック近接：ナイフ=突き刺し（背後150）／バット=タメ（動けない代わりに威力アップ）
+    { const cd=curDef();
+      if(cd&&(roundPhase==='fight'||roundPhase==='range')&&!shopOpen&&!deployOpen){
+        if(cd.id==='knife'&&rightHeld&&!prevRight){
+          const now=performance.now();
+          if(now-lastShot>=420){ lastShot=now; sShoot(cd);
+            gunGroup.position.z=-.95; setTimeout(()=>{gunGroup.position.z=-.7;},140);
+            const origin=camera.position.clone();
+            raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=2.6;
+            let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; tg.push(e.head,e.torso); });
+            if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) tg.push(t); });
+            const hits=raycaster.intersectObjects(tg,false);
+            if(hits.length){
+              const h=hits[0];
+              if(h.object.userData.rangeTarget){ const g=h.object.userData.rangeTarget; g.userData.down=true; g.rotation.x=-1.35;
+                rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame(); sHit(true);
+                setTimeout(()=>{ g.rotation.x=0; g.userData.down=false; },1600); }
+              else { const e=enemies[h.object.userData.eIdx];
+                if(e){ const ry=e.g.rotation.y;
+                  const fx=Math.sin(ry), fz=Math.cos(ry); // 敵の正面方向
+                  let dx=player.pos.x-e.g.position.x, dz=player.pos.z-e.g.position.z;
+                  const dl=Math.hypot(dx,dz)||1; dx/=dl; dz/=dl;
+                  const back=(fx*dx+fz*dz)<-0.35; // 背後にいる！
+                  const dmg=back?150:75;
+                  e.hp-=dmg; sHit(back); addParticles(h.point,back?0xffb800:0xff3d2e,back?22:10);
+                  $('hitmark').classList.add('on'); $('hitmark').style.color=back?'#ffb800':'#fff';
+                  setTimeout(()=>$('hitmark').classList.remove('on'),120);
+                  feed(back?'🔪💥 背後から突き刺し！150ダメージ！！':'🔪 突き刺し！75ダメージ');
+                  if(e.hp<=0&&roundPhase==='fight') killEnemy(e,back);
+                } }
+            }
+          }
+        }
+        if(cd.id==='bat'){
+          if(rightHeld){ batCharging=true; batCharge=Math.min(1,batCharge+dt/2);
+            gunGroup.rotation.x=.9*batCharge; gunGroup.position.x=.42+.18*batCharge;
+            if(batCharge>=1&&Math.random()<.3) addParticles(camera.position.clone().add(new THREE.Vector3(0,-.3,0)),0xfacc15,1);
+          } else if(batCharging){
+            batCharging=false; const pw=batCharge; batCharge=0;
+            gunGroup.rotation.x=-1.2; gunGroup.position.x=.42;
+            setTimeout(()=>{gunGroup.rotation.x=0;},160);
+            lastShot=performance.now(); sShoot(cd);
+            const origin=camera.position.clone();
+            raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=3.4;
+            let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; tg.push(e.head,e.torso); });
+            if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) tg.push(t); });
+            const hits=raycaster.intersectObjects(tg,false);
+            if(hits.length){ const h=hits[0];
+              if(h.object.userData.rangeTarget){ const g=h.object.userData.rangeTarget; g.userData.down=true; g.rotation.x=-1.35;
+                rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame(); sHit(true);
+                setTimeout(()=>{ g.rotation.x=0; g.userData.down=false; },1600); }
+              else { const e=enemies[h.object.userData.eIdx];
+                if(e){ const dmg=Math.round(80+140*pw);
+                  e.hp-=dmg; sHit(pw>.7); addParticles(h.point,0xfacc15,10+Math.round(pw*16));
+                  const dir=raycaster.ray.direction; e.kbX=(e.kbX||0)+dir.x*(6+14*pw); e.kbZ=(e.kbZ||0)+dir.z*(6+14*pw); e.velY=Math.max(e.velY||0,2+5*pw);
+                  feed('🏏💥 タメ'+Math.round(pw*100)+'%フルスイング！'+dmg+'ダメージ！');
+                  if(e.hp<=0&&roundPhase==='fight') killEnemy(e,false);
+                } }
+            } else feed('🏏 空振り…（タメ'+Math.round(pw*100)+'%）');
+          }
+        } else if(batCharging){ batCharging=false; batCharge=0; gunGroup.rotation.x=0; }
+      }
+      prevRight=rightHeld;
+    }
     // shooting auto
     if(mouseDown||touchFire){ const cd=curDef(); if(cd&&cd.kind==='gun'&&cd.auto) shoot(); else { shoot(); mouseDown=false; touchFire=false; } }
     updateFoe(dt); // 1v1の相手AI
@@ -1638,7 +1703,7 @@ function animate(){
     if(!playing&&!gameOver){ const t=performance.now()*.00012; camera.position.set(Math.sin(t)*24,10,Math.cos(t)*24); camera.lookAt(0,1,0); }
   }
   // ズーム（照準）：右クリック長押しで覗き込み
-  zooming=playing&&!gameOver&&rightHeld; // 照準（ズーム）は右クリック長押しだけ。左クリックは射撃専用
+  zooming=playing&&!gameOver&&rightHeld&&curDef()&&curDef().kind==='gun'; // 照準（ズーム）は右クリック長押しだけ。左クリックは射撃専用
   gunGroup.position.x+=((zooming?0:.42)-gunGroup.position.x)*Math.min(1,dt*12);
   if(!playing||gameOver){ if(Math.abs(camera.fov-75)>.05){ camera.fov+=(75-camera.fov)*Math.min(1,dt*10); camera.updateProjectionMatrix(); } }
   // 武器切り替え：クルッと1回転＋少し沈む
@@ -1742,7 +1807,7 @@ function deployGo(){
 function enterLobbyWalk(lock){
   if(emoteOn) setEmote(false);
   cleanupBattle();
-  hp=100; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false; buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
+  hp=150; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false; buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
   player.pos.set(0,1.7,22); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
   gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
@@ -1824,7 +1889,7 @@ function enterRange(){
   inRange=true; rangeHitCount=0;
   if(emoteOn) setEmote(false);
   cleanupBattle(); spawnRangeTargets(); rangeGroup.visible=true;
-  hp=100; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+  hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
   buildViewmodel(curDef()); buildSlotButtons(); updateHUD();
   player.pos.set(0,1.7,24); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; player.onGround=true;
   gameOver=false; playing=true; inLobby=false; lobbyGroup.visible=false; roundPhase='range'; foeRef=null;
