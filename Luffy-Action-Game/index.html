@@ -40,6 +40,9 @@
   .overlay p{color:#dbe8f5;margin:0 0 18px;line-height:1.7;font-size:15px;max-width:520px}
   .bigbtn{background:var(--red);color:#fff;border:0;border-radius:999px;padding:14px 30px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 8px 0 #8f1613,0 14px 24px #0008;min-height:52px}
   .bigbtn:active{transform:translateY(4px);box-shadow:0 4px 0 #8f1613}
+  .bigbtn.endless{background:#0288c7;box-shadow:0 8px 0 #075985,0 14px 24px #0008;margin-left:10px}
+  .bigbtn.endless:active{box-shadow:0 4px 0 #075985}
+  .bigbtn[hidden]{display:none}
   .final{font-size:18px;color:var(--gold);font-weight:800;margin-bottom:14px}
   @media(max-width:560px){
     .overlay{padding:10px 12px;justify-content:center;overflow-y:auto}
@@ -77,16 +80,16 @@
     <div class="stat"><label>❤️ ルフィの体力</label><div class="bar"><i id="hpFill"></i></div></div>
     <div class="stat"><label id="gearLabel">🔥 ギアセカンド</label><div class="bar"><i id="gearFill"></i></div></div>
     <div class="stat"><label>⭐ スコア</label><b id="scoreVal">0</b></div>
-    <div class="stat"><label>🌊 WAVE / KO</label><b><span id="waveVal">1</span> / <span id="koVal">0</span></b></div>
+    <div class="stat"><label>🌊 WAVE / KO</label><b><span id="waveVal">1/5</span> / <span id="koVal">0</span></b></div>
   </div>
 
   <div class="stage">
     <canvas id="game" width="960" height="540" aria-label="ルフィのアクションゲーム画面"></canvas>
     <div class="overlay" id="overlay">
       <h2 id="ovTitle">いくぞ！<br><span>出航だー！！</span></h2>
-      <p id="ovText">左右に動いて、ジャンプして、ゴムゴムの〜！<br>空中＝ストーム🌪️ ダッシュ中＝ガトリング👊👊 空中でS＋ゴムゴムの〜＝斧🪓<br>ギアセカンド中は全部<b>JET</b>化して超高速に！！⚡<br>敵を倒すと たまに「肉🍖」が出るよ。食べると体力回復！</p>
+      <p id="ovText">左右に動いて、ジャンプして、ゴムゴムの〜！<br>空中＝ストーム🌪️ ダッシュ中＝ガトリング👊👊 空中でS＋ゴムゴムの〜＝斧🪓<br>ギアセカンド中は全部<b>JET</b>化して超高速に！！⚡<br>敵を倒すと たまに「肉🍖」が出るよ。食べると体力回復！<br><b>🏆 WAVE 5 の海兵隊長を倒せばクリア！！</b></p>
       <div class="final" id="ovFinal" hidden></div>
-      <button class="bigbtn" id="startBtn">▶ ゲームスタート</button>
+      <button class="bigbtn" id="startBtn">▶ ゲームスタート</button><button class="bigbtn endless" id="endlessBtn" hidden>♾️ エンドレスで続ける</button>
     </div>
   </div>
 
@@ -99,6 +102,7 @@
     <span><b>ダッシュ＋J</b> ガトリング👊👊</span>
     <span><b>空中でS＋J</b> 斧🪓</span>
     <span><b>地上でS</b> ギアセカンド🔥（技が全部JET化⚡）</span>
+    <span>🏆 <b>WAVE 5</b> の海兵隊長を倒せばクリア！</span>
     <span>📱 下のボタンでも遊べるよ（斧はギア2ボタン長押し＋空中でゴムゴムの〜）</span>
   </div>
 
@@ -116,7 +120,7 @@
   </div>
 
   <div class="tips">
-    <b>コマンド集：</b> ゴムゴムの〜だけ＝<b>ピストル</b>👊／空中でゴムゴムの〜＝<b>ストーム</b>🌪️（上に連続パンチ）／ダッシュ中にゴムゴムの〜＝<b>ガトリング</b>👊👊（前に連続パンチ）／空中でSを押しながらゴムゴムの〜＝<b>斧</b>🪓（足を伸ばして叩きつけ！）／地上でS＝<b>ギアセカンド</b>🔥。ストームとガトリングはボタンを長押しすると続くぞ。<b>ギアセカンド中は全部JET化</b>⚡：JETピストル（見えないほど速い一撃）／JETストーム／JETガトリング（連続パンチが約2倍速）／JET斧（叩きつけが超高速）。敵に囲まれたらジャンプで逃げて、ギアセカンドで一気に形勢逆転！
+    <b>コマンド集：</b> ゴムゴムの〜だけ＝<b>ピストル</b>👊／空中でゴムゴムの〜＝<b>ストーム</b>🌪️（上に連続パンチ）／ダッシュ中にゴムゴムの〜＝<b>ガトリング</b>👊👊（前に連続パンチ）／空中でSを押しながらゴムゴムの〜＝<b>斧</b>🪓（足を伸ばして叩きつけ！）／地上でS＝<b>ギアセカンド</b>🔥。ストームとガトリングはボタンを長押しすると続くぞ。<b>ギアセカンド中は全部JET化</b>⚡：JETピストル（見えないほど速い一撃）／JETストーム／JETガトリング（連続パンチが約2倍速）／JET斧（叩きつけが超高速）。<b>クリア条件：</b>WAVE 5 の最後に出る<b>⚓海兵隊長</b>を倒すとクリア🏆 クリアボーナス（500点＋残り体力×5）とランクS〜Cが出るよ。クリア後はエンドレスでそのまま続けられる！ 敵に囲まれたらジャンプで逃げて、ギアセカンドで一気に形勢逆転！
   </div>
 </div>
 
@@ -149,10 +153,13 @@ var sStorm=function(){beep(240,0.4,'sawtooth',0.06,620);};
 var sAxeUp=function(){beep(160,0.35,'sine',0.07,700);};
 var sAxeSlam=function(){beep(70,0.35,'sawtooth',0.1,-30);};
 var sJet=function(){beep(700,0.14,'square',0.06,900);};
+var sClear=function(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,0.22,'square',0.07);},i*130);});};
 
 /* ---------- state ---------- */
 var running=false, over=false, frame=0, shake=0;
 var score=0, ko=0, wave=1, toSpawn=0, spawnTimer=0, betweenWaves=0;
+var CLEAR_WAVE=5;               /* このWAVEの海兵隊長を倒せばクリア */
+var cleared=false, endless=false, playFrames=0;
 var keys={};
 var gomuHeld=false;
 var particles=[], enemies=[], pickups=[], clouds=[];
@@ -169,25 +176,28 @@ P=newPlayer();
 
 function reset(){
   P=newPlayer(); enemies=[];particles=[];pickups=[];
-  score=0;ko=0;wave=1;frame=0;shake=0;over=false;
+  score=0;ko=0;wave=1;frame=0;shake=0;over=false;cleared=false;endless=false;playFrames=0;
   startWave(1); updateHUD();
 }
 function startWave(n){
   toSpawn=3+n*2; spawnTimer=30; betweenWaves=0;
-  burst(P.x+60,GROUND-80,'#ffc627',10,'WAVE '+n);
+  var fin=(n===CLEAR_WAVE&&!endless);
+  burst(P.x+60,GROUND-80,fin?'#ff4757':'#ffc627',fin?22:10,fin?'⚓FINAL WAVE!!':'WAVE '+n);
 }
 
 /* ---------- enemies ---------- */
 function spawnEnemy(){
   var side=Math.random()<0.5?0:1;
-  var boss=(wave>=2 && Math.random()<0.14)||(toSpawn===1&&wave%3===0);
-  var hp=boss? 90+wave*22 : 26+wave*6;
+  var fin=(wave===CLEAR_WAVE&&!endless&&toSpawn===1);   /* 最後の1人は海兵隊長 */
+  var boss=fin||(wave>=2 && Math.random()<0.14)||(toSpawn===1&&wave%3===0);
+  var hp=fin? 110+wave*30 : boss? 90+wave*22 : 26+wave*6;
   enemies.push({
-    x: side? W+50 : -50, y:GROUND, w:boss?62:42, h:boss?118:90,
-    vx:0, hp:hp, maxhp:hp, boss:boss,
-    speed:(boss?0.85:1.25+Math.random()*0.7)+wave*0.07,
+    x: side? W+50 : -50, y:GROUND, w:fin?74:boss?62:42, h:fin?138:boss?118:90,
+    vx:0, hp:hp, maxhp:hp, boss:boss, final:fin,
+    speed:(fin?0.95:boss?0.85:1.25+Math.random()*0.7)+wave*0.07,
     atkCd:0, hurtT:0, walkT:Math.random()*10, dead:false
   });
+  if(fin)burst(side?W-90:90,GROUND-150,'#ff4757',24,'⚓海兵隊長 あらわる!!');
 }
 
 /* ---------- effects ---------- */
@@ -296,18 +306,52 @@ cv.addEventListener('pointerdown',function(){audio();});
 
 /* ---------- start / end ---------- */
 var overlay=document.getElementById('overlay');
+var endlessBtn=document.getElementById('endlessBtn');
 document.getElementById('startBtn').addEventListener('click',startGame);
+endlessBtn.addEventListener('click',function(){
+  audio(); endless=true; overlay.hidden=true; endlessBtn.hidden=true;
+  running=true; over=false;
+  P.hp=Math.min(P.maxhp,P.hp+30);          /* クリアごほうび回復 */
+  wave=CLEAR_WAVE+1; startWave(wave); updateHUD();
+});
 function startGame(){
   audio(); reset(); running=true; over=false;
-  overlay.hidden=true;
+  overlay.hidden=true; endlessBtn.hidden=true;
   document.getElementById('startBtn').textContent='▶ もう一度遊ぶ';
+}
+function fmtTime(fr){
+  var sec=Math.floor(fr/60);
+  return Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);
+}
+function gameClear(){
+  cleared=true; running=false; sClear();
+  var bonus=500+Math.round(P.hp)*5;
+  score+=bonus;
+  var sec=Math.floor(playFrames/60);
+  var rank=(score>=6500&&P.hp>=50)?'S':score>=5200?'A':score>=4200?'B':'C';
+  var record='';
+  try{
+    var cnt=(parseInt(localStorage.getItem('luffyClearCount')||'0',10)||0)+1;
+    var best=parseInt(localStorage.getItem('luffyBestClearSec')||'0',10)||0;
+    if(!best||sec<best){best=sec;localStorage.setItem('luffyBestClearSec',''+best);}
+    localStorage.setItem('luffyClearCount',''+cnt);
+    record=' ／ 🏆クリア'+cnt+'回目・ベスト '+fmtTime(best*60);
+  }catch(e){}
+  document.getElementById('ovTitle').innerHTML='🎉クリア！！<br><span>海賊船を守りきった！！</span>';
+  document.getElementById('ovText').textContent='⚓海兵隊長を倒して、押し寄せる海兵たちを全部なぎ倒した！ ルフィの大勝利だ！！';
+  var f=document.getElementById('ovFinal');
+  f.hidden=false;
+  f.textContent='ランク '+rank+' ／ スコア '+score+' 点（クリアボーナス +'+bonus+'）／ '+ko+' 人 KO ／ タイム '+fmtTime(playFrames)+record;
+  endlessBtn.hidden=false;
+  overlay.hidden=false; updateHUD();
 }
 function gameOver(){
   over=true; running=false;
   document.getElementById('ovTitle').innerHTML='やられた…！<br><span>でも、海賊王に俺はなる！</span>';
   document.getElementById('ovText').textContent='ルフィは倒れてしまった。でもあきらめないのがルフィだ！ もう一度挑戦しよう。';
   var f=document.getElementById('ovFinal');
-  f.hidden=false; f.textContent='最終スコア '+score+' 点 ／ WAVE '+wave+' ／ '+ko+' 人 KO！';
+  f.hidden=false; f.textContent='最終スコア '+score+' 点 ／ WAVE '+wave+(endless?'∞':'/'+CLEAR_WAVE)+' ／ '+ko+' 人 KO！';
+  endlessBtn.hidden=true;
   overlay.hidden=false;
 }
 
@@ -322,7 +366,7 @@ function updateHUD(){
   gearFill.style.width=Math.max(0,Math.min(100,g))+'%';
   gearLabel.textContent=P.gearT>0?'🔥 ギアセカンド発動中!!':'🔥 ギアセカンド';
   gearLabel.classList.toggle('gear-on',P.gearT>0);
-  scoreVal.textContent=score; waveVal.textContent=wave; koVal.textContent=ko;
+  scoreVal.textContent=score; waveVal.textContent=endless?wave+'∞':wave+'/'+CLEAR_WAVE; koVal.textContent=ko;
 }
 
 /* ---------- update ---------- */
@@ -330,6 +374,7 @@ function update(){
   frame++;
   clouds.forEach(function(c){ c.x+=c.s; if(c.x>W+90)c.x=-90; });
   if(!running)return;
+  playFrames++;
 
   /* gear */
   if(P.gearT>0){ P.gearT--; P.gearGauge=Math.max(0,P.gearT/(8*60)*100); steam(); if(P.gearT===0)P.gearGauge=20; }
@@ -405,7 +450,13 @@ function update(){
   if(toSpawn>0){ spawnTimer--; if(spawnTimer<=0&&enemies.length<7){ spawnEnemy(); toSpawn--; spawnTimer=55+Math.random()*50; } }
   else if(enemies.length===0){
     betweenWaves++;
-    if(betweenWaves>110){ wave++; score+=100; startWave(wave); }
+    if(wave===CLEAR_WAVE&&!endless&&!cleared){
+      /* クリア！紙吹雪をまいてからクリア画面へ */
+      if(betweenWaves%12===0)burst(120+Math.random()*(W-240),120+Math.random()*160,
+        ['#ffc627','#ff5d8f','#39b6e8','#37d67a'][betweenWaves/12%4|0],14,null);
+      if(betweenWaves>80)gameClear();
+    }
+    else if(betweenWaves>110){ wave++; score+=100; startWave(wave); }
   }
 
   /* enemies */
@@ -420,7 +471,7 @@ function update(){
       if(en.atkCd<=0 && P.y>en.y-en.h-30){
         en.atkCd=55; en.lungeT=10;
         if(P.hurtT<=0&&!(P.atkMode==='axe'&&P.axePhase===1)){
-          P.hp-=en.boss?13:7; P.hurtT=34; sHurt();
+          P.hp-=en.final?18:en.boss?13:7; P.hurtT=34; sHurt();
           burst(P.x,P.y-60,'#ff6b5e',8,null);
           if(!reduced)shake=Math.max(shake,5);
           if(P.hp<=0){ P.hp=0; updateHUD(); gameOver(); }
@@ -465,9 +516,9 @@ function axeLand(jet){
   });
 }
 function killEnemy(en){
-  en.dead=true; ko++; score+=en.boss?300:100;
-  burst(en.x,en.y-en.h/2,'#ffffff',en.boss?26:14,'KO!');
-  if(Math.random()<(en.boss?0.9:0.22))pickups.push({x:en.x,t:0,got:false});
+  en.dead=true; ko++; score+=en.final?1000:en.boss?300:100;
+  burst(en.x,en.y-en.h/2,'#ffffff',en.final?40:en.boss?26:14,en.final?'隊長KO!!':'KO!');
+  if(en.final||Math.random()<(en.boss?0.9:0.22))pickups.push({x:en.x,t:0,got:false});
 }
 
 /* ---------- drawing ---------- */
@@ -624,7 +675,7 @@ function drawLuffy(){
 function drawEnemy(en){
   var x=en.x, baseY=en.y, boss=en.boss;
   var step=Math.sin(en.walkT)*5, f=en.x<P.x?1:-1;
-  ctx.save(); ctx.translate(x,baseY); ctx.scale(f,1);
+  ctx.save(); ctx.translate(x,baseY); ctx.scale(f*(en.final?1.18:1),en.final?1.18:1);
   if(en.hurtT>0)ctx.globalAlpha=0.6;
   var legC=boss?'#20365e':'#2c4a7d', shirt=boss?'#e8ecf2':'#f4f6f8';
   ctx.fillStyle='#f2bd93';
@@ -647,9 +698,9 @@ function drawEnemy(en){
   /* HP bar */
   var w=en.w+16;
   ctx.fillStyle='rgba(0,0,0,0.55)'; roundRect(en.x-w/2,en.y-en.h-20,w,8,4); ctx.fill();
-  ctx.fillStyle=en.boss?'#ff4757':'#ff8a3d'; roundRect(en.x-w/2,en.y-en.h-20,Math.max(0,w*en.hp/en.maxhp),8,4); ctx.fill();
+  ctx.fillStyle=en.final?'#c0392b':en.boss?'#ff4757':'#ff8a3d'; roundRect(en.x-w/2,en.y-en.h-20,Math.max(0,w*en.hp/en.maxhp),8,4); ctx.fill();
   ctx.fillStyle='#fff'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
-  ctx.fillText(en.boss?'巨漢海兵':'海兵',en.x,en.y-en.h-26);
+  ctx.fillText(en.final?'⚓海兵隊長':en.boss?'巨漢海兵':'海兵',en.x,en.y-en.h-26);
 }
 
 function drawPickup(pk){
@@ -699,7 +750,10 @@ function draw(){
   if(betweenWaves>0&&running){
     ctx.fillStyle='rgba(7,20,38,0.75)'; roundRect(W/2-130,150,260,52,14); ctx.fill();
     ctx.fillStyle='#ffc627'; ctx.font='bold 24px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('WAVE '+(wave+1)+' が来るぞ…！',W/2,184);
+    var banner=(wave===CLEAR_WAVE&&!endless)?'🎉クリア！！'
+      :(wave+1===CLEAR_WAVE&&!endless)?'⚓FINAL WAVE が来るぞ…！'
+      :'WAVE '+(wave+1)+' が来るぞ…！';
+    ctx.fillText(banner,W/2,184);
   }
   ctx.restore();
   requestAnimationFrame(function(){ update(); draw(); });
