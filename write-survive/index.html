@@ -253,10 +253,15 @@ window.WS = (function () {
       power = 8 + lenBonus + (legendary ? 5 : 0); duration = 42;
       desc = '敵を追いかけて攻撃する（攻撃力' + power + '／' + duration + '秒）';
     }
+    var extraDesc = '';
     if (el && (cat === 'summon' || cat === 'weapon')) {
       if (el.key === 'fire' || el.key === 'thunder') power += 2;
-      if (el.key === 'ice') desc += '・当たると敵が遅くなる';
-      if (el.key === 'rock' && cat === 'summon') { power += 1; desc += '・体が硬い'; }
+      if (el.key === 'ice') extraDesc = '・当たると敵が遅くなる';
+      if (el.key === 'rock' && cat === 'summon') { power += 1; extraDesc = '・体が硬い'; }
+      // 属性ボーナス込みの最終powerで説明文を作り直す(プレビューと実効果を一致させる)
+      if (cat === 'weapon') desc = duration + '秒間、攻撃力+' + power + '＆近くの敵を自動で斬る';
+      else desc = '敵を追いかけて攻撃する（攻撃力' + power + '／' + duration + '秒）';
+      desc += extraDesc;
     }
     return { cat: cat, label: label, icon: icon, power: power, duration: duration,
              element: el ? el.key : null, elementLabel: el ? el.label : null,
