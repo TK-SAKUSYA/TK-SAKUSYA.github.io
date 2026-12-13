@@ -642,7 +642,7 @@ let joy={x:0,y:0,active:false};
 //     ロックできない環境では右ドラッグ／矢印キーでも回せる。照準は常に画面中央で、弾も中央へ飛ぶ。
 // スマホ：画面スワイプで視点。左スティックやFIREボタンの指とは別々に追跡するので干渉しない。
 let lookSens=1; try{ const _s=parseFloat(localStorage.getItem('br3d-look-sens')); if(_s>=.4&&_s<=2.5) lookSens=_s; }catch(e){}
-let pointerLocked=false, dragLook=null, rightHeld=false, zooming=false, sensFlashUntil=0, lockAttemptAt=0, touchLookUsed=false;
+let pointerLocked=false, dragLook=null, rightHeld=false, zooming=false, lockTried=false, sensFlashUntil=0, lockAttemptAt=0, touchLookUsed=false;
 const PITCH_MAX=1.45; // 上下は約83度まで（ひっくり返らない）
 function clampPitch(){ pitch=Math.max(-PITCH_MAX,Math.min(PITCH_MAX,pitch)); }
 function canLook(){ return (playing||inLobby)&&!gameOver&&!shopOpen&&!deployOpen; }
@@ -1194,7 +1194,7 @@ document.addEventListener('mousemove',e=>{
 document.addEventListener('mousedown',e=>{
   if(e.target!==renderer.domElement||!canLook()) return;
   if(e.button===2){ rightHeld=true; dragLook={x:e.clientX,y:e.clientY}; return; } // 右クリック長押しでズーム
-  if(e.button===0){ dragLook={x:e.clientX,y:e.clientY}; const now=performance.now(); const firstClick=!pointerLocked&&now-lockAttemptAt>1500; lockAttemptAt=now; requestLookLock(); if(playing&&!firstClick){ mouseDown=true; shoot(); } } // 最初のクリックは視点ロック開始だけ（誤射防止）。ロックできなくても左ドラッグで視点＋次のクリックから撃てる
+  if(e.button===0){ dragLook={x:e.clientX,y:e.clientY}; const now=performance.now(); const firstClick=!pointerLocked&&!lockTried; lockTried=true; lockAttemptAt=now; requestLookLock(); if(playing&&!firstClick){ mouseDown=true; shoot(); } } // 最初のクリックは視点ロック開始だけ（誤射防止）。ロックできなくても左ドラッグで視点＋次のクリックから撃てる
 });
 document.addEventListener('mouseup',e=>{ if(e.button===2)rightHeld=false; else mouseDown=false; dragLook=null; });
 document.addEventListener('contextmenu',e=>{ if(canLook()) e.preventDefault(); });
@@ -1474,6 +1474,7 @@ function enterLobbyWalk(lock){
   try{ac();}catch(e){}
 }
 function startGame(){
+  lockTried=false;
   // PLAYボタン／ゲート／Enter：1v1マッチ開始（5秒待機→FIGHT、先に5点で勝利）
   matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0;
   $('deployScreen').classList.add('hidden'); $('shopScreen').classList.add('hidden'); deployOpen=false; shopOpen=false;
