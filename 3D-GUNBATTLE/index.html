@@ -1201,10 +1201,17 @@ function meleeAttack(def){
   const origin=camera.position.clone();
   raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=3.1; // 画面中央の方向へ振る
   let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso); });
+  if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
   const hits=raycaster.intersectObjects(targets,false);
   const mDir=raycaster.ray.direction.clone();
   if(hits.length&&hits[0].distance<rayBlockDist(origin,mDir,3.1)){
-    const h=hits[0]; const e=enemies[h.object.userData.eIdx]; if(!e) return;
+    const h=hits[0];
+    if(h.object.userData.rangeTarget){ const g=h.object.userData.rangeTarget; g.userData.down=true; g.rotation.x=-1.35;
+      rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame(); sHit(true);
+      $('hitmark').classList.add('on'); $('hitmark').style.color='#ffb800'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
+      addParticles(h.point,0xef4444,10); feed('🎯 近接で的に命中！（'+rangeHitCount+'個目）');
+      setTimeout(()=>{ g.rotation.x=0; g.userData.down=false; },1600); return; }
+    const e=enemies[h.object.userData.eIdx]; if(!e) return;
     const isHead=h.object.userData.part==='head';
     const dmg=Math.round(def.dmg*(isHead?1.5:1));
     e.hp-=dmg; sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
@@ -1506,7 +1513,7 @@ function animate(){
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
     const sprint=(keys['ShiftLeft']||keys['ShiftRight'])?1.55:1;
     let mx=0,mz=0;
-    if(roundPhase==='fight'){
+    if(roundPhase==='fight'||roundPhase==='range'){
       if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1; if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1;
       if(joy.x||joy.y){mx+=joy.x; mz+=joy.y;}
     }
