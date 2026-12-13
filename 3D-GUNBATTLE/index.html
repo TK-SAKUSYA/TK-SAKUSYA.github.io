@@ -293,7 +293,7 @@ canvas{display:block}
       <div class="lobbyStatus">🔑 所持キー <b class="keysVal">40</b></div>
     </div>
     <h1 style="font-size:clamp(28px,5vw,40px)">バトル開始前に決めよう！</h1>
-    <p>本家ライバルと同じく「メイン」「サブ」「近接」「ユーティリティ」の4分類から1つずつ選ぼう！1v1中は 1〜4 キー／画面下のボタンで持ち替えできるよ。決めたらロビーのPLAYボタンで出撃！</p>
+    <p>本家ライバルと同じく「メイン」「サブ」「近接」「ユーティリティ」の4分類から1つずつ選ぼう！1v1中は 1〜4 キー／マウスホイール🖱️／画面下のボタンで持ち替えできるよ。決めたらロビーのPLAYボタンで出撃！</p>
     <div id="deploySecs"></div>
     <div class="ctaRow" style="margin-top:16px">
       <button class="cta" id="deployGoBtn" type="button">▶ この装備でPLAY！</button>
@@ -1104,6 +1104,18 @@ document.addEventListener('mousedown',e=>{
 document.addEventListener('mouseup',e=>{ mouseDown=false; dragLook=null; });
 document.addEventListener('contextmenu',e=>{ if(canLook()) e.preventDefault(); });
 $('slotBtns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) switchSlot(+b.dataset.w); });
+// マウスホイールで武器持ち替え（下スクロール=次、上スクロール=前。4つのスロットを循環）
+let wheelAcc=0, wheelLast=0;
+document.addEventListener('wheel',e=>{
+  if(!(playing||inLobby)||shopOpen||deployOpen||gameOver) return;
+  e.preventDefault();
+  const now=performance.now();
+  if(now-wheelLast>250) wheelAcc=0; // 間が空いたらリセット（トラックパッドの慣性対策）
+  wheelLast=now; wheelAcc+=e.deltaY;
+  if(Math.abs(wheelAcc)<40) return;
+  const dir=wheelAcc>0?1:-1; wheelAcc=0;
+  switchSlot((wi+dir+slots.length)%slots.length);
+},{passive:false});
 // touch look（changedTouchesで「今触れた指」だけを追跡する。スティックやFIREの指と混ざらない）
 let lastTouch=null;
 renderer.domElement.addEventListener('touchstart',e=>{ if(lastTouch)return; const t=e.changedTouches[0]; if(t) lastTouch={x:t.clientX,y:t.clientY,id:t.identifier}; },{passive:true});
