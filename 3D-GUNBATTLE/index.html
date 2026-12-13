@@ -616,6 +616,7 @@ makeLobbyNPC(-3.2,-4.5,0x22c55e,0xf5cd30,0);
 makeLobbyNPC(3.2,-11.5,0xeab308,0xc68642,0);
 // ロビーの家具・装飾の当たり判定（ロビーにいる時だけ有効。表彰台には登れる）
 // プレイヤー自身のアバター（エモート時の三人称用）
+let emoteOn=false, emoteT=0, playerAvatar=null;
 playerAvatar=new THREE.Group();
 const _pa=makeRobloxAvatar(playerAvatar,{skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,accent:0xff3d2e,face:'smile',hair:'spiky',hairColor:0x111827,headphones:true});
 playerAvatar.userData.parts=_pa; playerAvatar.visible=false; scene.add(playerAvatar);
@@ -657,7 +658,7 @@ let joy={x:0,y:0,active:false};
 //     ロックできない環境では右ドラッグ／矢印キーでも回せる。照準は常に画面中央で、弾も中央へ飛ぶ。
 // スマホ：画面スワイプで視点。左スティックやFIREボタンの指とは別々に追跡するので干渉しない。
 let lookSens=1; try{ const _s=parseFloat(localStorage.getItem('br3d-look-sens')); if(_s>=.4&&_s<=2.5) lookSens=_s; }catch(e){}
-let pointerLocked=false, dragLook=null, rightHeld=false, zooming=false, lockTried=false, emoteOn=false, emoteT=0, playerAvatar=null, sensFlashUntil=0, lockAttemptAt=0, touchLookUsed=false;
+let pointerLocked=false, dragLook=null, rightHeld=false, zooming=false, lockTried=false, sensFlashUntil=0, lockAttemptAt=0, touchLookUsed=false;
 const PITCH_MAX=1.45; // 上下は約83度まで（ひっくり返らない）
 function clampPitch(){ pitch=Math.max(-PITCH_MAX,Math.min(PITCH_MAX,pitch)); }
 function canLook(){ return (playing||inLobby)&&!gameOver&&!shopOpen&&!deployOpen; }
