@@ -103,13 +103,13 @@ body{font-family:Roboto,"Arial","Noto Sans JP",sans-serif;font-size:14px;letter-
 <div class="playerbg" id="playerBg"><div class="watch"><div class="watchtop"><button class="round" id="miniPlayerBtn" aria-label="ミニプレイヤーにする" title="ミニプレイヤー">—</button><button class="round" id="miniRestoreBtn" aria-label="通常サイズに戻す" title="通常サイズに戻す">↗</button><button class="round" id="watchClose" aria-label="閉じる" title="閉じる">✕</button></div><video class="watchvideo" id="watchVideo" controls playsinline></video><h1 class="watchtitle" id="watchTitle"></h1><div class="watchmeta"><div class="watchchannel" id="watchChannel"></div><div class="actions"><button class="secondary" id="likeBtn">❤️ 高評価</button><button class="secondary" id="laterBtn">⏰ 後で見る</button></div></div><div class="description" id="watchDescription"></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
-const DB_NAME="youtube_local_app",DB_VERSION=1,STORE="videos";
+const DB_NAME="youtube_local_app",DB_VERSION=2,STORE="videos";
 let db=null, currentPage="home", category="すべて", query="", currentVideoId=null, toastTimer=null;
 const $=id=>document.getElementById(id);
 const state={posts:[],notifications:[],channel:{name:"マイチャンネル",handle:"@mychannel",description:"チャンネルの説明を追加しましょう。",avatar:"",created:false},videos:[],history:[],watchlater:[],liked:[],playlists:[]};
 function loadState(){try{const s=JSON.parse(localStorage.getItem("yt_local_state")||"{}");Object.assign(state,s);state.channel=Object.assign({name:"マイチャンネル",handle:"@mychannel",description:"チャンネルの説明を追加しましょう。",avatar:"",created:false},state.channel||{});for(const k of ["videos","posts","notifications","history","watchlater","liked","playlists"])if(!Array.isArray(state[k]))state[k]=[]}catch(e){}}
 function saveState(){try{localStorage.setItem("yt_local_state",JSON.stringify(state));return true}catch(e){console.error("State save failed",e);if(e&&(e.name==="QuotaExceededError"||e.code===22||e.code===1014))toast("保存容量がいっぱいです。設定の「保存容量」から不要なファイルを整理してください。");else toast("データを保存できませんでした。ブラウザの保存設定を確認してください。");return false}}
-function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:"id"})};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:"id"});if(!req.result.objectStoreNames.contains("images"))req.result.createObjectStore("images",{keyPath:"id"})};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
 function storageErrorMessage(e){return e&&(e.name==="QuotaExceededError"||e.code===22||e.code===1014)?"保存容量がいっぱいです。設定の「保存容量」で不要ファイルを整理するか、不要な動画を削除してください。": "保存に失敗しました。ブラウザの空き容量と保存設定を確認してください。"}
 function dbPut(video){return new Promise((resolve,reject)=>{try{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(video);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("保存に失敗しました"));tx.onabort=()=>reject(tx.error||new Error("保存処理が中断されました"))}catch(e){reject(e)}})}
 function dbGet(id){return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -158,9 +158,9 @@ $("modalClose").onclick=modalClose;$("modalBg").addEventListener("click",e=>{if(
 function openUpload(){modalOpen("動画をアップロード",'<form id="uploadForm" class="yt-upload-form"><div class="yt-upload-drop"><div class="yt-upload-icon">⬆</div><strong>動画をアップロード</strong><p>動画ファイルを選択して投稿を始めましょう</p><label class="primary yt-file-pick">ファイルを選択<input type="file" id="videoFile" accept="video/*" required></label><small class="hint">動画はこの端末のブラウザ内に保存されます。公開サイトへは送信されません。</small></div><label class="field"><span>タイトル</span><input id="uploadTitle" maxlength="100" required placeholder="タイトルを入力"></label><label class="field"><span>説明</span><textarea id="uploadDesc" maxlength="5000" placeholder="視聴者に動画の内容を伝えましょう"></textarea></label><label class="field"><span>サムネイル</span><input type="file" id="thumbFile" accept="image/*"><small class="hint">画像を選ぶと動画一覧に表示されます。</small></label><label class="field"><span>カテゴリ</span><select id="uploadCategory"><option>なし</option><option>すべて</option><option>ゲーム</option><option>音楽</option><option>テクノロジー</option><option>学習</option><option>エンタメ</option></select></label></form>','<button class="secondary" id="cancelModal">キャンセル</button><button class="primary" id="publishBtn">投稿する</button>');$("cancelModal").onclick=modalClose;$("publishBtn").onclick=publishVideo}
 async function publishVideo(){const file=$("videoFile").files[0];if(!file){toast("動画ファイルを選択してください");return}if(!file.type.startsWith("video/")){toast("動画ファイルを選択してください");return}const title=$("uploadTitle").value.trim();if(!title){toast("タイトルを入力してください");return}const thumbFile=$("thumbFile").files[0];let thumb="";if(thumbFile){thumb=await imageFileToDataURL(thumbFile)}else{thumb=await captureVideoThumbnail(file).catch(()=>"")}
  const v={id:id(),title,description:$("uploadDesc").value.trim(),category:$("uploadCategory").value,channelName:state.channel.name,channelHandle:state.channel.handle,thumb,fileName:file.name,mime:file.type,size:file.size,createdAt:Date.now(),date:"たった今",views:0,isShort:file.type.startsWith("video/")&&file.size<8*1024*1024,duration:""};try{await dbPut({...v,blob:file});state.videos.unshift(v);saveState();modalClose();currentPage="channel";render();toast("動画をこの端末に保存しました")}catch(e){toast("保存できませんでした。ブラウザの空き容量を確認してください")}}
-function captureVideoThumbnail(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),video=document.createElement("video");video.preload="metadata";video.muted=true;video.playsInline=true;let done=false;const finish=(value,error)=>{if(done)return;done=true;URL.revokeObjectURL(url);video.removeAttribute("src");video.load();error?reject(error):resolve(value)};const timer=setTimeout(()=>finish("",new Error("thumbnail timeout")),10000);video.onloadeddata=()=>{try{const canvas=document.createElement("canvas");const scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);clearTimeout(timer);finish(canvas.toDataURL("image/jpeg",.82))}catch(e){clearTimeout(timer);finish("",e)}};video.onerror=()=>{clearTimeout(timer);finish("",new Error("video thumbnail failed"))};video.src=url;video.load()})}
+function captureVideoThumbnail(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),video=document.createElement("video");video.preload="metadata";video.muted=true;video.playsInline=true;let done=false;const finish=(value,error)=>{if(done)return;done=true;URL.revokeObjectURL(url);video.removeAttribute("src");video.load();error?reject(error):resolve(value)};const timer=setTimeout(()=>finish("",new Error("thumbnail timeout")),10000);video.onloadeddata=()=>{try{const canvas=document.createElement("canvas");const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);clearTimeout(timer);finish(canvas.toDataURL("image/jpeg",.7))}catch(e){clearTimeout(timer);finish("",e)}};video.onerror=()=>{clearTimeout(timer);finish("",new Error("video thumbnail failed"))};video.src=url;video.load()})}
 function fileToDataURL(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
-function imageFileToDataURL(file){if(!file||!file.type.startsWith("image/"))return Promise.reject(new Error("画像ファイルではありません"));if(file.size<=300*1024)return fileToDataURL(file);return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const max=1280,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);let data=canvas.toDataURL("image/jpeg",.76);if(data.length>900*1024)data=canvas.toDataURL("image/jpeg",.62);URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("画像を読み込めませんでした"))};img.src=url})}
+function imageFileToDataURL(file){if(!file||!file.type.startsWith("image/"))return Promise.reject(new Error("画像ファイルではありません"));if(file.size<=150*1024)return fileToDataURL(file);return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const max=1024,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);let data=canvas.toDataURL("image/jpeg",.72);if(data.length>450*1024)data=canvas.toDataURL("image/jpeg",.6);URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("画像を読み込めませんでした"))};img.src=url})}
 function editChannel(){modalOpen("チャンネルプロフィール",`<form id="channelForm"><label class="field"><span>チャンネル名</span><input id="channelName" maxlength="60" value="${esc(state.channel.name)}" required></label><label class="field"><span>ハンドル</span><input id="channelHandle" maxlength="30" value="${esc(state.channel.handle)}" placeholder="@channel"></label><label class="field"><span>説明</span><textarea id="channelDesc" maxlength="1000">${esc(state.channel.description)}</textarea></label><label class="field"><span>プロフィール画像</span><input id="channelAvatar" type="file" accept="image/*"><small class="hint">2MBを超える画像もアップロードできます。大きい画像は自動で圧縮します。</small></label></form>`,`<button class="secondary" id="cancelModal">キャンセル</button><button class="primary" id="saveProfile">保存</button>`);$("cancelModal").onclick=modalClose;$("saveProfile").onclick=async()=>{const name=$("channelName").value.trim();if(!name){toast("チャンネル名を入力してください");return}state.channel.name=name;state.channel.handle=$("channelHandle").value.trim()||"@channel";if(!state.channel.handle.startsWith("@"))state.channel.handle="@"+state.channel.handle;state.channel.description=$("channelDesc").value.trim();const f=$("channelAvatar").files[0];if(f){state.channel.avatar=await imageFileToDataURL(f)}state.channel.created=true;state.videos.forEach(v=>{if(v.channelHandle==="@mychannel"||v.channelName==="マイチャンネル"){v.channelName=name;v.channelHandle=state.channel.handle}});saveState();$("avatarBtn").innerHTML=state.channel.avatar?`<img src="${state.channel.avatar}">`:esc(name.charAt(0));modalClose();render();toast("チャンネルプロフィールを保存しました")}}
 function showVideoMenu(videoId){const v=getVideo(videoId);if(!v)return;modalOpen("動画のメニュー",`<p>${esc(v.title)}</p><button class="secondary" id="menuLater">🕒 後で見るに保存</button> <button class="secondary" id="menuLike">❤️ 高く評価</button><button class="secondary" id="menuPlaylist">＋ 再生リストに追加</button>${v.channelName===state.channel.name?`<button class="secondary" id="deleteVideo">削除</button>`:""}`,`<button class="primary" id="menuDone">閉じる</button>`);$("menuDone").onclick=modalClose;$("menuLater").onclick=()=>{toggleId("watchlater",videoId);modalClose()};$("menuLike").onclick=()=>{toggleId("liked",videoId);modalClose()};$("menuPlaylist").onclick=()=>{modalClose();addToPlaylist(videoId)};const del=$("deleteVideo");if(del)del.onclick=async()=>{if(!confirm("この動画を削除しますか？"))return;state.videos=state.videos.filter(x=>x.id!==videoId);state.history=state.history.filter(x=>x!==videoId);state.watchlater=state.watchlater.filter(x=>x!==videoId);state.liked=state.liked.filter(x=>x!==videoId);await dbDelete(videoId);saveState();modalClose();render();toast("動画を削除しました")}}
 function toggleId(key,videoId){const i=state[key].indexOf(videoId);if(i>=0)state[key].splice(i,1);else state[key].unshift(videoId);saveState();toast(i>=0?"保存を解除しました":"保存しました");if(currentVideoId===videoId&&key==="liked")$("likeBtn").classList.toggle("primary",i<0);render()}
@@ -212,7 +212,7 @@ function openUpload(){
  function sync(){const isPost=type.value==="post";form.hidden=isPost;post.hidden=!isPost;button.textContent=isPost?"投稿":"アップロード";$("videoFile").required=!isPost;$("uploadTitle").required=!isPost}
  type.onchange=sync;sync();$("videoFile").onchange=()=>{const f=$("videoFile").files[0];$("ytSelectedFile").textContent=f?f.name+" ・ "+(f.size/1048576).toFixed(1)+" MB":"MP4、WebMなどの動画ファイル"};button.onclick=()=>type.value==="post"?publishCommunityPost():publishVideo();
 }async function publishCommunityPost(){const text=$("composerPostText").value.trim(),file=$("composerPostImage").files[0];if(!text&&!file){toast("文章か画像を追加してください");return}try{const image=file?await imageFileToDataURL(file):"";const now=Date.now();state.posts.unshift({id:id(),text,image,createdAt:now,date:new Date(now).toLocaleString("ja-JP")});state.notifications.unshift({id:id(),title:"投稿を作成しました",text:text.slice(0,80)||"画像付き投稿",date:new Date(now).toLocaleString("ja-JP")});saveState();modalClose();setPage("posts");toast("投稿を保存しました")}catch(e){toast("投稿を保存できませんでした")}}
-function makeVideoThumbnail(file){return new Promise(resolve=>{const url=URL.createObjectURL(file),v=document.createElement("video");let done=false;function finish(data){if(done)return;done=true;v.removeAttribute("src");v.load();URL.revokeObjectURL(url);resolve(data)}v.muted=true;v.preload="metadata";v.onloadeddata=()=>{try{v.currentTime=Math.min(1,(v.duration||1)*.08)}catch(e){finish("")}};v.onseeked=()=>{try{const c=document.createElement("canvas"),scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(1,Math.round(v.videoWidth*scale));c.height=Math.max(1,Math.round(v.videoHeight*scale));const x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(v,0,0,c.width,c.height);finish(c.toDataURL("image/jpeg",.92))}catch(e){finish("")}};v.onerror=()=>finish("");v.src=url;setTimeout(()=>finish(""),8000)})}
+function makeVideoThumbnail(file){return new Promise(resolve=>{const url=URL.createObjectURL(file),v=document.createElement("video");let done=false;function finish(data){if(done)return;done=true;v.removeAttribute("src");v.load();URL.revokeObjectURL(url);resolve(data)}v.muted=true;v.preload="metadata";v.onloadeddata=()=>{try{v.currentTime=Math.min(1,(v.duration||1)*.08)}catch(e){finish("")}};v.onseeked=()=>{try{const c=document.createElement("canvas"),scale=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(1,Math.round(v.videoWidth*scale));c.height=Math.max(1,Math.round(v.videoHeight*scale));const x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(v,0,0,c.width,c.height);finish(c.toDataURL("image/jpeg",.7))}catch(e){finish("")}};v.onerror=()=>finish("");v.src=url;setTimeout(()=>finish(""),8000)})}
 async function publishVideo(){const file=$("videoFile").files[0],title=$("uploadTitle").value.trim();if(!file||!file.type.startsWith("video/")){toast("動画ファイルを選択してください");return}if(!title){toast("タイトルを入力してください");return}const tf=$("thumbFile").files[0];let thumb=tf?await imageFileToDataURL(tf):await makeVideoThumbnail(file);const hashtags=[...new Set((title+" "+$("uploadDesc").value.trim()).match(/#[\p{L}\p{N}_]+/gu)||[])].map(x=>x.slice(1)).slice(0,15);const type=$("contentType").value;const v={id:id(),title,description:$("uploadDesc").value.trim(),category:$("uploadCategory").value,channelName:state.channel.name,channelHandle:state.channel.handle,thumb,fileName:file.name,mime:file.type,size:file.size,createdAt:Date.now(),date:"たった今",views:0,type,hashtags,duration:""};try{await dbPut({...v,blob:file});state.videos.unshift(v);if(type==="live")state.notifications.unshift({id:id(),title:"ライブ配信枠を作成しました",text:title,date:new Date().toLocaleString("ja-JP")});saveState();modalClose();currentPage="channel";render();toast(type==="live"?"配信枠を保存しました（実際の配信にはサーバーが必要です）":type==="short"?"ショート動画を保存しました":"動画を保存しました")}catch(e){toast(storageErrorMessage(e))}}
 function openPost(){modalOpen("投稿を作成",`<label class="field"><span>テキスト</span><textarea id="postText" maxlength="5000" placeholder="投稿内容"></textarea></label><label class="field"><span>画像（任意）</span><input type="file" id="postImage" accept="image/*"></label><p class="hint">投稿はこのブラウザ内に保存されます。</p>`,`<button class="secondary" id="cancelModal">キャンセル</button><button class="primary" id="savePost">投稿</button>`);$("cancelModal").onclick=modalClose;$("savePost").onclick=async()=>{const text=$("postText").value.trim(),f=$("postImage").files[0];if(!text&&!f){toast("文章か画像を追加してください");return}const image=f?await imageFileToDataURL(f):"";state.posts.unshift({id:id(),text,image,date:new Date().toLocaleString("ja-JP")});state.notifications.unshift({id:id(),title:"投稿を作成しました",text:text.slice(0,80),date:new Date().toLocaleString("ja-JP")});saveState();modalClose();setPage("posts");toast("投稿を保存しました")}}
 function showNotifications(){modalOpen("通知",state.notifications.length?state.notifications.map(n=>`<article class="description"><strong>${esc(n.title)}</strong><p>${esc(n.text||"")}</p><div class="muted">${esc(n.date||"")}</div></article>`).join(""):`<div class="empty"><div class="big">🔔</div><h2>通知はありません</h2><p>お知らせがここに表示されます。</p></div>`,`<button class="secondary" id="clearNotifications">通知を消去</button><button class="primary" id="notifDone">閉じる</button>`);$("notifDone").onclick=modalClose;$("clearNotifications").onclick=()=>{state.notifications=[];saveState();modalClose();toast("通知を消去しました")}}
@@ -1225,7 +1225,8 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
    const records=await allRecords(database),videos=[];
    for(let i=0;i<records.length;i++){const item=records[i],copy={};for(const k of Object.keys(item))if(k!=="blob")copy[k]=item[k];if(item.blob)copy.blobData=await readBlob(item.blob);videos.push(copy)}
    const entries=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith(KEY_PREFIX))entries.push([key,localStorage.getItem(key)])}
-   const payload={format:"tk-youtube-local-backup",version:1,createdAt:new Date().toISOString(),localStorage:entries,videos};
+   let images=[];try{if(window.__ytImagesFlush)await window.__ytImagesFlush();if(database.objectStoreNames.contains("images"))images=await new Promise((resolve,reject)=>{const req=database.transaction("images","readonly").objectStore("images").getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)})}catch(e){console.error("Image backup failed",e)}
+   const payload={format:"tk-youtube-local-backup",version:1,createdAt:new Date().toISOString(),localStorage:entries,videos,images};
    const json=JSON.stringify(payload),size=new Blob([json]).size;
    download("youtube-backup-"+new Date().toISOString().slice(0,10)+".json",json);
    toast("バックアップを書き出しました（"+(size/1024/1024).toFixed(1)+" MB）");
@@ -1244,6 +1245,7 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
    for(const item of payload.videos){if(!item||typeof item.id!=="string")continue;const copy={...item};if(typeof copy.blobData==="string"&&copy.blobData.startsWith("data:")){copy.blob=await fetch(copy.blobData).then(x=>x.blob());delete copy.blobData}else delete copy.blobData;records.push(copy)}
    const database=await waitForDB();
    await new Promise((resolve,reject)=>{const tx=database.transaction(STORE,"readwrite"),store=tx.objectStore(STORE);store.clear();for(const item of records)store.put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("動画データを復元できませんでした"));tx.onabort=()=>reject(tx.error||new Error("復元処理が中断されました"))});
+   if(Array.isArray(payload.images)&&database.objectStoreNames.contains("images")){await new Promise((resolve,reject)=>{const tx=database.transaction("images","readwrite"),store=tx.objectStore("images");store.clear();for(const item of payload.images)if(item&&typeof item.id==="string"&&typeof item.data==="string")store.put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("画像データを復元できませんでした"));tx.onabort=()=>reject(tx.error||new Error("復元処理が中断されました"))})}
    for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith(KEY_PREFIX))localStorage.removeItem(key)}
    for(const pair of payload.localStorage){if(Array.isArray(pair)&&typeof pair[0]==="string"&&pair[0].startsWith(KEY_PREFIX)&&typeof pair[1]==="string")localStorage.setItem(pair[0],pair[1])}
    toast("バックアップを読み込みました。再読み込みします");
@@ -1417,6 +1419,181 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  }
  const observer=new MutationObserver(mount);observer.observe(document.getElementById("main")||document.body,{childList:true,subtree:true});mount();
  askPersistent();
+})();
+</script>
+<script id="youtubeStorageOffloadFeature">
+(()=> {
+ "use strict";
+ /* 画像dataURLをlocalStorageからIndexedDB("images" store)へ逃がして容量不足を防ぐ。
+    メモリ上のstateはdataURLのまま。保存JSONでは "idb:img:<key>" マーカーに置換し、
+    起動時・アカウント切替時（render時）に非同期で復元する。 */
+ const KEYS=new Set(["yt_local_state","yt_local_accounts_v1"]);
+ const MARK="idb:img:";
+ const MIN_BYTES=2048;
+ const CAPS={notifications:100,aiEvents:100,history:300};
+ let idb=null,idbReady=null,idbFailed=false;
+ const cache=new Map();
+ const pending=new Set();
+ const attempted=new Set();
+ let restoring=false,restoreQueued=false;
+
+ function hashKey(s){
+  let h1=0xdeadbeef,h2=0x41c6ce57;
+  for(let i=0;i<s.length;i++){const ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(36)+(h1>>>0).toString(36)+"-"+s.length.toString(36);
+ }
+ function openImages(){
+  if(idbReady)return idbReady;
+  idbReady=new Promise((resolve,reject)=>{
+   try{
+    const req=indexedDB.open(DB_NAME,DB_VERSION);
+    req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:"id"});if(!d.objectStoreNames.contains("images"))d.createObjectStore("images",{keyPath:"id"})};
+    req.onsuccess=()=>{idb=req.result;resolve(idb)};
+    req.onerror=()=>{idbFailed=true;reject(req.error||new Error("IndexedDBを開けませんでした"))};
+   }catch(e){idbFailed=true;reject(e)}
+  });
+  idbReady.catch(()=>{});
+  return idbReady;
+ }
+ const storageProto=Object.getPrototypeOf(localStorage);
+ const origSet=storageProto.setItem;
+ function rescue(key,data){
+  /* IndexedDB保存に失敗したら、localStorage側のマーカーを元のdataURLに戻してデータを失わない */
+  try{
+   for(const k of KEYS){
+    const raw=localStorage.getItem(k);
+    if(raw&&raw.includes(MARK+key))origSet.call(localStorage,k,raw.split(JSON.stringify(MARK+key)).join(JSON.stringify(data)));
+   }
+  }catch(e){console.error("Image rescue failed",e)}
+ }
+ function putImage(key,data){
+  cache.set(key,data);
+  const p=openImages().then(database=>new Promise((resolve,reject)=>{
+   try{
+    const tx=database.transaction("images","readwrite");
+    tx.objectStore("images").put({id:key,data});
+    tx.oncomplete=resolve;
+    tx.onerror=()=>reject(tx.error||new Error("画像を保存できませんでした"));
+    tx.onabort=()=>reject(tx.error||new Error("画像保存が中断されました"));
+   }catch(e){reject(e)}
+  })).catch(e=>{console.error("Image offload failed",e);idbFailed=true;rescue(key,data)});
+  pending.add(p);
+  p.finally(()=>pending.delete(p));
+  return p;
+ }
+ function getImage(key){
+  if(cache.has(key))return Promise.resolve(cache.get(key));
+  return openImages().then(database=>new Promise(resolve=>{
+   try{
+    const req=database.transaction("images","readonly").objectStore("images").get(key);
+    req.onsuccess=()=>{const data=req.result&&req.result.data;if(typeof data==="string")cache.set(key,data);resolve(typeof data==="string"?data:null)};
+    req.onerror=()=>resolve(null);
+   }catch(e){resolve(null)}
+  })).catch(()=>null);
+ }
+ function strip(value,field){
+  if(typeof value==="string"){
+   if(value.length>MIN_BYTES&&value.startsWith("data:image/")){
+    const key=hashKey(value);
+    putImage(key,value);
+    return MARK+key;
+   }
+   return value;
+  }
+  if(Array.isArray(value)){
+   const capped=field&&CAPS[field]?value.slice(0,CAPS[field]):value;
+   return capped.map(item=>strip(item,null));
+  }
+  if(value&&typeof value==="object"){
+   const out={};
+   for(const k of Object.keys(value))out[k]=strip(value[k],k);
+   return out;
+  }
+  return value;
+ }
+ storageProto.setItem=function(key,value){
+  if(this===localStorage&&KEYS.has(key)&&typeof value==="string"&&!idbFailed){
+   let stripped=null;
+   try{stripped=JSON.stringify(strip(JSON.parse(value),null))}catch(e){stripped=null}
+   if(stripped!==null)return origSet.call(this,key,stripped);
+  }
+  return origSet.call(this,key,value);
+ };
+ window.__ytImagesFlush=()=>Promise.allSettled([...pending]).then(()=>undefined);
+
+ function collectMarkers(value,parent,field,out,seen){
+  if(typeof value==="string"){
+   if(value.startsWith(MARK)&&parent)out.push([parent,field,value.slice(MARK.length)]);
+   return;
+  }
+  if(!value||typeof value!=="object"||seen.has(value))return;
+  seen.add(value);
+  if(Array.isArray(value))value.forEach((item,i)=>collectMarkers(item,value,i,out,seen));
+  else for(const k of Object.keys(value))collectMarkers(value[k],value,k,out,seen);
+ }
+ async function restoreState(){
+  if(restoring){restoreQueued=true;return}
+  const spots=[];
+  try{collectMarkers(state,null,null,spots,new Set())}catch(e){return}
+  const todo=spots.filter(([, ,key])=>!attempted.has(key));
+  if(!todo.length)return;
+  restoring=true;
+  try{
+   let changed=false;
+   for(const [parent,field,key] of todo){
+    attempted.add(key);
+    const data=await getImage(key);
+    if(data&&parent[field]===MARK+key){parent[field]=data;changed=true}else if(!data)attempted.delete(key)
+   }
+   if(changed){
+    const avatarBtn=document.getElementById("avatarBtn");
+    if(avatarBtn&&state.channel&&state.channel.avatar&&!String(state.channel.avatar).startsWith(MARK)){
+     avatarBtn.innerHTML='<img src="'+esc(state.channel.avatar)+'" alt="">';
+    }
+    render();
+   }
+  }catch(e){console.error("Image restore failed",e)}
+  finally{
+   restoring=false;
+   if(restoreQueued){restoreQueued=false;restoreState()}
+  }
+ }
+ const baseRender=render;
+ render=function(){const result=baseRender.apply(this,arguments);restoreState();fixDomImages();return result};
+
+ function fixDomImages(){
+  document.querySelectorAll('img[src^="'+MARK+'"]').forEach(img=>{
+   const key=img.getAttribute("src").slice(MARK.length);
+   getImage(key).then(data=>{if(data&&img.getAttribute("src")===MARK+key)img.src=data});
+  });
+  document.querySelectorAll(".yt-channel-banner").forEach(el=>{
+   const bg=el.style.backgroundImage||"";
+   const m=bg.match(/idb:img:([A-Za-z0-9-]+)/);
+   if(m)getImage(m[1]).then(data=>{if(data)el.style.backgroundImage='url("'+data.replace(/["\\]/g,"")+'")'});
+  });
+ }
+ let domTimer=null;
+ const observer=new MutationObserver(()=>{
+  if(domTimer)return;
+  domTimer=setTimeout(()=>{domTimer=null;fixDomImages()},50);
+ });
+ if(document.body)observer.observe(document.body,{childList:true,subtree:true});
+
+ /* 既存ユーザーの移行: IndexedDBが使えることを確認してから、大きな既存JSONを書き直して縮める */
+ openImages().then(()=>{
+  for(const k of KEYS){
+   try{
+    const raw=localStorage.getItem(k);
+    if(raw&&raw.includes("data:image/"))localStorage.setItem(k,raw);
+   }catch(e){console.error("Storage migration failed",e)}
+  }
+  restoreState();
+  fixDomImages();
+ }).catch(()=>{/* IndexedDB不可: 従来動作のまま（マーカー化しない） */});
+
+ window.__ytStorageOffload={restoreState,flush:window.__ytImagesFlush,cache};
 })();
 </script>
 </body>
