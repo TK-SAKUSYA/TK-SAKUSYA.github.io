@@ -96,7 +96,7 @@ rap:['いい言葉の流れだ🎤🔥 次の一行も聞かせて！','韻の�
 genki:['最高！！😆🔥✨ 続き聞かせて！','いいねいいね🎉💥 他には？','ワクワクしてきた😎✨ それでどうなったの？'],
 consult:['うんうん、聞いてるよ🍵✨ ゆっくり話してね','なるほど🤔 君は本当はどうしたい？','それは気になるね👀 もう少し詳しく教えて']};
 return pick(defaults[f.personality]||defaults.guide)}
-const DB='https://qa-online-3d926-default-rtdb.firebaseio.com';
+const DB='https://centi-83e4b-default-rtdb.firebaseio.com';
 function randId(prefix){return prefix+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
 function ensureMeId(){data.me=data.me||{name:'あなた',emoji:'🙂'};if(!data.me.name)data.me.name='あなた';if(!data.me.id||data.me.id==='you'){data.me.id=randId('u');save()}}
 function roomCodeGen(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const arr=new Uint32Array(12);if(globalThis.crypto?.getRandomValues)crypto.getRandomValues(arr);else for(let i=0;i<arr.length;i++)arr[i]=Math.floor(Math.random()*1e9);let s='';arr.forEach(n=>s+=a[n%a.length]);return s}
