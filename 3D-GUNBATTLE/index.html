@@ -437,29 +437,89 @@ function buildViewmodel(def){
   gunGroup.position.set(.42,-.38,-.7); gunGroup.rotation.set(0,0,0);
   if(!def) return;
   const id=def.id;
+  const G=gunGroup;
+  const stripe=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,G);
   if(def.kind==='melee'){
-    if(id==='knife'){ const bl=box(.05,.3,.09,0xd1d5db,0,.06,-.08,gunGroup); bl.rotation.x=.5; box(.06,.17,.06,0x111827,0,-.13,.03,gunGroup); }
-    else if(id==='bat'){ box(.09,.09,.85,0xb45309,0,0,-.22,gunGroup); box(.11,.11,.16,0x92400e,0,0,-.55,gunGroup); }
-    else { box(.03,.09,1.0,0xe5e7eb,0,.02,-.32,gunGroup); box(.07,.2,.07,0x7c2d12,0,-.02,.2,gunGroup); }
+    if(id==='knife'){ const bl=box(.045,.34,.1,0xe5e7eb,0,.08,-.08,G); bl.rotation.x=.5;
+      stripe(.05,.1,.11,0x93c5fd,0,.16,-.13); box(.07,.18,.07,0x111827,0,-.13,.03,G);
+      stripe(.08,.04,.08,0xffb800,0,-.03,.0); stripe(.08,.05,.08,0x374151,0,-.22,.05); }
+    else if(id==='bat'){ box(.09,.09,.85,0xb45309,0,0,-.22,G); box(.12,.12,.2,0x92400e,0,0,-.55,G);
+      [-.62,-.45,-.28].forEach(z=>stripe(.13,.13,.05,0xfacc15,0,0,z)); // テープ巻き
+      stripe(.1,.1,.16,0x111827,0,0,.16); }
+    else { box(.03,.1,1.05,0xf1f5f9,0,.02,-.34,G); stripe(.035,.03,1.0,0x93c5fd,0,.06,-.34); // 刃の光
+      box(.16,.16,.05,0xffb800,0,0,.2,G); box(.07,.24,.07,0x7c2d12,0,-.02,.32,G); // 鍔＋柄
+      stripe(.08,.05,.08,0x111827,0,-.1,.32); stripe(.08,.05,.08,0x111827,0,.06,.32); }
   } else if(def.kind==='util'){
-    if(def.utilType==='medkit'){ box(.34,.24,.12,0xf8fafc,0,0,0,gunGroup); box(.2,.06,.13,0xef4444,0,0,0,gunGroup); box(.06,.2,.13,0xef4444,0,0,0,gunGroup); }
-    else if(def.utilType==='grenade'){ box(.2,.26,.2,0x4d7c0f,0,0,0,gunGroup); box(.08,.09,.08,0x111827,0,.17,0,gunGroup); }
-    else { box(.16,.3,.16,0x9ca3af,0,0,0,gunGroup); box(.17,.07,.17,0xfacc15,0,.12,0,gunGroup); }
-  } else if(id==='shotgun'){ gunBody=box(.18,.24,.55,0x7c2d12,0,0,0,gunGroup); gunBarrel=box(.12,.12,.3,0x111827,0,.04,-.38,gunGroup); box(.1,.1,.28,0x92400e,0,-.02,-.18,gunGroup); }
-  else if(id==='rpg'){ gunBody=box(.2,.26,1.0,0x4d7c0f,0,0,-.15,gunGroup); gunBarrel=box(.17,.17,.3,0x111827,0,.02,-.78,gunGroup); box(.24,.3,.2,0x78350f,0,-.01,.32,gunGroup); box(.07,.22,.07,0x374151,0,-.22,-.05,gunGroup); box(.26,.1,.26,0xf97316,0,.02,-.62,gunGroup); }
-  else if(id==='sniper'){ gunBody=box(.14,.2,.7,0x14532d,0,0,0,gunGroup); gunBarrel=box(.05,.05,.6,0x111827,0,.05,-.6,gunGroup); box(.09,.12,.2,0x111827,0,.17,-.1,gunGroup); box(.05,.2,.05,0x374151,0,-.18,.15,gunGroup); }
-  else if(id==='smg'){ gunBody=box(.15,.2,.45,0x1f2937,0,0,0,gunGroup); gunBarrel=box(.06,.06,.25,0x111827,0,.05,-.32,gunGroup); box(.09,.22,.09,0x374151,0,-.2,-.05,gunGroup); }
-  else if(id==='pistol'){ gunBody=box(.13,.18,.34,0x78350f,0,0,0,gunGroup); gunBarrel=box(.06,.06,.22,0x111827,0,.05,-.24,gunGroup); box(.05,.16,.05,0x451a03,0,-.15,.06,gunGroup); }
-  else if(id==='mpistol'){ gunBody=box(.13,.18,.36,0x374151,0,0,0,gunGroup); gunBarrel=box(.06,.06,.22,0x111827,0,.05,-.25,gunGroup); box(.06,.26,.06,0x111827,0,-.22,.05,gunGroup); }
-  else if(id==='revolver'){ gunBody=box(.13,.18,.36,0x4a044e,0,0,0,gunGroup); gunBarrel=box(.06,.06,.3,0x111827,0,.05,-.28,gunGroup); box(.11,.11,.14,0x9ca3af,0,.02,-.08,gunGroup); box(.05,.16,.05,0x451a03,0,-.15,.08,gunGroup); }
-  else { gunBody=box(.16,.22,.62,0x1f2937,0,0,0,gunGroup); gunBarrel=box(.07,.07,.42,0x111827,0,.06,-.45,gunGroup); box(.12,.12,.18,0xff3d2e,0,.02,.22,gunGroup); box(.05,.18,.05,0x374151,0,-.18,.12,gunGroup); }
+    if(def.utilType==='medkit'){ box(.34,.24,.12,0xf8fafc,0,0,0,G); box(.2,.06,.13,0xef4444,0,0,0,G); box(.06,.2,.13,0xef4444,0,0,0,G);
+      stripe(.36,.05,.13,0x94a3b8,0,.13,0); stripe(.1,.05,.05,0x475569,0,.18,0); }
+    else if(def.utilType==='grenade'){ box(.2,.26,.2,0x4d7c0f,0,0,0,G);
+      [-.07,0,.07].forEach(y=>stripe(.22,.035,.22,0x365314,0,y,0)); // 溝
+      box(.08,.09,.08,0x111827,0,.17,0,G); stripe(.03,.12,.03,0xd1d5db,.07,.2,0); }
+    else { box(.16,.3,.16,0x9ca3af,0,0,0,G); box(.17,.07,.17,0xfacc15,0,.12,0,G);
+      stripe(.17,.05,.17,0x111827,0,-.05,0); stripe(.17,.05,.17,0xfacc15,0,-.13,0); }
+  } else if(id==='shotgun'){
+    gunBody=box(.17,.22,.5,0x374151,0,0,.05,G);
+    box(.13,.13,.34,0x92400e,0,-.03,-.3,G); // 木製ポンプ
+    [-.4,-.3,-.2].forEach(z=>stripe(.14,.14,.04,0x78350f,0,-.03,z));
+    gunBarrel=box(.1,.1,.34,0x111827,0,.06,-.42,G); stripe(.11,.11,.06,0x6b7280,0,.06,-.56);
+    box(.12,.18,.3,0x78350f,0,-.02,.36,G); box(.06,.16,.06,0x451a03,0,-.16,.14,G); // ストック＋グリップ
+    stripe(.18,.05,.2,0xef4444,0,.13,.05); stripe(.04,.07,.04,0xfacc15,0,.16,-.5); // 赤ライン＋照星
+  } else if(id==='rpg'){
+    gunBody=box(.2,.26,1.0,0x4d7c0f,0,0,-.15,G);
+    [-.45,-.15,.15].forEach(z=>stripe(.22,.28,.07,0x365314,0,0,z)); // 筒の輪
+    gunBarrel=box(.17,.17,.3,0x111827,0,.02,-.78,G);
+    const war=box(.24,.24,.34,0xf97316,0,.02,-.68,G); stripe(.25,.25,.07,0xdc2626,0,.02,-.8); stripe(.25,.25,.07,0xfacc15,0,.02,-.58);
+    box(.24,.3,.2,0x78350f,0,-.01,.32,G); box(.07,.22,.07,0x374151,0,-.22,-.05,G);
+    box(.06,.14,.06,0x111827,0,.2,-.2,G); stripe(.1,.06,.1,0x38bdf8,0,.28,-.2); // サイト
+  } else if(id==='sniper'){
+    gunBody=box(.14,.2,.72,0x14532d,0,0,0,G);
+    [-.2,0,.2].forEach(z=>stripe(.15,.21,.06,0x166534,0,0,z)); // 迷彩風
+    gunBarrel=box(.05,.05,.62,0x111827,0,.05,-.62,G); stripe(.09,.09,.12,0x374151,0,.05,-.88); // マズルブレーキ
+    box(.09,.12,.24,0x111827,0,.19,-.08,G); stripe(.1,.1,.04,0x38bdf8,0,.19,-.21); stripe(.1,.1,.04,0x1e3a5f,0,.19,.05); // スコープ＋レンズ
+    box(.05,.2,.05,0x374151,0,-.18,.15,G); box(.12,.16,.3,0x14532d,0,-.03,.42,G); // グリップ＋ストック
+    stripe(.15,.04,.3,0xfacc15,0,.11,.1);
+  } else if(id==='smg'){
+    gunBody=box(.15,.2,.46,0x1f2937,0,0,0,G);
+    gunBarrel=box(.06,.06,.26,0x111827,0,.05,-.34,G); stripe(.09,.09,.08,0x6b7280,0,.05,-.44);
+    box(.09,.26,.09,0x111827,0,-.22,-.05,G); stripe(.1,.05,.1,0x06b6d4,0,-.14,-.05); // マガジン
+    box(.05,.16,.05,0x374151,0,-.16,.16,G); box(.1,.14,.2,0x374151,0,-.01,.3,G);
+    stripe(.16,.05,.24,0x06b6d4,0,.11,-.05); stripe(.04,.08,.04,0xfacc15,0,.15,-.2); // シアンライン＋サイト
+    [-.16,-.08,0].forEach(z=>stripe(.16,.1,.03,0x111827,0,-.02,z)); // 通気孔
+  } else if(id==='pistol'){
+    gunBody=box(.13,.17,.36,0x374151,0,.02,-.05,G);
+    gunBarrel=box(.06,.06,.2,0x111827,0,.05,-.3,G);
+    [-.16,-.1,-.04].forEach(z=>stripe(.14,.1,.03,0x111827,0,.04,z)); // スライドの溝
+    box(.11,.24,.13,0x78350f,0,-.16,.1,G); stripe(.12,.05,.14,0x92400e,0,-.08,.1); stripe(.12,.05,.14,0x92400e,0,-.24,.1);
+    stripe(.04,.07,.04,0xfacc15,0,.14,-.2); stripe(.14,.04,.1,0xffb800,0,.11,.08);
+  } else if(id==='mpistol'){
+    gunBody=box(.13,.18,.38,0x1f2937,0,.02,-.05,G);
+    gunBarrel=box(.06,.06,.24,0x111827,0,.05,-.32,G); stripe(.09,.09,.07,0x6b7280,0,.05,-.42);
+    box(.08,.3,.08,0x111827,0,-.24,.02,G); stripe(.09,.05,.09,0xa855f7,0,-.16,.02); // ロングマガジン
+    box(.1,.2,.12,0x374151,0,-.14,.14,G);
+    stripe(.14,.05,.2,0xa855f7,0,.12,-.05); stripe(.04,.07,.04,0xfacc15,0,.15,-.18);
+  } else if(id==='revolver'){
+    gunBody=box(.12,.16,.34,0x4a044e,0,.03,-.08,G);
+    gunBarrel=box(.07,.07,.32,0x2e1065,0,.06,-.38,G); stripe(.09,.09,.06,0xc084fc,0,.06,-.5);
+    const cyl=box(.15,.15,.14,0x9ca3af,0,.02,-.02,G); stripe(.16,.05,.15,0x6b7280,0,.02,-.02); // シリンダー
+    box(.11,.24,.13,0x78350f,0,-.16,.12,G); stripe(.12,.06,.14,0xfacc15,0,-.26,.12); // 金のグリップ底
+    stripe(.04,.08,.04,0xfacc15,0,.15,-.24); stripe(.13,.04,.12,0xc084fc,0,.12,.02);
+  } else { // assault rifle
+    gunBody=box(.16,.22,.62,0x1f2937,0,0,0,G);
+    gunBarrel=box(.07,.07,.42,0x111827,0,.06,-.48,G); stripe(.1,.1,.1,0x6b7280,0,.06,-.66); // マズル
+    box(.1,.12,.3,0x374151,0,-.02,-.3,G); // ハンドガード
+    [-.4,-.3,-.2].forEach(z=>stripe(.11,.13,.04,0x111827,0,-.02,z));
+    const mag=box(.09,.26,.12,0x111827,0,-.22,-.02,G); mag.rotation.x=.18; stripe(.1,.05,.13,0xff3d2e,0,-.32,-.05); // マガジン
+    box(.05,.18,.05,0x374151,0,-.18,.16,G); box(.12,.16,.26,0x1f2937,0,-.01,.4,G); // グリップ＋ストック
+    box(.07,.12,.16,0x111827,0,.17,-.05,G); stripe(.08,.08,.04,0x38bdf8,0,.17,-.14); // ドットサイト
+    stripe(.17,.05,.3,0xff3d2e,0,.12,.12); stripe(.17,.04,.62,0x374151,0,-.12,0); // 赤ライン
+  }
   // Roblox風の黄色いブロック腕（右手＋左手）
   const armSkin=0xf5cd30, sleeve=0x2563eb;
-  const ra=box(.17,.17,.6,armSkin,.03,-.2,.22,gunGroup); ra.rotation.x=.45;
-  const rs=box(.19,.19,.24,sleeve,.05,-.32,.42,gunGroup); rs.rotation.x=.45;
-  if(def.kind==='gun'){ const la=box(.16,.16,.55,armSkin,-.14,-.22,-.18,gunGroup); la.rotation.x=.35; la.rotation.z=-.25;
-    const ls=box(.18,.18,.22,sleeve,-.24,-.34,.02,gunGroup); ls.rotation.x=.35; }
-  gunGroup.traverse(o=>{o.castShadow=false});
+  const ra=box(.17,.17,.6,armSkin,.03,-.2,.22,G); ra.rotation.x=.45;
+  const rs=box(.19,.19,.24,sleeve,.05,-.32,.42,G); rs.rotation.x=.45;
+  if(def.kind==='gun'){ const la=box(.16,.16,.55,armSkin,-.14,-.22,-.18,G); la.rotation.x=.35; la.rotation.z=-.25;
+    const ls=box(.18,.18,.22,sleeve,-.24,-.34,.02,G); ls.rotation.x=.35; }
+  G.traverse(o=>{o.castShadow=false});
 }
 buildSlots(); buildViewmodel(curDef());
 const muzzle=new THREE.PointLight(0xffcc66,0,8); muzzle.position.set(.42,-.3,-1.4); camera.add(muzzle);
@@ -582,7 +642,7 @@ let joy={x:0,y:0,active:false};
 //     ロックできない環境では右ドラッグ／矢印キーでも回せる。照準は常に画面中央で、弾も中央へ飛ぶ。
 // スマホ：画面スワイプで視点。左スティックやFIREボタンの指とは別々に追跡するので干渉しない。
 let lookSens=1; try{ const _s=parseFloat(localStorage.getItem('br3d-look-sens')); if(_s>=.4&&_s<=2.5) lookSens=_s; }catch(e){}
-let pointerLocked=false, dragLook=null, sensFlashUntil=0, lockAttemptAt=0, touchLookUsed=false;
+let pointerLocked=false, dragLook=null, rightHeld=false, zooming=false, sensFlashUntil=0, lockAttemptAt=0, touchLookUsed=false;
 const PITCH_MAX=1.45; // 上下は約83度まで（ひっくり返らない）
 function clampPitch(){ pitch=Math.max(-PITCH_MAX,Math.min(PITCH_MAX,pitch)); }
 function canLook(){ return (playing||inLobby)&&!gameOver&&!shopOpen&&!deployOpen; }
@@ -609,7 +669,7 @@ function requestLookLock(){
     if(r&&r.catch) r.catch(()=>{ try{ const r2=renderer.domElement.requestPointerLock(); if(r2&&r2.catch) r2.catch(()=>{}); }catch(e){} });
   }catch(e){ try{ renderer.domElement.requestPointerLock(); }catch(e2){} }
 }
-document.addEventListener('pointerlockchange',()=>{ pointerLocked=document.pointerLockElement===renderer.domElement; mouseDown=false; dragLook=null; });
+document.addEventListener('pointerlockchange',()=>{ pointerLocked=document.pointerLockElement===renderer.domElement; mouseDown=false; dragLook=null; rightHeld=false; });
 // ===== しゃがみ / スライディング =====
 let isCrouching=false, isSliding=false, slideTimer=0, slideCooldown=0, slideDirX=0, slideDirZ=0, wasCrouchHeld=false, mobileCrouch=false;
 const STAND_EYE=1.7, CROUCH_EYE=1.12, SLIDE_EYE=.92;
@@ -665,7 +725,7 @@ function updateVertical(dt){
     }
   }
   // スライディング中は少しだけ視野を広げてスピード感を出す
-  const targetFov=isSliding?84:75;
+  const targetFov=zooming?((curDef()&&curDef().id==='sniper')?34:50):isSliding?84:75;
   if(Math.abs(camera.fov-targetFov)>.05){ camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*10); camera.updateProjectionMatrix(); }
 }
 
@@ -723,7 +783,7 @@ function spawnFoe(){
   else if(w.id==='sniper'){ box(.12,.18,1.15,0x14532d,0,-.95,.35,hand); box(.09,.12,.2,0x111827,0,-.78,.25,hand); }
   else if(w.id==='shotgun'){ box(.16,.22,.7,0x7c2d12,0,-.95,.3,hand); }
   else if(w.cat==='sub'){ box(.11,.16,.42,0x374151,0,-.95,.28,hand); }
-  else { box(.13,.2,.72,0x1f2937,0,-.95,.3,hand); box(.1,.1,.14,0xff3d2e,0,-.95,.63,hand); }
+  else { box(.13,.2,.72,0x1f2937,0,-.95,.3,hand); box(.1,.1,.14,0xff3d2e,0,-.95,.63,hand); box(.14,.05,.3,0xff3d2e,0,-.83,.2,hand); box(.08,.2,.1,0x111827,0,-1.12,.25,hand); }
   const barBg=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.14),new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide}));
   barBg.position.set(0,2.85,0); g.add(barBg);
   const barFg=new THREE.Mesh(new THREE.PlaneGeometry(1.04,.09),new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide}));
@@ -871,6 +931,12 @@ function updateFoe(dt){
   if(w.auto){ e.burst--; if(e.burst<=0){ e.burst=3+Math.floor(Math.random()*4); e.shootCd=1.0+Math.random()*.7; } else e.shootCd=w.rate/1000; }
   else e.shootCd=w.rate/1000*1.55;
   beep(w.id==='sniper'?140:210,.07,'sawtooth',.045,90);
+  const chest=player.pos.clone(); chest.y-=.25;
+  if(losBlocked(from,chest)){ // 遮蔽物の向こうには当たらない（壁に当たる）
+    const d2=chest.clone().sub(from).normalize();
+    addTracer(from,from.clone().add(d2.multiplyScalar(rayBlockDist(from,d2,60))),0xff5555);
+    return;
+  }
   let baseHit=dist<8?.42:dist<16?.30:dist<28?.20:.12;
   if(isSliding)baseHit*=.55; else if(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.x||joy.y)baseHit*=.75; // 動いてると当たりにくい
   for(let pel=0;pel<(w.pellets||1);pel++){
@@ -891,6 +957,33 @@ function collide(x,z,feet){
 }
 
 // ---------- Shooting ----------
+// レイがブロック・外壁・地面に当たるまでの距離（弾のすり抜け防止）
+function rayBlockDist(origin,dir,maxDist){
+  let best=maxDist||90;
+  function slab(minx,miny,minz,maxx,maxy,maxz){
+    let tmin=0,tmax=best;
+    const o=[origin.x,origin.y,origin.z], d=[dir.x,dir.y,dir.z], mn=[minx,miny,minz], mx=[maxx,maxy,maxz];
+    for(let i=0;i<3;i++){
+      if(Math.abs(d[i])<1e-8){ if(o[i]<mn[i]||o[i]>mx[i]) return; }
+      else { let t1=(mn[i]-o[i])/d[i], t2=(mx[i]-o[i])/d[i]; if(t1>t2){const tt=t1;t1=t2;t2=tt;}
+        tmin=Math.max(tmin,t1); tmax=Math.min(tmax,t2); if(tmin>tmax) return; }
+    }
+    if(tmin>0.01&&tmin<best) best=tmin;
+  }
+  for(const o of obstacles){ if(o.top===undefined) continue;
+    const hx=Math.max(.2,o.hx-.3), hz=Math.max(.2,o.hz-.3);
+    slab(o.x-hx,0,o.z-hz,o.x+hx,o.top,o.z+hz);
+  }
+  // 外壁4面（高さ5.35）
+  slab(-33,0,-32.6,33,5.35,-31.4); slab(-33,0,31.4,33,5.35,32.6);
+  slab(-32.6,0,-33,-31.4,5.35,33); slab(31.4,0,-33,32.6,5.35,33);
+  if(dir.y<-1e-6){ const t=-origin.y/dir.y; if(t>0.01&&t<best) best=t; } // 地面
+  return best;
+}
+function losBlocked(from,to){ // from→toの間に壁があるか
+  const dir=to.clone().sub(from); const dist=dir.length(); if(dist<.01) return false; dir.normalize();
+  return rayBlockDist(from,dir,dist)<dist-.4;
+}
 const raycaster=new THREE.Raycaster();
 function addTracer(from,to,color,width){
   const geo=new THREE.BufferGeometry().setFromPoints([from,to]);
@@ -931,8 +1024,9 @@ function shoot(){
     let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso); });
     barrels.forEach(b=>{ if(b.alive) targets.push(b.body); });
     const hits=raycaster.intersectObjects(targets,false);
-    const end=origin.clone().add(dir.clone().multiplyScalar(60));
-    if(hits.length){
+    const wallDist=rayBlockDist(origin,dir,90);
+    const end=origin.clone().add(dir.clone().multiplyScalar(Math.min(60,wallDist)));
+    if(hits.length&&hits[0].distance<wallDist){
       const h=hits[0]; addTracer(origin,h.point,0xffe066);
       if(h.object.userData.barrel){ explodeBarrel(h.object.userData.barrel); continue; }
       const e=enemies[h.object.userData.eIdx]; if(!e) continue;
@@ -943,8 +1037,8 @@ function shoot(){
       if(e.hp<=0) killEnemy(e,isHead);
       else { e.g.position.x+=dir.x*0.25; e.g.position.z+=dir.z*0.25; }
     } else {
-      // hit wall / ground check approx
       addTracer(origin,end,0xfff3a0);
+      if(wallDist<60) addParticles(end,0xd6d3d1,4); // 壁に当たった土煙
     }
   }
   if(ammo===0) setTimeout(startReload,220);
@@ -957,7 +1051,8 @@ function meleeAttack(def){
   raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=3.1; // 画面中央の方向へ振る
   let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso); });
   const hits=raycaster.intersectObjects(targets,false);
-  if(hits.length){
+  const mDir=raycaster.ray.direction.clone();
+  if(hits.length&&hits[0].distance<rayBlockDist(origin,mDir,3.1)){
     const h=hits[0]; const e=enemies[h.object.userData.eIdx]; if(!e) return;
     const isHead=h.object.userData.part==='head';
     const dmg=Math.round(def.dmg*(isHead?1.5:1));
@@ -1090,7 +1185,7 @@ document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{
   if(!canLook()) return;
   if(pointerLocked){ // マウスを動かした量だけ視点が回る
-    yaw-=e.movementX*.0028*lookSens; pitch-=e.movementY*.0028*lookSens; clampPitch();
+    const zs=zooming?.55:1; yaw-=e.movementX*.0028*lookSens*zs; pitch-=e.movementY*.0028*lookSens*zs; clampPitch();
   }else if(dragLook){ // ドラッグ視点（ロックできない環境用の保険。左でも右でもOK）
     yaw-=(e.clientX-dragLook.x)*.0043*lookSens; pitch-=(e.clientY-dragLook.y)*.0043*lookSens; clampPitch();
     dragLook.x=e.clientX; dragLook.y=e.clientY;
@@ -1098,10 +1193,10 @@ document.addEventListener('mousemove',e=>{
 });
 document.addEventListener('mousedown',e=>{
   if(e.target!==renderer.domElement||!canLook()) return;
-  if(e.button===2){ dragLook={x:e.clientX,y:e.clientY}; return; }
+  if(e.button===2){ rightHeld=true; dragLook={x:e.clientX,y:e.clientY}; return; } // 右クリック長押しでズーム
   if(e.button===0){ dragLook={x:e.clientX,y:e.clientY}; const now=performance.now(); const firstClick=!pointerLocked&&now-lockAttemptAt>1500; lockAttemptAt=now; requestLookLock(); if(playing&&!firstClick){ mouseDown=true; shoot(); } } // 最初のクリックは視点ロック開始だけ（誤射防止）。ロックできなくても左ドラッグで視点＋次のクリックから撃てる
 });
-document.addEventListener('mouseup',e=>{ mouseDown=false; dragLook=null; });
+document.addEventListener('mouseup',e=>{ if(e.button===2)rightHeld=false; else mouseDown=false; dragLook=null; });
 document.addEventListener('contextmenu',e=>{ if(canLook()) e.preventDefault(); });
 $('slotBtns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) switchSlot(+b.dataset.w); });
 // マウスホイールで武器持ち替え（下スクロール=次、上スクロール=前。4つのスロットを循環）
@@ -1255,6 +1350,7 @@ function animate(){
         // ロケットは重力を受けず直進し、敵・壁・地面に触れたら爆発する（煙の軌跡つき）
         p.mesh.position.addScaledVector(p.vel,dt); addParticles(p.mesh.position,0xd1d5db,1);
         let boom=p.fuse<=0||p.mesh.position.y<.2||Math.abs(p.mesh.position.x)>31||Math.abs(p.mesh.position.z)>31;
+        if(!boom){ for(const o of obstacles){ if(o.top!==undefined&&p.mesh.position.y<o.top&&Math.abs(p.mesh.position.x-o.x)<Math.max(.2,o.hx-.3)&&Math.abs(p.mesh.position.z-o.z)<Math.max(.2,o.hz-.3)){ boom=true; break; } } }
         if(!boom&&p.foe){ if(Math.hypot(player.pos.x-p.mesh.position.x,player.pos.z-p.mesh.position.z)<1.4&&Math.abs(player.pos.y-p.mesh.position.y)<2.2) boom=true; }
         if(!boom&&!p.foe){ for(const e of enemies){ if(p.mesh.position.y<2.7+e.g.position.y&&Math.hypot(e.g.position.x-p.mesh.position.x,e.g.position.z-p.mesh.position.z)<1.3){ boom=true; break; } } }
         if(boom){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1); }
@@ -1280,6 +1376,9 @@ function animate(){
     // idle camera spin on menu
     if(!playing&&!gameOver){ const t=performance.now()*.00012; camera.position.set(Math.sin(t)*24,10,Math.cos(t)*24); camera.lookAt(0,1,0); }
   }
+  // ズーム：左クリック長押し（撃ちながら）／右クリック長押しで覗き込み
+  zooming=playing&&!gameOver&&(mouseDown||rightHeld);
+  gunGroup.position.x+=((zooming?0:.42)-gunGroup.position.x)*Math.min(1,dt*12);
   // 武器切り替え：クルッと1回転＋少し沈む
   if(switchAnimT>0){ switchAnimT=Math.max(0,switchAnimT-dt/.45); const t=1-switchAnimT, e=1-Math.pow(1-t,3);
     gunGroup.rotation.y=e*Math.PI*2; gunGroup.position.y-=.14*Math.sin(t*Math.PI);
