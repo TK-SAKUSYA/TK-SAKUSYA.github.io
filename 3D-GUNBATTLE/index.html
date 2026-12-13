@@ -1197,6 +1197,7 @@ document.addEventListener('mousedown',e=>{
   if(e.button===0){ dragLook={x:e.clientX,y:e.clientY}; const now=performance.now(); const firstClick=!pointerLocked&&!lockTried; lockTried=true; lockAttemptAt=now; requestLookLock(); if(playing&&!firstClick){ mouseDown=true; shoot(); } } // 最初のクリックは視点ロック開始だけ（誤射防止）。ロックできなくても左ドラッグで視点＋次のクリックから撃てる
 });
 document.addEventListener('mouseup',e=>{ if(e.button===2)rightHeld=false; else mouseDown=false; dragLook=null; });
+window.addEventListener('blur',()=>{ mouseDown=false; rightHeld=false; dragLook=null; });
 document.addEventListener('contextmenu',e=>{ if(canLook()) e.preventDefault(); });
 $('slotBtns').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) switchSlot(+b.dataset.w); });
 // マウスホイールで武器持ち替え（下スクロール=次、上スクロール=前。4つのスロットを循環）
@@ -1379,6 +1380,7 @@ function animate(){
   // ズーム：左クリック長押し（撃ちながら）／右クリック長押しで覗き込み
   zooming=playing&&!gameOver&&(mouseDown||rightHeld);
   gunGroup.position.x+=((zooming?0:.42)-gunGroup.position.x)*Math.min(1,dt*12);
+  if(!playing||gameOver){ if(Math.abs(camera.fov-75)>.05){ camera.fov+=(75-camera.fov)*Math.min(1,dt*10); camera.updateProjectionMatrix(); } }
   // 武器切り替え：クルッと1回転＋少し沈む
   if(switchAnimT>0){ switchAnimT=Math.max(0,switchAnimT-dt/.45); const t=1-switchAnimT, e=1-Math.pow(1-t,3);
     gunGroup.rotation.y=e*Math.PI*2; gunGroup.position.y-=.14*Math.sin(t*Math.PI);
