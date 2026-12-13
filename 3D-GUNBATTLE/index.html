@@ -311,7 +311,7 @@ canvas{display:block}
     <p id="finalStats" style="font-size:18px;font-weight:800;color:#fff"></p>
     <p id="finalSub"></p>
     <button class="cta" id="lobbyReturnBtn" type="button" style="background:linear-gradient(180deg,#4ade80,#16a34a);border-bottom:6px solid #15803d">🏠 終了してロビーへ</button>
-    <button class="cta walk" id="restartBtn" type="button" style="margin-top:10px;width:100%">↻ もう一度 1v1</button>
+    <button class="cta walk" id="restartBtn" type="button" style="margin-top:10px;width:100%">↻ リマッチ 1v1</button>
     <button class="cta walk" id="overShopBtn" type="button" style="margin-top:10px;width:100%">🛒 ショップで武器を買う（🔑 <span class="keysVal">40</span>）</button>
   </div>
 </div>
@@ -372,7 +372,7 @@ function crate(x,z,s,c,h){ box(s,h||s,s,c,x,(h||s)/2,z); obstacles.push({x:x,z:z
 crate(-10,-10,3,0xf59e0b); crate(10,-12,3,0xef4444); crate(-12,10,3,0x3b82f6); crate(12,12,3,0x22c55e);
 crate(0,-18,4,0xa855f7); crate(-9,19,4,0xec4899); // スポーン正面(z=22→-z方向)を塞がない位置 crate(-20,0,3,0xf97316); crate(20,0,3,0x06b6d4);
 crate(-6,6,2,0xeab308); crate(7,-5,2,0x84cc16); crate(-18,-18,2.5,0x64748b); crate(18,20,2.5,0x78716c);
-crate(5,14,2,0xf43f5e); crate(-15,18,2,0x14b8a6);
+crate(8,16,2,0xf43f5e); // ロビーの武器展示台と重ならない位置 crate(-15,18,2,0x14b8a6);
 // ramps / towers (visual)
 box(6,1,6,0x94a3b8,-22,0.5,-22); box(4,2,4,0x94a3b8,-22,1,-22); obstacles.push({x:-22,z:-22,hx:3.35,hz:3.35,top:1},{x:-22,z:-22,hx:2.35,hz:2.35,top:2});
 box(6,1,6,0x94a3b8,22,0.5,22); box(4,2,4,0x94a3b8,22,1,22); obstacles.push({x:22,z:22,hx:3.35,hz:3.35,top:1},{x:22,z:22,hx:2.35,hz:2.35,top:2});
@@ -424,7 +424,7 @@ let keysBalance=40, runKeys=0;
 const owned={}; CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{ if(w.price===0) owned[w.id]=true; }));
 const loadoutSel={main:'rifle',sub:'pistol',melee:'knife',util:'grenade'};
 let slots=[];
-let wi=0; // curDef()が初期化時にも使うので、Game stateより前に宣言する（後ろだとTDZエラーで画面が真っ暗になる）
+let wi=0; let switchAnimT=0; // 武器切り替えスピン // curDef()が初期化時にも使うので、Game stateより前に宣言する（後ろだとTDZエラーで画面が真っ暗になる）
 function defOf(cat,id){ return CATALOG[cat].find(w=>w.id===id); }
 function buildSlots(){ slots=CATMETA.map(c=>{ const d=defOf(c.id,loadoutSel[c.id]); return {cat:c.id,def:d,ammo:d.mag||0,charges:d.charges||0}; }); }
 function curDef(){ return slots[wi]?slots[wi].def:null; }
@@ -476,12 +476,12 @@ const gateLight=new THREE.PointLight(0xffb800,1.1,14); gateLight.position.set(0,
 const gateRing=new THREE.Mesh(new THREE.RingGeometry(1.5,1.85,32),new THREE.MeshBasicMaterial({color:0xffb800,side:THREE.DoubleSide,transparent:true,opacity:.9}));
 gateRing.rotation.x=-Math.PI/2; gateRing.position.set(0,.09,-8); lobbyGroup.add(gateRing);
 // weapon display stands in lobby
-[-4,0,4].forEach((x,i)=>{ box(1.4,.9,1,0x334155,x,.45,14.8,lobbyGroup); box(.12,.12,.7,0x111827,x,1.05,14.8,lobbyGroup); box(.2,.22,.2,i===1?0x78350f:0xff3d2e,x,.98,15.05,lobbyGroup); });
+[-4,0,4].forEach((x,i)=>{ box(1.4,.9,1,0x334155,x,.59,14.8,lobbyGroup); box(.12,.12,.7,0x111827,x,1.19,14.8,lobbyGroup); box(.2,.22,.2,i===1?0x78350f:0xff3d2e,x,1.12,15.05,lobbyGroup); });
 // shop stand in the lobby (gold-trim stall)
-box(3.4,.95,1.1,0x92400e,-7.5,.48,17.5,lobbyGroup); box(3.8,.18,1.5,0xffb800,-7.5,1.05,17.5,lobbyGroup);
-box(.18,1.7,.18,0x78350f,-9.2,1.85,17.5,lobbyGroup); box(.18,1.7,.18,0x78350f,-5.8,1.85,17.5,lobbyGroup); box(3.8,.16,1.6,0xff3d2e,-7.5,2.75,17.5,lobbyGroup);
-box(.5,.5,.5,0xffb800,-7.5,1.45,17.5,lobbyGroup);
-const shopLight=new THREE.PointLight(0xffb800,.9,11); shopLight.position.set(-7.5,2.4,17.5); lobbyGroup.add(shopLight);
+box(3.4,.95,1.1,0x92400e,-7.5,.48,11,lobbyGroup); box(3.8,.18,1.5,0xffb800,-7.5,1.05,11,lobbyGroup);
+box(.18,1.7,.18,0x78350f,-9.2,1.85,11,lobbyGroup); box(.18,1.7,.18,0x78350f,-5.8,1.85,11,lobbyGroup); box(3.8,.16,1.6,0xff3d2e,-7.5,2.75,11,lobbyGroup);
+box(.5,.5,.5,0xffb800,-7.5,1.45,11,lobbyGroup);
+const shopLight=new THREE.PointLight(0xffb800,.9,11); shopLight.position.set(-7.5,2.4,11); lobbyGroup.add(shopLight);
 // lobby NPC rivals (friendly in lobby, wave in place)
 // Roblox風アバター（R6体型）
 function makeRobloxAvatar(g,o){
@@ -529,7 +529,7 @@ const NPC_STYLES=[
   {hair:'mohawk',hairColor:0x06b6d4,pants:0x111827,accent:0xffffff,face:'smile'}
 ];
 function makeLobbyNPC(x,z,c,skin,faceDir){
-  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=faceDir||0; lobbyGroup.add(g);
+  const g=new THREE.Group(); g.position.set(x,(Math.abs(x)<6&&z>14&&z<24)?.14:0,z); g.rotation.y=faceDir||0; lobbyGroup.add(g); // カーペットの上に立つ
   const st=NPC_STYLES[npcStyleIdx++%NPC_STYLES.length];
   const av=makeRobloxAvatar(g,Object.assign({shirt:c,skin:skin},st));
   av.armR.rotation.x=-2.4; // waving pose
@@ -545,6 +545,19 @@ makeLobbyNPC(-4.5,17,0x3b82f6,0xf5cd30,Math.PI);
 makeLobbyNPC(4.5,17,0xec4899,0xf5cd30,Math.PI);
 makeLobbyNPC(-3.2,-4.5,0x22c55e,0xf5cd30,0);
 makeLobbyNPC(3.2,-11.5,0xeab308,0xc68642,0);
+// ロビーの家具・装飾の当たり判定（ロビーにいる時だけ有効。表彰台には登れる）
+const lobbyColliders=[
+  {x:0,z:19,hx:6,hz:5,top:.14},          // カーペット
+  {x:0,z:-8,hx:2.8,hz:1.1,top:.12},      // ゲートの床
+  {x:-2.8,z:-8,hx:.7,hz:.7,top:4.6},{x:2.8,z:-8,hx:.7,hz:.7,top:4.6}, // ゲート柱
+  {x:0,z:7,hx:2.65,hz:1.85,top:.5},{x:0,z:7,hx:1.95,hz:1.55,top:1},{x:0,z:7,hx:1.25,hz:1.25,top:1.5}, // 表彰台（登れる）
+  {x:0,z:7,hx:.62,hz:.62,top:2.3},       // トロフィー
+  {x:-6.5,z:9,hx:.55,hz:.55,top:7},{x:6.5,z:9,hx:.55,hz:.55,top:7},   // バナーの柱
+  {x:-4,z:14.8,hx:1.05,hz:.85,top:1.04},{x:0,z:14.8,hx:1.05,hz:.85,top:1.04},{x:4,z:14.8,hx:1.05,hz:.85,top:1.04}, // 武器展示台
+  {x:-7.5,z:11,hx:2.05,hz:.9,top:1.14},  // ショップのカウンター（登れる）
+  {x:-4.5,z:17,hx:.75,hz:.75,top:2.6},{x:4.5,z:17,hx:.75,hz:.75,top:2.6}, // NPC
+  {x:-3.2,z:-4.5,hx:.75,hz:.75,top:2.6},{x:3.2,z:-11.5,hx:.75,hz:.75,top:2.6}
+];
 function animateLobbyNPCs(t){
   lobbyNPCs.forEach(n=>{ n.armR.rotation.x=-2.4+Math.sin(t*.006+n.phase)*.45; n.armL.rotation.x=Math.sin(t*.002+n.phase)*.15; n.g.position.y=Math.abs(Math.sin(t*.003+n.phase))*.06; });
   gateRing.rotation.z=t*.001; const s=1+Math.sin(t*.004)*.06; gateRing.scale.set(s,s,1);
@@ -630,7 +643,8 @@ let jumpsLeft=2;
 function feetY(){ return player.pos.y-(player.onGround?groundEye():STAND_EYE); }
 function groundHeightAt(x,z,feet){ // 足元以下（＋よじ登り分0.56）で一番高い上面が床になる
   let g=0;
-  for(const o of obstacles){ if(o.top===undefined) continue;
+  const list=(typeof inLobby!=='undefined'&&inLobby)?obstacles.concat(lobbyColliders):obstacles;
+  for(const o of list){ if(o.top===undefined) continue;
     if(Math.abs(x-o.x)<o.hx-.08&&Math.abs(z-o.z)<o.hz-.08&&o.top<=feet+.56&&o.top>g) g=o.top; }
   return g;
 }
@@ -870,7 +884,8 @@ function updateFoe(dt){
 function collide(x,z,feet){
   if(x<-30.5)x=-30.5; if(x>30.5)x=30.5; if(z<-30.5)z=-30.5; if(z>30.5)z=30.5;
   const f=feet||0;
-  for(const o of obstacles){ if(o.top!==undefined&&o.top<=f+.56) continue; // 上面近くまで来たら中に入って乗れる
+  const list=(typeof inLobby!=='undefined'&&inLobby)?obstacles.concat(lobbyColliders):obstacles;
+  for(const o of list){ if(o.top!==undefined&&o.top<=f+.56) continue; // 上面近くまで来たら中に入って乗れる
     const dx=x-o.x,dz=z-o.z; if(Math.abs(dx)<o.hx&&Math.abs(dz)<o.hz){ if(Math.abs(dx)/o.hx>Math.abs(dz)/o.hz) x=o.x+Math.sign(dx||1)*o.hx; else z=o.z+Math.sign(dz||1)*o.hz; } }
   return {x:x,z:z};
 }
@@ -894,8 +909,7 @@ function shoot(){
   if(now-lastShot<w.rate) return;
   if(ammo<=0){ startReload(); return; }
   lastShot=now; ammo--; if(slots[wi])slots[wi].ammo=ammo; sShoot(w); muzzle.intensity=2.2; setTimeout(()=>muzzle.intensity=0,45);
-  gunGroup.position.z=-.62; setTimeout(()=>gunGroup.position.z=-.7,55);
-  pitch+=w.kick; clampPitch(); // recoil（反動。上下の上限を超えてひっくり返らない）
+  // リコイルなし（TK指定）：照準も銃も跳ねない
   const origin=camera.position.clone();
   raycaster.setFromCamera({x:0,y:0},camera); // 照準は画面中央。弾は中央へ飛ぶ
   const aimDir=raycaster.ray.direction.clone();
@@ -1044,7 +1058,7 @@ function startReload(){
 }
 function switchSlot(i){
   if(i===wi||reloading||!slots[i]) return; if(slots[wi]){ slots[wi].ammo=ammo; slots[wi].charges=charges; }
-  wi=i; ammo=slots[wi].ammo; charges=slots[wi].charges; buildViewmodel(curDef()); beep(300,.06,'square',.08); updateHUD();
+  wi=i; ammo=slots[wi].ammo; charges=slots[wi].charges; buildViewmodel(curDef()); switchAnimT=1; beep(520,.09,'square',.07,880); updateHUD();
 }
 function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
 function hurtPlayer(dmg){
@@ -1053,6 +1067,7 @@ function hurtPlayer(dmg){
 }
 function cleanupBattle(){
   enemies.forEach(e=>scene.remove(e.g)); enemies=[];
+  if(foeRef){ scene.remove(foeRef.g); foeRef=null; } // KOした敵の死体も消す
   tracers.forEach(t=>scene.remove(t.line)); tracers=[];
   particles.forEach(p=>scene.remove(p.m)); particles=[]; enemyShots=[];
   explosions.forEach(ex=>{ scene.remove(ex.ball); scene.remove(ex.core); scene.remove(ex.ring); scene.remove(ex.light); }); explosions=[]; pendingBooms=[];
@@ -1252,6 +1267,11 @@ function animate(){
   } else {
     // idle camera spin on menu
     if(!playing&&!gameOver){ const t=performance.now()*.00012; camera.position.set(Math.sin(t)*24,10,Math.cos(t)*24); camera.lookAt(0,1,0); }
+  }
+  // 武器切り替え：クルッと1回転＋少し沈む
+  if(switchAnimT>0){ switchAnimT=Math.max(0,switchAnimT-dt/.45); const t=1-switchAnimT, e=1-Math.pow(1-t,3);
+    gunGroup.rotation.y=e*Math.PI*2; gunGroup.position.y-=.14*Math.sin(t*Math.PI);
+    if(switchAnimT===0) gunGroup.rotation.y=0;
   }
   renderer.render(scene,camera);
 }
