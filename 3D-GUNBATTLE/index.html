@@ -879,7 +879,7 @@ function updateVertical(dt){
 const $=id=>document.getElementById(id);
 function updateHUD(){
  $('hpFill').style.width=Math.max(0,hp/1.5)+'%'; $('hpFill').className=hp<=45?'low':''; $('hpFill').id='hpFill';
- $('$('hpText').textContent=Math.ceil(Math.max(0,hp))+' / 150';
+ $('hpText').textContent=Math.ceil(Math.max(0,hp))+' / 150';
  $('score').textContent=score; $('kills').textContent=kills; $('best').textContent=best;
  $('wave').textContent=Math.max(1,wave); $('left').textContent=enemies.length+toSpawn;
  $('ammo').innerHTML=ammo+' <small>/ ∞</small>';
