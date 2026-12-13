@@ -1505,7 +1505,7 @@ function renderShop(){
     const isOwned=!!owned[d.id], isEq=loadoutSel[shopCat]===d.id;
     const card=document.createElement('div'); card.className='itemCard'+(isEq?' equipped':isOwned?' owned':'');
     let stat='';
-    if(d.kind==='gun') stat='威力 '+d.dmg+(d.pellets>1?' ×'+d.pellets+'発':'')+(d.explosive?'（爆発・範囲）':'')+' ・ 弾数 '+d.mag+' ・ '+(d.auto?'フルオート':'単発');
+    if(d.kind==='gun') stat='威力 '+d.dmg+(d.pellets>1?' ×'+d.pellets+'発':'')+(d.explosive?'（爆発・範囲）':'')+' ・ 弾数 '+(d.infinite?'∞':d.mag)+' ・ '+(d.auto?'フルオート':'単発');
     else if(d.kind==='melee') stat='威力 '+d.dmg+' ・ 弾いらずで振り放題';
     else stat='所持数 '+d.charges+' ・ WAVEごとに補充';
     card.innerHTML='<div class="ic">'+d.icon+'</div><b>'+d.name+'</b><div class="stat">'+stat+'<br>'+d.desc+'</div>';
