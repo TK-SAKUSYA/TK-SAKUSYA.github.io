@@ -401,12 +401,14 @@ const CATALOG={
   {id:'rpg',name:'RPG',icon:'🚀',price:25,kind:'gun',explosive:true,dmg:110,head:1,rate:950,mag:4,reload:2100,auto:false,spread:0,pellets:1,kick:.07,desc:'ロケット発射！爆発で範囲ダメージ'},
   {id:'shotgun',name:'ショットガン',icon:'💥',price:30,kind:'gun',dmg:13,head:1.6,rate:720,mag:6,reload:1600,auto:false,spread:.055,pellets:7,kick:.045,desc:'近距離で超火力・7発同時発射'},
   {id:'smg',name:'サブマシンガン',icon:'🔫',price:55,kind:'gun',dmg:13,head:1.8,rate:65,mag:40,reload:1100,auto:true,spread:.03,pellets:1,kick:.006,desc:'超連射！弾幕で押し切る'},
-  {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:120,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'一撃必殺・超高威力'}
+  {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:120,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'一撃必殺・超高威力'},
+  {id:'wildcat',name:'ワイルドキャット',icon:'🐆',price:65,kind:'gun',dmg:14,head:1.8,rate:80,mag:36,reload:650,auto:true,spread:.02,pellets:1,kick:.01,recoil:true,desc:'金色の連射銃！リロード超速いけどリコイルで照準がズレる'}
  ],
  sub:[
   {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:36,head:2,rate:240,mag:12,reload:850,auto:false,spread:.006,pellets:1,kick:.02,desc:'高威力・取り回し抜群'},
   {id:'mpistol',name:'マシンピストル',icon:'🔫',price:45,kind:'gun',dmg:16,head:1.8,rate:95,mag:24,reload:1000,auto:true,spread:.022,pellets:1,kick:.009,desc:'サブなのにフルオート連射'},
-  {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'サブとは思えない破壊力'}
+  {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'サブとは思えない破壊力'},
+  {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:70,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'二丁拳銃！弾数無限・リロード不要・リコイル無し'}
  ],
  melee:[
   {id:'knife',name:'ナイフ',icon:'🔪',price:0,kind:'melee',dmg:55,rate:420,desc:'素早い斬撃・弾いらず'},
@@ -466,6 +468,28 @@ function buildViewmodel(def){
       box(.08,.09,.08,0x111827,0,.17,0,G); stripe(.03,.12,.03,0xd1d5db,.07,.2,0); }
     else { box(.16,.3,.16,0x9ca3af,0,0,0,G); box(.17,.07,.17,0xfacc15,0,.12,0,G);
       stripe(.17,.05,.17,0x111827,0,-.05,0); stripe(.17,.05,.17,0xfacc15,0,-.13,0); }
+  } else if(id==='epistol'){ // 二丁拳銃：白×黒の近未来ピストル×2
+    gunBody=new THREE.Group(); G.add(gunBody);
+    [-.3,.3].forEach(ox=>{
+      box(.13,.2,.44,0x1f2937,ox,.02,-.08,G); // 黒い本体
+      box(.14,.09,.4,0xf8fafc,ox,.12,-.1,G); // 白い上面パネル
+      box(.14,.06,.2,0xf8fafc,ox,.05,-.24,G);
+      box(.07,.07,.14,0x111827,ox,.05,-.36,G); // 銃口
+      box(.11,.24,.13,0x111827,ox,-.16,.08,G); // グリップ
+      box(.15,.15,.05,0x374151,ox,-.02,-.02,G); // 八角コア枠
+      box(.09,.09,.06,0x7dd3fc,ox,-.02,-.02,G); // 水色エネルギーコア
+      box(.05,.05,.06,0x111827,ox,-.02,-.02,G);
+    });
+    gunBarrel=box(.05,.05,.05,0x7dd3fc,.3,.05,-.42,G);
+  } else if(id==='wildcat'){ // 金色の連射銃
+    gunBody=box(.16,.24,.58,0xd97706,0,0,-.02,G);
+    gunBarrel=box(.09,.09,.3,0x111827,0,.07,-.42,G); stripe(.12,.12,.1,0x1f2937,0,.07,-.54);
+    [-.24,-.14,-.04].forEach(z=>stripe(.17,.05,.05,0x111827,0,.05,z)); // 通気スリット
+    box(.1,.3,.12,0x111827,0,-.24,-.08,G); // 黒いマガジン
+    box(.11,.2,.12,0x92400e,0,-.16,.16,G); // グリップ
+    box(.13,.18,.3,0xb45309,0,-.02,.38,G); stripe(.14,.2,.06,0x111827,0,-.02,.52); // ストック
+    box(.05,.1,.05,0x111827,0,.17,-.3,G); box(.05,.08,.05,0x111827,0,.16,.12,G); // サイト
+    stripe(.17,.04,.4,0xf59e0b,0,.13,-.05);
   } else if(id==='shotgun'){
     gunBody=box(.17,.22,.5,0x374151,0,0,.05,G);
     box(.13,.13,.34,0x92400e,0,-.03,-.3,G); // 木製ポンプ
@@ -652,6 +676,7 @@ let matchYou=0, matchFoeScore=0, roundPhase='lobby', phaseT=0, lastCountSec=99, 
 const WIN_POINTS=5;
 const player={pos:new THREE.Vector3(0,1.7,22), vel:new THREE.Vector3(), onGround:true};
 let knockX=0, knockZ=0; // 爆風の吹き飛び速度
+let recoilStreak=0; // ワイルドキャットの連射リコイル
 const keys={};
 let joy={x:0,y:0,active:false};
 // ===== 視点移動（FPS方式）=====
@@ -760,7 +785,7 @@ function updateHUD(){
  $('wave').textContent=Math.max(1,wave); $('left').textContent=enemies.length+toSpawn;
  $('ammo').innerHTML=ammo+' <small>/ ∞</small>';
  const d=curDef();
- if(d){ if(d.kind==='gun'){ $('ammo').innerHTML=ammo+' <small>/ ∞</small>'; } else if(d.kind==='melee'){ $('ammo').innerHTML='∞ <small>近接</small>'; } else { $('ammo').innerHTML=charges+' <small>個</small>'; } $('weaponName').textContent=d.icon+' '+d.name+' ['+(wi+1)+']'; }
+ if(d){ if(d.kind==='gun'){ $('ammo').innerHTML=d.infinite?'∞ <small>/ ∞</small>':ammo+' <small>/ ∞</small>'; } else if(d.kind==='melee'){ $('ammo').innerHTML='∞ <small>近接</small>'; } else { $('ammo').innerHTML=charges+' <small>個</small>'; } $('weaponName').textContent=d.icon+' '+d.name+' ['+(wi+1)+']'; }
  document.querySelectorAll('#slotBtns button').forEach((b,i)=>b.classList.toggle('active',i===wi));
  const kh=$('keysHud'); if(kh)kh.textContent=keysBalance;
  const m=Math.floor(elapsed/60),s=Math.floor(elapsed%60); $('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
@@ -1032,7 +1057,9 @@ function shoot(){
   if(w.kind==='util'){ useUtility(w); return; }
   if(now-lastShot<w.rate) return;
   if(ammo<=0){ startReload(); return; }
-  lastShot=now; ammo--; if(slots[wi])slots[wi].ammo=ammo; sShoot(w); muzzle.intensity=2.2; setTimeout(()=>muzzle.intensity=0,45);
+  if(now-lastShot>350) recoilStreak=0;
+  lastShot=now; if(!w.infinite){ ammo--; if(slots[wi])slots[wi].ammo=ammo; } sShoot(w);
+  if(w.recoil){ recoilStreak++; pitch+=.0035+Math.min(recoilStreak,30)*.00045; yaw+=(Math.random()-.5)*(.004+Math.min(recoilStreak,30)*.0006); clampPitch(); } muzzle.intensity=2.2; setTimeout(()=>muzzle.intensity=0,45);
   // リコイルなし（TK指定）：照準も銃も跳ねない
   const origin=camera.position.clone();
   raycaster.setFromCamera({x:0,y:0},camera); // 照準は画面中央。弾は中央へ飛ぶ
@@ -1058,7 +1085,7 @@ function shoot(){
     const wallDist=rayBlockDist(origin,dir,90);
     const end=origin.clone().add(dir.clone().multiplyScalar(Math.min(60,wallDist)));
     if(hits.length&&hits[0].distance<wallDist){
-      const h=hits[0]; addTracer(origin,h.point,0xffe066);
+      const h=hits[0]; addTracer(origin,h.point,w.infinite?0x67e8f9:0xffe066);
       if(h.object.userData.barrel){ explodeBarrel(h.object.userData.barrel); continue; }
       const e=enemies[h.object.userData.eIdx]; if(!e) continue;
       const isHead=h.object.userData.part==='head';
@@ -1068,7 +1095,7 @@ function shoot(){
       if(e.hp<=0) killEnemy(e,isHead);
       else { e.g.position.x+=dir.x*0.25; e.g.position.z+=dir.z*0.25; }
     } else {
-      addTracer(origin,end,0xfff3a0);
+      addTracer(origin,end,w.infinite?0x67e8f9:0xfff3a0);
       if(wallDist<60) addParticles(end,0xd6d3d1,4); // 壁に当たった土煙
     }
   }
@@ -1186,7 +1213,7 @@ function killEnemy(e,head){
   updateHUD();
 }
 function startReload(){
-  const d=curDef(); if(reloading||!d||d.kind!=='gun'||ammo===d.mag) return; reloading=true; sReload(); $('reloadHint').textContent='🔄 リロード中…';
+  const d=curDef(); if(reloading||!d||d.kind!=='gun'||d.infinite||ammo===d.mag) return; reloading=true; sReload(); $('reloadHint').textContent='🔄 リロード中…';
   gunGroup.rotation.x=.6;
   setTimeout(()=>{ ammo=d.mag; if(slots[wi]&&slots[wi].def===d)slots[wi].ammo=ammo; reloading=false; $('reloadHint').textContent=''; gunGroup.rotation.x=0; updateHUD(); },d.reload);
 }
