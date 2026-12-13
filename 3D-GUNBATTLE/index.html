@@ -180,6 +180,13 @@ canvas{display:block}
 .menuRow small{display:block;color:#cbd5e1;font-weight:700;margin-top:2px;line-height:1.5}
 .menuRow button{border:0;border-radius:10px;padding:11px 16px;font-weight:900;font-size:13px;cursor:pointer;background:var(--accent2);color:#1a1207;font-family:inherit;white-space:nowrap}
 .menuRow button:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.55);cursor:default}
+#emoteWheel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:34;background:rgba(8,10,16,.92);border:2px solid rgba(255,184,0,.6);border-radius:24px;padding:20px 22px;text-align:center;display:none;backdrop-filter:blur(8px)}
+#emoteWheel h3{margin:0 0 14px;font-size:18px}
+.emoteBtns{display:flex;gap:12px}
+.emoteBtns button{border:2px solid rgba(255,255,255,.2);background:#1a1e2b;color:#fff;border-radius:18px;padding:16px 18px;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:104px}
+.emoteBtns button:hover{border-color:var(--accent2);background:rgba(255,184,0,.14)}
+.emoteBtns button:disabled{opacity:.45;cursor:default}
+.emoteBtns .ei{font-size:40px;line-height:1}
 #rangeExitBtn{position:absolute;top:14px;right:14px;z-index:9;border:0;border-radius:999px;padding:12px 20px;font-weight:900;font-size:15px;background:#ef4444;color:#fff;cursor:pointer;font-family:inherit;display:none}
 .playWrap{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);text-align:center;pointer-events:auto;width:min(460px,92vw)}
 .playMode{display:inline-block;background:rgba(10,12,18,.85);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 16px;font-weight:900;font-size:13px;margin-bottom:8px}
@@ -273,7 +280,7 @@ canvas{display:block}
   <section class="lobbyPanel" id="lobbyRight" aria-label="ゲームモード">
     <div class="modeCard"><div class="modeName">⚔️ 1v1</div><div class="modeSub">先に <b>5点</b> 取った方の勝ち！<br>敵の武器は毎ラウンド ランダム🎲</div></div>
     <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>ARENA 01</b><span>ブロックに乗って戦おう！<br>爆発タルも使える🛢️💥</span></div></div>
-    <div class="ruleList">👆 スワイプ／マウスで視点<br>🦘 JUMP×2で2段ジャンプ<br>🎯 照準は画面中央<br>🚶 ロビーは歩き回れるよ<br>🕺 Tキーでエモート（三人称）<br>🚶 左=武器屋 右=マーケット 前=マッチ場 後ろ=射撃場<br>💾 鍵・武器・装備は自動セーブ！</div>
+    <div class="ruleList">👆 スワイプ／マウスで視点<br>🦘 JUMP×2で2段ジャンプ<br>🎯 照準は画面中央<br>🚶 ロビーは歩き回れるよ<br>🕺 Tキーでエモート／長押しで選択<br>⚔️ マッチは1v1パッドに乗ると開始<br>🚶 左=武器屋 右=マーケット 前=マッチ場 後ろ=射撃場<br>💾 鍵・武器・装備は自動セーブ！</div>
   </section>
   <div class="playWrap">
     <div class="playMode">🎯 1v1 ARENA ・ 先に5点で勝利🏆</div>
@@ -290,6 +297,7 @@ canvas{display:block}
   </nav>
 </div>
 <button id="rangeExitBtn" type="button">🚪 射撃場を出る</button>
+<div id="emoteWheel"><h3>🕺 エモートを選んで！</h3><div class="emoteBtns" id="emoteBtns"></div></div>
 <!-- ロビーメニュー（タスク／マーケット／パス／設定／イベント） -->
 <div class="overlay hidden" id="menuScreen">
   <div class="card shopCard">
@@ -404,9 +412,9 @@ box(66,.5,.9,0xff3d2e,0,5.1,-WALL); box(66,.5,.9,0xffb800,0,5.1,WALL); box(.9,.5
 const obstacles=[]; // {x,z,hx,hz,top} top=上面の高さ（上に乗れる）
 function crate(x,z,s,c,h){ box(s,h||s,s,c,x,(h||s)/2,z); obstacles.push({x:x,z:z,hx:s/2+.35,hz:s/2+.35,top:h||s}); }
 crate(-10,-10,3,0xf59e0b); crate(10,-12,3,0xef4444); crate(-12,10,3,0x3b82f6); crate(12,12,3,0x22c55e);
-crate(0,-18,4,0xa855f7); crate(-9,19,4,0xec4899); // スポーン正面(z=22→-z方向)を塞がない位置 crate(-20,0,3,0xf97316); crate(20,0,3,0x06b6d4);
-crate(-6,6,2,0xeab308); crate(7,-5,2,0x84cc16); crate(-18,-18,2.5,0x64748b); crate(18,20,2.5,0x78716c);
-crate(8,16,2,0xf43f5e); // ロビーの武器展示台と重ならない位置 crate(-15,18,2,0x14b8a6);
+crate(0,-18,4,0xa855f7); crate(-20,26,4,0xec4899); // 武器屋への道(z=19)を塞がない位置 crate(-20,0,3,0xf97316); crate(20,0,3,0x06b6d4);
+crate(-6,6,2,0xeab308); crate(7,-5,2,0x84cc16); crate(-18,-18,2.5,0x64748b); crate(20,26,2.5,0x78716c);
+crate(8,16,2,0xf43f5e); // ロビーの武器展示台と重ならない位置 crate(-15,10,2,0x14b8a6);
 // ramps / towers (visual)
 box(6,1,6,0x94a3b8,-22,0.5,-22); box(4,2,4,0x94a3b8,-22,1,-22); obstacles.push({x:-22,z:-22,hx:3.35,hz:3.35,top:1},{x:-22,z:-22,hx:2.35,hz:2.35,top:2});
 box(6,1,6,0x94a3b8,22,0.5,22); box(4,2,4,0x94a3b8,22,1,22); obstacles.push({x:22,z:22,hx:3.35,hz:3.35,top:1},{x:22,z:22,hx:2.35,hz:2.35,top:2});
@@ -1329,7 +1337,9 @@ document.addEventListener('keydown',e=>{ keys[e.code]=true;
   if(e.code==='BracketLeft'||e.code==='BracketRight'){ lookSens=Math.max(.4,Math.min(2.5,Math.round((lookSens+(e.code==='BracketRight'?.1:-.1))*10)/10)); try{localStorage.setItem('br3d-look-sens',String(lookSens));}catch(err){} sensFlashUntil=performance.now()+1200; }
   if(inLobby&&!shopOpen&&!deployOpen&&e.code==='KeyB')openShop(null,'lobby'); // ロック中でもショップを開ける
   if(inLobby&&!shopOpen&&!deployOpen&&e.code==='Enter')startGame(); // EnterでPLAY
-  if(e.code==='KeyT'&&!shopOpen&&!deployOpen&&!gameOver){ setEmote(!emoteOn); return; }
+  if(e.code==='KeyT'&&!e.repeat&&!shopOpen&&!deployOpen&&!gameOver&&!menuOpen){
+    tHoldTimer=setTimeout(()=>{ tHoldTimer=null; openEmoteWheel(); },280); return; }
+  if(e.code==='Escape'&&emoteWheelOpen){ closeEmoteWheel(); return; }
   if(e.code==='KeyM'&&!shopOpen&&!deployOpen&&!gameOver){
     if(inRange){ openDeploy('range'); return; }
 if(playing&&(roundPhase==='count'||roundPhase==='end')){ openDeploy('match'); return; }
@@ -1338,7 +1348,10 @@ if(playing&&(roundPhase==='count'||roundPhase==='end')){ openDeploy('match'); re
   if(e.code==='Space'&&!e.repeat)jump();
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
 });
-document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('keyup',e=>{ keys[e.code]=false;
+  if(e.code==='KeyT'&&tHoldTimer){ clearTimeout(tHoldTimer); tHoldTimer=null;
+    if(!shopOpen&&!deployOpen&&!gameOver&&!menuOpen&&!emoteWheelOpen) setEmote(!emoteOn); }
+});
 document.addEventListener('mousemove',e=>{
   if(!canLook()) return;
   if(pointerLocked){ // マウスを動かした量だけ視点が回る
@@ -1467,9 +1480,9 @@ function animate(){
     }
     gunGroup.position.y=-.38+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
     // walk through the gate -> deploy (loadout) screen
-    const inGate=Math.abs(player.pos.x)<2.4&&player.pos.z>-9.6&&player.pos.z<-6.4;
-    if(inGate&&!wasInGate){ startGame(); }
-    wasInGate=inGate;
+    const onPad=player.pos.z<-13.2&&player.pos.z>-17&&Math.abs(player.pos.x)<8.6; // マッチ場の1v1パッド
+    if(onPad&&!wasInGate){ startGame(); }
+    wasInGate=onPad;
     // ロビーのエリアに入ったら開く（武器屋／マーケット／射撃場）
     if(!shopOpen&&!deployOpen&&!menuOpen){
       if(player.pos.x<-16&&Math.abs(player.pos.z-19)<4){ player.pos.x=-15; openShop(null,'lobby'); }
@@ -1709,6 +1722,25 @@ $('deployShopBtn').addEventListener('click',()=>openShop(null,'deploy'));
 
 // ===== ロビーメニュー：タスク／マーケット／パス／設定／イベント =====
 let menuOpen=false;
+let tHoldTimer=null, emoteWheelOpen=false;
+const EMOTES=[{id:'dance',icon:'🕺',name:'ダンス',item:null},
+  {id:'spin',icon:'🌀',name:'スピン',item:'emote-spin'},
+  {id:'wave',icon:'👋',name:'ウェーブ',item:'emote-wave'}];
+function openEmoteWheel(){
+  emoteWheelOpen=true;
+  const wrap=$('emoteBtns'); wrap.innerHTML='';
+  EMOTES.forEach(em=>{
+    const ownedEm=!em.item||!!(saveStats.items||{})[em.item];
+    const b=document.createElement('button'); b.type='button'; b.disabled=!ownedEm;
+    b.innerHTML='<span class="ei">'+em.icon+'</span>'+em.name+(ownedEm?'':'<small>🔒 マーケットで購入</small>');
+    b.addEventListener('click',()=>{ saveStats.emote=em.id; saveGame(); closeEmoteWheel();
+      if(!emoteOn) setEmote(true); else feed(em.icon+' エモート「'+em.name+'」！'); });
+    wrap.appendChild(b);
+  });
+  $('emoteWheel').style.display='block';
+  document.exitPointerLock&&document.exitPointerLock();
+}
+function closeEmoteWheel(){ emoteWheelOpen=false; $('emoteWheel').style.display='none'; }
 let inRange=false, rangeTargets=[], rangeHitCount=0, savedLoadout=null;
 const rangeGroup=new THREE.Group(); rangeGroup.visible=false; scene.add(rangeGroup);
 function spawnRangeTargets(){
