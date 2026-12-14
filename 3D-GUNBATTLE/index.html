@@ -543,6 +543,7 @@ loadGame();
 let slots=[];
 let wi=0; let switchAnimT=0; // 武器切り替えスピン // curDef()が初期化時にも使うので、Game stateより前に宣言する（後ろだとTDZエラーで画面が真っ暗になる）
 function defOf(cat,id){ return CATALOG[cat].find(w=>w.id===id); }
+let satchelLeft=3, placedSatchels=[]; // サッチェルは1試合3個（buildSlotsより前に宣言）
 function buildSlots(){ slots=CATMETA.map(c=>{ const d=defOf(c.id,loadoutSel[c.id]); return {cat:c.id,def:d,ammo:d.flare?Math.min(1,flareLeft):(d.mag||0),charges:d.utilType==='satchel'?Math.min(3,satchelLeft):(d.charges||0)}; }); }
 function curDef(){ return slots[wi]?slots[wi].def:null; }
 
@@ -873,7 +874,7 @@ let recoilStreak=0; // ワイルドキャットの連射リコイル
 let flareLeft=2, flareZones=[];
 let prevRight=false, batCharge=0, batCharging=false;
 let shootAnimT=0, reloadStart=0, reloadDur=1;
-let satchelLeft=3, placedSatchels=[]; // サッチェルは1試合3個 // 射撃／リロードアニメ // バットのタメ // フレアガンは1試合2弾まで／残留ゾーン
+// サッチェル状態は前で宣言済み // 射撃／リロードアニメ // バットのタメ // フレアガンは1試合2弾まで／残留ゾーン
 const keys={};
 let joy={x:0,y:0,active:false};
 // ===== 視点移動（FPS方式）=====
