@@ -389,6 +389,14 @@ canvas{display:block}
 <script>
 (function(){
 "use strict";
+window.addEventListener('error',function(ev){
+  try{
+    if(sessionStorage.getItem('br3d-recovered')) return;
+    sessionStorage.setItem('br3d-recovered','1');
+    localStorage.removeItem('br3d-save'); // 壊れたセーブが原因なら消して再起動
+    location.reload();
+  }catch(e){}
+});
 if(!window.THREE){
   // 3Dライブラリが読めなかったときの保険：真っ暗なままにせず、CDNから自動で取り直して再読み込みする
   var lh0=document.getElementById('lobbyHud');
@@ -533,12 +541,25 @@ const owned={}; CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{ if(w.price===0) ow
 const loadoutSel={main:'rifle',sub:'pistol',melee:'knife',util:'grenade'};
 let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true};
 function saveGame(){ try{ localStorage.setItem('br3d-save',JSON.stringify({keys:keysBalance,owned:Object.keys(owned),loadout:loadoutSel,stats:saveStats})); }catch(e){} }
-function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||'null'); if(!d)return;
-  if(typeof d.keys==='number') keysBalance=d.keys;
-  if(Array.isArray(d.owned)) d.owned.forEach(id=>owned[id]=true);
-  if(d.loadout) CATMETA.forEach(c=>{ if(d.loadout[c.id]&&owned[d.loadout[c.id]]) loadoutSel[c.id]=d.loadout[c.id]; });
-  if(d.stats) saveStats=Object.assign(saveStats,d.stats);
-}catch(e){} }
+function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||'null'); if(!d||typeof d!=='object')return;
+  if(typeof d.keys==='number'&&isFinite(d.keys)) keysBalance=Math.max(0,Math.floor(d.keys));
+  const allIds={}; CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>allIds[w.id]=c.id));
+  if(Array.isArray(d.owned)) d.owned.forEach(id=>{ if(allIds[id]) owned[id]=true; });
+  if(d.loadout&&typeof d.loadout==='object') CATMETA.forEach(c=>{ const id=d.loadout[c.id];
+    if(id&&allIds[id]===c.id&&owned[id]) loadoutSel[c.id]=id; });
+  if(d.stats&&typeof d.stats==='object'){ const st=d.stats;
+    ['wins','losses','best','kills','emotes','targets','battles','passDay'].forEach(k=>{
+      if(typeof st[k]==='number'&&isFinite(st[k])) saveStats[k]=Math.max(0,Math.floor(st[k])); });
+    if(st.claimed&&typeof st.claimed==='object') saveStats.claimed=st.claimed;
+    if(st.items&&typeof st.items==='object') saveStats.items=st.items;
+    if(typeof st.skin==='number'||st.skin===null) saveStats.skin=st.skin;
+    if(['dance','spin','wave'].includes(st.emote)) saveStats.emote=st.emote;
+    if(typeof st.passDate==='string') saveStats.passDate=st.passDate;
+    if(typeof st.eventDate==='string') saveStats.eventDate=st.eventDate;
+    if(typeof st.sound==='boolean') saveStats.sound=st.sound;
+    if(st.codeUsed===true) saveStats.codeUsed=true;
+  }
+}catch(e){ try{localStorage.removeItem('br3d-save');}catch(_){} } }
 loadGame();
 let slots=[];
 let wi=0; let switchAnimT=0; // 武器切り替えスピン // curDef()が初期化時にも使うので、Game stateより前に宣言する（後ろだとTDZエラーで画面が真っ暗になる）
