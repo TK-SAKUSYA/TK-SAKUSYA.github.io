@@ -189,6 +189,15 @@ canvas{display:block}
 .voteCard small{color:#cbd5e1;font-weight:700;line-height:1.6;display:block}
 .voteCard .votes{margin-top:12px;font-weight:900;color:#fcd34d;min-height:22px}
 .voteCard.picked{border-color:#22c55e;background:rgba(34,197,94,.14)}
+#taskPanel{position:absolute;left:14px;top:34%;z-index:6;width:min(270px,62vw);color:#fff;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.tpTitle{font-weight:900;font-size:17px;margin-bottom:10px}
+.tpRow{margin-bottom:12px}
+.tpName{font-weight:800;font-size:14px}
+.tpCheck{color:#4ade80;font-size:18px}
+.tpBar{height:8px;background:rgba(255,255,255,.25);border-radius:99px;margin:5px 0 3px;overflow:hidden}
+.tpFill{height:100%;background:#4ade80;border-radius:99px;transition:width .3s}
+.tpNum{font-size:12px;font-weight:800;opacity:.95}
+@media(max-width:760px){#taskPanel{top:22%;width:min(210px,52vw)}}
 #emoteWheel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:34;background:rgba(8,10,16,.92);border:2px solid rgba(255,184,0,.6);border-radius:24px;padding:20px 22px;text-align:center;display:none;backdrop-filter:blur(8px)}
 #emoteWheel h3{margin:0 0 14px;font-size:18px}
 .emoteBtns{display:flex;gap:12px}
@@ -294,7 +303,7 @@ canvas{display:block}
   <div class="playWrap">
     <div class="playMode">🎯 1v1 ARENA ・ 先に5点で勝利🏆</div>
     <button id="lobbyBattleBtn" type="button">▶ PLAY</button>
-    <div class="playSub"><button id="lobbyLoadoutBtn" type="button">🎒 装備を変える</button><button id="lobbyShopBtn" type="button">🛒 武器屋</button></div>
+    
   </div>
   <nav class="lobbyMenuBar" aria-label="ロビーメニュー">
     <button type="button" data-menu="weapons"><span class="mi">🔫</span>武器</button>
@@ -306,6 +315,7 @@ canvas{display:block}
   </nav>
 </div>
 <button id="rangeExitBtn" type="button">🚪 射撃場を出る</button>
+<div id="taskPanel"></div>
 <div class="overlay hidden" id="voteScreen">
   <div class="card shopCard">
     <div class="lobbyTop"><span class="badge">🗺️ MAP VOTE</span><div class="lobbyStatus" id="voteTimer">⏳ 8</div></div>
@@ -545,10 +555,15 @@ function buildViewmodel(def){
   const G=gunGroup;
   const stripe=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,G);
   if(def.kind==='melee'){
-    if(id==='knife'){ const bl=box(.045,.34,.1,0xe5e7eb,0,.08,-.08,G); bl.rotation.x=.5;
-      stripe(.05,.1,.11,0x93c5fd,0,.16,-.13); box(.07,.18,.07,0x111827,0,-.13,.03,G);
-      stripe(.08,.04,.08,0xffb800,0,-.03,.0); stripe(.08,.05,.08,0x374151,0,-.22,.05); }
-    else if(id==='bat'){ box(.09,.09,.85,0xb45309,0,0,-.22,G); box(.12,.12,.2,0x92400e,0,0,-.55,G);
+    if(id==='knife'){ // 画像1：灰色の幅広ブレード＋黒い鍔＋黒グリップ
+    const bl=box(.035,.16,.62,0x9aa3b2,0,.06,-.42,G); bl.rotation.x=.12;         // 幅広ブレード
+    const tip=box(.035,.1,.22,0xb6bdc9,0,.13,-.78,G); tip.rotation.x=.5;          // 切っ先
+    const edge=box(.04,.03,.6,0xd7dde6,0,-.02,-.42,G); edge.rotation.x=.12;       // 刃先の光
+    box(.16,.05,.14,0x0b0d12,0,0,-.08,G);                                        // 黒い鍔
+    const grip=box(.07,.09,.3,0x111318,0,-.03,.1,G); grip.rotation.x=.25;        // 黒グリップ
+    for(let k=0;k<4;k++){ const rib=box(.085,.1,.03,0x23262e,0,-.03+k*.012,.02+k*.07,G); rib.rotation.x=.25; } // グリップの溝
+  }
+  else if(id==='bat'){ box(.09,.09,.85,0xb45309,0,0,-.22,G); box(.12,.12,.2,0x92400e,0,0,-.55,G);
       [-.62,-.45,-.28].forEach(z=>stripe(.13,.13,.05,0xfacc15,0,0,z)); // テープ巻き
       stripe(.1,.1,.16,0x111827,0,0,.16); }
     else { box(.03,.1,1.05,0xf1f5f9,0,.02,-.34,G); stripe(.035,.03,1.0,0x93c5fd,0,.06,-.34); // 刃の光
@@ -1029,7 +1044,7 @@ function endMatch(){
   roundPhase='over'; gameOver=true; playing=false; inLobby=false;
   document.exitPointerLock&&document.exitPointerLock();
   const won=matchYou>=WIN_POINTS;
-  const reward=won?10:3; keysBalance+=reward; runKeys+=reward; if(won)saveStats.wins++; else saveStats.losses++; saveGame(); updateKeysUI();
+  const reward=won?10:3; keysBalance+=reward; runKeys+=reward; if(won)saveStats.wins++; else saveStats.losses++; saveStats.battles=(saveStats.battles||0)+1; updateTaskPanel(); saveGame(); updateKeysUI();
   $('overBadge').textContent=won?'🏆 VICTORY':'💀 DEFEAT';
   $('overTitle').textContent=won?'勝ったー！！🏆🎉':'負けた…💥';
   $('finalStats').textContent='😎 YOU '+matchYou+' - '+matchFoeScore+' 💀 '+foeName;
@@ -1924,10 +1939,8 @@ function openMapVote(){
 }
 $('restartBtn').addEventListener('click',()=>startGame());
 $('lobbyBattleBtn').addEventListener('click',()=>startGame());
-$('lobbyLoadoutBtn').addEventListener('click',()=>openDeploy('walk'));
 $('lobbyReturnBtn').addEventListener('click',enterLobbyWalk);
 $('shopBtnHud').addEventListener('click',()=>openShop(null,'lobby'));
-$('lobbyShopBtn').addEventListener('click',()=>openShop(null,'lobby'));
 $('overShopBtn').addEventListener('click',()=>openShop(null,'over'));
 $('shopCloseBtn').addEventListener('click',closeShop);
 $('deployGoBtn').addEventListener('click',deployGo); // 装備を決めてそのまま1v1へ
@@ -2010,13 +2023,27 @@ const MARKET_ITEMS=[
   {id:'skin-purple',icon:'🟣',name:'武器カラー「バイオレット」',price:25,desc:'銃の本体が紫になる',kind:'skin',value:0x7c3aed}
 ];
 const TASKS=[
-  {id:'win1',icon:'🏆',name:'1v1で1回勝つ',goal:1,reward:10,get:()=>saveStats.wins||0},
-  {id:'win5',icon:'👑',name:'1v1で5回勝つ',goal:5,reward:30,get:()=>saveStats.wins||0},
-  {id:'kill10',icon:'💀',name:'敵を10回倒す',goal:10,reward:15,get:()=>saveStats.kills||0},
-  {id:'kill50',icon:'☠️',name:'敵を50回倒す',goal:50,reward:40,get:()=>saveStats.kills||0},
-  {id:'emote5',icon:'🕺',name:'エモートを5回する',goal:5,reward:10,get:()=>saveStats.emotes||0},
-  {id:'target20',icon:'🎯',name:'射撃場で的を20個当てる',goal:20,reward:15,get:()=>saveStats.targets||0}
+  {id:'play5',icon:'⚔️',name:'バトルを5回プレイする',goal:5,reward:15,get:()=>saveStats.battles||0},
+  {id:'elim15',icon:'💀',name:'エリミネーションを15回する',goal:15,reward:20,get:()=>saveStats.kills||0},
+  {id:'win2',icon:'🏆',name:'バトルに2回勝利する',goal:2,reward:15,get:()=>saveStats.wins||0}
 ];
+function taskState(task){ // 達成したらまた1から同じタスク（周回制）
+  const total=task.get();
+  let claimed=(saveStats.claimed||{})[task.id]||0; if(claimed===true)claimed=1;
+  const cur=Math.max(0,Math.min(task.goal,total-claimed*task.goal));
+  return {total:total,claimed:claimed,cur:cur,done:cur>=task.goal,cycle:claimed+1};
+}
+function updateTaskPanel(){
+  const el=$('taskPanel'); if(!el) return;
+  let doneCount=0;
+  const rows=TASKS.map(task=>{ const st=taskState(task); if(st.done)doneCount++;
+    return '<div class="tpRow"><div class="tpName">'+task.icon+' '+task.name+(st.cycle>1?' <small>('+st.cycle+'周目)</small>':'')+
+      (st.done?' <span class="tpCheck">✔</span>':'')+'</div>'+
+      '<div class="tpBar"><div class="tpFill" style="width:'+Math.round(st.cur/task.goal*100)+'%"></div></div>'+
+      '<div class="tpNum">'+st.cur+' / '+task.goal+'</div></div>';
+  }).join('');
+  el.innerHTML='<div class="tpTitle">📋 初心者タスク ['+doneCount+' / '+TASKS.length+']</div>'+rows;
+}
 const PASS_REWARDS=[5,8,10,12,15,20,30];
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 function menuRow(icon,title,desc,btnText,disabled,onClick){
@@ -2026,6 +2053,7 @@ function menuRow(icon,title,desc,btnText,disabled,onClick){
   if(onClick) btn.addEventListener('click',onClick);
   row.appendChild(btn); return row;
 }
+updateTaskPanel();
 function openMenu(kind){
   if(kind==='weapons'){ openShop(null,'lobby'); return; }
   menuOpen=true; updateKeysUI();
@@ -2039,10 +2067,11 @@ function openMenu(kind){
   $('menuBadge').textContent=t[0]; $('menuTitle').textContent=t[1]; $('menuDesc').textContent=t[2];
   if(kind==='tasks'){
     TASKS.forEach(task=>{
-      const cur=Math.min(task.get(),task.goal), done=cur>=task.goal, claimed=!!(saveStats.claimed||{})[task.id];
-      body.appendChild(menuRow(task.icon,task.name,cur+' / '+task.goal+' ・ 報酬 🔑'+task.reward,
-        claimed?'✅ 受取済み':done?'🎁 受け取る':'進行中',claimed||!done,
-        ()=>{ saveStats.claimed=saveStats.claimed||{}; saveStats.claimed[task.id]=true; keysBalance+=task.reward; saveGame(); updateKeysUI(); beep(880,.15,'sine',.14); openMenu('tasks'); }));
+      const st=taskState(task);
+      body.appendChild(menuRow(task.icon,task.name+(st.cycle>1?'（'+st.cycle+'周目）':''),
+        st.cur+' / '+task.goal+' ・ 報酬 🔑'+task.reward+' ・ 達成したらまた1から！',
+        st.done?'🎁 受け取る':'進行中',!st.done,
+        ()=>{ saveStats.claimed=saveStats.claimed||{}; saveStats.claimed[task.id]=st.claimed+1; keysBalance+=task.reward; saveGame(); updateKeysUI(); updateTaskPanel(); beep(880,.15,'sine',.14); openMenu('tasks'); }));
     });
   } else if(kind==='market'){
     MARKET_ITEMS.forEach(item=>{
