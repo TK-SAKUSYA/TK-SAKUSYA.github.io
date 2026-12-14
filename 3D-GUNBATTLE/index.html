@@ -189,6 +189,12 @@ canvas{display:block}
 .voteCard small{color:#cbd5e1;font-weight:700;line-height:1.6;display:block}
 .voteCard .votes{margin-top:12px;font-weight:900;color:#fcd34d;min-height:22px}
 .voteCard.picked{border-color:#22c55e;background:rgba(34,197,94,.14)}
+#chatBox{position:fixed;left:12px;top:12px;z-index:30;width:min(340px,72vw);pointer-events:none;font-family:inherit}
+#chatMsgs{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.chatMsg{background:rgba(0,0,0,.45);color:#fff;font-size:13px;font-weight:700;padding:4px 8px;border-radius:6px;width:fit-content;max-width:100%;word-break:break-word;text-shadow:0 1px 2px #000}
+.chatMsg b{color:#7dd3fc}
+#chatInput{pointer-events:auto;width:100%;box-sizing:border-box;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:6px;color:#fff;font-size:13px;font-weight:700;padding:7px 9px;outline:none}
+#chatInput::placeholder{color:rgba(255,255,255,.65)}
 #taskPanel{position:absolute;left:14px;top:54%;z-index:6;width:min(270px,62vw);color:#fff;pointer-events:none;background:rgba(8,10,16,.72);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:14px 16px 6px;backdrop-filter:blur(4px)}
 .tpTitle{font-weight:900;font-size:17px;margin-bottom:10px}
 .tpRow{margin-bottom:12px}
@@ -286,20 +292,8 @@ canvas{display:block}
 <!-- RIVALS風ロビー（歩ける3Dロビー＋下部PLAYボタン） -->
 <div id="lobbyHud">
   <div class="lobbyTopBar">
-    <div class="logo">⚔️ BLOCK <span>RIVALS</span></div>
     <div class="lobbyTopRight"><span class="topChip">🔑 <b class="keysVal">40</b></span><span class="topChip" id="levelChip">⭐ Lv.1</span></div>
   </div>
-  <section class="lobbyPanel" id="lobbyLeft" aria-label="プレイヤーと装備">
-    <div class="playerRow"><div class="avatar" style="background:#ff3d2e">😎</div><div class="pname"><b>YOU（あなた）</b><span>1v1に挑戦中！</span></div><span class="ready">READY ✅</span></div>
-    <h3 style="margin-top:10px">🎒 ロードアウト（タップで変更）</h3>
-    <div id="lobbySlotsHud"></div>
-    <button class="shopMiniBtn" id="shopBtnHud" type="button">🛒 ショップ（🔑 <span class="keysVal">40</span>）</button>
-  </section>
-  <section class="lobbyPanel" id="lobbyRight" aria-label="ゲームモード">
-    <div class="modeCard"><div class="modeName">⚔️ 1v1</div><div class="modeSub">先に <b>5点</b> 取った方の勝ち！<br>敵の武器は毎ラウンド ランダム🎲</div></div>
-    <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>マップ投票制</b><span>🏟️アリーナ／🪖戦場／🚦交差点<br>PLAY後に投票で決定！</span></div></div>
-    <div class="ruleList">👆 スワイプ／マウスで視点<br>🦘 JUMPでジャンプ<br>🎯 照準は画面中央<br>🚶 ロビーは歩き回れるよ<br>🕺 Tキー押してる間エモートメニュー<br>⚔️ マッチは1v1パッドに乗ると開始<br>🚶 左=武器屋 右=マーケット 前=マッチ場 後ろ=射撃場<br>💾 鍵・武器・装備は自動セーブ！</div>
-  </section>
   <div class="playWrap">
     <div class="playMode">🎯 1v1 ARENA ・ 先に5点で勝利🏆</div>
     <button id="lobbyBattleBtn" type="button">▶ PLAY</button>
@@ -316,6 +310,7 @@ canvas{display:block}
 </div>
 <button id="rangeExitBtn" type="button">🚪 射撃場を出る</button>
 <div id="taskPanel"></div>
+<div id="chatBox"><div id="chatMsgs"></div><input id="chatInput" type="text" maxlength="80" placeholder="チャットするにはここをクリック、または / キー" autocomplete="off"></div>
 <div class="overlay hidden" id="voteScreen">
   <div class="card shopCard">
     <div class="lobbyTop"><span class="badge">🗺️ MAP VOTE</span><div class="lobbyStatus" id="voteTimer">⏳ 8</div></div>
@@ -1655,9 +1650,10 @@ function animate(){
     }
     gunGroup.position.y=-.38+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
     // walk through the gate -> deploy (loadout) screen
-    player.pos.x=Math.max(-13,Math.min(13,player.pos.x)); player.pos.z=Math.max(-13.5,Math.min(24,player.pos.z)); // ロビーの範囲
+    if(inRange){ player.pos.x=Math.max(-29,Math.min(29,player.pos.x)); player.pos.z=Math.max(-29,Math.min(30,player.pos.z)); }
+    else { player.pos.x=Math.max(-13,Math.min(13,player.pos.x)); player.pos.z=Math.max(-13.5,Math.min(24,player.pos.z)); } // ロビーの範囲
     if(inRange&&!deployOpen){
-      if(player.pos.z>28.6&&Math.abs(player.pos.x)<3.6){ exitRange(); }
+      if(player.pos.z>27.6&&Math.abs(player.pos.x)<4.2){ exitRange(); }
       else if(performance.now()>binCooldownUntil){
         for(const b of rangeBins){ if(Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<1.7){
           binCooldownUntil=performance.now()+2500; openDeploy('range'); break; } }
@@ -2046,7 +2042,7 @@ function openMapVote(){
 $('restartBtn').addEventListener('click',()=>startGame());
 $('lobbyBattleBtn').addEventListener('click',()=>startGame());
 $('lobbyReturnBtn').addEventListener('click',enterLobbyWalk);
-$('shopBtnHud').addEventListener('click',()=>openShop(null,'lobby'));
+const sbh=$('shopBtnHud'); if(sbh) sbh.addEventListener('click',()=>openShop(null,'lobby'));
 $('overShopBtn').addEventListener('click',()=>openShop(null,'over'));
 $('shopCloseBtn').addEventListener('click',closeShop);
 $('deployGoBtn').addEventListener('click',deployGo); // 装備を決めてそのまま1v1へ
@@ -2278,6 +2274,26 @@ function openMenu(kind){
   document.exitPointerLock&&document.exitPointerLock();
 }
 function closeMenu(){ menuOpen=false; $('menuScreen').classList.add('hidden'); }
+// ロブロックス風チャット
+const CHAT_REPLIES=['gg','うまい！','もう1回やろう','その武器つよいね','ナイス！','まじかw','次は負けない','エモートしようぜ'];
+function addChat(name,text,color){ const box=$('chatMsgs'); if(!box)return;
+  const d=document.createElement('div'); d.className='chatMsg';
+  const b=document.createElement('b'); b.textContent='['+name+'] '; if(color)b.style.color=color;
+  d.appendChild(b); d.appendChild(document.createTextNode(text)); box.appendChild(d);
+  while(box.children.length>6) box.removeChild(box.firstChild);
+  setTimeout(()=>{ if(d.parentNode) d.remove(); },9000); }
+addChat('システム','BLOCK RIVALSへようこそ！ / キーでチャット','#facc15');
+const chatInput=$('chatInput');
+if(chatInput){ chatInput.addEventListener('keydown',e=>{ e.stopPropagation();
+  if(e.key==='Enter'){ const t=chatInput.value.trim(); chatInput.value=''; chatInput.blur();
+    if(t){ addChat('YOU',t,'#4ade80'); beep(880,.06,'sine',.05);
+      if(Math.random()<.75) setTimeout(()=>addChat(foeName||'BLOCK BOY',
+        CHAT_REPLIES[Math.floor(Math.random()*CHAT_REPLIES.length)],'#fda4af'),700+Math.random()*1200); } }
+  if(e.key==='Escape') chatInput.blur(); });
+  chatInput.addEventListener('keyup',e=>e.stopPropagation()); }
+document.addEventListener('keydown',e=>{
+  if(e.code==='Slash'&&document.activeElement!==chatInput&&!shopOpen&&!deployOpen&&!menuOpen){
+    e.preventDefault(); if(chatInput) chatInput.focus(); }});
 document.querySelectorAll('.lobbyMenuBar button').forEach(b=>b.addEventListener('click',()=>openMenu(b.dataset.menu)));
 $('menuCloseBtn').addEventListener('click',closeMenu);
 refreshLobby();
