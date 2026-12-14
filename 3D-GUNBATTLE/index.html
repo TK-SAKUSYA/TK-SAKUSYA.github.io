@@ -252,7 +252,7 @@ canvas{display:block}
   <div id="damageVignette"></div>
   <div id="hitmark">✕</div>
   <div class="topbar">
-    <div class="pill"><canvas id="minimap" width="118" height="118"></canvas><div style="font-size:11px;font-weight:800;letter-spacing:.12em;margin-top:6px;opacity:.8">MAP • ARENA 01</div></div>
+    <div class="pill"><canvas id="minimap" width="118" height="118"></canvas><div style="font-size:11px;font-weight:800;letter-spacing:.12em;margin-top:6px;opacity:.8" id="mapLabel">MAP • 投票で決定</div></div>
     <div class="pill scoreBox"><span>SCORE</span><b id="score">0</b><div style="font-size:12px;opacity:.8">KO <b id="kills" style="font-size:12px">0</b> ・ 最高 <span id="best">0</span></div><div style="font-size:13px;font-weight:900;color:#fbbf24">🔑 <span id="keysHud">40</span></div></div>
     <div class="pill waveBox"><div>WAVE</div><b id="wave">1</b><div>残り敵 <span id="left">0</span> 体</div><div id="timer">00:00</div></div>
   </div>
@@ -288,7 +288,7 @@ canvas{display:block}
   </section>
   <section class="lobbyPanel" id="lobbyRight" aria-label="ゲームモード">
     <div class="modeCard"><div class="modeName">⚔️ 1v1</div><div class="modeSub">先に <b>5点</b> 取った方の勝ち！<br>敵の武器は毎ラウンド ランダム🎲</div></div>
-    <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>ARENA 01</b><span>ブロックに乗って戦おう！<br>爆発タルも使える🛢️💥</span></div></div>
+    <div class="mapInfo"><div class="mapThumb">🗺️</div><div><b>マップ投票制</b><span>🏟️アリーナ／🪖戦場／🚦交差点<br>PLAY後に投票で決定！</span></div></div>
     <div class="ruleList">👆 スワイプ／マウスで視点<br>🦘 JUMP×2で2段ジャンプ<br>🎯 照準は画面中央<br>🚶 ロビーは歩き回れるよ<br>🕺 Tキー押してる間エモートメニュー<br>⚔️ マッチは1v1パッドに乗ると開始<br>🚶 左=武器屋 右=マーケット 前=マッチ場 後ろ=射撃場<br>💾 鍵・武器・装備は自動セーブ！</div>
   </section>
   <div class="playWrap">
@@ -1913,7 +1913,7 @@ function openMapVote(){
     beep(880,.15,'sine',.14); setTimeout(()=>beep(1175,.18,'sine',.14),140);
     setTimeout(()=>{
       $('voteScreen').classList.add('hidden');
-      buildMap(winner); mapGroup.visible=true;
+      buildMap(winner); mapGroup.visible=true; $('mapLabel').textContent='MAP • '+wm.icon+' '+wm.name;
       startRound(5);
       feed('⚔️ '+wm.icon+wm.name+' で1v1スタート！5秒後にFIGHT！（Mキーでロードアウト変更・Tキーでエモート）');
     },1600);
