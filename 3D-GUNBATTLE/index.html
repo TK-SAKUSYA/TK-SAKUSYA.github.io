@@ -315,17 +315,17 @@ canvas{display:block}
 <button id="rangeExitBtn" type="button">🚪 射撃場を出る</button>
 <div id="taskPanel"></div>
 <div id="dmgPops"></div>
-<div id="chatBox"><div id="chatMsgs"></div><input id="chatInput" type="text" maxlength="80" placeholder="チャットするにはここをクリック、または / キーを押してください" autocomplete="off"></div>
+<div id="chatBox"><div id="chatMsgs"></div><input id="chatInput" type="text" maxlength="80" placeholder="チャットするためには、ここをクリックするか、/ キーを押してください。" autocomplete="off"></div>
 <div class="overlay hidden" id="voteScreen">
   <div class="card shopCard">
     <div class="lobbyTop"><span class="badge">🗺️ MAP VOTE</span><div class="lobbyStatus" id="voteTimer">⏳ 8</div></div>
     <h1 style="font-size:clamp(28px,5vw,40px)">マップ投票！</h1>
-    <p>戦うマップをお選びください！敵も投票いたします（同票の場合は抽選です）</p>
+    <p>戦うためのマップを選択してください。敵もまた投票を行います（同票である場合、それは抽選によって決定されます）。</p>
     <div class="voteCards" id="voteCards"></div>
     <p id="voteResult" style="font-weight:900;font-size:18px;text-align:center;min-height:26px"></p>
   </div>
 </div>
-<div id="emoteWheel"><h3>🕺 エモートをお選びください！</h3><div class="emoteBtns" id="emoteBtns"></div></div>
+<div id="emoteWheel"><h3>🕺 エモートを選択してください。</h3><div class="emoteBtns" id="emoteBtns"></div></div>
 <!-- ロビーメニュー（タスク／マーケット／パス／設定／イベント） -->
 <div class="overlay hidden" id="menuScreen">
   <div class="card shopCard">
@@ -348,7 +348,7 @@ canvas{display:block}
       <div class="lobbyStatus">🔑 所持キー <b class="keysVal">40</b></div>
     </div>
     <h1 style="font-size:clamp(28px,5vw,40px)">武器ショップ</h1>
-    <p>鍵🔑は1v1でポイントを取りますと +1（ヘッドショットKOで +2）、試合に勝ちますと +10 もらえます。買った武器は出撃前のロードアウトで選べるようになります！</p>
+    <p>あなたは、1v1でポイントを獲得することによって、鍵🔑を +1 獲得することができます（ヘッドショットKOの場合は +2 です）。試合に勝利した場合、あなたは +10 を獲得します。購入した武器は、出撃前のロードアウトにおいて選択することが可能になります。</p>
     <div class="shopTabs" id="shopTabs"></div>
     <div class="shopGrid" id="shopGrid"></div>
     <button class="cta walk" id="shopCloseBtn" type="button" style="margin-top:14px;width:100%">✕ 閉じる</button>
@@ -362,8 +362,8 @@ canvas{display:block}
       <span class="badge">⚔️ LOADOUT • 出撃準備</span>
       <div class="lobbyStatus">🔑 所持キー <b class="keysVal">40</b></div>
     </div>
-    <h1 style="font-size:clamp(28px,5vw,40px)">バトル開始前に決めましょう！</h1>
-    <p>本家ライバルと同じく「メイン」「サブ」「近接」「ユーティリティ」の4分類から1つずつお選びください！1v1中は 1〜4 キー／マウスホイール🖱️／画面下のボタンで持ち替えできます。決めましたらロビーのPLAYボタンで出撃！</p>
+    <h1 style="font-size:clamp(28px,5vw,40px)">バトルが開始される前に、それを決定してください。</h1>
+    <p>本家ライバルと同様に、あなたは「メイン」「サブ」「近接」「ユーティリティ」の4つの分類から、それぞれ1つを選択してください。1v1の間、あなたは 1〜4 キー／マウスホイール🖱️／画面下のボタンを使用することによって、武器を持ち替えることができます。決めましたらロビーのPLAYボタンで出撃！</p>
     <div id="deploySecs"></div>
     <div class="ctaRow" style="margin-top:16px">
       <button class="cta" id="deployGoBtn" type="button">▶ この装備でPLAY！</button>
@@ -467,9 +467,9 @@ function makeBarrel(x,z){
   barrels.push(b);
 }
 const MAPS=[
-  {id:'arena',icon:'🏟️',name:'アリーナ',desc:'左右対称の競技場！中央タワーとブロックで立体戦です！'},
-  {id:'battlefield',icon:'🪖',name:'戦場',desc:'塹壕と土嚢の野戦場！爆発タルも多めです！'},
-  {id:'crossroads',icon:'🚦',name:'交差点',desc:'十字路と四隅の建物！角の読み合いです！'}
+  {id:'arena',icon:'🏟️',name:'アリーナ',desc:'これは、左右対称の競技場！中央タワーとブロックで立体戦です。'},
+  {id:'battlefield',icon:'🪖',name:'戦場',desc:'これは、塹壕と土嚢の野戦場！爆発タルも多めです。'},
+  {id:'crossroads',icon:'🚦',name:'交差点',desc:'これは、十字路と四隅の建物！角の読み合いです。'}
 ];
 let currentMap='arena';
 function buildMap(id){
@@ -508,30 +508,30 @@ buildMap('arena'); mapGroup.visible=false; // ロビーでは非表示（バト�
 const CATMETA=[{id:'main',label:'メイン',icon:'🔫'},{id:'sub',label:'サブ',icon:'🎯'},{id:'melee',label:'近接',icon:'🗡️'},{id:'util',label:'ユーティリティ',icon:'🧨'}];
 const CATALOG={
  main:[
-  {id:'rifle',name:'アサルトライフル',icon:'🔫',price:0,kind:'gun',dmg:22,head:2,rate:115,mag:30,reload:1300,auto:true,spread:.012,pellets:1,kick:.012,desc:'連射・万能の標準ライフルです！'},
-  {id:'rpg',name:'RPG',icon:'🚀',price:25,kind:'gun',explosive:true,dmg:110,head:1,rate:950,mag:4,reload:2100,auto:false,spread:0,pellets:1,kick:.07,desc:'ロケットを発射いたします！爆発で範囲ダメージです！'},
-  {id:'shotgun',name:'ショットガン',icon:'💥',price:30,kind:'gun',dmg:13,head:1.6,rate:720,mag:6,reload:1600,auto:false,spread:.055,pellets:7,kick:.045,desc:'近距離で超火力・7発同時発射です！'},
-  {id:'smg',name:'サブマシンガン',icon:'🔫',price:55,kind:'gun',dmg:13,head:1.8,rate:65,mag:40,reload:1100,auto:true,spread:.03,pellets:1,kick:.006,desc:'超連射！弾幕で押し切ります！'},
-  {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:120,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'一撃必殺・超高威力です！'},
-  {id:'wildcat',name:'ワイルドキャット',icon:'🐆',price:65,kind:'gun',dmg:14,head:1.8,rate:80,mag:36,reload:650,auto:true,spread:.02,pellets:1,kick:.01,recoil:true,desc:'金色の連射銃！リロードは超速いですが、リコイルで照準がズレます！'}
+  {id:'rifle',name:'アサルトライフル',icon:'🔫',price:0,kind:'gun',dmg:22,head:2,rate:115,mag:30,reload:1300,auto:true,spread:.012,pellets:1,kick:.012,desc:'これは、連射・万能の標準ライフルです。'},
+  {id:'rpg',name:'RPG',icon:'🚀',price:25,kind:'gun',explosive:true,dmg:110,head:1,rate:950,mag:4,reload:2100,auto:false,spread:0,pellets:1,kick:.07,desc:'これは、ロケットを発射いたします。爆発で範囲ダメージです。'},
+  {id:'shotgun',name:'ショットガン',icon:'💥',price:30,kind:'gun',dmg:13,head:1.6,rate:720,mag:6,reload:1600,auto:false,spread:.055,pellets:7,kick:.045,desc:'これは、近距離で超火力・7発同時発射です。'},
+  {id:'smg',name:'サブマシンガン',icon:'🔫',price:55,kind:'gun',dmg:13,head:1.8,rate:65,mag:40,reload:1100,auto:true,spread:.03,pellets:1,kick:.006,desc:'これは、超連射！弾幕で押し切ります。'},
+  {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:120,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'これは、一撃必殺・超高威力です。'},
+  {id:'wildcat',name:'ワイルドキャット',icon:'🐆',price:65,kind:'gun',dmg:14,head:1.8,rate:80,mag:36,reload:650,auto:true,spread:.02,pellets:1,kick:.01,recoil:true,desc:'これは、金色の連射銃！リロードは超速いですが、リコイルで照準がズレます。'}
  ],
  sub:[
-  {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:36,head:2,rate:240,mag:12,reload:850,auto:false,spread:.006,pellets:1,kick:.02,desc:'高威力・取り回し抜群です！'},
-  {id:'mpistol',name:'マシンピストル',icon:'🔫',price:45,kind:'gun',dmg:16,head:1.8,rate:95,mag:24,reload:1000,auto:true,spread:.022,pellets:1,kick:.009,desc:'サブなのにフルオート連射です！'},
-  {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'サブとは思えない破壊力です！'},
-  {id:'flare',name:'フレアガン',icon:'🟢',price:60,kind:'gun',dmg:20,head:1,rate:600,mag:1,reload:1500,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'ラウンドごとに2弾！大きな緑の炎と煙が残留し、離れても継続ダメージです！'},
-  {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:300,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'二丁拳銃！弾数無限・リロード不要・リコイル無しです！'}
+  {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:36,head:2,rate:240,mag:12,reload:850,auto:false,spread:.006,pellets:1,kick:.02,desc:'これは、高威力・取り回し抜群です。'},
+  {id:'mpistol',name:'マシンピストル',icon:'🔫',price:45,kind:'gun',dmg:16,head:1.8,rate:95,mag:24,reload:1000,auto:true,spread:.022,pellets:1,kick:.009,desc:'これは、サブなのにフルオート連射です。'},
+  {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'これは、サブとは思えない破壊力です。'},
+  {id:'flare',name:'フレアガン',icon:'🟢',price:60,kind:'gun',dmg:20,head:1,rate:600,mag:1,reload:1500,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'これは、ラウンドごとに2弾！大きな緑の炎と煙が残留し、離れても継続ダメージです。'},
+  {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:300,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'これは、二丁拳銃！弾数無限・リロード不要・リコイル無しです。'}
  ],
  melee:[
-  {id:'knife',name:'ナイフ',icon:'🔪',price:0,kind:'melee',dmg:55,rate:420,desc:'左クリック斬撃／右クリック突き刺し（背後150ダメージ！）です！'},
-  {id:'bat',name:'バット',icon:'🏏',price:35,kind:'melee',dmg:80,rate:560,desc:'右クリック長押しでタメ！動けない代わりに威力最大220です！'},
-  {id:'katana',name:'カタナ',icon:'⚔️',price:80,kind:'melee',dmg:120,rate:640,desc:'一閃！近接最強クラスです！'}
+  {id:'knife',name:'ナイフ',icon:'🔪',price:0,kind:'melee',dmg:55,rate:420,desc:'これは、左クリック斬撃／右クリック突き刺し（背後150ダメージ！）です。'},
+  {id:'bat',name:'バット',icon:'🏏',price:35,kind:'melee',dmg:80,rate:560,desc:'これは、右クリック長押しでタメ！動けない代わりに威力最大220です。'},
+  {id:'katana',name:'カタナ',icon:'⚔️',price:80,kind:'melee',dmg:120,rate:640,desc:'これは、一閃！近接最強クラスです。'}
  ],
  util:[
-  {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:95,desc:'投げて爆発・範囲ダメージです！'},
-  {id:'medkit',name:'メディキット',icon:'💊',price:50,kind:'util',utilType:'medkit',charges:2,heal:45,desc:'使いますとHPが45回復いたします！'},
-  {id:'flash',name:'フラッシュバン',icon:'✨',price:60,kind:'util',utilType:'flash',charges:2,desc:'周りの敵を3.5秒ストップです！'},
-  {id:'satchel',name:'サッチェル',icon:'💣',price:45,kind:'util',utilType:'satchel',charges:3,dmg:130,desc:'投げて設置、右クリックで起爆！爆風でも起爆。1試合3個です！'}
+  {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:95,desc:'これは、投げて爆発・範囲ダメージです。'},
+  {id:'medkit',name:'メディキット',icon:'💊',price:50,kind:'util',utilType:'medkit',charges:2,heal:45,desc:'これは、使いますとHPが45回復いたします。'},
+  {id:'flash',name:'フラッシュバン',icon:'✨',price:60,kind:'util',utilType:'flash',charges:2,desc:'これは、周りの敵を3.5秒ストップです。'},
+  {id:'satchel',name:'サッチェル',icon:'💣',price:45,kind:'util',utilType:'satchel',charges:3,dmg:130,desc:'これは、投げて設置、右クリックで起爆！爆風でも起爆。1試合3個です。'}
  ]
 };
 CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{w.cat=c.id;}));
@@ -1199,7 +1199,7 @@ function updateFoe(dt){
     rm.position.copy(from).add(dir.clone().multiplyScalar(.9)); rm.lookAt(rm.position.clone().add(dir)); scene.add(rm);
     box(.24,.24,.12,0xf97316,0,0,.3,rm);
     projectiles.push({mesh:rm,vel:dir.multiplyScalar(30),fuse:2.2,type:'rocket',dmg:55,foe:true});
-    beep(160,.2,'sawtooth',.09,60); feed('🚀 '+foeName+' がロケットを発射いたしました！避けろ！');
+    beep(160,.2,'sawtooth',.09,60); feed('🚀 '+foeName+' がロケットが発射されました。避けろ！');
     return;
   }
   // 銃：連射武器はバースト、単発は間隔を空ける
@@ -1286,7 +1286,7 @@ function shoot(){
   raycaster.setFromCamera({x:0,y:0},camera); // 照準は画面中央。弾は中央へ飛ぶ
   const aimDir=raycaster.ray.direction.clone();
   if(w.flare){
-    if(flareLeft<=0){ feed('🟢 フレアガンは弾切れです！（次のラウンドで回復いたします）'); updateHUD(); return; }
+    if(flareLeft<=0){ feed('🟢 フレアガンは弾切れです。（それは次のラウンドにおいて回復します）'); updateHUD(); return; }
     flareLeft--; ammo=0; if(slots[wi])slots[wi].ammo=0;
     const fm=new THREE.Mesh(new THREE.SphereGeometry(.16,10,10),new THREE.MeshBasicMaterial({color:0x4ade80}));
     fm.position.copy(origin).add(aimDir.clone().multiplyScalar(.9)); scene.add(fm);
@@ -1302,7 +1302,7 @@ function shoot(){
     rm.position.copy(origin).add(aimDir.clone().multiplyScalar(.9)); rm.lookAt(rm.position.clone().add(aimDir)); scene.add(rm);
     box(.24,.24,.12,0xf97316,0,0,.3,rm);
     projectiles.push({mesh:rm,vel:aimDir.clone().multiplyScalar(34),fuse:1.8,type:'rocket',dmg:w.dmg});
-    feed('🚀 ロケットを発射いたしました！');
+    feed('🚀 ロケットが発射されました。');
     if(ammo===0) setTimeout(startReload,220);
     updateHUD(); return;
   }
@@ -1370,7 +1370,7 @@ function useUtility(def){
   const now=performance.now(); if(now-lastShot<450) return;
   if(def.utilType==='medkit'){
     if(charges<=0){ feed('💊 メディキットが空！次のラウンドで補充されます'); beep(160,.12,'square',.1); return; }
-    if(hp>=150){ feed('❤️ HPは満タンです'); return; }
+    if(hp>=150){ feed('❤️ あなたのHPは満タンです。'); return; }
     lastShot=now; charges--; if(slots[wi])slots[wi].charges=charges; hp=Math.min(150,hp+def.heal); sShoot(def); beep(740,.12,'sine',.12);
     feed('💊 HP +'+def.heal+' 回復！'); updateHUD(); return;
   }
@@ -1407,7 +1407,7 @@ function detonateSatchels(){
   if(!placedSatchels.length) return false;
   const list=placedSatchels.slice(); placedSatchels=[];
   list.forEach(sc=>{ const pos=sc.mesh.position.clone(); scene.remove(sc.mesh); explodeAt(pos,5.2,sc.dmg||130,true,false); });
-  feed('💣💥 サッチェルを起爆いたしました！！'); return true;
+  feed('💣💥 サッチェルが起爆されました。'); return true;
 }
 function explodeAt(pos,radius,dmg,big,fromFoe){
   // 爆風でサッチェルも起爆（連鎖）
@@ -2158,7 +2158,7 @@ function enterRange(){ gunGroup.visible=true; if(playerAvatar)playerAvatar.visib
   $('versusBar').style.display='none'; $('rangeExitBtn').style.display='block';
   $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display='';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
-  feed('🎯 射撃場！好きな武器をお選びください！（赤いゴミ箱でも変更できます）');
+  feed('🎯 射撃場！あなたの好きな武器を選択してください。（赤いゴミ箱においても、それを変更することができます）');
   openDeploy('range');
 }
 function exitRange(){
@@ -2167,16 +2167,16 @@ function exitRange(){
   if(savedLoadout){ Object.assign(loadoutSel,savedLoadout); savedLoadout=null; } flareLeft=2;
   $('versusBar').style.display=''; $('rangeExitBtn').style.display='none';
   enterLobbyWalk();
-  feed('🏠 ロビーに戻りました！');
+  feed('🏠 あなたはロビーに戻りました。');
 }
 $('rangeExitBtn').addEventListener('click',exitRange);
 const MARKET_ITEMS=[
-  {id:'emote-spin',icon:'🌀',name:'エモート「スピン」',price:30,desc:'Tキーでクルクル回転です！',kind:'emote',value:'spin'},
-  {id:'emote-wave',icon:'👋',name:'エモート「ウェーブ」',price:20,desc:'Tキーで手を振ります！',kind:'emote',value:'wave'},
-  {id:'skin-red',icon:'🔴',name:'武器カラー「クリムゾン」',price:25,desc:'銃の本体が赤くなります！',kind:'skin',value:0xdc2626},
-  {id:'skin-gold',icon:'🟡',name:'武器カラー「ゴールド」',price:40,desc:'銃の本体が金色になります！',kind:'skin',value:0xd97706},
-  {id:'skin-cyan',icon:'🔵',name:'武器カラー「サイバー」',price:25,desc:'銃の本体が水色になります！',kind:'skin',value:0x0891b2},
-  {id:'skin-purple',icon:'🟣',name:'武器カラー「バイオレット」',price:25,desc:'銃の本体が紫になります！',kind:'skin',value:0x7c3aed}
+  {id:'emote-spin',icon:'🌀',name:'エモート「スピン」',price:30,desc:'これは、Tキーでクルクル回転です。',kind:'emote',value:'spin'},
+  {id:'emote-wave',icon:'👋',name:'エモート「ウェーブ」',price:20,desc:'これは、Tキーで手を振ります。',kind:'emote',value:'wave'},
+  {id:'skin-red',icon:'🔴',name:'武器カラー「クリムゾン」',price:25,desc:'これは、銃の本体が赤くなります。',kind:'skin',value:0xdc2626},
+  {id:'skin-gold',icon:'🟡',name:'武器カラー「ゴールド」',price:40,desc:'これは、銃の本体が金色になります。',kind:'skin',value:0xd97706},
+  {id:'skin-cyan',icon:'🔵',name:'武器カラー「サイバー」',price:25,desc:'これは、銃の本体が水色になります。',kind:'skin',value:0x0891b2},
+  {id:'skin-purple',icon:'🟣',name:'武器カラー「バイオレット」',price:25,desc:'これは、銃の本体が紫になります。',kind:'skin',value:0x7c3aed}
 ];
 MARKET_ITEMS.sort((a,b)=>(a.kind===b.kind?a.price-b.price:(a.kind==='emote'?-1:1))); // 種類分類＋値段順
 const TASKS=[
@@ -2215,11 +2215,11 @@ function openMenu(kind){
   if(kind==='weapons'){ openShop(null,'lobby'); return; }
   menuOpen=true; updateKeysUI();
   const body=$('menuBody'); body.innerHTML='';
-  const titles={tasks:['📋 TASKS','タスク','達成いたしますと鍵🔑がもらえるクエストです！'],
+  const titles={tasks:['📋 TASKS','タスク','それを達成することによって、あなたは鍵🔑を獲得することができます。'],
     market:['🛍️ MARKET','マーケット','鍵🔑でエモートや武器カラーが買えるよ！（武器は左の武器屋）'],
-    pass:['🪽 PASS','シーズンパス','毎日1回、報酬の鍵🔑がもらえます！'],
+    pass:['🪽 PASS','シーズンパス','あなたは毎日1回、報酬として鍵🔑を獲得することができます。'],
     settings:['⚙️ SETTINGS','設定','感度や音を変えられるよ！'],
-    event:['❄️ EVENT','クリスマスイベント🎄','期間中は毎日プレゼントの鍵🔑がもらえます！']};
+    event:['❄️ EVENT','クリスマスイベント🎄','期間中、あなたは毎日、プレゼントとして鍵🔑を獲得することができます。']};
   const t=titles[kind]||titles.tasks;
   $('menuBadge').textContent=t[0]; $('menuTitle').textContent=t[1]; $('menuDesc').textContent=t[2];
   if(kind==='tasks'){
@@ -2272,7 +2272,7 @@ function openMenu(kind){
       if(saveStats.codeUsed) return;
       if(codeInput.value.trim().toLowerCase()==='tksakusya'){
         saveStats.codeUsed=true; keysBalance+=1000; saveGame(); updateKeysUI(); beep(1319,.25,'sine',.16);
-        feed('🎉 コードが成功いたしました！🔑1000プレゼントです！！'); openMenu('settings');
+        feed('🎉 コードは成功しました。あなたは🔑1000を獲得しました。'); openMenu('settings');
       } else { beep(180,.15,'square',.12); feed('❌ コードが違うようです…'); }
     });
     codeRow.appendChild(codeInput); codeRow.appendChild(codeBtn); body.appendChild(codeRow);
@@ -2307,7 +2307,7 @@ function addChat(name,text,color){ const box=$('chatMsgs'); if(!box)return;
   d.appendChild(b); d.appendChild(document.createTextNode(text)); box.appendChild(d);
   while(box.children.length>6) box.removeChild(box.firstChild);
   setTimeout(()=>{ if(d.parentNode) d.remove(); },9000); }
-addChat('システム','BLOCK RIVALSへようこそ！ / キーでチャットできます','#facc15');
+addChat('システム','BLOCK RIVALSへようこそ。あなたは / キーを使用することによって、チャットすることができます。','#facc15');
 const chatInput=$('chatInput');
 if(chatInput){ chatInput.addEventListener('keydown',e=>{ e.stopPropagation();
   if(e.key==='Enter'){ const t=chatInput.value.trim(); chatInput.value=''; chatInput.blur();
