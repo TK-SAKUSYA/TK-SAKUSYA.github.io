@@ -665,20 +665,22 @@ const muzzle=new THREE.PointLight(0xffcc66,0,8); muzzle.position.set(.42,-.3,-1.
 const lobbyGroup=new THREE.Group(); scene.add(lobbyGroup);
 let lobbyNPCs=[];
 // lobby carpet / plaza at spawn (south side)
-box(12,.14,10,0x1e293b,0,.07,19,lobbyGroup); box(12,.16,1,0xffb800,0,.08,14.2,lobbyGroup);
+box(28,.18,40,0x14532d,0,.02,5,lobbyGroup); // ロビーの床（ここがロビーの範囲）
+box(28,.5,.6,0x166534,0,.25,-12,lobbyGroup); box(.6,.5,40,0x166534,-13.8,.25,5,lobbyGroup); box(.6,.5,40,0x166534,13.8,.25,5,lobbyGroup);
+box(10,.14,8,0x1e293b,0,.12,15,lobbyGroup); box(10,.16,1,0xffb800,0,.13,11.2,lobbyGroup);
 // battle start gate (north of spawn, walk through to start)
-box(.7,4.6,.7,0xff3d2e,-2.8,2.3,-8,lobbyGroup); box(.7,4.6,.7,0xff3d2e,2.8,2.3,-8,lobbyGroup); box(6.3,.7,.7,0xffb800,0,4.8,-8,lobbyGroup);
-box(5.6,.12,2.2,0xffb800,0,.06,-8,lobbyGroup);
-const gateLight=new THREE.PointLight(0xffb800,1.1,14); gateLight.position.set(0,3,-8); lobbyGroup.add(gateLight);
+box(.7,4.6,.7,0xff3d2e,-2.8,2.3,-5,lobbyGroup); box(.7,4.6,.7,0xff3d2e,2.8,2.3,-5,lobbyGroup); box(6.3,.7,.7,0xffb800,0,4.8,-5,lobbyGroup);
+box(5.6,.12,2.2,0xffb800,0,.06,-5,lobbyGroup);
+const gateLight=new THREE.PointLight(0xffb800,1.1,14); gateLight.position.set(0,3,-5); lobbyGroup.add(gateLight);
 const gateRing=new THREE.Mesh(new THREE.RingGeometry(1.5,1.85,32),new THREE.MeshBasicMaterial({color:0xffb800,side:THREE.DoubleSide,transparent:true,opacity:.9}));
-gateRing.rotation.x=-Math.PI/2; gateRing.position.set(0,.09,-8); lobbyGroup.add(gateRing);
+gateRing.rotation.x=-Math.PI/2; gateRing.position.set(0,.09,-5); lobbyGroup.add(gateRing);
 // weapon display stands in lobby
-[-4,0,4].forEach((x,i)=>{ box(1.4,.9,1,0x334155,x,.59,14.8,lobbyGroup); box(.12,.12,.7,0x111827,x,1.19,14.8,lobbyGroup); box(.2,.22,.2,i===1?0x78350f:0xff3d2e,x,1.12,15.05,lobbyGroup); });
+[-4,0,4].forEach((x,i)=>{ box(1.4,.9,1,0x334155,x,.59,12,lobbyGroup); box(.12,.12,.7,0x111827,x,1.19,12,lobbyGroup); box(.2,.22,.2,i===1?0x78350f:0xff3d2e,x,1.12,15.05,lobbyGroup); });
 // shop stand in the lobby (gold-trim stall)
-box(3.4,.95,1.1,0x92400e,-7.5,.48,11,lobbyGroup); box(3.8,.18,1.5,0xffb800,-7.5,1.05,11,lobbyGroup);
-box(.18,1.7,.18,0x78350f,-9.2,1.85,11,lobbyGroup); box(.18,1.7,.18,0x78350f,-5.8,1.85,11,lobbyGroup); box(3.8,.16,1.6,0xff3d2e,-7.5,2.75,11,lobbyGroup);
-box(.5,.5,.5,0xffb800,-7.5,1.45,11,lobbyGroup);
-const shopLight=new THREE.PointLight(0xffb800,.9,11); shopLight.position.set(-7.5,2.4,11); lobbyGroup.add(shopLight);
+box(3.4,.95,1.1,0x92400e,-6.5,.48,9,lobbyGroup); box(3.8,.18,1.5,0xffb800,-6.5,1.05,9,lobbyGroup);
+box(.18,1.7,.18,0x78350f,-8.2,1.85,9,lobbyGroup); box(.18,1.7,.18,0x78350f,-4.8,1.85,9,lobbyGroup); box(3.8,.16,1.6,0xff3d2e,-6.5,2.75,9,lobbyGroup);
+box(.5,.5,.5,0xffb800,-6.5,1.45,9,lobbyGroup);
+const shopLight=new THREE.PointLight(0xffb800,.9,11); shopLight.position.set(-6.5,2.4,9); lobbyGroup.add(shopLight);
 // ===== ロビー大幅アップデート：武器屋（左）／マーケット（右）／マッチ場（前）／射撃場（後ろ） =====
 function makeSign(text,color,x,y,z,ry,w){
   const cv=document.createElement('canvas'); cv.width=512; cv.height=128;
@@ -696,19 +698,19 @@ function arch(x,z,ry,color){ // 入口アーチ
   box(6,.14,3,0xb91c1c,0,.07,0,g); // 赤いカーペット
   return g;
 }
-arch(-11,19,Math.PI/2,0xec4899); makeSign('WEAPONS','#f472b6',-11,6.4,19,Math.PI/2,8);
-arch(11,19,-Math.PI/2,0xf59e0b); makeSign('MARKET','#fbbf24',11,6.4,19,-Math.PI/2,8);
-makeSign('DUELS','#c084fc',0,6.6,-8,0,7);
-arch(0,28.5,0,0x06b6d4); makeSign('SHOOTING RANGE','#22d3ee',0,6.4,28.5,Math.PI,10);
+arch(-8.5,15,Math.PI/2,0xec4899); makeSign('WEAPONS','#f472b6',-8.5,6.4,15,Math.PI/2,8);
+arch(8.5,15,-Math.PI/2,0xf59e0b); makeSign('MARKET','#fbbf24',8.5,6.4,15,-Math.PI/2,8);
+makeSign('DUELS','#c084fc',0,6.6,-5,0,7);
+arch(0,22.5,0,0x06b6d4); makeSign('SHOOTING RANGE','#22d3ee',0,6.4,22.5,Math.PI,10);
 // 赤カーペットの道（前・左・右・後ろ）
-box(4,.1,13,0xb91c1c,0,.05,5.5,lobbyGroup); box(11,.1,4,0xb91c1c,-5.5,.05,19,lobbyGroup);
-box(11,.1,4,0xb91c1c,5.5,.05,19,lobbyGroup); box(4,.1,8,0xb91c1c,0,.05,25,lobbyGroup);
+box(4,.1,10,0xb91c1c,0,.16,6,lobbyGroup); box(8.5,.1,4,0xb91c1c,-4.25,.16,15,lobbyGroup);
+box(8.5,.1,4,0xb91c1c,4.25,.16,15,lobbyGroup); box(4,.1,7,0xb91c1c,0,.16,19,lobbyGroup);
 // マッチ場：1v1パッドとドア
-[-6,0,6].forEach(x=>{ box(4,.16,4,0x1e293b,x,.08,-12,lobbyGroup);
+[-6,0,6].forEach(x=>{ box(4,.16,4,0x1e293b,x,.08,-8.5,lobbyGroup);
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,1.5,28),new THREE.MeshBasicMaterial({color:0x22d3ee,side:THREE.DoubleSide,transparent:true,opacity:.9}));
-  ring.rotation.x=-Math.PI/2; ring.position.set(x,.18,-12); lobbyGroup.add(ring);
-  box(3,4.4,.5,0x334155,x,2.2,-15,lobbyGroup); box(2.2,3.4,.2,0x0ea5e9,x,1.7,-14.7,lobbyGroup); });
-makeSign('1v1','#38bdf8',0,5.6,-14.6,0,4);
+  ring.rotation.x=-Math.PI/2; ring.position.set(x,.18,-8.5); lobbyGroup.add(ring);
+  box(3,4.4,.5,0x334155,x,2.2,-11.5,lobbyGroup); box(2.2,3.4,.2,0x0ea5e9,x,1.7,-11.2,lobbyGroup); });
+makeSign('1v1','#38bdf8',0,5.6,-11.1,0,4);
 // クリスマスツリー＆飾り
 function xmasTree(x,z){ box(.4,.8,.4,0x78350f,x,.4,z,lobbyGroup);
   [[1.9,1.6],[1.45,2.6],[1,3.5]].forEach(([r,y])=>{ const cone=new THREE.Mesh(new THREE.ConeGeometry(r,1.7,10),mat(0x166534)); cone.position.set(x,y,z); lobbyGroup.add(cone); });
@@ -717,11 +719,11 @@ function xmasTree(x,z){ box(.4,.8,.4,0x78350f,x,.4,z,lobbyGroup);
     const a=i*1.7; b.position.set(x+Math.cos(a)*1.1,1.8+i*.55,z+Math.sin(a)*1.1); lobbyGroup.add(b); });
   box(.7,.7,.7,0xef4444,x+1.2,.35,z+.6,lobbyGroup); box(.55,.55,.55,0x22c55e,x-1.1,.28,z+.4,lobbyGroup);
 }
-xmasTree(-10,25); xmasTree(10,25); xmasTree(-10,-2); xmasTree(10,-2); xmasTree(-15,19); xmasTree(15,19);
+xmasTree(-10,20); xmasTree(10,20); xmasTree(-10,-2); xmasTree(10,-2); xmasTree(-12,15); xmasTree(12,15);
 // 武器屋・マーケットの棚
-[-22,-19].forEach(z=>{ box(1,2.2,3,0x334155,-19,1.1,z+38,lobbyGroup); });
-box(3,1.1,1.2,0x92400e,14.5,.55,19,lobbyGroup); box(3.4,.16,1.5,0xf59e0b,14.5,1.2,19,lobbyGroup);
-box(.6,.6,.6,0xec4899,13.7,1.6,19,lobbyGroup); box(.6,.6,.6,0x38bdf8,15.3,1.6,19,lobbyGroup);
+[-22,-19].forEach(z=>{ box(1,2.2,3,0x334155,-12,1.1,z+34,lobbyGroup); });
+box(3,1.1,1.2,0x92400e,11.5,.55,15,lobbyGroup); box(3.4,.16,1.5,0xf59e0b,11.5,1.2,15,lobbyGroup);
+box(.6,.6,.6,0xec4899,10.7,1.6,15,lobbyGroup); box(.6,.6,.6,0x38bdf8,12.3,1.6,15,lobbyGroup);
 // lobby NPC rivals (friendly in lobby, wave in place)
 // Roblox風アバター（R6体型）
 function makeRobloxAvatar(g,o){
@@ -781,10 +783,10 @@ function makeLobbyNPC(x,z,c,skin,faceDir){
 box(4.6,.5,3,0x334155,0,.25,7,lobbyGroup); box(3.2,.5,2.4,0x475569,0,.75,7,lobbyGroup); box(1.8,.5,1.8,0xffb800,0,1.25,7,lobbyGroup);
 box(.55,.7,.55,0xfacc15,0,1.95,7,lobbyGroup); box(.3,.35,.3,0xb45309,0,1.62,7,lobbyGroup);
 const trophyLight=new THREE.PointLight(0xffd166,1.1,12); trophyLight.position.set(0,3.4,7); lobbyGroup.add(trophyLight);
-makeLobbyNPC(-4.5,17,0x3b82f6,0xf5cd30,Math.PI);
-makeLobbyNPC(4.5,17,0xec4899,0xf5cd30,Math.PI);
+makeLobbyNPC(-4.5,14,0x3b82f6,0xf5cd30,Math.PI);
+makeLobbyNPC(4.5,14,0xec4899,0xf5cd30,Math.PI);
 makeLobbyNPC(-3.2,-4.5,0x22c55e,0xf5cd30,0);
-makeLobbyNPC(3.2,-11.5,0xeab308,0xc68642,0);
+makeLobbyNPC(3.2,-8,0xeab308,0xc68642,0);
 // ロビーの家具・装飾の当たり判定（ロビーにいる時だけ有効。表彰台には登れる）
 // プレイヤー自身のアバター（エモート時の三人称用）
 let emoteOn=false, emoteT=0, playerAvatar=null;
@@ -794,16 +796,16 @@ playerAvatar.userData.parts=_pa; playerAvatar.visible=false; scene.add(playerAva
 function setEmote(on){ emoteOn=on; emoteT=0; if(playerAvatar)playerAvatar.visible=on; gunGroup.visible=!on;
   if(on){ saveStats.emotes=(saveStats.emotes||0)+1; saveGame(); feed('🕺 エモート！（移動／Tキーで終了）'); try{beep(660,.1,'sine',.12); setTimeout(()=>beep(880,.1,'sine',.12),120); setTimeout(()=>beep(1100,.14,'sine',.12),240);}catch(e){} } }
 const lobbyColliders=[
-  {x:0,z:19,hx:6,hz:5,top:.14},          // カーペット
-  {x:0,z:-8,hx:2.8,hz:1.1,top:.12},      // ゲートの床
-  {x:-2.8,z:-8,hx:.7,hz:.7,top:4.6},{x:2.8,z:-8,hx:.7,hz:.7,top:4.6}, // ゲート柱
+  {x:0,z:15,hx:5,hz:4,top:.19},          // カーペット
+  {x:0,z:-5,hx:2.8,hz:1.1,top:.12},      // ゲートの床
+  {x:-2.8,z:-5,hx:.7,hz:.7,top:4.6},{x:2.8,z:-5,hx:.7,hz:.7,top:4.6}, // ゲート柱
   {x:0,z:7,hx:2.65,hz:1.85,top:.5},{x:0,z:7,hx:1.95,hz:1.55,top:1},{x:0,z:7,hx:1.25,hz:1.25,top:1.5}, // 表彰台（登れる）
   {x:0,z:7,hx:.62,hz:.62,top:2.3},       // トロフィー
   {x:-6.5,z:9,hx:.55,hz:.55,top:7},{x:6.5,z:9,hx:.55,hz:.55,top:7},   // バナーの柱
-  {x:-4,z:14.8,hx:1.05,hz:.85,top:1.04},{x:0,z:14.8,hx:1.05,hz:.85,top:1.04},{x:4,z:14.8,hx:1.05,hz:.85,top:1.04}, // 武器展示台
-  {x:-7.5,z:11,hx:2.05,hz:.9,top:1.14},  // ショップのカウンター（登れる）
-  {x:-4.5,z:17,hx:.75,hz:.75,top:2.6},{x:4.5,z:17,hx:.75,hz:.75,top:2.6}, // NPC
-  {x:-3.2,z:-4.5,hx:.75,hz:.75,top:2.6},{x:3.2,z:-11.5,hx:.75,hz:.75,top:2.6}
+  {x:-4,z:12,hx:1.05,hz:.85,top:1.04},{x:0,z:12,hx:1.05,hz:.85,top:1.04},{x:4,z:12,hx:1.05,hz:.85,top:1.04}, // 武器展示台
+  {x:-6.5,z:9,hx:2.05,hz:.9,top:1.14},  // ショップのカウンター（登れる）
+  {x:-4.5,z:14,hx:.75,hz:.75,top:2.6},{x:4.5,z:14,hx:.75,hz:.75,top:2.6}, // NPC
+  {x:-3.2,z:-4.5,hx:.75,hz:.75,top:2.6},{x:3.2,z:-8,hx:.75,hz:.75,top:2.6}
 ];
 function animateLobbyNPCs(t){
   lobbyNPCs.forEach(n=>{ n.armR.rotation.x=-2.4+Math.sin(t*.006+n.phase)*.45; n.armL.rotation.x=Math.sin(t*.002+n.phase)*.15; n.g.position.y=Math.abs(Math.sin(t*.003+n.phase))*.06; });
@@ -821,7 +823,7 @@ let toSpawn=0, spawnTimer=0, betweenWaves=false, waveTimer=0;
 // ===== 1v1マッチ状態 =====
 let matchYou=0, matchFoeScore=0, roundPhase='lobby', phaseT=0, lastCountSec=99, foeRef=null, foeName='RIVAL', foeWeapon=null;
 const WIN_POINTS=5;
-const player={pos:new THREE.Vector3(0,1.7,22), vel:new THREE.Vector3(), onGround:true};
+const player={pos:new THREE.Vector3(0,1.7,17), vel:new THREE.Vector3(), onGround:true};
 let knockX=0, knockZ=0; // 爆風の吹き飛び速度
 let recoilStreak=0; // ワイルドキャットの連射リコイル
 let flareLeft=2, flareZones=[];
@@ -996,7 +998,7 @@ function startRound(countSec){
   cleanupBattle();
   hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
   buildViewmodel(curDef()); buildSlotButtons();
-  player.pos.set(0,1.7,22); player.vel.set(0,0,0); resetLook();
+  player.pos.set(0,1.7,17); player.vel.set(0,0,0); resetLook();
   isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; jumpsLeft=2;
   camera.fov=75; camera.updateProjectionMatrix(); camera.rotation.order='YXZ'; camera.rotation.set(0,0,0);
   spawnFoe();
@@ -1569,14 +1571,15 @@ function animate(){
     }
     gunGroup.position.y=-.38+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
     // walk through the gate -> deploy (loadout) screen
-    const onPad=player.pos.z<-10.2&&player.pos.z>-14&&Math.abs(player.pos.x)<8.6; // マッチ場の1v1パッド
+    player.pos.x=Math.max(-13,Math.min(13,player.pos.x)); player.pos.z=Math.max(-13.5,Math.min(24,player.pos.z)); // ロビーの範囲
+    const onPad=player.pos.z<-6.7&&player.pos.z>-10.5&&Math.abs(player.pos.x)<8.6; // マッチ場の1v1パッド
     if(onPad&&!wasInGate){ startGame(); }
     wasInGate=onPad;
     // ロビーのエリアに入ったら開く（武器屋／マーケット／射撃場）
     if(!shopOpen&&!deployOpen&&!menuOpen){
-      if(player.pos.x<-13&&Math.abs(player.pos.z-19)<4){ player.pos.x=-12; openShop(null,'lobby'); }
-      else if(player.pos.x>13&&Math.abs(player.pos.z-19)<4){ player.pos.x=12; openMenu('market'); }
-      else if(player.pos.z>27&&Math.abs(player.pos.x)<3.4){ enterRange(); }
+      if(player.pos.x<-10.5&&Math.abs(player.pos.z-15)<4){ player.pos.x=-9.5; openShop(null,'lobby'); }
+      else if(player.pos.x>10.5&&Math.abs(player.pos.z-15)<4){ player.pos.x=9.5; openMenu('market'); }
+      else if(player.pos.z>21.5&&Math.abs(player.pos.x)<3.4){ enterRange(); }
     }
   } else if(playing&&!gameOver){
     elapsed=(performance.now()-startTime)/1000;
@@ -1858,7 +1861,7 @@ function enterLobbyWalk(lock){
   if(emoteOn) setEmote(false);
   cleanupBattle();
   hp=150; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false; buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
-  player.pos.set(0,1.7,22); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
+  player.pos.set(0,1.7,17); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
   gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; mapGroup.visible=false; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
   $('overScreen').classList.add('hidden');
