@@ -511,8 +511,8 @@ const CATALOG={
   {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:36,head:2,rate:240,mag:12,reload:850,auto:false,spread:.006,pellets:1,kick:.02,desc:'高威力・取り回し抜群'},
   {id:'mpistol',name:'マシンピストル',icon:'🔫',price:45,kind:'gun',dmg:16,head:1.8,rate:95,mag:24,reload:1000,auto:true,spread:.022,pellets:1,kick:.009,desc:'サブなのにフルオート連射'},
   {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'サブとは思えない破壊力'},
-  {id:'flare',name:'フレアガン',icon:'🟢',price:60,kind:'gun',dmg:20,head:1,rate:600,mag:1,reload:1500,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'1試合に2弾だけ！緑の光と煙が残留し、触れた相手に継続ダメージ'},
-  {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:70,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'二丁拳銃！弾数無限・リロード不要・リコイル無し'}
+  {id:'flare',name:'フレアガン',icon:'🟢',price:60,kind:'gun',dmg:20,head:1,rate:600,mag:1,reload:1500,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'ラウンドごとに2弾！大きな緑の炎と煙が残留し、離れても継続ダメージ'},
+  {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:300,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'二丁拳銃！弾数無限・リロード不要・リコイル無し'}
  ],
  melee:[
   {id:'knife',name:'ナイフ',icon:'🔪',price:0,kind:'melee',dmg:55,rate:420,desc:'左クリック斬撃／右クリック突き刺し（背後150ダメージ！）'},
@@ -522,7 +522,8 @@ const CATALOG={
  util:[
   {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:95,desc:'投げて爆発・範囲ダメージ'},
   {id:'medkit',name:'メディキット',icon:'💊',price:50,kind:'util',utilType:'medkit',charges:2,heal:45,desc:'使うとHPが45回復'},
-  {id:'flash',name:'フラッシュバン',icon:'✨',price:60,kind:'util',utilType:'flash',charges:2,desc:'周りの敵を3.5秒ストップ！'}
+  {id:'flash',name:'フラッシュバン',icon:'✨',price:60,kind:'util',utilType:'flash',charges:2,desc:'周りの敵を3.5秒ストップ！'},
+  {id:'satchel',name:'サッチェル',icon:'💣',price:45,kind:'util',utilType:'satchel',charges:3,dmg:130,desc:'投げて設置、右クリックで起爆！爆風でも起爆。1試合3個'}
  ]
 };
 CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{w.cat=c.id;}));
@@ -542,7 +543,7 @@ loadGame();
 let slots=[];
 let wi=0; let switchAnimT=0; // 武器切り替えスピン // curDef()が初期化時にも使うので、Game stateより前に宣言する（後ろだとTDZエラーで画面が真っ暗になる）
 function defOf(cat,id){ return CATALOG[cat].find(w=>w.id===id); }
-function buildSlots(){ slots=CATMETA.map(c=>{ const d=defOf(c.id,loadoutSel[c.id]); return {cat:c.id,def:d,ammo:d.flare?Math.min(1,flareLeft):(d.mag||0),charges:d.charges||0}; }); }
+function buildSlots(){ slots=CATMETA.map(c=>{ const d=defOf(c.id,loadoutSel[c.id]); return {cat:c.id,def:d,ammo:d.flare?Math.min(1,flareLeft):(d.mag||0),charges:d.utilType==='satchel'?Math.min(3,satchelLeft):(d.charges||0)}; }); }
 function curDef(){ return slots[wi]?slots[wi].def:null; }
 
 // Gun viewmodel
@@ -550,7 +551,7 @@ const gunGroup=new THREE.Group(); camera.add(gunGroup); scene.add(camera);
 let gunBody,gunBarrel;
 function buildViewmodel(def){
   while(gunGroup.children.length) gunGroup.remove(gunGroup.children[0]);
-  gunGroup.position.set(.3,-.38,-.7); gunGroup.rotation.set(0,0,0);
+  gunGroup.position.set(.42,-.38,-.7); gunGroup.rotation.set(0,0,0);
   if(!def) return;
   const id=def.id;
   const G=gunGroup;
@@ -573,6 +574,11 @@ function buildViewmodel(def){
   } else if(def.kind==='util'){
     if(def.utilType==='medkit'){ box(.34,.24,.12,0xf8fafc,0,0,0,G); box(.2,.06,.13,0xef4444,0,0,0,G); box(.06,.2,.13,0xef4444,0,0,0,G);
       stripe(.36,.05,.13,0x94a3b8,0,.13,0); stripe(.1,.05,.05,0x475569,0,.18,0); }
+    else if(def.utilType==='satchel'){ // サッチェルバッグ（茶色の鞄＋ベルト＋赤ランプ）
+      box(.36,.3,.16,0x92400e,0,0,0,G); box(.38,.14,.18,0x78350f,0,.12,0,G);
+      stripe(.08,.34,.18,0x451a03,-.1,0,0); stripe(.08,.34,.18,0x451a03,.1,0,0);
+      stripe(.3,.06,.18,0xfacc15,0,-.1,0); box(.07,.07,.05,0xef4444,0,.05,-.1,G);
+      box(.2,.05,.05,0x374151,0,.24,0,G); }
     else if(def.utilType==='grenade'){ box(.2,.26,.2,0x4d7c0f,0,0,0,G);
       [-.07,0,.07].forEach(y=>stripe(.22,.035,.22,0x365314,0,y,0)); // 溝
       box(.08,.09,.08,0x111827,0,.17,0,G); stripe(.03,.12,.03,0xd1d5db,.07,.2,0); }
@@ -674,11 +680,12 @@ function buildViewmodel(def){
   } else {
     const ra=box(.17,.17,.6,armSkin,.03,-.2,.22,G); ra.rotation.x=.45;
     const rs=box(.19,.19,.24,sleeve,.05,-.32,.42,G); rs.rotation.x=.45;
-    if(def.kind==='gun'){ const la=box(.16,.16,.55,armSkin,-.42,-.22,-.05,G); la.rotation.x=.4; la.rotation.z=.3; // 左手は右手と対称の位置
-      const ls=box(.18,.18,.22,sleeve,-.58,-.34,.18,G); ls.rotation.x=.4; ls.rotation.z=.3; }
+    if(def.kind==='gun'){ const la=box(.16,.16,.55,armSkin,-.28,-.22,-.12,G); la.rotation.x=.38; la.rotation.z=.18; // 左手は右手と対称の位置
+      const ls=box(.18,.18,.22,sleeve,-.42,-.34,.1,G); ls.rotation.x=.38; ls.rotation.z=.18; }
   }
-  if(saveStats.skin){ const sk=new THREE.Color(saveStats.skin);
-    G.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color&&(o.material.color.getHex()===0x1f2937||o.material.color.getHex()===0x374151)){ o.material=o.material.clone(); o.material.color.copy(sk); } }); }
+  if(saveStats.skin&&def.kind==='gun'){ const sk=new THREE.Color(saveStats.skin);
+    const bodyColors=[0x1f2937,0x374151,0x111827,0x14532d,0x166534,0x4d7c0f,0x365314,0xd97706,0xb45309,0x4a044e,0x2e1065,0xea580c,0xc2410c];
+    G.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color&&bodyColors.includes(o.material.color.getHex())&&o.position.z<.25){ o.material=o.material.clone(); o.material.color.copy(sk); } }); }
   G.traverse(o=>{o.castShadow=false});
 }
 buildSlots(); buildViewmodel(curDef());
@@ -865,7 +872,8 @@ let knockX=0, knockZ=0; // 爆風の吹き飛び速度
 let recoilStreak=0; // ワイルドキャットの連射リコイル
 let flareLeft=2, flareZones=[];
 let prevRight=false, batCharge=0, batCharging=false;
-let shootAnimT=0, reloadStart=0, reloadDur=1; // 射撃／リロードアニメ // バットのタメ // フレアガンは1試合2弾まで／残留ゾーン
+let shootAnimT=0, reloadStart=0, reloadDur=1;
+let satchelLeft=3, placedSatchels=[]; // サッチェルは1試合3個 // 射撃／リロードアニメ // バットのタメ // フレアガンは1試合2弾まで／残留ゾーン
 const keys={};
 let joy={x:0,y:0,active:false};
 // ===== 視点移動（FPS方式）=====
@@ -1033,6 +1041,7 @@ function spawnFoe(){
   return foeRef;
 }
 function startRound(countSec){
+  if(!inRange) flareLeft=2; // フレアガンはラウンドごとに弾数回復
   cleanupBattle();
   hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
   buildViewmodel(curDef()); buildSlotButtons();
@@ -1255,7 +1264,7 @@ function shoot(){
   raycaster.setFromCamera({x:0,y:0},camera); // 照準は画面中央。弾は中央へ飛ぶ
   const aimDir=raycaster.ray.direction.clone();
   if(w.flare){
-    if(flareLeft<=0){ feed('🟢 フレアガンはもう弾切れ！（1試合2弾まで）'); updateHUD(); return; }
+    if(flareLeft<=0){ feed('🟢 フレアガンはもう弾切れ！（次のラウンドで回復）'); updateHUD(); return; }
     flareLeft--; ammo=0; if(slots[wi])slots[wi].ammo=0;
     const fm=new THREE.Mesh(new THREE.SphereGeometry(.16,10,10),new THREE.MeshBasicMaterial({color:0x4ade80}));
     fm.position.copy(origin).add(aimDir.clone().multiplyScalar(.9)); scene.add(fm);
@@ -1280,7 +1289,7 @@ function shoot(){
     dir.x+=(Math.random()-.5)*2*w.spread; dir.y+=(Math.random()-.5)*2*w.spread; dir.z+=(Math.random()-.5)*2*w.spread; dir.normalize();
     raycaster.set(origin,dir); raycaster.far=90;
     // gather enemy meshes（＋爆発タルも撃てる：当たると大爆発で攻撃できる）
-    let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso); });
+    let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0]); });
     barrels.forEach(b=>{ if(b.alive) targets.push(b.body); });
     if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
     const hits=raycaster.intersectObjects(targets,false);
@@ -1296,7 +1305,8 @@ function shoot(){
         setTimeout(()=>{ g.rotation.x=0; g.userData.down=false; },1600); continue; }
       const e=enemies[h.object.userData.eIdx]; if(!e) continue;
       const isHead=h.object.userData.part==='head';
-      const dmg=Math.round(w.dmg*(isHead?w.head:1)*(0.9+Math.random()*.2));
+      const partMul=isHead?w.head:(h.object.userData.part==='leg'?.7:1); // 頭部／腹部／脚部
+      const dmg=Math.round(w.dmg*partMul*(0.9+Math.random()*.2));
       e.hp-=dmg; sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
       addParticles(h.point,isHead?0xffb800:0xff3d2e, isHead?12:7);
       if(e.hp<=0) killEnemy(e,isHead);
@@ -1314,7 +1324,7 @@ function meleeAttack(def){
   gunGroup.rotation.x=-1.1; setTimeout(()=>{gunGroup.rotation.x=0;},130);
   const origin=camera.position.clone();
   raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=3.1; // 画面中央の方向へ振る
-  let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso); });
+  let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0]); });
   if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
   const hits=raycaster.intersectObjects(targets,false);
   const mDir=raycaster.ray.direction.clone();
@@ -1327,7 +1337,7 @@ function meleeAttack(def){
       setTimeout(()=>{ g.rotation.x=0; g.userData.down=false; },1600); return; }
     const e=enemies[h.object.userData.eIdx]; if(!e) return;
     const isHead=h.object.userData.part==='head';
-    const dmg=Math.round(def.dmg*(isHead?1.5:1));
+    const dmg=Math.round(def.dmg*(isHead?1.5:(h.object.userData.part==='leg'?.7:1)));
     e.hp-=dmg; sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
     addParticles(h.point,0xe5e7eb,8);
     if(e.hp<=0) killEnemy(e,isHead);
@@ -1345,11 +1355,14 @@ function useUtility(def){
   if(charges<=0){ feed('🧨 ユーティリティが空！次のWAVEで補充されるよ'); beep(160,.12,'square',.1); return; }
   lastShot=now; charges--; if(slots[wi])slots[wi].charges=charges; sShoot(def);
   const isNade=def.utilType==='grenade';
-  const m=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.22),mat(isNade?0x4d7c0f:0xd1d5db)); m.castShadow=true;
+  if(def.utilType==='satchel'){ satchelLeft=Math.max(0,satchelLeft-1); }
+  const m=new THREE.Mesh(new THREE.BoxGeometry(def.utilType==='satchel'?.42:.22,def.utilType==='satchel'?.34:.22,def.utilType==='satchel'?.2:.22),mat(def.utilType==='satchel'?0x92400e:isNade?0x4d7c0f:0xd1d5db)); m.castShadow=true;
+  if(def.utilType==='satchel'){ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.05),new THREE.MeshBasicMaterial({color:0xef4444})); lamp.position.set(0,.08,-.12); m.add(lamp); }
   raycaster.setFromCamera({x:0,y:0},camera); // 画面中央の方向へ投げる
   const dir=raycaster.ray.direction.clone();
   m.position.copy(camera.position).add(dir.clone().multiplyScalar(.7)); scene.add(m);
-  projectiles.push({mesh:m,vel:dir.multiplyScalar(17).add(new THREE.Vector3(0,3.5,0)),fuse:isNade?1.0:.8,type:def.utilType,dmg:def.dmg||0});
+  projectiles.push({mesh:m,vel:dir.multiplyScalar(17).add(new THREE.Vector3(0,3.5,0)),fuse:def.utilType==='satchel'?99:isNade?1.0:.8,type:def.utilType,dmg:def.dmg||0});
+  if(def.utilType==='satchel') feed('💣 サッチェル設置！右クリックで起爆！（残り'+satchelLeft+'個）');
   feed(isNade?'💣 グレネード！':'✨ フラッシュバン！');
   updateHUD();
 }
@@ -1368,7 +1381,18 @@ function createExplosionFX(pos,big){
   addParticles(pos,0xf97316,big?30:22); addParticles(pos,0xfacc15,14); addParticles(pos,0x57534e,12); addParticles(pos,0x1c1917,8);
 }
 // 爆発で攻撃する：範囲内の敵に距離で減衰するダメージ＋爆風で吹き飛ばし。近くの爆発タルは誘爆（連鎖爆発）する
+function detonateSatchels(){
+  if(!placedSatchels.length) return false;
+  const list=placedSatchels.slice(); placedSatchels=[];
+  list.forEach(sc=>{ const pos=sc.mesh.position.clone(); scene.remove(sc.mesh); explodeAt(pos,5.2,sc.dmg||130,true,false); });
+  feed('💣💥 サッチェル起爆！！'); return true;
+}
 function explodeAt(pos,radius,dmg,big,fromFoe){
+  // 爆風でサッチェルも起爆（連鎖）
+  for(let i=placedSatchels.length-1;i>=0;i--){ const sc=placedSatchels[i];
+    if(sc.mesh.position.distanceTo(pos)<radius+1){ placedSatchels.splice(i,1);
+      const sp=sc.mesh.position.clone(); scene.remove(sc.mesh);
+      setTimeout(()=>explodeAt(sp,5.2,sc.dmg||130,true,false),140); } }
   createExplosionFX(pos,big);
   beep(85,.4,'sawtooth',.3,38); setTimeout(()=>beep(55,.3,'sawtooth',.2,30),40);
   { // 爆風：自分も吹き飛ぶ（ロケットジャンプもできる！）
@@ -1692,7 +1716,7 @@ function animate(){
             gunGroup.position.z=-.95; setTimeout(()=>{gunGroup.position.z=-.7;},140);
             const origin=camera.position.clone();
             raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=2.6;
-            let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; tg.push(e.head,e.torso); });
+            let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; tg.push(e.head,e.torso,e.legL.children[0],e.legR.children[0]); });
             if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) tg.push(t); });
             const hits=raycaster.intersectObjects(tg,false);
             if(hits.length){
@@ -1718,16 +1742,16 @@ function animate(){
         }
         if(cd.id==='bat'){
           if(rightHeld){ batCharging=true; batCharge=Math.min(1,batCharge+dt/2);
-            gunGroup.rotation.x=.9*batCharge; gunGroup.position.x=.3+.18*batCharge;
+            gunGroup.rotation.x=.9*batCharge; gunGroup.position.x=.42+.18*batCharge;
             if(batCharge>=1&&Math.random()<.3) addParticles(camera.position.clone().add(new THREE.Vector3(0,-.3,0)),0xfacc15,1);
           } else if(batCharging){
             batCharging=false; const pw=batCharge; batCharge=0;
-            gunGroup.rotation.x=-1.2; gunGroup.position.x=.3;
+            gunGroup.rotation.x=-1.2; gunGroup.position.x=.42;
             setTimeout(()=>{gunGroup.rotation.x=0;},160);
             lastShot=performance.now(); sShoot(cd);
             const origin=camera.position.clone();
             raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=3.4;
-            let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; tg.push(e.head,e.torso); });
+            let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; tg.push(e.head,e.torso,e.legL.children[0],e.legR.children[0]); });
             if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) tg.push(t); });
             const hits=raycaster.intersectObjects(tg,false);
             if(hits.length){ const h=hits[0];
@@ -1745,7 +1769,22 @@ function animate(){
           }
         } else if(batCharging){ batCharging=false; batCharge=0; gunGroup.rotation.x=0; }
       }
+      if(rightHeld&&!prevRight&&placedSatchels.length&&(roundPhase==='fight'||roundPhase==='range')) detonateSatchels();
       prevRight=rightHeld;
+    }
+    // モバイル版オートエイム：敵が照準近くにいたら吸い付く
+    if(matchMedia('(pointer:coarse)').matches&&roundPhase==='fight'&&foeRef&&enemies.length){
+      const tp=foeRef.g.position.clone(); tp.y+=1.35;
+      const dx=tp.x-player.pos.x, dy=tp.y-player.pos.y, dz=tp.z-player.pos.z;
+      const dist=Math.hypot(dx,dz);
+      if(dist>1&&dist<45){
+        const targetYaw=Math.atan2(-dx,-dz);
+        let dyaw=targetYaw-yaw; while(dyaw>Math.PI)dyaw-=Math.PI*2; while(dyaw<-Math.PI)dyaw+=Math.PI*2;
+        const targetPitch=Math.atan2(dy,dist);
+        if(Math.abs(dyaw)<.45&&Math.abs(targetPitch-pitch)<.4){
+          yaw+=dyaw*Math.min(1,dt*7); pitch+=(targetPitch-pitch)*Math.min(1,dt*7);
+        }
+      }
     }
     // shooting auto
     if(mouseDown||touchFire){ const cd=curDef(); if(cd&&cd.kind==='gun'&&cd.auto) shoot(); else { shoot(); mouseDown=false; touchFire=false; } }
@@ -1770,16 +1809,21 @@ function animate(){
         if(hit){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1); }
         continue;
       }
-      p.vel.y-=18*dt; p.mesh.position.addScaledVector(p.vel,dt); if(p.mesh.position.y<.15){p.mesh.position.y=.15; p.vel.y*=-.35; p.vel.x*=.7; p.vel.z*=.7;} if(p.fuse<=0){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1);} }
+      p.vel.y-=18*dt; p.mesh.position.addScaledVector(p.vel,dt);
+      if(p.type==='satchel'){
+        if(p.mesh.position.y<.2){ p.mesh.position.y=.2; placedSatchels.push({mesh:p.mesh,dmg:p.dmg}); projectiles.splice(i,1); beep(990,.08,'sine',.1); }
+        continue;
+      }
+      if(p.mesh.position.y<.15){p.mesh.position.y=.15; p.vel.y*=-.35; p.vel.x*=.7; p.vel.z*=.7;} if(p.fuse<=0){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1);} }
     // フレア残留ゾーン：緑の光と煙＋触れた敵に継続ダメージ
     for(let i=flareZones.length-1;i>=0;i--){ const z=flareZones[i]; z.t-=dt;
-      addParticles(z.pos.clone().add(new THREE.Vector3((Math.random()-.5)*3.4,Math.random()*1.6,(Math.random()-.5)*3.4)),Math.random()<.6?0x4ade80:0xbbf7d0,2);
-      z.light.intensity=2.2+Math.sin(performance.now()*.02)*.7;
-      enemies.forEach(e=>{ if(Math.hypot(e.g.position.x-z.pos.x,e.g.position.z-z.pos.z)<3.1) e.burnT=3.5; });
+      addParticles(z.pos.clone().add(new THREE.Vector3((Math.random()-.5)*5.6,Math.random()*2.8,(Math.random()-.5)*5.6)),Math.random()<.6?0x4ade80:0xbbf7d0,4);
+      z.light.intensity=3.6+Math.sin(performance.now()*.02)*1.1; z.core.scale.set(1.9,1.9,1.9);
+      enemies.forEach(e=>{ if(Math.hypot(e.g.position.x-z.pos.x,e.g.position.z-z.pos.z)<3.6) e.burnT=5; }); // 離れても5秒継続
       if(z.t<=0){ scene.remove(z.light); scene.remove(z.core); flareZones.splice(i,1); } }
-    enemies.forEach(e=>{ if(e.burnT>0){ e.burnT-=dt; e.burnAcc=(e.burnAcc||0)+dt*7;
+    enemies.forEach(e=>{ if(e.burnT>0){ e.burnT-=dt; e.burnAcc=(e.burnAcc||0)+dt*9;
       if(Math.random()<.5) addParticles(e.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0x4ade80,1);
-      if(e.burnAcc>=7){ e.burnAcc-=7; e.hp-=7; sHit(false); updateHUD();
+      if(e.burnAcc>=9){ e.burnAcc-=9; e.hp-=9; sHit(false); updateHUD();
         if(e.hp<=0&&roundPhase==='fight') killEnemy(e,false); } } });
     // tracers fade
     for(let i=tracers.length-1;i>=0;i--){ tracers[i].life-=dt; tracers[i].line.material.opacity=Math.max(0,tracers[i].life/.07); if(tracers[i].life<=0){scene.remove(tracers[i].line); tracers.splice(i,1);} }
@@ -1802,7 +1846,7 @@ function animate(){
   }
   // ズーム（照準）：右クリック長押しで覗き込み
   zooming=playing&&!gameOver&&rightHeld&&curDef()&&curDef().kind==='gun'; // 照準（ズーム）は右クリック長押しだけ。左クリックは射撃専用
-  gunGroup.position.x+=((zooming?0:.3)-gunGroup.position.x)*Math.min(1,dt*12);
+  gunGroup.position.x+=((zooming?0:.42)-gunGroup.position.x)*Math.min(1,dt*12);
   if(!playing||gameOver){ if(Math.abs(camera.fov-75)>.05){ camera.fov+=(75-camera.fov)*Math.min(1,dt*10); camera.updateProjectionMatrix(); } }
   // 武器切り替え：クルッと1回転＋少し沈む
   if(switchAnimT>0){ switchAnimT=Math.max(0,switchAnimT-dt/.45); const t=1-switchAnimT, e=1-Math.pow(1-t,3);
@@ -1917,6 +1961,7 @@ function enterLobbyWalk(lock){
   hp=150; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false; buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
   player.pos.set(0,1.7,17); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
+  placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[];
   gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; mapGroup.visible=false; wallGroup.visible=false; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
   $('overScreen').classList.add('hidden');
   $('hud').style.display='none'; $('lobbyHud').style.display='block'; $('btnFire').style.display='none'; $('btnReload').style.display='none'; $('btnCrouch').style.display='none';
@@ -1927,7 +1972,7 @@ function enterLobbyWalk(lock){
 function startGame(){
   lockTried=false;
   // PLAYボタン／ゲート／Enter：1v1マッチ開始（5秒待機→FIGHT、先に5点で勝利）
-  matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0; flareLeft=2;
+  matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0; flareLeft=2; satchelLeft=3; placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[];
   $('deployScreen').classList.add('hidden'); $('shopScreen').classList.add('hidden'); deployOpen=false; shopOpen=false;
   gameOver=false; inLobby=false; playing=true; lobbyGroup.visible=false; wallGroup.visible=false; // マップの壁は見えない壁 startTime=performance.now(); elapsed=0;
   $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display='';
@@ -2095,6 +2140,7 @@ const MARKET_ITEMS=[
   {id:'skin-cyan',icon:'🔵',name:'武器カラー「サイバー」',price:25,desc:'銃の本体が水色になる',kind:'skin',value:0x0891b2},
   {id:'skin-purple',icon:'🟣',name:'武器カラー「バイオレット」',price:25,desc:'銃の本体が紫になる',kind:'skin',value:0x7c3aed}
 ];
+MARKET_ITEMS.sort((a,b)=>(a.kind===b.kind?a.price-b.price:(a.kind==='emote'?-1:1))); // 種類分類＋値段順
 const TASKS=[
   {id:'play5',icon:'⚔️',name:'バトルを5回プレイする',goal:5,reward:15,get:()=>saveStats.battles||0},
   {id:'elim15',icon:'💀',name:'エリミネーションを15回する',goal:15,reward:20,get:()=>saveStats.kills||0},
