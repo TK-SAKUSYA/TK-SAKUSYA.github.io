@@ -467,9 +467,9 @@ function makeBarrel(x,z){
   barrels.push(b);
 }
 const MAPS=[
-  {id:'arena',icon:'🏟️',name:'アリーナ',desc:'左右対称の競技場！中央タワーとブロックで立体戦'},
-  {id:'battlefield',icon:'🪖',name:'戦場',desc:'塹壕と土嚢の野戦場！爆発タルも多め'},
-  {id:'crossroads',icon:'🚦',name:'交差点',desc:'十字路と四隅の建物！角の読み合い'}
+  {id:'arena',icon:'🏟️',name:'アリーナ',desc:'左右対称の競技場！中央タワーとブロックで立体戦です！'},
+  {id:'battlefield',icon:'🪖',name:'戦場',desc:'塹壕と土嚢の野戦場！爆発タルも多めです！'},
+  {id:'crossroads',icon:'🚦',name:'交差点',desc:'十字路と四隅の建物！角の読み合いです！'}
 ];
 let currentMap='arena';
 function buildMap(id){
@@ -508,30 +508,30 @@ buildMap('arena'); mapGroup.visible=false; // ロビーでは非表示（バト�
 const CATMETA=[{id:'main',label:'メイン',icon:'🔫'},{id:'sub',label:'サブ',icon:'🎯'},{id:'melee',label:'近接',icon:'🗡️'},{id:'util',label:'ユーティリティ',icon:'🧨'}];
 const CATALOG={
  main:[
-  {id:'rifle',name:'アサルトライフル',icon:'🔫',price:0,kind:'gun',dmg:22,head:2,rate:115,mag:30,reload:1300,auto:true,spread:.012,pellets:1,kick:.012,desc:'連射・万能の標準ライフル'},
-  {id:'rpg',name:'RPG',icon:'🚀',price:25,kind:'gun',explosive:true,dmg:110,head:1,rate:950,mag:4,reload:2100,auto:false,spread:0,pellets:1,kick:.07,desc:'ロケットを発射いたしました！爆発で範囲ダメージ'},
-  {id:'shotgun',name:'ショットガン',icon:'💥',price:30,kind:'gun',dmg:13,head:1.6,rate:720,mag:6,reload:1600,auto:false,spread:.055,pellets:7,kick:.045,desc:'近距離で超火力・7発同時発射'},
-  {id:'smg',name:'サブマシンガン',icon:'🔫',price:55,kind:'gun',dmg:13,head:1.8,rate:65,mag:40,reload:1100,auto:true,spread:.03,pellets:1,kick:.006,desc:'超連射！弾幕で押し切る'},
-  {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:120,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'一撃必殺・超高威力'},
-  {id:'wildcat',name:'ワイルドキャット',icon:'🐆',price:65,kind:'gun',dmg:14,head:1.8,rate:80,mag:36,reload:650,auto:true,spread:.02,pellets:1,kick:.01,recoil:true,desc:'金色の連射銃！リロード超速いけどリコイルで照準がズレる'}
+  {id:'rifle',name:'アサルトライフル',icon:'🔫',price:0,kind:'gun',dmg:22,head:2,rate:115,mag:30,reload:1300,auto:true,spread:.012,pellets:1,kick:.012,desc:'連射・万能の標準ライフルです！'},
+  {id:'rpg',name:'RPG',icon:'🚀',price:25,kind:'gun',explosive:true,dmg:110,head:1,rate:950,mag:4,reload:2100,auto:false,spread:0,pellets:1,kick:.07,desc:'ロケットを発射いたします！爆発で範囲ダメージです！'},
+  {id:'shotgun',name:'ショットガン',icon:'💥',price:30,kind:'gun',dmg:13,head:1.6,rate:720,mag:6,reload:1600,auto:false,spread:.055,pellets:7,kick:.045,desc:'近距離で超火力・7発同時発射です！'},
+  {id:'smg',name:'サブマシンガン',icon:'🔫',price:55,kind:'gun',dmg:13,head:1.8,rate:65,mag:40,reload:1100,auto:true,spread:.03,pellets:1,kick:.006,desc:'超連射！弾幕で押し切ります！'},
+  {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:120,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'一撃必殺・超高威力です！'},
+  {id:'wildcat',name:'ワイルドキャット',icon:'🐆',price:65,kind:'gun',dmg:14,head:1.8,rate:80,mag:36,reload:650,auto:true,spread:.02,pellets:1,kick:.01,recoil:true,desc:'金色の連射銃！リロードは超速いですが、リコイルで照準がズレます！'}
  ],
  sub:[
-  {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:36,head:2,rate:240,mag:12,reload:850,auto:false,spread:.006,pellets:1,kick:.02,desc:'高威力・取り回し抜群'},
-  {id:'mpistol',name:'マシンピストル',icon:'🔫',price:45,kind:'gun',dmg:16,head:1.8,rate:95,mag:24,reload:1000,auto:true,spread:.022,pellets:1,kick:.009,desc:'サブなのにフルオート連射'},
-  {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'サブとは思えない破壊力'},
-  {id:'flare',name:'フレアガン',icon:'🟢',price:60,kind:'gun',dmg:20,head:1,rate:600,mag:1,reload:1500,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'ラウンドごとに2弾！大きな緑の炎と煙が残留し、離れても継続ダメージ'},
-  {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:300,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'二丁拳銃！弾数無限・リロード不要・リコイル無し'}
+  {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:36,head:2,rate:240,mag:12,reload:850,auto:false,spread:.006,pellets:1,kick:.02,desc:'高威力・取り回し抜群です！'},
+  {id:'mpistol',name:'マシンピストル',icon:'🔫',price:45,kind:'gun',dmg:16,head:1.8,rate:95,mag:24,reload:1000,auto:true,spread:.022,pellets:1,kick:.009,desc:'サブなのにフルオート連射です！'},
+  {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'サブとは思えない破壊力です！'},
+  {id:'flare',name:'フレアガン',icon:'🟢',price:60,kind:'gun',dmg:20,head:1,rate:600,mag:1,reload:1500,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'ラウンドごとに2弾！大きな緑の炎と煙が残留し、離れても継続ダメージです！'},
+  {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:300,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'二丁拳銃！弾数無限・リロード不要・リコイル無しです！'}
  ],
  melee:[
-  {id:'knife',name:'ナイフ',icon:'🔪',price:0,kind:'melee',dmg:55,rate:420,desc:'左クリック斬撃／右クリック突き刺し（背後150ダメージ！）'},
-  {id:'bat',name:'バット',icon:'🏏',price:35,kind:'melee',dmg:80,rate:560,desc:'右クリック長押しでタメ！動けない代わりに威力最大220'},
-  {id:'katana',name:'カタナ',icon:'⚔️',price:80,kind:'melee',dmg:120,rate:640,desc:'一閃！近接最強クラス'}
+  {id:'knife',name:'ナイフ',icon:'🔪',price:0,kind:'melee',dmg:55,rate:420,desc:'左クリック斬撃／右クリック突き刺し（背後150ダメージ！）です！'},
+  {id:'bat',name:'バット',icon:'🏏',price:35,kind:'melee',dmg:80,rate:560,desc:'右クリック長押しでタメ！動けない代わりに威力最大220です！'},
+  {id:'katana',name:'カタナ',icon:'⚔️',price:80,kind:'melee',dmg:120,rate:640,desc:'一閃！近接最強クラスです！'}
  ],
  util:[
-  {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:95,desc:'投げて爆発・範囲ダメージ'},
-  {id:'medkit',name:'メディキット',icon:'💊',price:50,kind:'util',utilType:'medkit',charges:2,heal:45,desc:'使うとHPが45回復'},
-  {id:'flash',name:'フラッシュバン',icon:'✨',price:60,kind:'util',utilType:'flash',charges:2,desc:'周りの敵を3.5秒ストップ！'},
-  {id:'satchel',name:'サッチェル',icon:'💣',price:45,kind:'util',utilType:'satchel',charges:3,dmg:130,desc:'投げて設置、右クリックで起爆！爆風でも起爆。1試合3個'}
+  {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:95,desc:'投げて爆発・範囲ダメージです！'},
+  {id:'medkit',name:'メディキット',icon:'💊',price:50,kind:'util',utilType:'medkit',charges:2,heal:45,desc:'使いますとHPが45回復いたします！'},
+  {id:'flash',name:'フラッシュバン',icon:'✨',price:60,kind:'util',utilType:'flash',charges:2,desc:'周りの敵を3.5秒ストップです！'},
+  {id:'satchel',name:'サッチェル',icon:'💣',price:45,kind:'util',utilType:'satchel',charges:3,dmg:130,desc:'投げて設置、右クリックで起爆！爆風でも起爆。1試合3個です！'}
  ]
 };
 CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{w.cat=c.id;}));
@@ -2171,12 +2171,12 @@ function exitRange(){
 }
 $('rangeExitBtn').addEventListener('click',exitRange);
 const MARKET_ITEMS=[
-  {id:'emote-spin',icon:'🌀',name:'エモート「スピン」',price:30,desc:'Tキーでクルクル回転！',kind:'emote',value:'spin'},
-  {id:'emote-wave',icon:'👋',name:'エモート「ウェーブ」',price:20,desc:'Tキーで手を振るよ！',kind:'emote',value:'wave'},
-  {id:'skin-red',icon:'🔴',name:'武器カラー「クリムゾン」',price:25,desc:'銃の本体が赤くなる',kind:'skin',value:0xdc2626},
-  {id:'skin-gold',icon:'🟡',name:'武器カラー「ゴールド」',price:40,desc:'銃の本体が金色になる',kind:'skin',value:0xd97706},
-  {id:'skin-cyan',icon:'🔵',name:'武器カラー「サイバー」',price:25,desc:'銃の本体が水色になる',kind:'skin',value:0x0891b2},
-  {id:'skin-purple',icon:'🟣',name:'武器カラー「バイオレット」',price:25,desc:'銃の本体が紫になる',kind:'skin',value:0x7c3aed}
+  {id:'emote-spin',icon:'🌀',name:'エモート「スピン」',price:30,desc:'Tキーでクルクル回転です！',kind:'emote',value:'spin'},
+  {id:'emote-wave',icon:'👋',name:'エモート「ウェーブ」',price:20,desc:'Tキーで手を振ります！',kind:'emote',value:'wave'},
+  {id:'skin-red',icon:'🔴',name:'武器カラー「クリムゾン」',price:25,desc:'銃の本体が赤くなります！',kind:'skin',value:0xdc2626},
+  {id:'skin-gold',icon:'🟡',name:'武器カラー「ゴールド」',price:40,desc:'銃の本体が金色になります！',kind:'skin',value:0xd97706},
+  {id:'skin-cyan',icon:'🔵',name:'武器カラー「サイバー」',price:25,desc:'銃の本体が水色になります！',kind:'skin',value:0x0891b2},
+  {id:'skin-purple',icon:'🟣',name:'武器カラー「バイオレット」',price:25,desc:'銃の本体が紫になります！',kind:'skin',value:0x7c3aed}
 ];
 MARKET_ITEMS.sort((a,b)=>(a.kind===b.kind?a.price-b.price:(a.kind==='emote'?-1:1))); // 種類分類＋値段順
 const TASKS=[
