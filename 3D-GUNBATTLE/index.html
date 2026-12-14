@@ -588,7 +588,7 @@ function buildViewmodel(def){
     box(.12,.1,.16,0x6b7280,0,-.48,.2,G); // リング
   } else if(id==='epistol'){ // 二丁拳銃：白×黒の近未来ピストル×2
     gunBody=new THREE.Group(); G.add(gunBody);
-    [-.3,.3].forEach(ox=>{
+    [-.58,.02].forEach(ox=>{ // 左手・右手の位置
       box(.13,.2,.44,0x1f2937,ox,.02,-.08,G); // 黒い本体
       box(.14,.09,.4,0xf8fafc,ox,.12,-.1,G); // 白い上面パネル
       box(.14,.06,.2,0xf8fafc,ox,.05,-.24,G);
@@ -598,7 +598,7 @@ function buildViewmodel(def){
       box(.09,.09,.06,0x7dd3fc,ox,-.02,-.02,G); // 水色エネルギーコア
       box(.05,.05,.06,0x111827,ox,-.02,-.02,G);
     });
-    gunBarrel=box(.05,.05,.05,0x7dd3fc,.3,.05,-.42,G);
+    gunBarrel=box(.05,.05,.05,0x7dd3fc,.02,.05,-.42,G);
   } else if(id==='wildcat'){ // 金色の連射銃
     gunBody=box(.16,.24,.58,0xd97706,0,0,-.02,G);
     gunBarrel=box(.09,.09,.3,0x111827,0,.07,-.42,G); stripe(.12,.12,.1,0x1f2937,0,.07,-.54);
@@ -666,10 +666,17 @@ function buildViewmodel(def){
   }
   // Roblox風の黄色いブロック腕（右手＋左手）
   const armSkin=0xf5cd30, sleeve=0x2563eb;
-  const ra=box(.17,.17,.6,armSkin,.03,-.2,.22,G); ra.rotation.x=.45;
-  const rs=box(.19,.19,.24,sleeve,.05,-.32,.42,G); rs.rotation.x=.45;
-  if(def.kind==='gun'){ const la=box(.16,.16,.55,armSkin,-.14,-.22,-.18,G); la.rotation.x=.35; la.rotation.z=-.25;
-    const ls=box(.18,.18,.22,sleeve,-.24,-.34,.02,G); ls.rotation.x=.35; }
+  if(id==='epistol'){ // 二丁拳銃は左手と右手でそれぞれ持つ
+    const ra2=box(.17,.17,.6,armSkin,.05,-.22,.24,G); ra2.rotation.x=.45;
+    const rs2=box(.19,.19,.24,sleeve,.07,-.34,.44,G); rs2.rotation.x=.45;
+    const la2=box(.17,.17,.6,armSkin,-.55,-.22,.24,G); la2.rotation.x=.45;
+    const ls2=box(.19,.19,.24,sleeve,-.53,-.34,.44,G); ls2.rotation.x=.45;
+  } else {
+    const ra=box(.17,.17,.6,armSkin,.03,-.2,.22,G); ra.rotation.x=.45;
+    const rs=box(.19,.19,.24,sleeve,.05,-.32,.42,G); rs.rotation.x=.45;
+    if(def.kind==='gun'){ const la=box(.16,.16,.55,armSkin,-.14,-.22,-.18,G); la.rotation.x=.35; la.rotation.z=-.25;
+      const ls=box(.18,.18,.22,sleeve,-.24,-.34,.02,G); ls.rotation.x=.35; }
+  }
   if(saveStats.skin){ const sk=new THREE.Color(saveStats.skin);
     G.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color&&(o.material.color.getHex()===0x1f2937||o.material.color.getHex()===0x374151)){ o.material=o.material.clone(); o.material.color.copy(sk); } }); }
   G.traverse(o=>{o.castShadow=false});
@@ -2084,17 +2091,17 @@ function openMenu(kind){
     MARKET_ITEMS.forEach(item=>{
       const ownedItem=!!(saveStats.items||{})[item.id];
       const equipped=item.kind==='emote'?saveStats.emote===item.value:saveStats.skin===item.value;
+      const isEmote=item.kind==='emote';
       body.appendChild(menuRow(item.icon,item.name,item.desc,
-        equipped?'✅ 装備中':ownedItem?'🎒 装備する':'🔑 '+item.price,
-        equipped||(!ownedItem&&keysBalance<item.price),
+        isEmote?(ownedItem?'✅ 購入済み':'🔑 '+item.price):(equipped?'✅ 装備中':ownedItem?'🎒 装備する':'🔑 '+item.price),
+        isEmote?(ownedItem||keysBalance<item.price):(equipped||(!ownedItem&&keysBalance<item.price)),
         ()=>{
           if(!ownedItem){ keysBalance-=item.price; saveStats.items=saveStats.items||{}; saveStats.items[item.id]=true; }
-          if(item.kind==='emote') saveStats.emote=item.value; else saveStats.skin=item.value;
+          if(!isEmote) saveStats.skin=item.value;
           saveGame(); updateKeysUI(); buildViewmodel(curDef()); beep(880,.12,'sine',.14); openMenu('market');
         }));
     });
-    body.appendChild(menuRow('🕺','エモート「ダンス」（初期）','いつものダンス',saveStats.emote==='dance'?'✅ 装備中':'🎒 装備する',saveStats.emote==='dance',
-      ()=>{ saveStats.emote='dance'; saveGame(); openMenu('market'); }));
+    body.appendChild(menuRow('🕺','エモート「ダンス」（初期）','いつものダンス（Tキー長押しで選択）','✅ 購入済み',true,null));
     body.appendChild(menuRow('🔫','武器カラー「ノーマル」（初期）','元の色に戻す',!saveStats.skin?'✅ 装備中':'🎒 装備する',!saveStats.skin,
       ()=>{ saveStats.skin=null; saveGame(); buildViewmodel(curDef()); openMenu('market'); }));
   } else if(kind==='pass'){
