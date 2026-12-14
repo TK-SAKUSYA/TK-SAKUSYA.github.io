@@ -433,7 +433,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(70,70),mat(0x4caf50)); groun
 for(let i=-2;i<2;i++)for(let j=-2;j<2;j++){const p=new THREE.Mesh(new THREE.PlaneGeometry(4,4),mat((i+j)%2?0x66bb6a:0x81c784));p.rotation.x=-Math.PI/2;p.position.set(i*4+2,.01,j*4+2);p.receiveShadow=true;scene.add(p);}
 // walls
 const WALL=32;
-const wallGroup=new THREE.Group(); scene.add(wallGroup);
+const wallGroup=new THREE.Group(); wallGroup.visible=false; scene.add(wallGroup); // 見えない壁
 box(66,5,.8,0x334155,0,2.5,-WALL,wallGroup); box(66,5,.8,0x334155,0,2.5,WALL,wallGroup); box(.8,5,66,0x475569,-WALL,2.5,0,wallGroup); box(.8,5,66,0x475569,WALL,2.5,0,wallGroup);
 // colorful top trim
 box(66,.5,.9,0xff3d2e,0,5.1,-WALL,wallGroup); box(66,.5,.9,0xffb800,0,5.1,WALL,wallGroup); box(.9,.5,66,0x22c55e,-WALL,5.1,0,wallGroup); box(.9,.5,66,0x3b82f6,WALL,5.1,0,wallGroup);
@@ -690,6 +690,14 @@ let lobbyNPCs=[];
 // lobby carpet / plaza at spawn (south side)
 box(28,.18,40,0x14532d,0,.02,5,lobbyGroup); // ロビーの床（ここがロビーの範囲）
 box(28.8,.5,.6,0x166534,0,.25,-12,lobbyGroup); box(.6,.5,40,0x166534,-13.8,.25,5,lobbyGroup); box(.6,.5,40,0x166534,13.8,.25,5,lobbyGroup);
+// ロビーは室内（天井・梁・吊り照明）
+box(29.6,.5,42.4,0x1e293b,0,7.6,5,lobbyGroup);
+[-10,0,10].forEach(z=>box(29,.45,.7,0x0f172a,0,7.15,z+5,lobbyGroup));
+[-8,0,8].forEach(x=>[-6,5,16].forEach(z=>{
+  box(2.2,.16,1,0xfef9c3,x,7.05,z,lobbyGroup);
+  const pl=new THREE.PointLight(0xfff2cc,.55,17); pl.position.set(x,6.4,z); lobbyGroup.add(pl);
+}));
+box(29.6,1.2,.4,0x0ea5e9,0,6.6,-15,lobbyGroup); // 奥の光るライン
 // ロビーを囲う壁（ロビーの大きさぴったり）
 box(28.8,5,.8,0x334155,0,2.5,-15.4,lobbyGroup); box(28.8,5,.8,0x334155,0,2.5,25.4,lobbyGroup);
 box(.8,5,41.6,0x475569,-14.4,2.5,5,lobbyGroup); box(.8,5,41.6,0x475569,14.4,2.5,5,lobbyGroup);
@@ -926,7 +934,7 @@ let jumpsLeft=2;
 function feetY(){ return player.pos.y-(player.onGround?groundEye():STAND_EYE); }
 function groundHeightAt(x,z,feet){ // 足元以下（＋よじ登り分0.56）で一番高い上面が床になる
   let g=0;
-  const list=(typeof inLobby!=='undefined'&&inLobby)?lobbyColliders:((typeof inRange!=='undefined'&&inRange)?[]:obstacles); // ロビーでは非表示マップに当たらない
+  const list=(typeof inLobby!=='undefined'&&inLobby)?lobbyColliders:((typeof inRange!=='undefined'&&inRange)?rangeColliders:obstacles); // ロビーでは非表示マップに当たらない
   for(const o of list){ if(o.top===undefined) continue;
     if(Math.abs(x-o.x)<o.hx-.08&&Math.abs(z-o.z)<o.hz-.08&&o.top<=feet+.56&&o.top>g) g=o.top; }
   return g;
@@ -1186,7 +1194,7 @@ function updateFoe(dt){
 function collide(x,z,feet){
   if(x<-30.5)x=-30.5; if(x>30.5)x=30.5; if(z<-30.5)z=-30.5; if(z>30.5)z=30.5;
   const f=feet||0;
-  const list=(typeof inLobby!=='undefined'&&inLobby)?lobbyColliders:((typeof inRange!=='undefined'&&inRange)?[]:obstacles); // ロビーでは非表示マップに当たらない
+  const list=(typeof inLobby!=='undefined'&&inLobby)?lobbyColliders:((typeof inRange!=='undefined'&&inRange)?rangeColliders:obstacles); // ロビーでは非表示マップに当たらない
   for(const o of list){ if(o.top!==undefined&&o.top<=f+.56) continue; // 上面近くまで来たら中に入って乗れる
     const dx=x-o.x,dz=z-o.z; if(Math.abs(dx)<o.hx&&Math.abs(dz)<o.hz){ if(Math.abs(dx)/o.hx>Math.abs(dz)/o.hz) x=o.x+Math.sign(dx||1)*o.hx; else z=o.z+Math.sign(dz||1)*o.hz; } }
   return {x:x,z:z};
@@ -1602,6 +1610,13 @@ function animate(){
     gunGroup.position.y=-.38+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
     // walk through the gate -> deploy (loadout) screen
     player.pos.x=Math.max(-13,Math.min(13,player.pos.x)); player.pos.z=Math.max(-13.5,Math.min(24,player.pos.z)); // ロビーの範囲
+    if(inRange&&!deployOpen){
+      if(player.pos.z>28.6&&Math.abs(player.pos.x)<3.6){ exitRange(); }
+      else if(performance.now()>binCooldownUntil){
+        for(const b of rangeBins){ if(Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<1.7){
+          binCooldownUntil=performance.now()+2500; openDeploy('range'); break; } }
+      }
+    }
     const onPad=player.pos.z<-6.7&&player.pos.z>-10.5&&Math.abs(player.pos.x)<8.6; // マッチ場の1v1パッド
     if(onPad&&!wasInGate){ startGame(); }
     wasInGate=onPad;
@@ -1914,7 +1929,7 @@ function startGame(){
   // PLAYボタン／ゲート／Enter：1v1マッチ開始（5秒待機→FIGHT、先に5点で勝利）
   matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0; flareLeft=2;
   $('deployScreen').classList.add('hidden'); $('shopScreen').classList.add('hidden'); deployOpen=false; shopOpen=false;
-  gameOver=false; inLobby=false; playing=true; lobbyGroup.visible=false; wallGroup.visible=true; startTime=performance.now(); elapsed=0;
+  gameOver=false; inLobby=false; playing=true; lobbyGroup.visible=false; wallGroup.visible=false; // マップの壁は見えない壁 startTime=performance.now(); elapsed=0;
   $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display='';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
   try{ac();}catch(e){}
@@ -1994,14 +2009,48 @@ function openEmoteWheel(){
 function closeEmoteWheel(){ emoteWheelOpen=false; $('emoteWheel').style.display='none'; }
 let inRange=false, rangeTargets=[], rangeHitCount=0, savedLoadout=null;
 const rangeGroup=new THREE.Group(); rangeGroup.visible=false; scene.add(rangeGroup);
+let rangeColliders=[], rangeBins=[], binCooldownUntil=0;
 function spawnRangeTargets(){
   while(rangeGroup.children.length) rangeGroup.remove(rangeGroup.children[0]);
-  rangeTargets=[];
+  rangeTargets=[]; rangeColliders=[]; rangeBins=[];
   // 白い壁＋赤い的がたくさんある広い射撃場
   box(56,9,.6,0xe5e7eb,0,4.5,-28,rangeGroup);
-  const spots=[[-20,2,-26],[-12,3.4,-26],[-4,1.8,-26],[4,4.2,-26],[12,2.6,-26],[20,3.8,-26],
-               [-16,5.6,-27.6],[-6,6.4,-27.6],[6,5.8,-27.6],[16,6.6,-27.6],
-               [-24,1.6,-14],[24,1.6,-14],[-18,2.8,-6],[18,2.8,-6],[0,2.2,-16]];
+  // 壁をたくさん（カバー＆足場）
+  [[-14,10,8,3],[14,10,8,3],[-20,-2,3,10],[20,-2,3,10],[-8,-12,10,2.5],[8,-12,10,2.5],
+   [0,-20,12,3],[-24,16,4,4],[24,16,4,4],[-6,2,3,3],[6,2,3,3],[0,-6,4,2]].forEach(([x,z,w,h])=>{
+    box(w,h,1.2,0xd1d5db,x,h/2,z,rangeGroup);
+    box(w,.25,1.35,0x9ca3af,x,h+.12,z,rangeGroup);
+    rangeColliders.push({x:x,z:z,hx:w/2+.35,hz:.95,top:h+.25});
+  });
+  [[-18,4],[18,4],[-12,-18],[12,-18]].forEach(([x,z])=>{ // 高い柱
+    box(2.5,6,2.5,0xe5e7eb,x,3,z,rangeGroup);
+    rangeColliders.push({x:x,z:z,hx:1.6,hz:1.6,top:6});
+  });
+  // 赤色のゴミ箱（近づくと武器変更できる）
+  [[-4,20],[4,20],[-16,6],[16,6],[-10,-16],[10,-16],[0,-24]].forEach(([x,z])=>{
+    const g=new THREE.Group(); g.position.set(x,0,z); rangeGroup.add(g);
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.55,.45,1.25,14),mat(0xdc2626)); body.position.y=.62; body.castShadow=true; g.add(body);
+    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.14,14),mat(0x991b1b)); rim.position.y=1.28; g.add(rim);
+    box(.7,.5,.06,0xffffff,0,.7,.52,g); // ラベル
+    rangeBins.push({x:x,z:z});
+    rangeColliders.push({x:x,z:z,hx:.8,hz:.8,top:1.35});
+  });
+  // 退出ゲート（初期位置の後ろ）
+  box(1,7,1,0x06b6d4,-4,3.5,29,rangeGroup); box(1,7,1,0x06b6d4,4,3.5,29,rangeGroup);
+  box(9,1.1,1,0x111827,0,7.2,29,rangeGroup);
+  box(7,.14,3,0xb91c1c,0,.07,29,rangeGroup);
+  const exitSign=(()=>{ const cv=document.createElement('canvas'); cv.width=512; cv.height=128;
+    const cx=cv.getContext('2d'); cx.fillStyle='rgba(8,10,16,.92)'; cx.fillRect(0,0,512,128);
+    cx.strokeStyle='#22d3ee'; cx.lineWidth=8; cx.strokeRect(6,6,500,116);
+    cx.font='900 58px sans-serif'; cx.textAlign='center'; cx.textBaseline='middle';
+    cx.fillStyle='#22d3ee'; cx.shadowColor='#22d3ee'; cx.shadowBlur=18; cx.fillText('EXIT 出口',256,68);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,side:THREE.DoubleSide}));
+    m.position.set(0,5.8,28.4); m.rotation.y=Math.PI; rangeGroup.add(m); return m; })();
+  // 的は各地に浮かせる
+  const spots=[[-20,3.2,-26],[-12,4.6,-26],[-4,2.6,-26],[4,5.4,-26],[12,3.8,-26],[20,5,-26],
+               [-16,6.8,-27.6],[-6,7.6,-27.6],[6,7,-27.6],[16,7.8,-27.6],
+               [-24,3.4,-14],[24,3.4,-14],[-18,4.6,-6],[18,4.6,-6],[0,3.6,-16],
+               [-10,5.2,4],[10,5.2,4],[-22,6.2,12],[22,6.2,12],[0,6.6,-8]];
   spots.forEach(([x,y,z])=>{
     const g=new THREE.Group(); g.position.set(x,y,z); rangeGroup.add(g);
     const board=box(1.7,1.7,.18,0xffffff,0,0,0,g); board.userData.rangeTarget=g;
@@ -2009,7 +2058,6 @@ function spawnRangeTargets(){
     ring.rotation.x=Math.PI/2; ring.position.z=.12; ring.userData.rangeTarget=g; g.add(ring);
     const dot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.12,18),new THREE.MeshBasicMaterial({color:0xffffff}));
     dot.rotation.x=Math.PI/2; dot.position.z=.14; dot.userData.rangeTarget=g; g.add(dot);
-    box(.18,y,.18,0x6b7280,0,-y/2,0,g);
     g.userData.down=false; rangeTargets.push(board,ring,dot);
   });
 }
@@ -2018,7 +2066,7 @@ function enterRange(){
   savedLoadout=Object.assign({},loadoutSel); flareLeft=99; // 射撃場では撃ち放題
   inRange=true; rangeHitCount=0;
   if(emoteOn) setEmote(false);
-  cleanupBattle(); spawnRangeTargets(); rangeGroup.visible=true; mapGroup.visible=false; wallGroup.visible=true;
+  cleanupBattle(); spawnRangeTargets(); rangeGroup.visible=true; mapGroup.visible=false; wallGroup.visible=false; // マップの壁は見えない壁
   hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
   buildViewmodel(curDef()); buildSlotButtons(); updateHUD();
   player.pos.set(0,1.7,24); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; player.onGround=true;
@@ -2027,7 +2075,8 @@ function enterRange(){
   $('versusBar').style.display='none'; $('rangeExitBtn').style.display='block';
   $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display='';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
-  feed('🎯 射撃場！Mキーで好きな武器を無料で試せるよ！的を撃ってみよう！');
+  feed('🎯 射撃場！好きな武器を選んでね！（赤いゴミ箱でも変更できる）');
+  openDeploy('range');
 }
 function exitRange(){
   if(!inRange) return;
