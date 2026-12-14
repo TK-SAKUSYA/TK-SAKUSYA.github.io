@@ -433,9 +433,10 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(70,70),mat(0x4caf50)); groun
 for(let i=-2;i<2;i++)for(let j=-2;j<2;j++){const p=new THREE.Mesh(new THREE.PlaneGeometry(4,4),mat((i+j)%2?0x66bb6a:0x81c784));p.rotation.x=-Math.PI/2;p.position.set(i*4+2,.01,j*4+2);p.receiveShadow=true;scene.add(p);}
 // walls
 const WALL=32;
-box(66,5,.8,0x334155,0,2.5,-WALL); box(66,5,.8,0x334155,0,2.5,WALL); box(.8,5,66,0x475569,-WALL,2.5,0); box(.8,5,66,0x475569,WALL,2.5,0);
+const wallGroup=new THREE.Group(); scene.add(wallGroup);
+box(66,5,.8,0x334155,0,2.5,-WALL,wallGroup); box(66,5,.8,0x334155,0,2.5,WALL,wallGroup); box(.8,5,66,0x475569,-WALL,2.5,0,wallGroup); box(.8,5,66,0x475569,WALL,2.5,0,wallGroup);
 // colorful top trim
-box(66,.5,.9,0xff3d2e,0,5.1,-WALL); box(66,.5,.9,0xffb800,0,5.1,WALL); box(.9,.5,66,0x22c55e,-WALL,5.1,0); box(.9,.5,66,0x3b82f6,WALL,5.1,0);
+box(66,.5,.9,0xff3d2e,0,5.1,-WALL,wallGroup); box(66,.5,.9,0xffb800,0,5.1,WALL,wallGroup); box(.9,.5,66,0x22c55e,-WALL,5.1,0,wallGroup); box(.9,.5,66,0x3b82f6,WALL,5.1,0,wallGroup);
 
 let obstacles=[]; // {x,z,hx,hz,top} top=上面の高さ（上に乗れる）
 const mapGroup=new THREE.Group(); scene.add(mapGroup);
@@ -681,7 +682,12 @@ const lobbyGroup=new THREE.Group(); scene.add(lobbyGroup);
 let lobbyNPCs=[];
 // lobby carpet / plaza at spawn (south side)
 box(28,.18,40,0x14532d,0,.02,5,lobbyGroup); // ロビーの床（ここがロビーの範囲）
-box(28,.5,.6,0x166534,0,.25,-12,lobbyGroup); box(.6,.5,40,0x166534,-13.8,.25,5,lobbyGroup); box(.6,.5,40,0x166534,13.8,.25,5,lobbyGroup);
+box(28.8,.5,.6,0x166534,0,.25,-12,lobbyGroup); box(.6,.5,40,0x166534,-13.8,.25,5,lobbyGroup); box(.6,.5,40,0x166534,13.8,.25,5,lobbyGroup);
+// ロビーを囲う壁（ロビーの大きさぴったり）
+box(28.8,5,.8,0x334155,0,2.5,-15.4,lobbyGroup); box(28.8,5,.8,0x334155,0,2.5,25.4,lobbyGroup);
+box(.8,5,41.6,0x475569,-14.4,2.5,5,lobbyGroup); box(.8,5,41.6,0x475569,14.4,2.5,5,lobbyGroup);
+box(28.8,.5,.9,0xc084fc,0,5.1,-15.4,lobbyGroup); box(28.8,.5,.9,0x22d3ee,0,5.1,25.4,lobbyGroup);
+box(.9,.5,41.6,0xf472b6,-14.4,5.1,5,lobbyGroup); box(.9,.5,41.6,0xfbbf24,14.4,5.1,5,lobbyGroup);
 box(10,.14,8,0x1e293b,0,.12,15,lobbyGroup); box(10,.16,1,0xffb800,0,.13,11.2,lobbyGroup);
 // battle start gate (north of spawn, walk through to start)
 box(.7,4.6,.7,0xff3d2e,-2.8,2.3,-5,lobbyGroup); box(.7,4.6,.7,0xff3d2e,2.8,2.3,-5,lobbyGroup); box(6.3,.7,.7,0xffb800,0,4.8,-5,lobbyGroup);
@@ -811,6 +817,7 @@ playerAvatar.userData.parts=_pa; playerAvatar.visible=false; scene.add(playerAva
 function setEmote(on){ emoteOn=on; emoteT=0; if(playerAvatar)playerAvatar.visible=on; gunGroup.visible=!on;
   if(on){ saveStats.emotes=(saveStats.emotes||0)+1; saveGame(); feed('🕺 エモート！（移動／Tキーで終了）'); try{beep(660,.1,'sine',.12); setTimeout(()=>beep(880,.1,'sine',.12),120); setTimeout(()=>beep(1100,.14,'sine',.12),240);}catch(e){} } }
 const lobbyColliders=[
+  {x:0,z:5,hx:14,hz:20,top:.11},          // ロビー床プラットフォーム
   {x:0,z:15,hx:5,hz:4,top:.19},          // カーペット
   {x:0,z:-5,hx:2.8,hz:1.1,top:.12},      // ゲートの床
   {x:-2.8,z:-5,hx:.7,hz:.7,top:4.6},{x:2.8,z:-5,hx:.7,hz:.7,top:4.6}, // ゲート柱
@@ -911,7 +918,7 @@ let jumpsLeft=2;
 function feetY(){ return player.pos.y-(player.onGround?groundEye():STAND_EYE); }
 function groundHeightAt(x,z,feet){ // 足元以下（＋よじ登り分0.56）で一番高い上面が床になる
   let g=0;
-  const list=(typeof inLobby!=='undefined'&&inLobby)?obstacles.concat(lobbyColliders):obstacles;
+  const list=(typeof inLobby!=='undefined'&&inLobby)?lobbyColliders:((typeof inRange!=='undefined'&&inRange)?[]:obstacles); // ロビーでは非表示マップに当たらない
   for(const o of list){ if(o.top===undefined) continue;
     if(Math.abs(x-o.x)<o.hx-.08&&Math.abs(z-o.z)<o.hz-.08&&o.top<=feet+.56&&o.top>g) g=o.top; }
   return g;
@@ -1171,7 +1178,7 @@ function updateFoe(dt){
 function collide(x,z,feet){
   if(x<-30.5)x=-30.5; if(x>30.5)x=30.5; if(z<-30.5)z=-30.5; if(z>30.5)z=30.5;
   const f=feet||0;
-  const list=(typeof inLobby!=='undefined'&&inLobby)?obstacles.concat(lobbyColliders):obstacles;
+  const list=(typeof inLobby!=='undefined'&&inLobby)?lobbyColliders:((typeof inRange!=='undefined'&&inRange)?[]:obstacles); // ロビーでは非表示マップに当たらない
   for(const o of list){ if(o.top!==undefined&&o.top<=f+.56) continue; // 上面近くまで来たら中に入って乗れる
     const dx=x-o.x,dz=z-o.z; if(Math.abs(dx)<o.hx&&Math.abs(dz)<o.hz){ if(Math.abs(dx)/o.hx>Math.abs(dz)/o.hz) x=o.x+Math.sign(dx||1)*o.hx; else z=o.z+Math.sign(dz||1)*o.hz; } }
   return {x:x,z:z};
@@ -1776,8 +1783,8 @@ function animate(){
   if(!playing||gameOver){ if(Math.abs(camera.fov-75)>.05){ camera.fov+=(75-camera.fov)*Math.min(1,dt*10); camera.updateProjectionMatrix(); } }
   // 武器切り替え：クルッと1回転＋少し沈む
   if(switchAnimT>0){ switchAnimT=Math.max(0,switchAnimT-dt/.45); const t=1-switchAnimT, e=1-Math.pow(1-t,3);
-    gunGroup.rotation.y=e*Math.PI*2; gunGroup.position.y-=.14*Math.sin(t*Math.PI);
-    if(switchAnimT===0) gunGroup.rotation.y=0;
+    gunGroup.rotation.x=e*Math.PI*2; gunGroup.position.y-=.14*Math.sin(t*Math.PI); // 縦回転
+    if(switchAnimT===0) gunGroup.rotation.x=0;
   }
   renderer.render(scene,camera);
 }
@@ -1878,7 +1885,7 @@ function enterLobbyWalk(lock){
   hp=150; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false; buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
   player.pos.set(0,1.7,17); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
-  gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; mapGroup.visible=false; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
+  gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; mapGroup.visible=false; wallGroup.visible=false; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
   $('overScreen').classList.add('hidden');
   $('hud').style.display='none'; $('lobbyHud').style.display='block'; $('btnFire').style.display='none'; $('btnReload').style.display='none'; $('btnCrouch').style.display='none';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
@@ -1890,7 +1897,7 @@ function startGame(){
   // PLAYボタン／ゲート／Enter：1v1マッチ開始（5秒待機→FIGHT、先に5点で勝利）
   matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0; flareLeft=2;
   $('deployScreen').classList.add('hidden'); $('shopScreen').classList.add('hidden'); deployOpen=false; shopOpen=false;
-  gameOver=false; inLobby=false; playing=true; lobbyGroup.visible=false; startTime=performance.now(); elapsed=0;
+  gameOver=false; inLobby=false; playing=true; lobbyGroup.visible=false; wallGroup.visible=true; startTime=performance.now(); elapsed=0;
   $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display='';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
   try{ac();}catch(e){}
@@ -1994,7 +2001,7 @@ function enterRange(){
   savedLoadout=Object.assign({},loadoutSel); flareLeft=99; // 射撃場では撃ち放題
   inRange=true; rangeHitCount=0;
   if(emoteOn) setEmote(false);
-  cleanupBattle(); spawnRangeTargets(); rangeGroup.visible=true; mapGroup.visible=false;
+  cleanupBattle(); spawnRangeTargets(); rangeGroup.visible=true; mapGroup.visible=false; wallGroup.visible=true;
   hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
   buildViewmodel(curDef()); buildSlotButtons(); updateHUD();
   player.pos.set(0,1.7,24); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; player.onGround=true;
