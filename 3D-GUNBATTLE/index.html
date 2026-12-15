@@ -531,30 +531,40 @@ function buildMap(id){
   currentMap=id;
   while(mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
   obstacles=[]; barrels=[];
-  if(id==='arena'){
-    crate(0,0,4,0xa855f7,2); tower(-16,-16); tower(16,16); tower(16,-16); tower(-16,16);
-    crate(-9,0,3,0xf59e0b); crate(9,0,3,0x3b82f6); crate(0,-11,3,0xef4444); crate(0,11,3,0x22c55e);
-    crate(-20,8,2.5,0xec4899); crate(20,-8,2.5,0x06b6d4); crate(-20,-8,2.5,0x06b6d4); crate(20,8,2.5,0xec4899);
-    makeBarrel(-13,-13); makeBarrel(13,13);
-  } else if(id==='battlefield'){
-    // 塹壕（低い壁のライン）＋土嚢ブロック
-    wallBox(18,1.2,1,0x78716c,-8,-6); wallBox(18,1.2,1,0x78716c,8,6);
-    wallBox(1,1.2,14,0x78716c,-14,8); wallBox(1,1.2,14,0x78716c,14,-8);
-    crate(-5,-14,3,0xa16207,1.6); crate(5,14,3,0xa16207,1.6); crate(0,0,3.5,0x57534e,1.8);
-    crate(-18,0,2.5,0x854d0e,1.4); crate(18,0,2.5,0x854d0e,1.4);
-    tree(-24,-20); tree(24,20); tree(-24,18); tree(24,-18);
-    makeBarrel(-10,-2); makeBarrel(10,2); makeBarrel(0,-18); makeBarrel(0,18); makeBarrel(-20,12); makeBarrel(20,-12);
-  } else { // crossroads 交差点
-    // 十字の道路（暗い地面）＋四隅の建物
-    box(10,.06,64,0x1f2937,0,.03,0,mapGroup); box(64,.06,10,0x1f2937,0,.035,0,mapGroup);
-    box(.5,.07,64,0xfacc15,0,.05,0,mapGroup); box(64,.07,.5,0xfacc15,0,.055,0,mapGroup);
-    [[-17,-17,0x3b82f6],[17,-17,0xef4444],[-17,17,0x22c55e],[17,17,0xf59e0b]].forEach(([x,z,c])=>{
-      wallBox(13,4.5,13,c,x,z); box(13.6,.6,13.6,0x111827,x,4.8,z,mapGroup);
-      crate(x+(x<0?8.5:-8.5),z+(z<0?8.5:-8.5),2.5,0x94a3b8,2.2); // 屋根へ登る足場
+  if(id==='arena'){ // 画像1：白い室内アリーナ、斜めブロック多め
+    box(56,.12,64,0xf1f5f9,0,.06,0,mapGroup);
+    wallBox(56,6,1.2,0xe2e8f0,0,-30); wallBox(56,6,1.2,0xe2e8f0,0,30);
+    wallBox(1.2,6,64,0xe2e8f0,-27,0); wallBox(1.2,6,64,0xe2e8f0,27,0);
+    crate(0,0,6,0xe8edf3,2.2); crate(-11,-9,4,0xdde5ee,1.6); crate(11,9,4,0xdde5ee,1.6);
+    crate(11,-9,4,0xdde5ee,1.6); crate(-11,9,4,0xdde5ee,1.6);
+    wallBox(9,1.4,2,0xcfd8e3,-6,-18); wallBox(9,1.4,2,0xcfd8e3,6,18);
+    wallBox(2,1.4,9,0xcfd8e3,-19,2); wallBox(2,1.4,9,0xcfd8e3,19,-2);
+    crate(0,-14,3,0xe8edf3,1.2); crate(0,14,3,0xe8edf3,1.2);
+    crate(-18,-20,3,0xdde5ee,2); crate(18,20,3,0xdde5ee,2); crate(18,-20,3,0xdde5ee,2); crate(-18,20,3,0xdde5ee,2);
+    makeBarrel(-7,-4); makeBarrel(7,4);
+  } else if(id==='battlefield'){ // 画像2：緑の中央＋紫の構造物＋ベージュの道
+    box(64,.1,64,0x9ca3af,0,.05,0,mapGroup);
+    box(34,.14,44,0x86c06c,0,.07,0,mapGroup);
+    box(10,.16,64,0xd6c7a8,0,.08,0,mapGroup); box(64,.16,8,0xd6c7a8,0,.09,0,mapGroup);
+    wallBox(5,3.4,12,0x7c6aa8,-13,-8); wallBox(5,3.4,12,0x7c6aa8,13,8);
+    wallBox(12,2.2,4,0x8b7bb8,0,-20); wallBox(12,2.2,4,0x8b7bb8,0,20);
+    crate(-6,0,3.5,0xf5d76e,1.6); crate(6,0,3.5,0xf5d76e,1.6);
+    crate(0,-10,3,0xe8e3d5,1.4); crate(0,10,3,0xe8e3d5,1.4);
+    wallBox(2,2.6,16,0x6b7280,-24,0); wallBox(2,2.6,16,0x6b7280,24,0);
+    tree(-20,-22); tree(20,22); tree(-20,22); tree(20,-22);
+    makeBarrel(-10,-16); makeBarrel(10,16); makeBarrel(-16,14); makeBarrel(16,-14);
+  } else { // 画像3：緑の丘＋道路＋建物（交差点）
+    box(70,.1,70,0x65a30d,0,.05,0,mapGroup);
+    box(12,.14,70,0x374151,0,.07,0,mapGroup); box(70,.14,12,0x374151,0,.08,0,mapGroup);
+    box(.6,.16,70,0xfacc15,0,.09,0,mapGroup); box(70,.16,.6,0xfacc15,0,.1,0,mapGroup);
+    [[-19,-19,0xf8fafc],[19,-19,0x93c5fd],[-19,19,0xfde68a],[19,19,0xfca5a5]].forEach(([x,z,c])=>{
+      wallBox(14,5,14,c,x,z); box(14.8,.7,14.8,0x166534,x,5.3,z,mapGroup);
+      crate(x+(x<0?9.5:-9.5),z+(z<0?9.5:-9.5),2.5,0x84cc16,2.4);
     });
-    crate(0,-14,2.5,0xec4899,1.8); crate(0,14,2.5,0xec4899,1.8);
-    crate(-14,0,2.5,0x06b6d4,1.8); crate(14,0,2.5,0x06b6d4,1.8);
-    makeBarrel(-7,-7); makeBarrel(7,7);
+    crate(-24,0,5,0x4d7c0f,2.6); crate(24,0,5,0x4d7c0f,2.6);
+    crate(0,-22,4,0x65a30d,2); crate(0,22,4,0x65a30d,2);
+    tree(-11,-11); tree(11,11); tree(11,-11); tree(-11,11);
+    makeBarrel(-8,-8); makeBarrel(8,8);
   }
 }
 buildMap('arena'); mapGroup.visible=false; // ロビーでは非表示（バトル開始時に表示）
@@ -962,7 +972,7 @@ const player={pos:new THREE.Vector3(0,1.7,17), vel:new THREE.Vector3(), onGround
 let knockX=0, knockZ=0; // 爆風の吹き飛び速度
 let recoilStreak=0; // ワイルドキャットの連射リコイル
 let flareLeft=2, flareZones=[];
-let prevRight=false, batCharge=0, batCharging=false;
+let prevRight=false, batCharge=0, batCharging=false, katanaGuard=false;
 let shootAnimT=0, reloadStart=0, reloadDur=1;
 // サッチェル状態は前で宣言済み // 射撃／リロードアニメ // バットのタメ // フレアガンは1試合2弾まで／残留ゾーン
 const keys={};
@@ -1564,7 +1574,9 @@ function switchSlot(i){
 }
 function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
 function hurtPlayer(dmg){
-  if(gameOver||roundPhase!=='fight')return; hp-=dmg; sHurt(); $('damageVignette').classList.add('hit'); setTimeout(()=>$('damageVignette').classList.remove('hit'),180);
+  if(gameOver||roundPhase!=='fight')return;
+  if(katanaGuard){ sHit(true); addParticles(camera.position.clone().add(new THREE.Vector3(0,-.1,-1)),0xfde68a,10);
+    if(Math.random()<.35) feed('🗡️ 弾を跳ね返しました。'); return; } hp-=dmg; sHurt(); $('damageVignette').classList.add('hit'); setTimeout(()=>$('damageVignette').classList.remove('hit'),180);
   if(hp<=0){ hp=0; endRound('foe',false); } updateHUD();
 }
 function cleanupBattle(){
@@ -1852,6 +1864,11 @@ function animate(){
             }
           }
         }
+        katanaGuard=(cd.id==='katana'&&rightHeld);
+        if(katanaGuard){ gunGroup.rotation.z+= (1.35-gunGroup.rotation.z)*Math.min(1,dt*14);
+          gunGroup.rotation.x+= (-.25-gunGroup.rotation.x)*Math.min(1,dt*14);
+          gunGroup.position.x+= (0-gunGroup.position.x)*Math.min(1,dt*14); }
+        else if(cd.id==='katana'){ gunGroup.rotation.z*=.8; }
         if(cd.id==='bat'){
           if(rightHeld){ batCharging=true; batCharge=Math.min(1,batCharge+dt/2);
             gunGroup.rotation.x=.9*batCharge; gunGroup.position.x=.42+.18*batCharge;
