@@ -218,6 +218,19 @@ canvas{display:block}
 .wdBuy{width:100%;padding:13px;border:0;border-radius:12px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#facc15,#f59e0b);color:#451a03;cursor:pointer}
 .wdBuy:disabled{opacity:.55;cursor:default}
 @media(max-width:760px){.weaponDetail{grid-template-columns:1fr}.wdList{flex-direction:row;flex-wrap:wrap;max-height:none}}
+#profileScreen{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+#profileScreen.hidden{display:none}
+.profileCard{background:rgba(15,23,42,.95);color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:20px;padding:22px;width:min(520px,92vw);max-height:92vh;overflow:auto}
+.profileCard h1{font-size:26px;margin:0 0 14px}
+.profileCard label{display:block;font-weight:900;margin-bottom:12px}
+.profileCard input{width:100%;margin-top:6px;padding:12px;border-radius:12px;border:0;font-size:18px;font-weight:800;box-sizing:border-box}
+.pfRow{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.pfRow b{width:110px}
+.pfSw{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.35);cursor:pointer}
+.pfSw.active{border-color:#facc15;transform:scale(1.12)}
+.pfOpt{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}
+.pfOpt.active{border-color:#facc15;background:rgba(250,204,21,.25)}
+#pfDone{width:100%;margin-top:16px;padding:15px;border:0;border-radius:14px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff;font-size:19px;font-weight:900;cursor:pointer}
 #openOverlay{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.72);color:#fff;text-align:center;pointer-events:none}
 #openOverlay.hidden{display:none}
 #openBox{font-size:clamp(90px,20vw,180px);animation:openShake .18s infinite alternate}
@@ -349,6 +362,12 @@ canvas{display:block}
 <button id="rangeExitBtn" type="button">🚪 射撃場を出る</button>
 <div id="taskPanel"></div>
 <div id="dmgPops"></div>
+<div id="profileScreen" class="hidden"><div class="profileCard">
+<h1>🧑 あなたを作りましょう。</h1>
+<label>ユーザーネーム<input id="pfName" maxlength="12" placeholder="名前を入力してください。"></label>
+<div id="pfRows"></div>
+<button type="button" id="pfDone">✅ これで決定です。</button>
+</div></div>
 <div id="openOverlay" class="hidden"><div id="openBox">📦</div><div id="openResult"></div></div>
 <div id="levelBar"><span id="levelBarText">⭐ Lv.1</span><div id="levelBarTrack"><div id="levelBarFill"></div></div></div>
 <div id="chatBox"><div id="chatMsgs"></div><input id="chatInput" type="text" maxlength="80" placeholder="チャットするためには、ここをクリックするか、/ キーを押してください。" autocomplete="off"></div>
@@ -575,7 +594,7 @@ CATMETA.forEach(c=>CATALOG[c.id].sort((a,b)=>a.price-b.price)); // 武器の並�
 let keysBalance=40, runKeys=0;
 const owned={}; CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{ if(w.price===0) owned[w.id]=true; }));
 const loadoutSel={main:'rifle',sub:'pistol',melee:'knife',util:'grenade'};
-let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true,inv:{},wraps:{},charms:{},finishers:{}};
+let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true,inv:{},wraps:{},charms:{},finishers:{},profile:null};
 function saveGame(){ try{ localStorage.setItem('br3d-save',JSON.stringify({keys:keysBalance,owned:Object.keys(owned),loadout:loadoutSel,stats:saveStats})); }catch(e){} }
 function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||'null'); if(!d||typeof d!=='object')return;
   if(typeof d.keys==='number'&&isFinite(d.keys)) keysBalance=Math.max(0,Math.floor(d.keys));
@@ -587,7 +606,7 @@ function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||
     ['wins','losses','best','kills','emotes','targets','battles','passDay'].forEach(k=>{
       if(typeof st[k]==='number'&&isFinite(st[k])) saveStats[k]=Math.max(0,Math.floor(st[k])); });
     if(st.claimed&&typeof st.claimed==='object') saveStats.claimed=st.claimed;
-    ['inv','wraps','charms','finishers'].forEach(k=>{ if(st[k]&&typeof st[k]==='object') saveStats[k]=st[k]; });
+    ['inv','wraps','charms','finishers','profile'].forEach(k=>{ if(st[k]&&typeof st[k]==='object') saveStats[k]=st[k]; });
     if(st.items&&typeof st.items==='object') saveStats.items=st.items;
     if(typeof st.skin==='number'||st.skin===null) saveStats.skin=st.skin;
     if(['dance','spin','wave'].includes(st.emote)) saveStats.emote=st.emote;
@@ -1126,7 +1145,7 @@ function startRound(countSec){
   spawnFoe();
   roundPhase='count'; phaseT=countSec; lastCountSec=Math.ceil(countSec);
   const cd=$('countdown'); cd.style.display='block';
-  $('vsCard').innerHTML='😎 YOU　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>先に5点で勝利🏆</small>';
+  $('vsCard').innerHTML='😎 '+myName()+'　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>先に5点で勝利🏆</small>';
   $('countNum').textContent=lastCountSec;
   feed('⚔️ ROUND '+(matchYou+matchFoeScore+1)+' です。');
   updateHUD();
@@ -1153,7 +1172,7 @@ function endMatch(){
   const won=matchYou>=WIN_POINTS;
   const reward=won?10:3; keysBalance+=reward; runKeys+=reward; if(won)saveStats.wins++; else saveStats.losses++; saveStats.battles=(saveStats.battles||0)+1; updateTaskPanel(); saveGame(); updateKeysUI();
   $('overBadge').textContent=won?'🏆 VICTORY':'💀 DEFEAT';
-  $('overTitle').textContent='🏆 勝者（'+(won?'YOU':foeName)+'）';
+  $('overTitle').textContent='🏆 勝者（'+(won?myName():foeName)+'）';
   $('finalStats').textContent='😎 YOU '+matchYou+' - '+matchFoeScore+' 💀 '+foeName;
   $('finalSub').textContent=(won?'あなたは、5点を先取することによって勝利しました。':'それは、あと少しでした。次は、あなたが勝つことができます。')+' 🔑 +'+reward+' ゲット（所持 '+keysBalance+'）';
   $('countdown').style.display='none';
@@ -2246,6 +2265,52 @@ function exitRange(){
   feed('🏠 あなたはロビーに戻りました。');
 }
 $('rangeExitBtn').addEventListener('click',exitRange);
+const PF_SKINS=[0xf5cd30,0xffd9b3,0xf0b98a,0xc68642,0x8d5524,0x7dd3fc,0xf9a8d4];
+const PF_COLORS=[0x2563eb,0xdc2626,0x16a34a,0xfacc15,0x7c3aed,0xec4899,0x111827,0xf8fafc,0xf97316,0x0891b2];
+const PF_HAIRS=[['spiky','ツンツン'],['cap','キャップ'],['flat','フラット'],['mohawk','モヒカン'],['none','なし']];
+const PF_FACES=[['smile','😊 スマイル'],['angry','😠 怒り'],['cool','😎 クール']];
+function defaultProfile(){ return {name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true}; }
+function myName(){ return (saveStats.profile&&saveStats.profile.name)||'YOU'; }
+function applyProfile(){
+  const pf=Object.assign(defaultProfile(),saveStats.profile||{});
+  if(playerAvatar){ scene.remove(playerAvatar); }
+  playerAvatar=new THREE.Group();
+  const parts=makeRobloxAvatar(playerAvatar,{skin:pf.skin,shirt:pf.shirt,pants:pf.pants,accent:0xff3d2e,face:pf.face,hair:pf.hair,hairColor:pf.hairColor,headphones:pf.headphones});
+  playerAvatar.userData.parts=parts; playerAvatar.scale.setScalar(.86);
+  const cv=document.createElement('canvas'); cv.width=320; cv.height=64; const cx=cv.getContext('2d');
+  cx.fillStyle='rgba(0,0,0,.55)'; cx.beginPath(); cx.roundRect(20,8,280,48,24); cx.fill();
+  cx.fillStyle='#fff'; cx.font='900 32px sans-serif'; cx.textAlign='center'; cx.fillText(pf.name||'YOU',160,44);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
+  sp.scale.set(1.7,.34,1); sp.position.y=3.05; playerAvatar.add(sp);
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(.62,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.32}));
+  sh.rotation.x=-Math.PI/2; sh.position.y=.03; playerAvatar.add(sh);
+  const hg=new THREE.Group();
+  hg.add(new THREE.Mesh(new THREE.BoxGeometry(.14,.2,.85),new THREE.MeshLambertMaterial({color:0x1f2937})));
+  const hr=new THREE.Mesh(new THREE.BoxGeometry(.16,.07,.5),new THREE.MeshLambertMaterial({color:0xdc2626})); hr.position.y=.13; hg.add(hr);
+  hg.position.set(0,-.95,.28); hg.rotation.x=Math.PI/2;
+  if(parts&&parts.armR) parts.armR.add(hg);
+  playerAvatar.visible=inLobby||emoteOn; scene.add(playerAvatar);
+}
+let pfDraft=null;
+function openProfileEditor(){
+  pfDraft=Object.assign(defaultProfile(),saveStats.profile||{});
+  $('pfName').value=pfDraft.name==='YOU'?'':pfDraft.name;
+  const rows=$('pfRows'); rows.innerHTML='';
+  const swRow=(label,key,colors)=>{ const r=document.createElement('div'); r.className='pfRow'; r.innerHTML='<b>'+label+'</b>';
+    colors.forEach(c=>{ const b=document.createElement('button'); b.type='button'; b.className='pfSw'+(pfDraft[key]===c?' active':'');
+      b.style.background='#'+c.toString(16).padStart(6,'0');
+      b.addEventListener('click',()=>{ pfDraft[key]=c; saveStats.profile=pfDraft; applyProfile(); openProfileEditorKeep(); }); r.appendChild(b); });
+    rows.appendChild(r); };
+  const optRow=(label,key,opts)=>{ const r=document.createElement('div'); r.className='pfRow'; r.innerHTML='<b>'+label+'</b>';
+    opts.forEach(o=>{ const b=document.createElement('button'); b.type='button'; b.className='pfOpt'+(pfDraft[key]===o[0]?' active':''); b.textContent=o[1];
+      b.addEventListener('click',()=>{ pfDraft[key]=o[0]; saveStats.profile=pfDraft; applyProfile(); openProfileEditorKeep(); }); r.appendChild(b); });
+    rows.appendChild(r); };
+  swRow('肌の色','skin',PF_SKINS); swRow('服の色','shirt',PF_COLORS); swRow('ズボンの色','pants',PF_COLORS);
+  optRow('髪型','hair',PF_HAIRS); swRow('髪の色','hairColor',PF_COLORS); optRow('顔','face',PF_FACES);
+  optRow('ヘッドホン','headphones',[[true,'あり'],[false,'なし']]);
+  $('profileScreen').classList.remove('hidden');
+}
+function openProfileEditorKeep(){ const v=$('pfName').value; openProfileEditor(); $('pfName').value=v; }
 const INV_ITEMS=[
   {id:'wrapBox',icon:'📦',name:'ラップボックス',price:50,desc:'これは、使うとランダムな武器のランダムなラップが出てきます。'},
   {id:'charmCapsule',icon:'💊',name:'チャームカプセル',price:40,desc:'これは、使うとランダムな武器のランダムなチャーム（キーホルダー）が出てきます。'},
@@ -2322,6 +2387,11 @@ function menuRow(icon,title,desc,btnText,disabled,onClick,btnStyle){
   row.appendChild(btn); return row;
 }
 updateTaskPanel();
+$('pfDone').addEventListener('click',()=>{ pfDraft.name=($('pfName').value.trim()||'YOU').slice(0,12);
+  saveStats.profile=pfDraft; saveGame(); applyProfile(); $('profileScreen').classList.add('hidden');
+  feed('🧑 ようこそ、'+pfDraft.name+' さん。'); beep(988,.15,'sine',.14); });
+applyProfile();
+if(!saveStats.profile) openProfileEditor();
 function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='market');
   if(kind==='weapons'){ openShop(null,'lobby'); return; }
   menuOpen=true; updateKeysUI();
@@ -2376,6 +2446,7 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
         ()=>{ saveStats.passDay=day; saveStats.passDate=todayStr(); keysBalance+=r; saveGame(); updateKeysUI(); beep(988,.15,'sine',.14); openMenu('pass'); }));
     });
   } else if(kind==='settings'){
+    body.appendChild(menuRow('🧑','ユーザーネーム・見た目','これは、名前と見た目を編集することができます。現在：'+myName(),'✏️ 編集する',false,()=>{ closeMenu(); openProfileEditor(); }));
     body.appendChild(menuRow('🎯','視点感度','今は '+lookSens.toFixed(1)+'（[ ]キーでも調整できる）','＋ 上げる',false,
       ()=>{ lookSens=Math.min(2.5,Math.round((lookSens+.1)*10)/10); try{localStorage.setItem('br3d-look-sens',String(lookSens));}catch(e){} openMenu('settings'); }));
     body.appendChild(menuRow('🎯','視点感度を下げる','今は '+lookSens.toFixed(1),'− 下げる',false,
