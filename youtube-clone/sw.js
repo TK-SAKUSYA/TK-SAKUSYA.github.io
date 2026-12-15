@@ -1,8 +1,8 @@
 // YouTube_Player service worker
 // キャッシュ名は他アプリ（youtube- 等）と衝突しない接頭辞にする。
 // 更新時はバージョンを上げること（古いキャッシュは activate で削除される）。
-const CACHE = 'yt-player-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'yt-player-v2';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg?v=2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
