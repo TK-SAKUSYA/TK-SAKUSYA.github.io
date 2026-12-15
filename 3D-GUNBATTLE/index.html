@@ -1935,6 +1935,7 @@ function animate(){
   } else if(switchAnimT<=0){ gunGroup.position.y=-.38; }
   renderer.render(scene,camera);
 }
+let inRange=false, rangeTargets=[], rangeHitCount=0, savedLoadout=null;
 animate();
 
 // ---------- Lobby flow ----------
@@ -2143,7 +2144,7 @@ function openEmoteWheel(){
   document.exitPointerLock&&document.exitPointerLock();
 }
 function closeEmoteWheel(){ emoteWheelOpen=false; $('emoteWheel').style.display='none'; }
-let inRange=false, rangeTargets=[], rangeHitCount=0, savedLoadout=null;
+// inRange等は前で宣言済み
 const rangeGroup=new THREE.Group(); rangeGroup.visible=false; scene.add(rangeGroup);
 let rangeColliders=[], rangeBins=[], binCooldownUntil=0;
 function spawnRangeTargets(){
