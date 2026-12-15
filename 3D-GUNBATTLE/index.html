@@ -945,7 +945,7 @@ playerAvatar.userData.parts=_pa; playerAvatar.scale.setScalar(.86); playerAvatar
   if(_pa&&_pa.armR) _pa.armR.add(hg); } scene.add(playerAvatar);
 function setEmote(on){ emoteOn=on; emoteT=0; if(playerAvatar)playerAvatar.visible=on; gunGroup.visible=!on;
   if(on){ saveStats.emotes=(saveStats.emotes||0)+1; saveGame(); feed('🕺 エモートです！（移動／Tキーで終了いたします）'); try{beep(660,.1,'sine',.12); setTimeout(()=>beep(880,.1,'sine',.12),120); setTimeout(()=>beep(1100,.14,'sine',.12),240);}catch(e){} } }
-const ORNAMENT_SPOTS=[[-12,-12],[12,-12],[-12,22],[12,22],[-7,3],[7,3],[0,-13],[-10,15],[10,15],[0,23]];
+const ORNAMENT_SPOTS=[[-10,-2],[10,-2],[-10,20],[10,20],[-6,6],[6,6],[0,2],[-9,13],[9,13],[0,20]];
 const ornamentMeshes=ORNAMENT_SPOTS.map((sp,i)=>{
   const m=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),
     new THREE.MeshLambertMaterial({color:[0xef4444,0xfacc15,0x38bdf8,0xa855f7,0x22c55e][i%5],emissive:0x442200}));
@@ -1710,7 +1710,7 @@ function animate(){
         :('🖱️ 画面をクリックで視点操作スタート！<span>マウスで視点 ・ 左クリックで撃つ ・ Escで解除 ・ 感度 '+lookSens.toFixed(1)+'（[ ]キーで調整）</span>'); }
   }
   if(inLobby){ ornamentMeshes.forEach((m,i)=>{ if(m.visible){ m.position.y=1.1+Math.sin(performance.now()/400+i)*.15; m.rotation.y+=dt*2;
-      if(Math.hypot(player.pos.x-m.position.x,player.pos.z-m.position.z)<1.1){ m.visible=false;
+      if(Math.hypot(player.pos.x-m.position.x,player.pos.z-m.position.z)<1.5){ m.visible=false;
         saveStats.ornaments=saveStats.ornaments||[]; if(!saveStats.ornaments.includes(i)) saveStats.ornaments.push(i);
         beep(1319,.18,'sine',.14);
         if(saveStats.ornaments.length>=10&&!saveStats.ornamentReward){ saveStats.ornamentReward=true; keysBalance+=100;
