@@ -894,7 +894,20 @@ makeLobbyNPC(3.2,-8,0xeab308,0xc68642,0);
 let emoteOn=false, emoteT=0, playerAvatar=null;
 playerAvatar=new THREE.Group();
 const _pa=makeRobloxAvatar(playerAvatar,{skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,accent:0xff3d2e,face:'smile',hair:'spiky',hairColor:0x111827,headphones:true});
-playerAvatar.userData.parts=_pa; playerAvatar.scale.setScalar(.86); playerAvatar.visible=false; scene.add(playerAvatar);
+playerAvatar.userData.parts=_pa; playerAvatar.scale.setScalar(.86); playerAvatar.visible=false;
+{ const cv=document.createElement('canvas'); cv.width=256; cv.height=64; const cx=cv.getContext('2d');
+  cx.fillStyle='rgba(0,0,0,.55)'; cx.beginPath(); cx.roundRect(28,8,200,48,24); cx.fill();
+  cx.fillStyle='#fff'; cx.font='900 34px sans-serif'; cx.textAlign='center'; cx.fillText('YOU',128,44);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
+  sp.scale.set(1.5,.38,1); sp.position.y=3.05; playerAvatar.add(sp);
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(.62,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.32}));
+  sh.rotation.x=-Math.PI/2; sh.position.y=.03; playerAvatar.add(sh);
+  const hg=new THREE.Group();
+  const hb=new THREE.Mesh(new THREE.BoxGeometry(.14,.2,.85),new THREE.MeshLambertMaterial({color:0x1f2937})); hg.add(hb);
+  const hm=new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.3),new THREE.MeshLambertMaterial({color:0x111827})); hm.position.set(0,.02,.55); hg.add(hm);
+  const hr=new THREE.Mesh(new THREE.BoxGeometry(.16,.07,.5),new THREE.MeshLambertMaterial({color:0xdc2626})); hr.position.set(0,.13,0); hg.add(hr);
+  hg.position.set(0,-.95,.28); hg.rotation.x=Math.PI/2;
+  if(_pa&&_pa.armR) _pa.armR.add(hg); } scene.add(playerAvatar);
 function setEmote(on){ emoteOn=on; emoteT=0; if(playerAvatar)playerAvatar.visible=on; gunGroup.visible=!on;
   if(on){ saveStats.emotes=(saveStats.emotes||0)+1; saveGame(); feed('🕺 エモートです！（移動／Tキーで終了いたします）'); try{beep(660,.1,'sine',.12); setTimeout(()=>beep(880,.1,'sine',.12),120); setTimeout(()=>beep(1100,.14,'sine',.12),240);}catch(e){} } }
 const lobbyColliders=[
@@ -1688,12 +1701,13 @@ function animate(){
       const mv=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.active);
       const parts2=playerAvatar.userData.parts, tt=performance.now()/1000;
       if(parts2){ const sw=mv?Math.sin(tt*9)*.65:0;
-        parts2.armL.rotation.x=sw; parts2.armR.rotation.x=-sw;
+        parts2.armL.rotation.x=sw+(mv?0:Math.sin(tt*1.8)*.06); parts2.armR.rotation.x=-.5-sw*.5;
         parts2.legL.rotation.x=-sw; parts2.legR.rotation.x=sw; }
-      const back2=5.2;
-      camera.position.set(player.pos.x+Math.sin(yaw)*Math.cos(pitch)*back2,
-        player.pos.y+1.2-Math.sin(pitch)*back2,player.pos.z+Math.cos(yaw)*Math.cos(pitch)*back2);
-      camera.lookAt(player.pos.x,player.pos.y-.2,player.pos.z);
+      const back2=4.3;
+      const side2=.55;
+      camera.position.set(player.pos.x+Math.sin(yaw)*Math.cos(pitch)*back2+Math.cos(yaw)*side2,
+        player.pos.y+1.05-Math.sin(pitch)*back2,player.pos.z+Math.cos(yaw)*Math.cos(pitch)*back2-Math.sin(yaw)*side2);
+      camera.lookAt(player.pos.x,player.pos.y-.25,player.pos.z);
     } else if(inRange&&!emoteOn){ gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false; }
     if(emoteOn&&(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD'])) setEmote(false);
     if(emoteOn&&playerAvatar){
