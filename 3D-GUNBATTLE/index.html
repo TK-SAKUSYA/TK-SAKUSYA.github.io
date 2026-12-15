@@ -581,6 +581,7 @@ function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||
     ['wins','losses','best','kills','emotes','targets','battles','passDay'].forEach(k=>{
       if(typeof st[k]==='number'&&isFinite(st[k])) saveStats[k]=Math.max(0,Math.floor(st[k])); });
     if(st.claimed&&typeof st.claimed==='object') saveStats.claimed=st.claimed;
+    ['inv','wraps','charms','finishers'].forEach(k=>{ if(st[k]&&typeof st[k]==='object') saveStats[k]=st[k]; });
     if(st.items&&typeof st.items==='object') saveStats.items=st.items;
     if(typeof st.skin==='number'||st.skin===null) saveStats.skin=st.skin;
     if(['dance','spin','wave'].includes(st.emote)) saveStats.emote=st.emote;
