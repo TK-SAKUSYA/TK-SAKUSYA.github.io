@@ -2007,7 +2007,7 @@ function renderShop(){
   center.innerHTML='<div class="wdClass cls-'+cls+'">'+cls+'</div><div class="wdIcon">'+d.icon+'</div>'
     +(isOwned?'':'<div class="wdChains">⛓️🔒⛓️</div>')
     +'<div class="wdBottom"><button type="button" id="wdExit">❌<br>退出する</button>'
-    +'<button type="button" id="wdSkin">🎨<br>スキン</button><button type="button" class="wdSoon">🚫<br>ラップ</button>'
+    +'<button type="button" id="wdSkin">🎨<br>ラップ</button>'
     +'<button type="button" class="wdSoon">🔔<br>チャーム</button><button type="button" class="wdSoon">💀<br>フィニッシャー</button></div>';
   let stat='';
   if(d.kind==='gun') stat='威力 '+d.dmg+(d.pellets>1?' ×'+d.pellets+'発':'')+' ・ 弾数 '+(d.infinite?'∞':d.mag)+' ・ '+(d.auto?'フルオート':'単発');
@@ -2349,10 +2349,10 @@ function useInvItem(id){
 const MARKET_ITEMS=[
   {id:'emote-spin',icon:'🌀',name:'エモート「スピン」',price:30,desc:'これは、Tキーでクルクル回転です。',kind:'emote',value:'spin'},
   {id:'emote-wave',icon:'👋',name:'エモート「ウェーブ」',price:20,desc:'これは、Tキーで手を振ります。',kind:'emote',value:'wave'},
-  {id:'skin-red',icon:'🔴',name:'武器カラー「クリムゾン」',price:25,desc:'これは、銃の本体が赤くなります。',kind:'skin',value:0xdc2626},
-  {id:'skin-gold',icon:'🟡',name:'武器カラー「ゴールド」',price:40,desc:'これは、銃の本体が金色になります。',kind:'skin',value:0xd97706},
-  {id:'skin-cyan',icon:'🔵',name:'武器カラー「サイバー」',price:25,desc:'これは、銃の本体が水色になります。',kind:'skin',value:0x0891b2},
-  {id:'skin-purple',icon:'🟣',name:'武器カラー「バイオレット」',price:25,desc:'これは、銃の本体が紫になります。',kind:'skin',value:0x7c3aed}
+  {id:'skin-red',icon:'🔴',name:'ラップ「クリムゾン」',price:25,desc:'これは、銃の本体が赤くなります。',kind:'skin',value:0xdc2626},
+  {id:'skin-gold',icon:'🟡',name:'ラップ「ゴールド」',price:40,desc:'これは、銃の本体が金色になります。',kind:'skin',value:0xd97706},
+  {id:'skin-cyan',icon:'🔵',name:'ラップ「サイバー」',price:25,desc:'これは、銃の本体が水色になります。',kind:'skin',value:0x0891b2},
+  {id:'skin-purple',icon:'🟣',name:'ラップ「バイオレット」',price:25,desc:'これは、銃の本体が紫になります。',kind:'skin',value:0x7c3aed}
 ];
 MARKET_ITEMS.sort((a,b)=>(a.kind===b.kind?a.price-b.price:(a.kind==='emote'?-1:1))); // 種類分類＋値段順
 const TASKS=[
@@ -2397,7 +2397,7 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
   menuOpen=true; updateKeysUI();
   const body=$('menuBody'); body.innerHTML='';
   const titles={inventory:['🎒 INVENTORY','インベントリ','これは、保存したアイテムを取り出して使うことができます。'],tasks:['📋 TASKS','タスク','それを達成することによって、あなたは鍵🔑を獲得することができます。'],
-    market:['🛍️ MARKET','マーケット','あなたは、鍵🔑によってエモートや武器カラーを購入することができます。'],
+    market:['🛍️ MARKET','マーケット','あなたは、鍵🔑によってエモートやラップを購入することができます。'],
     pass:['🪽 PASS','シーズンパス','あなたは毎日1回、報酬として鍵🔑を獲得することができます。'],
     settings:['⚙️ SETTINGS','設定','あなたは、感度や音を変更することができます。'],
     event:['❄️ EVENT','クリスマスイベント🎄','期間中、あなたは毎日、プレゼントとして鍵🔑を獲得することができます。']};
@@ -2435,7 +2435,7 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
         }));
     });
     body.appendChild(menuRow('🕺','エモート「ダンス」（初期）','これは、いつものダンスです。（Tキーを押している間、選択することができます）','✅ 購入済み',true,null));
-    body.appendChild(menuRow('🔫','武器カラー「ノーマル」（初期）','これは、元の色に戻します。',!saveStats.skin?'✅ 装備中':'🎒 装備する',!saveStats.skin,
+    body.appendChild(menuRow('🔫','ラップ「ノーマル」（初期）','これは、元の色に戻します。',!saveStats.skin?'✅ 装備中':'🎒 装備する',!saveStats.skin,
       ()=>{ saveStats.skin=null; saveGame(); buildViewmodel(curDef()); openMenu('market'); }));
   } else if(kind==='pass'){
     const canClaim=saveStats.passDate!==todayStr();
