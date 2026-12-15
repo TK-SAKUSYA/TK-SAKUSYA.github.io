@@ -218,6 +218,11 @@ canvas{display:block}
 .wdBuy{width:100%;padding:13px;border:0;border-radius:12px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#facc15,#f59e0b);color:#451a03;cursor:pointer}
 .wdBuy:disabled{opacity:.55;cursor:default}
 @media(max-width:760px){.weaponDetail{grid-template-columns:1fr}.wdList{flex-direction:row;flex-wrap:wrap;max-height:none}}
+#openOverlay{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.72);color:#fff;text-align:center;pointer-events:none}
+#openOverlay.hidden{display:none}
+#openBox{font-size:clamp(90px,20vw,180px);animation:openShake .18s infinite alternate}
+@keyframes openShake{from{transform:rotate(-7deg) scale(1)}to{transform:rotate(7deg) scale(1.12)}}
+#openResult{font-size:clamp(26px,6vw,54px);font-weight:900;text-shadow:0 4px 24px #000;padding:0 16px}
 #levelBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:29;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;color:#fff;font-weight:900;font-size:14px;pointer-events:none}
 #levelBarTrack{width:min(220px,36vw);height:12px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
 #levelBarFill{height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#4ade80);border-radius:999px;transition:width .4s}
@@ -308,7 +313,7 @@ canvas{display:block}
   <div id="killfeed"></div>
   <div id="centerMsg"></div>
   <div class="bottom">
-    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">150 / 150</span></div><div class="hpBar"><div id="hpFill"></div></div><div style="font-size:12px;margin-top:7px;opacity:.85">WASD 移動 ・ 画面クリックで視点ロック（マウスで視点） ・ 左クリック 攻撃 ・ 先に5点で勝利🏆 赤い爆発タルを撃つと大爆発 ・ Shift ダッシュ ・ Space ジャンプ（ブロックに乗れます！） ・ C しゃがみ／移動中C スライディング</div><div id="stanceLabel"></div></div>
+    <div class="pill hpWrap"><div class="hpLabel"><span>❤️ HP</span><span id="hpText">150 / 150</span></div><div class="hpBar"><div id="hpFill"></div></div><div id="stanceLabel"></div></div>
     <div><div id="reloadHint"></div><div class="ammoBox"><div id="ammo">30 <small>/ ∞</small></div><div id="weaponName">🔫 アサルトライフル [1]</div><div class="weapons" id="slotBtns"></div></div></div>
   </div>
 </div>
@@ -332,8 +337,8 @@ canvas{display:block}
     
   </div>
   <nav class="lobbyMenuBar" aria-label="ロビーメニュー">
-    <button type="button" data-menu="weapons"><span class="mi">🔫</span>武器</button>
     <button type="button" data-menu="inventory"><span class="mi">🎒</span>インベントリ</button>
+    <button type="button" data-menu="weapons"><span class="mi">🔫</span>武器</button>
     <button type="button" data-menu="tasks"><span class="mi">📋</span>タスク</button>
     <button type="button" data-menu="market"><span class="mi">🛍️</span>ショップ</button>
     <button type="button" data-menu="pass"><span class="mi">🪽</span>パス</button>
@@ -344,6 +349,7 @@ canvas{display:block}
 <button id="rangeExitBtn" type="button">🚪 射撃場を出る</button>
 <div id="taskPanel"></div>
 <div id="dmgPops"></div>
+<div id="openOverlay" class="hidden"><div id="openBox">📦</div><div id="openResult"></div></div>
 <div id="levelBar"><span id="levelBarText">⭐ Lv.1</span><div id="levelBarTrack"><div id="levelBarFill"></div></div></div>
 <div id="chatBox"><div id="chatMsgs"></div><input id="chatInput" type="text" maxlength="80" placeholder="チャットするためには、ここをクリックするか、/ キーを押してください。" autocomplete="off"></div>
 <div class="overlay hidden" id="voteScreen">
@@ -1107,9 +1113,9 @@ function startRound(countSec){
   spawnFoe();
   roundPhase='count'; phaseT=countSec; lastCountSec=Math.ceil(countSec);
   const cd=$('countdown'); cd.style.display='block';
-  $('vsCard').innerHTML='😎 YOU　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>敵の武器：'+foeWeapon.icon+' '+foeWeapon.name+'（ランダム🎲）・ 先に5点で勝利🏆</small>';
+  $('vsCard').innerHTML='😎 YOU　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>先に5点で勝利🏆</small>';
   $('countNum').textContent=lastCountSec;
-  feed('⚔️ ROUND '+(matchYou+matchFoeScore+1)+' 敵の武器は '+foeWeapon.icon+' '+foeWeapon.name+'！');
+  feed('⚔️ ROUND '+(matchYou+matchFoeScore+1)+' です。');
   updateHUD();
 }
 function endRound(winner,head){
@@ -1134,9 +1140,9 @@ function endMatch(){
   const won=matchYou>=WIN_POINTS;
   const reward=won?10:3; keysBalance+=reward; runKeys+=reward; if(won)saveStats.wins++; else saveStats.losses++; saveStats.battles=(saveStats.battles||0)+1; updateTaskPanel(); saveGame(); updateKeysUI();
   $('overBadge').textContent=won?'🏆 VICTORY':'💀 DEFEAT';
-  $('overTitle').textContent=won?'勝ったー！！🏆🎉':'負けた…💥';
+  $('overTitle').textContent='🏆 勝者（'+(won?'YOU':foeName)+'）';
   $('finalStats').textContent='😎 YOU '+matchYou+' - '+matchFoeScore+' 💀 '+foeName;
-  $('finalSub').textContent=(won?'5点先取で勝利です！すごいです！！👑':'あと少しでした…！次は勝てます🔥')+' 🔑 +'+reward+' ゲット（所持 '+keysBalance+'）';
+  $('finalSub').textContent=(won?'あなたは、5点を先取することによって勝利しました。':'それは、あと少しでした。次は、あなたが勝つことができます。')+' 🔑 +'+reward+' ゲット（所持 '+keysBalance+'）';
   $('countdown').style.display='none';
   $('overScreen').classList.remove('hidden'); $('hud').style.display='none'; $('mobile').style.display='none'; $('lobbyHud').style.display='none';
   if(won){ beep(784,.18,'sine',.14); setTimeout(()=>beep(988,.18,'sine',.14),160); setTimeout(()=>beep(1319,.3,'sine',.16),330); }
@@ -1220,7 +1226,6 @@ function updateFoe(dt){
       beep(300,.08,'sawtooth',.06,120);
       hurtPlayer(w.id==='katana'?45:w.id==='bat'?35:25);
       const kb=collide(player.pos.x+ux*1.3,player.pos.z+uz*1.3,feetY()); player.pos.x=kb.x; player.pos.z=kb.z;
-      feed('💥 '+foeName+' の '+w.icon+w.name+' が当たった！');
     } else e.shootCd=.12;
     return;
   }
@@ -1642,11 +1647,12 @@ function animate(){
     const fine=matchMedia('(pointer:fine)').matches;
     const mode=flash?'sens':(canLook()&&fine&&!pointerLocked)?'lock':(inLobby&&!fine&&!touchLookUsed)?'touch':'';
     const key=mode?mode+lookSens:'';
-    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display=mode?'block':'none'; lp.style.top=mode==='touch'?'auto':'62%'; lp.style.bottom=mode==='touch'?'352px':'auto';
+    if(lp.dataset.k!==key){ lp.dataset.k=key; lp.style.display='none'; lp.style.top=mode==='touch'?'auto':'62%'; lp.style.bottom=mode==='touch'?'352px':'auto';
       if(mode) lp.innerHTML=mode==='sens'?('🎯 感度 '+lookSens.toFixed(1)+'<span>[ ]キーで調整できます</span>')
         :mode==='touch'?('👆 画面をスワイプで視点が動くよ！<span>左スティックで移動 ・ 右側スワイプで視点 ・ FIREで撃つ</span>')
         :('🖱️ 画面をクリックで視点操作スタート！<span>マウスで視点 ・ 左クリックで撃つ ・ Escで解除 ・ 感度 '+lookSens.toFixed(1)+'（[ ]キーで調整）</span>'); }
   }
+  if(inRange&&!deployOpen&&keys['KeyQ']&&rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<2.4)&&performance.now()>binCooldownUntil){ binCooldownUntil=performance.now()+2500; openDeploy('range'); }
   if(inRange&&!deployOpen&&player.pos.z>27.6&&Math.abs(player.pos.x)<4.2){ exitRange(); }
   if(inLobby){
     // walk around the 3D lobby (no enemies / no shooting)
@@ -2237,23 +2243,28 @@ const CHARM_NAMES=['⭐ スター','🔑 鍵','🎁 プレゼント','🍀 ク�
 const FINISHER_NAMES=['爆発フィニッシャー','虹色フィニッシャー','雷フィニッシャー','雪フィニッシャー','花火フィニッシャー','影フィニッシャー'];
 function allWeapons(){ return [].concat(CATALOG.main,CATALOG.sub,CATALOG.melee,CATALOG.util); }
 function invCount(id){ return (saveStats.inv||{})[id]||0; }
+function showOpenResult(icon,text){ const ov=$('openOverlay'); if(!ov)return;
+  $('openBox').textContent=icon; $('openResult').textContent=''; ov.classList.remove('hidden');
+  beep(660,.1,'square',.1); setTimeout(()=>beep(880,.1,'square',.1),250); setTimeout(()=>beep(1100,.16,'sine',.14),500);
+  setTimeout(()=>{ $('openBox').textContent='🎉'; $('openResult').textContent=text; },750);
+  setTimeout(()=>ov.classList.add('hidden'),3200); }
 function useInvItem(id){
   if(invCount(id)<=0) return;
   saveStats.inv[id]--;
   const w=allWeapons()[Math.floor(Math.random()*allWeapons().length)];
   if(id==='wrapBox'){ const n=WRAP_NAMES[Math.floor(Math.random()*WRAP_NAMES.length)];
     saveStats.wraps=saveStats.wraps||{}; (saveStats.wraps[w.id]=saveStats.wraps[w.id]||[]).push(n);
-    feed('📦 '+w.icon+w.name+' のラップ「'+n+'」が出ました！'); }
+    showOpenResult('📦',w.icon+w.name+' のラップ「'+n+'」'); }
   else if(id==='charmCapsule'){ const n=CHARM_NAMES[Math.floor(Math.random()*CHARM_NAMES.length)];
     saveStats.charms=saveStats.charms||{}; (saveStats.charms[w.id]=saveStats.charms[w.id]||[]).push(n);
-    feed('💊 '+w.icon+w.name+' のチャーム「'+n+'」が出ました！'); }
+    showOpenResult('💊',w.icon+w.name+' のチャーム「'+n+'」'); }
   else if(id==='finisherPack'){ const n=FINISHER_NAMES[Math.floor(Math.random()*FINISHER_NAMES.length)];
     saveStats.finishers=saveStats.finishers||{}; (saveStats.finishers[w.id]=saveStats.finishers[w.id]||[]).push(n);
-    feed('💀 '+w.icon+w.name+' のフィニッシャー「'+n+'」が出ました！'); }
+    showOpenResult('💀',w.icon+w.name+' のフィニッシャー「'+n+'」'); }
   else if(id==='roulette'){ const r=Math.floor(Math.random()*4);
-    if(r===3){ keysBalance+=10; feed('🎡 ルーレット：🔑10キーが当たりました！'); }
+    if(r===3){ keysBalance+=10; showOpenResult('🎡','🔑 10キー'); }
     else { const it=INV_ITEMS[r]; saveStats.inv=saveStats.inv||{}; saveStats.inv[it.id]=(saveStats.inv[it.id]||0)+1;
-      feed('🎡 ルーレット：'+it.icon+it.name+' が当たりました！'); } }
+      showOpenResult('🎡',it.icon+' '+it.name); } }
   saveGame(); updateKeysUI(); beep(988,.15,'sine',.14); openMenu('inventory');
 }
 const MARKET_ITEMS=[
@@ -2302,9 +2313,9 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
   menuOpen=true; updateKeysUI();
   const body=$('menuBody'); body.innerHTML='';
   const titles={inventory:['🎒 INVENTORY','インベントリ','これは、保存したアイテムを取り出して使うことができます。'],tasks:['📋 TASKS','タスク','それを達成することによって、あなたは鍵🔑を獲得することができます。'],
-    market:['🛍️ MARKET','マーケット','鍵🔑でエモートや武器カラーが買えるよ！（武器は左の武器屋）'],
+    market:['🛍️ MARKET','マーケット','あなたは、鍵🔑によってエモートや武器カラーを購入することができます。'],
     pass:['🪽 PASS','シーズンパス','あなたは毎日1回、報酬として鍵🔑を獲得することができます。'],
-    settings:['⚙️ SETTINGS','設定','感度や音を変えられるよ！'],
+    settings:['⚙️ SETTINGS','設定','あなたは、感度や音を変更することができます。'],
     event:['❄️ EVENT','クリスマスイベント🎄','期間中、あなたは毎日、プレゼントとして鍵🔑を獲得することができます。']};
   const t=titles[kind]||titles.tasks;
   $('menuBadge').textContent=t[0]; $('menuTitle').textContent=t[1]; $('menuDesc').textContent=t[2];
@@ -2312,9 +2323,6 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
     INV_ITEMS.forEach(item=>{
       body.appendChild(menuRow(item.icon,item.name+' × '+invCount(item.id),item.desc,'🎁 使う',invCount(item.id)<=0,()=>useInvItem(item.id)));
     });
-    const coll=(label,obj)=>{ const names=[]; Object.keys(obj||{}).forEach(k=>{ const w=allWeapons().find(x=>x.id===k); (obj[k]||[]).forEach(n=>names.push((w?w.icon+w.name:k)+'「'+n+'」')); });
-      body.appendChild(menuRow('🏆',label,names.length?names.join(' ／ '):'これは、まだ何もありません。','',true,null)); };
-    coll('持っているラップ',saveStats.wraps); coll('持っているチャーム',saveStats.charms); coll('持っているフィニッシャー',saveStats.finishers);
   } else if(kind==='tasks'){
     TASKS.forEach(task=>{
       const st=taskState(task);
@@ -2342,15 +2350,15 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
           saveGame(); updateKeysUI(); buildViewmodel(curDef()); beep(880,.12,'sine',.14); openMenu('market');
         }));
     });
-    body.appendChild(menuRow('🕺','エモート「ダンス」（初期）','いつものダンス（Tキー長押しで選択）','✅ 購入済み',true,null));
-    body.appendChild(menuRow('🔫','武器カラー「ノーマル」（初期）','元の色に戻す',!saveStats.skin?'✅ 装備中':'🎒 装備する',!saveStats.skin,
+    body.appendChild(menuRow('🕺','エモート「ダンス」（初期）','これは、いつものダンスです。（Tキーを押している間、選択することができます）','✅ 購入済み',true,null));
+    body.appendChild(menuRow('🔫','武器カラー「ノーマル」（初期）','これは、元の色に戻します。',!saveStats.skin?'✅ 装備中':'🎒 装備する',!saveStats.skin,
       ()=>{ saveStats.skin=null; saveGame(); buildViewmodel(curDef()); openMenu('market'); }));
   } else if(kind==='pass'){
     const canClaim=saveStats.passDate!==todayStr();
     PASS_REWARDS.forEach((r,i)=>{
       const day=i+1, got=day<=(saveStats.passDay||0), isNext=day===(saveStats.passDay||0)+1;
       body.appendChild(menuRow(got?'✅':'🎁','DAY '+day,'報酬 🔑'+r,
-        got?'受取済み':isNext?(canClaim?'🎁 受け取る':'明日また来てね'):'🔒',!isNext||!canClaim,
+        got?'受取済み':isNext?(canClaim?'🎁 受け取る':'明日、また来てください。'):'🔒',!isNext||!canClaim,
         ()=>{ saveStats.passDay=day; saveStats.passDate=todayStr(); keysBalance+=r; saveGame(); updateKeysUI(); beep(988,.15,'sine',.14); openMenu('pass'); }));
     });
   } else if(kind==='settings'){
