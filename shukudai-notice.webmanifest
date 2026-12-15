@@ -12,7 +12,7 @@
   "background_color": "#f4f7ff",
   "icons": [
     {
-      "src": "./shukudai-notice-icon.svg",
+      "src": "./shukudai-notice-icon.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

@@ -1,11 +1,11 @@
 // 宿題のお知らせ 専用 Service Worker
 // スコープは登録側で ./shukudai-notice.html に限定されており、
 // fetch もこのアプリの3ファイル以外には一切介入しない。
-const CACHE_NAME = 'shukudai-notice-v1';
+const CACHE_NAME = 'shukudai-notice-v2';
 const APP_FILES = [
   './shukudai-notice.html',
   './shukudai-notice.webmanifest',
-  './shukudai-notice-icon.svg'
+  './shukudai-notice-icon.svg?v=2'
 ];
 const ALLOWED_PATHS = new Set([
   '/shukudai-notice.html',
