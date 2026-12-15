@@ -333,6 +333,7 @@ canvas{display:block}
   </div>
   <nav class="lobbyMenuBar" aria-label="ロビーメニュー">
     <button type="button" data-menu="weapons"><span class="mi">🔫</span>武器</button>
+    <button type="button" data-menu="inventory"><span class="mi">🎒</span>インベントリ</button>
     <button type="button" data-menu="tasks"><span class="mi">📋</span>タスク</button>
     <button type="button" data-menu="market"><span class="mi">🛍️</span>ショップ</button>
     <button type="button" data-menu="pass"><span class="mi">🪽</span>パス</button>
@@ -568,7 +569,7 @@ CATMETA.forEach(c=>CATALOG[c.id].sort((a,b)=>a.price-b.price)); // 武器の並�
 let keysBalance=40, runKeys=0;
 const owned={}; CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{ if(w.price===0) owned[w.id]=true; }));
 const loadoutSel={main:'rifle',sub:'pistol',melee:'knife',util:'grenade'};
-let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true};
+let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true,inv:{},wraps:{},charms:{},finishers:{}};
 function saveGame(){ try{ localStorage.setItem('br3d-save',JSON.stringify({keys:keysBalance,owned:Object.keys(owned),loadout:loadoutSel,stats:saveStats})); }catch(e){} }
 function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||'null'); if(!d||typeof d!=='object')return;
   if(typeof d.keys==='number'&&isFinite(d.keys)) keysBalance=Math.max(0,Math.floor(d.keys));
@@ -886,7 +887,7 @@ makeLobbyNPC(3.2,-8,0xeab308,0xc68642,0);
 let emoteOn=false, emoteT=0, playerAvatar=null;
 playerAvatar=new THREE.Group();
 const _pa=makeRobloxAvatar(playerAvatar,{skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,accent:0xff3d2e,face:'smile',hair:'spiky',hairColor:0x111827,headphones:true});
-playerAvatar.userData.parts=_pa; playerAvatar.visible=false; scene.add(playerAvatar);
+playerAvatar.userData.parts=_pa; playerAvatar.scale.setScalar(.86); playerAvatar.visible=false; scene.add(playerAvatar);
 function setEmote(on){ emoteOn=on; emoteT=0; if(playerAvatar)playerAvatar.visible=on; gunGroup.visible=!on;
   if(on){ saveStats.emotes=(saveStats.emotes||0)+1; saveGame(); feed('🕺 エモートです！（移動／Tキーで終了いたします）'); try{beep(660,.1,'sine',.12); setTimeout(()=>beep(880,.1,'sine',.12),120); setTimeout(()=>beep(1100,.14,'sine',.12),240);}catch(e){} } }
 const lobbyColliders=[
@@ -1974,7 +1975,7 @@ function renderShop(){
   else stat='所持数 '+d.charges;
   const info=document.createElement('div'); info.className='wdInfo';
   info.innerHTML='<b>'+d.name+'</b><small>・'+cls+'の'+CATMETA.find(c=>c.id===shopCat).label+'</small>'
-    +'<p>'+d.desc+'</p><p>'+stat+'</p>'
+    +'<p>'+d.desc+'</p><ul style="margin:6px 0;padding-left:18px">'+stat.split(' ・ ').map(x=>'<li>'+x+'</li>').join('')+'<li>分類：'+cls+'</li></ul>'
     +'<div class="wdLv"><span>⭐ Lv.'+(1+Math.floor(saveStats.wins/3))+'</span><div class="wdLvTrack"><div style="width:'+((saveStats.wins%3)/3*100)+'%"></div></div></div>';
   const btn=document.createElement('button'); btn.type='button'; btn.className='wdBuy';
   if(isEq){ btn.textContent='✅ 装備中です'; btn.disabled=true; }
@@ -2224,6 +2225,36 @@ function exitRange(){
   feed('🏠 あなたはロビーに戻りました。');
 }
 $('rangeExitBtn').addEventListener('click',exitRange);
+const INV_ITEMS=[
+  {id:'wrapBox',icon:'📦',name:'ラップボックス',price:50,desc:'これは、使うとランダムな武器のランダムなラップが出てきます。'},
+  {id:'charmCapsule',icon:'💊',name:'チャームカプセル',price:40,desc:'これは、使うとランダムな武器のランダムなチャーム（キーホルダー）が出てきます。'},
+  {id:'finisherPack',icon:'💀',name:'フィニッシャーパック',price:60,desc:'これは、使うとランダムな武器のランダムなフィニッシャー（撃破アニメーション）が出てきます。'},
+  {id:'roulette',icon:'🎡',name:'ルーレット',price:30,desc:'これは、ランダムなラップボックス／チャームカプセル／フィニッシャーパック／10キーのどれかが当たります。'}
+];
+const WRAP_NAMES=['クリムゾン迷彩','ゴールド','サイバーブルー','バイオレット','クリスマス','レインボー','ブラックカーボン','サクラ'];
+const CHARM_NAMES=['⭐ スター','🔑 鍵','🎁 プレゼント','🍀 クローバー','💎 ダイヤ','🔥 炎','❄️ 雪の結晶','🐸 カエル'];
+const FINISHER_NAMES=['爆発フィニッシャー','虹色フィニッシャー','雷フィニッシャー','雪フィニッシャー','花火フィニッシャー','影フィニッシャー'];
+function allWeapons(){ return [].concat(CATALOG.main,CATALOG.sub,CATALOG.melee,CATALOG.util); }
+function invCount(id){ return (saveStats.inv||{})[id]||0; }
+function useInvItem(id){
+  if(invCount(id)<=0) return;
+  saveStats.inv[id]--;
+  const w=allWeapons()[Math.floor(Math.random()*allWeapons().length)];
+  if(id==='wrapBox'){ const n=WRAP_NAMES[Math.floor(Math.random()*WRAP_NAMES.length)];
+    saveStats.wraps=saveStats.wraps||{}; (saveStats.wraps[w.id]=saveStats.wraps[w.id]||[]).push(n);
+    feed('📦 '+w.icon+w.name+' のラップ「'+n+'」が出ました！'); }
+  else if(id==='charmCapsule'){ const n=CHARM_NAMES[Math.floor(Math.random()*CHARM_NAMES.length)];
+    saveStats.charms=saveStats.charms||{}; (saveStats.charms[w.id]=saveStats.charms[w.id]||[]).push(n);
+    feed('💊 '+w.icon+w.name+' のチャーム「'+n+'」が出ました！'); }
+  else if(id==='finisherPack'){ const n=FINISHER_NAMES[Math.floor(Math.random()*FINISHER_NAMES.length)];
+    saveStats.finishers=saveStats.finishers||{}; (saveStats.finishers[w.id]=saveStats.finishers[w.id]||[]).push(n);
+    feed('💀 '+w.icon+w.name+' のフィニッシャー「'+n+'」が出ました！'); }
+  else if(id==='roulette'){ const r=Math.floor(Math.random()*4);
+    if(r===3){ keysBalance+=10; feed('🎡 ルーレット：🔑10キーが当たりました！'); }
+    else { const it=INV_ITEMS[r]; saveStats.inv=saveStats.inv||{}; saveStats.inv[it.id]=(saveStats.inv[it.id]||0)+1;
+      feed('🎡 ルーレット：'+it.icon+it.name+' が当たりました！'); } }
+  saveGame(); updateKeysUI(); beep(988,.15,'sine',.14); openMenu('inventory');
+}
 const MARKET_ITEMS=[
   {id:'emote-spin',icon:'🌀',name:'エモート「スピン」',price:30,desc:'これは、Tキーでクルクル回転です。',kind:'emote',value:'spin'},
   {id:'emote-wave',icon:'👋',name:'エモート「ウェーブ」',price:20,desc:'これは、Tキーで手を振ります。',kind:'emote',value:'wave'},
@@ -2269,14 +2300,21 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
   if(kind==='weapons'){ openShop(null,'lobby'); return; }
   menuOpen=true; updateKeysUI();
   const body=$('menuBody'); body.innerHTML='';
-  const titles={tasks:['📋 TASKS','タスク','それを達成することによって、あなたは鍵🔑を獲得することができます。'],
+  const titles={inventory:['🎒 INVENTORY','インベントリ','これは、保存したアイテムを取り出して使うことができます。'],tasks:['📋 TASKS','タスク','それを達成することによって、あなたは鍵🔑を獲得することができます。'],
     market:['🛍️ MARKET','マーケット','鍵🔑でエモートや武器カラーが買えるよ！（武器は左の武器屋）'],
     pass:['🪽 PASS','シーズンパス','あなたは毎日1回、報酬として鍵🔑を獲得することができます。'],
     settings:['⚙️ SETTINGS','設定','感度や音を変えられるよ！'],
     event:['❄️ EVENT','クリスマスイベント🎄','期間中、あなたは毎日、プレゼントとして鍵🔑を獲得することができます。']};
   const t=titles[kind]||titles.tasks;
   $('menuBadge').textContent=t[0]; $('menuTitle').textContent=t[1]; $('menuDesc').textContent=t[2];
-  if(kind==='tasks'){
+  if(kind==='inventory'){
+    INV_ITEMS.forEach(item=>{
+      body.appendChild(menuRow(item.icon,item.name+' × '+invCount(item.id),item.desc,'🎁 使う',invCount(item.id)<=0,()=>useInvItem(item.id)));
+    });
+    const coll=(label,obj)=>{ const names=[]; Object.keys(obj||{}).forEach(k=>{ const w=allWeapons().find(x=>x.id===k); (obj[k]||[]).forEach(n=>names.push((w?w.icon+w.name:k)+'「'+n+'」')); });
+      body.appendChild(menuRow('🏆',label,names.length?names.join(' ／ '):'これは、まだ何もありません。','',true,null)); };
+    coll('持っているラップ',saveStats.wraps); coll('持っているチャーム',saveStats.charms); coll('持っているフィニッシャー',saveStats.finishers);
+  } else if(kind==='tasks'){
     TASKS.forEach(task=>{
       const st=taskState(task);
       body.appendChild(menuRow(task.icon,task.name+(st.cycle>1?'（'+st.cycle+'周目）':''),
@@ -2285,6 +2323,11 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
         ()=>{ saveStats.claimed=saveStats.claimed||{}; saveStats.claimed[task.id]=st.claimed+1; keysBalance+=task.reward; saveGame(); updateKeysUI(); updateTaskPanel(); beep(880,.15,'sine',.14); openMenu('tasks'); }));
     });
   } else if(kind==='market'){
+    INV_ITEMS.forEach(item=>{
+      body.appendChild(menuRow(item.icon,item.name+'（所持 '+invCount(item.id)+'）',item.desc,'🔑 '+item.price+' で購入',keysBalance<item.price,
+        ()=>{ keysBalance-=item.price; saveStats.inv=saveStats.inv||{}; saveStats.inv[item.id]=(saveStats.inv[item.id]||0)+1;
+          saveGame(); updateKeysUI(); beep(880,.12,'sine',.14); feed(item.icon+' '+item.name+' をインベントリに入れました。'); openMenu('market'); }));
+    });
     MARKET_ITEMS.forEach(item=>{
       const ownedItem=!!(saveStats.items||{})[item.id];
       const equipped=item.kind==='emote'?saveStats.emote===item.value:saveStats.skin===item.value;
