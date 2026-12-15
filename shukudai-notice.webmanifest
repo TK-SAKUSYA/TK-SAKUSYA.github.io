@@ -1,0 +1,21 @@
+{
+  "name": "宿題のお知らせ",
+  "short_name": "宿題",
+  "description": "宿題の登録・期限管理・計画づくりをサポートするアプリ",
+  "lang": "ja",
+  "id": "./shukudai-notice.html",
+  "start_url": "./shukudai-notice.html",
+  "scope": "./shukudai-notice.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#f4f7ff",
+  "background_color": "#f4f7ff",
+  "icons": [
+    {
+      "src": "./shukudai-notice-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

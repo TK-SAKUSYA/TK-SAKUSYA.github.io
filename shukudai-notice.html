@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f7ff">
+<link rel="manifest" href="./shukudai-notice.webmanifest">
+<link rel="icon" href="./shukudai-notice-icon.svg" type="image/svg+xml">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="宿題">
 <title>宿題のお知らせ</title>
 <style>
 :root{color-scheme:light;--bg:#f4f7ff;--surface:#fff;--surface2:#f7f9fe;--text:#202945;--muted:#69738d;--line:#e3e8f3;--primary:#5367e8;--primary2:#4053cb;--soft:#e9edff;--green:#16865b;--greenbg:#e4f7ee;--orange:#b96a13;--orangebg:#fff2df;--red:#c33f55;--redbg:#ffeaee;--shadow:0 8px 28px #273a6710}
@@ -1443,5 +1448,12 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-store-action="c
 })();
 </script>
 
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./shukudai-notice-sw.js', { scope: './shukudai-notice.html' }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
