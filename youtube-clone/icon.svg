@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0f0f0f"/>
+  <!-- プレイリストの線 -->
+  <rect x="84" y="146" width="176" height="38" rx="19" fill="#f1f1f1"/>
+  <rect x="84" y="237" width="176" height="38" rx="19" fill="#f1f1f1"/>
+  <rect x="84" y="328" width="124" height="38" rx="19" fill="#aaaaaa"/>
+  <!-- 赤い再生ボタン -->
+  <circle cx="362" cy="256" r="96" fill="#ff0033"/>
+  <polygon points="332,202 332,310 424,256" fill="#ffffff"/>
+</svg>

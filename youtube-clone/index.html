@@ -2,6 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="YT_Player">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>YouTube_Player 🎵 PLAYBOX統合版</title>
 <style>
 :root{color-scheme:dark;--bg:#0f0f0f;--panel:#202020;--hover:#303030;--muted:#aaa;--line:#303030;--accent:#3ea6ff}
@@ -533,4 +541,12 @@ setInterval(hydrateThumbs,1500);
 window.__ytMerge={videos:()=>videos,notifications:()=>notifications,playlists:()=>playlists,playlistItems:()=>playlistItems,importedPlayboxIds:()=>importedPlayboxIds,addFiles,botTick,addBotComment,notify,openVideo,home,importPlaybox,saveAll,loadThumbnails,playNext,startPlaylistPlayback,renderPlaylistsPage,get playContext(){return playContext},get shuffleMode(){return shuffleMode},get botEnabled(){return botEnabled},openSaveDialog,renderPlaylist};
 
 (async()=>{document.body.classList.toggle("light-theme",themeMode==="light");try{await openDB()}catch(e){console.warn("IndexedDB unavailable",e);toast("デバイス動画の保存機能を利用できません")}try{await loadThumbnails()}catch(e){console.warn("thumbnail load skipped",e)}try{await importPlaybox()}catch(e){console.warn("PLAYBOX import skipped",e)}home();let h=location.hash.match(/video=([^&]+)/);if(h)openVideo(decodeURIComponent(h[1]))})();
-</script></body></html>
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body></html>
