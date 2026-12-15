@@ -493,9 +493,10 @@ function mat(c){return new THREE.MeshLambertMaterial({color:c})}
 function box(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m;}
 
 // Ground & arena
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(70,70),mat(0x4caf50)); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const groundGroup=new THREE.Group(); scene.add(groundGroup);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(70,70),mat(0x4caf50)); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; groundGroup.add(ground);
 // checkered center
-for(let i=-2;i<2;i++)for(let j=-2;j<2;j++){const p=new THREE.Mesh(new THREE.PlaneGeometry(4,4),mat((i+j)%2?0x66bb6a:0x81c784));p.rotation.x=-Math.PI/2;p.position.set(i*4+2,.01,j*4+2);p.receiveShadow=true;scene.add(p);}
+for(let i=-2;i<2;i++)for(let j=-2;j<2;j++){const p=new THREE.Mesh(new THREE.PlaneGeometry(4,4),mat((i+j)%2?0x66bb6a:0x81c784));p.rotation.x=-Math.PI/2;p.position.set(i*4+2,.01,j*4+2);p.receiveShadow=true;groundGroup.add(p);}
 // walls
 const WALL=32;
 const wallGroup=new THREE.Group(); wallGroup.visible=false; scene.add(wallGroup); // 見えない壁
@@ -569,7 +570,7 @@ function buildMap(id){
     makeBarrel(-8,-8); makeBarrel(8,8);
   }
 }
-buildMap('arena'); mapGroup.visible=false; // ロビーでは非表示（バトル開始時に表示）
+buildMap('arena'); mapGroup.visible=false; groundGroup.visible=false; // ロビーでは非表示（バトル開始時に表示）
 
 // ---------- Weapon catalog: 4 categories (メイン / サブ / 近接 / ユーティリティ) ----------
 const CATMETA=[{id:'main',label:'メイン',icon:'🔫'},{id:'sub',label:'サブ',icon:'🎯'},{id:'melee',label:'近接',icon:'🗡️'},{id:'util',label:'ユーティリティ',icon:'🧨'}];
@@ -1760,6 +1761,9 @@ function animate(){
       const side2=.55;
       camera.position.set(player.pos.x+Math.sin(yaw)*Math.cos(pitch)*back2+Math.cos(yaw)*side2,
         player.pos.y+1.05-Math.sin(pitch)*back2,player.pos.z+Math.cos(yaw)*Math.cos(pitch)*back2-Math.sin(yaw)*side2);
+      camera.position.x=Math.max(-13,Math.min(13,camera.position.x));
+      camera.position.z=Math.max(-14,Math.min(24,camera.position.z));
+      camera.position.y=Math.max(.6,Math.min(6.8,camera.position.y));
       camera.lookAt(player.pos.x,player.pos.y-.25,player.pos.z);
     } else if(inRange&&!emoteOn){ gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false; }
     if(emoteOn&&(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD'])) setEmote(false);
@@ -2127,7 +2131,7 @@ function deployGo(){
   }
   closeDeploy(); startGame();
 }
-function enterLobbyWalk(lock){
+function enterLobbyWalk(lock){ if(typeof groundGroup!=='undefined') groundGroup.visible=false;
   if(emoteOn) setEmote(false);
   cleanupBattle();
   hp=150; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false; buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
@@ -2141,7 +2145,7 @@ function enterLobbyWalk(lock){
   if(lock===false) return; // 起動直後はユーザー操作がないので音声だけ止めておく
   try{ac();}catch(e){}
 }
-function startGame(){ gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false;
+function startGame(){ groundGroup.visible=true; gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false;
   lockTried=false;
   // PLAYボタン／ゲート／Enter：1v1マッチ開始（5秒待機→FIGHT、先に5点で勝利）
   matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0; flareLeft=2; satchelLeft=3; placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[];
@@ -2278,7 +2282,7 @@ function spawnRangeTargets(){
     g.userData.down=false; rangeTargets.push(board,ring,dot);
   });
 }
-function enterRange(){ gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false;
+function enterRange(){ groundGroup.visible=true; gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false;
   if(inRange) return;
   savedLoadout=Object.assign({},loadoutSel); flareLeft=99; // 射撃場では撃ち放題
   inRange=true; rangeHitCount=0;
