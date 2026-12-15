@@ -1,0 +1,19 @@
+{
+  "name": "BLOCK RIVALS 3D",
+  "short_name": "ブロライ",
+  "description": "1v1 3D FPS BLOCK RIVALS 3D",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
