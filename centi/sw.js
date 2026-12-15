@@ -1,5 +1,5 @@
-const CACHE = 'centi-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'centi-v2';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg?v=2'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
