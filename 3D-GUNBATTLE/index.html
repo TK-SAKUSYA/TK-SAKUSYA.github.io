@@ -231,12 +231,14 @@ canvas{display:block}
 .pfOpt{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}
 .pfOpt.active{border-color:#facc15;background:rgba(250,204,21,.25)}
 #pfDone{width:100%;margin-top:16px;padding:15px;border:0;border-radius:14px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff;font-size:19px;font-weight:900;cursor:pointer}
+#menuBody,#shopGrid,#deploySecs{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#chatBox{max-width:min(300px,44vw)}
 #openOverlay{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.72);color:#fff;text-align:center;pointer-events:none}
 #openOverlay.hidden{display:none}
 #openBox{font-size:clamp(90px,20vw,180px);animation:openShake .18s infinite alternate}
 @keyframes openShake{from{transform:rotate(-7deg) scale(1)}to{transform:rotate(7deg) scale(1.12)}}
 #openResult{font-size:clamp(26px,6vw,54px);font-weight:900;text-shadow:0 4px 24px #000;padding:0 16px}
-#levelBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:29;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;color:#fff;font-weight:900;font-size:14px;pointer-events:none}
+#levelBar{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:29;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;color:#fff;font-weight:900;font-size:14px;pointer-events:none}
 #levelBarTrack{width:min(220px,36vw);height:12px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
 #levelBarFill{height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#4ade80);border-radius:999px;transition:width .4s}
 #chatBox{position:fixed;left:12px;top:12px;z-index:30;max-height:38vh;width:min(340px,72vw);pointer-events:none;font-family:inherit}
@@ -604,7 +606,7 @@ CATMETA.forEach(c=>CATALOG[c.id].sort((a,b)=>a.price-b.price)); // 武器の並�
 let keysBalance=40, runKeys=0;
 const owned={}; CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{ if(w.price===0) owned[w.id]=true; }));
 const loadoutSel={main:'rifle',sub:'pistol',melee:'knife',util:'grenade'};
-let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true,inv:{},wraps:{},charms:{},finishers:{},profile:null};
+let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true,inv:{},wraps:{},charms:{},finishers:{},profile:null,codes:{},ornaments:[]};
 function saveGame(){ try{ localStorage.setItem('br3d-save',JSON.stringify({keys:keysBalance,owned:Object.keys(owned),loadout:loadoutSel,stats:saveStats})); }catch(e){} }
 function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||'null'); if(!d||typeof d!=='object')return;
   if(typeof d.keys==='number'&&isFinite(d.keys)) keysBalance=Math.max(0,Math.floor(d.keys));
@@ -616,7 +618,7 @@ function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||
     ['wins','losses','best','kills','emotes','targets','battles','passDay'].forEach(k=>{
       if(typeof st[k]==='number'&&isFinite(st[k])) saveStats[k]=Math.max(0,Math.floor(st[k])); });
     if(st.claimed&&typeof st.claimed==='object') saveStats.claimed=st.claimed;
-    ['inv','wraps','charms','finishers','profile'].forEach(k=>{ if(st[k]&&typeof st[k]==='object') saveStats[k]=st[k]; });
+    ['inv','wraps','charms','finishers','profile','codes','ornaments'].forEach(k=>{ if(st[k]&&typeof st[k]==='object') saveStats[k]=st[k]; });
     if(st.items&&typeof st.items==='object') saveStats.items=st.items;
     if(typeof st.skin==='number'||st.skin===null) saveStats.skin=st.skin;
     if(['dance','spin','wave'].includes(st.emote)) saveStats.emote=st.emote;
@@ -783,7 +785,7 @@ const muzzle=new THREE.PointLight(0xffcc66,0,8); muzzle.position.set(.42,-.3,-1.
 const lobbyGroup=new THREE.Group(); scene.add(lobbyGroup);
 let lobbyNPCs=[];
 // lobby carpet / plaza at spawn (south side)
-box(28,.18,40,0x14532d,0,.02,5,lobbyGroup); // ロビーの床（ここがロビーの範囲）
+box(28,.18,40,0x111318,0,.02,5,lobbyGroup); // ロビーの床（ここがロビーの範囲）
 box(28.8,.5,.6,0x166534,0,.25,-12,lobbyGroup); box(.6,.5,40,0x166534,-13.8,.25,5,lobbyGroup); box(.6,.5,40,0x166534,13.8,.25,5,lobbyGroup);
 // ロビーは室内（天井・梁・吊り照明）
 box(29.6,.5,42.4,0x1e293b,0,7.6,5,lobbyGroup);
@@ -794,8 +796,8 @@ box(29.6,.5,42.4,0x1e293b,0,7.6,5,lobbyGroup);
 }));
 box(29.6,1.2,.4,0x0ea5e9,0,6.6,-15,lobbyGroup); // 奥の光るライン
 // ロビーを囲う壁（ロビーの大きさぴったり）
-box(28.8,5,.8,0x334155,0,2.5,-15.4,lobbyGroup); box(28.8,5,.8,0x334155,0,2.5,25.4,lobbyGroup);
-box(.8,5,41.6,0x475569,-14.4,2.5,5,lobbyGroup); box(.8,5,41.6,0x475569,14.4,2.5,5,lobbyGroup);
+box(28.8,5,.8,0x171a21,0,2.5,-15.4,lobbyGroup); box(28.8,5,.8,0x171a21,0,2.5,25.4,lobbyGroup);
+box(.8,5,41.6,0x1c2029,-14.4,2.5,5,lobbyGroup); box(.8,5,41.6,0x1c2029,14.4,2.5,5,lobbyGroup);
 box(28.8,.5,.9,0xc084fc,0,5.1,-15.4,lobbyGroup); box(28.8,.5,.9,0x22d3ee,0,5.1,25.4,lobbyGroup);
 box(.9,.5,41.6,0xf472b6,-14.4,5.1,5,lobbyGroup); box(.9,.5,41.6,0xfbbf24,14.4,5.1,5,lobbyGroup);
 box(10,.14,8,0x1e293b,0,.12,15,lobbyGroup); box(10,.16,1,0xffb800,0,.13,11.2,lobbyGroup);
@@ -837,6 +839,9 @@ arch(0,22.5,0,0x06b6d4); makeSign('SHOOTING RANGE','#22d3ee',0,6.4,22.5,Math.PI,
 box(4,.1,10,0xb91c1c,0,.16,6,lobbyGroup); box(8.5,.1,4,0xb91c1c,-4.25,.16,15,lobbyGroup);
 box(8.5,.1,4,0xb91c1c,4.25,.16,15,lobbyGroup); box(4,.1,7,0xb91c1c,0,.16,19,lobbyGroup);
 // マッチ場：1v1パッドとドア
+box(20,.1,7,0x0b0d12,0,.05,-8.5,lobbyGroup);
+for(let gx=-9;gx<=9;gx+=1.5) box(.08,.14,7,0x3f4656,gx,.1,-8.5,lobbyGroup);
+for(let gz=-11.5;gz<=-5.5;gz+=1.5) box(20,.14,.08,0x3f4656,0,.11,gz,lobbyGroup);
 [-6,0,6].forEach(x=>{ box(4,.16,4,0x1e293b,x,.08,-8.5,lobbyGroup);
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,1.5,28),new THREE.MeshBasicMaterial({color:0x22d3ee,side:THREE.DoubleSide,transparent:true,opacity:.9}));
   ring.rotation.x=-Math.PI/2; ring.position.set(x,.18,-8.5); lobbyGroup.add(ring);
@@ -871,16 +876,17 @@ function makeRobloxAvatar(g,o){
   box(1.02,.14,.52,0x111827,0,.86,0,g); // ベルト
   // 腕（肩ピボット、袖＋素肌ブロック）
   function arm(x){ const piv=new THREE.Group(); piv.position.set(x,1.78,0); g.add(piv);
-    box(.38,.3,.42,shirt,0,-.15,0,piv); box(.36,.68,.4,skin,0,-.63,0,piv); return piv; }
+    box(.38,.3,.42,o.face==='cube'?0xf8fafc:shirt,0,-.15,0,piv); box(.36,.68,.4,o.face==='cube'?0xf8fafc:skin,0,-.63,0,piv); return piv; }
   const armL=arm(-.71), armR=arm(.71);
   // 頭（四角＋クラシック顔）
   const head=box(.64,.64,.64,skin,0,2.16,0,g);
-  if(o.face==='cool'){ box(.56,.16,.03,0x111827,0,2.24,.33,g); } // サングラス
+  if(o.face==='cube'){ box(.2,.2,.03,0x22d3ee,0,2.16,.33,g); } // 黒い箱頭＋水色の四角
+  else if(o.face==='cool'){ box(.56,.16,.03,0x111827,0,2.24,.33,g); } // サングラス
   else { box(.08,.14,.03,0x111827,-.15,2.24,.33,g); box(.08,.14,.03,0x111827,.15,2.24,.33,g); }
   if(o.face==='angry'){ const b1=box(.2,.05,.03,0x111827,-.15,2.4,.33,g); b1.rotation.z=-.5;
     const b2=box(.2,.05,.03,0x111827,.15,2.4,.33,g); b2.rotation.z=.5;
     box(.26,.05,.03,0x111827,0,1.98,.33,g); }
-  else { // クラシックなニコニコ口（3ピースの弧）
+  else if(o.face!=='cube') { // クラシックなニコニコ口（3ピースの弧）
     box(.22,.05,.03,0x111827,0,1.97,.33,g);
     const m1=box(.14,.05,.03,0x111827,-.16,2.02,.33,g); m1.rotation.z=.55;
     const m2=box(.14,.05,.03,0x111827,.16,2.02,.33,g); m2.rotation.z=-.55; }
@@ -939,6 +945,13 @@ playerAvatar.userData.parts=_pa; playerAvatar.scale.setScalar(.86); playerAvatar
   if(_pa&&_pa.armR) _pa.armR.add(hg); } scene.add(playerAvatar);
 function setEmote(on){ emoteOn=on; emoteT=0; if(playerAvatar)playerAvatar.visible=on; gunGroup.visible=!on;
   if(on){ saveStats.emotes=(saveStats.emotes||0)+1; saveGame(); feed('🕺 エモートです！（移動／Tキーで終了いたします）'); try{beep(660,.1,'sine',.12); setTimeout(()=>beep(880,.1,'sine',.12),120); setTimeout(()=>beep(1100,.14,'sine',.12),240);}catch(e){} } }
+const ORNAMENT_SPOTS=[[-12,-12],[12,-12],[-12,22],[12,22],[-7,3],[7,3],[0,-13],[-10,15],[10,15],[0,23]];
+const ornamentMeshes=ORNAMENT_SPOTS.map((sp,i)=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),
+    new THREE.MeshLambertMaterial({color:[0xef4444,0xfacc15,0x38bdf8,0xa855f7,0x22c55e][i%5],emissive:0x442200}));
+  m.position.set(sp[0],1.1,sp[1]); lobbyGroup.add(m); return m; });
+function refreshOrnaments(){ const got=saveStats.ornaments||[];
+  ornamentMeshes.forEach((m,i)=>m.visible=!got.includes(i)); }
 const lobbyColliders=[
   {x:0,z:5,hx:14,hz:20,top:.11},          // ロビー床プラットフォーム
   {x:0,z:15,hx:5,hz:4,top:.19},          // カーペット
@@ -1632,7 +1645,7 @@ $('slotBtns').addEventListener('click',e=>{ const b=e.target.closest('button'); 
 // マウスホイールで武器持ち替え（下スクロール=次、上スクロール=前。4つのスロットを循環）
 let wheelAcc=0, wheelLast=0;
 document.addEventListener('wheel',e=>{
-  if(!(playing||inLobby)||shopOpen||deployOpen||gameOver) return;
+  if(!(playing||inLobby)||shopOpen||deployOpen||menuOpen||gameOver) return;
   e.preventDefault();
   const now=performance.now();
   if(now-wheelLast>250) wheelAcc=0; // 間が空いたらリセット（トラックパッドの慣性対策）
@@ -1696,6 +1709,15 @@ function animate(){
         :mode==='touch'?('👆 画面をスワイプで視点が動くよ！<span>左スティックで移動 ・ 右側スワイプで視点 ・ FIREで撃つ</span>')
         :('🖱️ 画面をクリックで視点操作スタート！<span>マウスで視点 ・ 左クリックで撃つ ・ Escで解除 ・ 感度 '+lookSens.toFixed(1)+'（[ ]キーで調整）</span>'); }
   }
+  if(inLobby){ ornamentMeshes.forEach((m,i)=>{ if(m.visible){ m.position.y=1.1+Math.sin(performance.now()/400+i)*.15; m.rotation.y+=dt*2;
+      if(Math.hypot(player.pos.x-m.position.x,player.pos.z-m.position.z)<1.1){ m.visible=false;
+        saveStats.ornaments=saveStats.ornaments||[]; if(!saveStats.ornaments.includes(i)) saveStats.ornaments.push(i);
+        beep(1319,.18,'sine',.14);
+        if(saveStats.ornaments.length>=10&&!saveStats.ornamentReward){ saveStats.ornamentReward=true; keysBalance+=100;
+          saveStats.inv=saveStats.inv||{}; saveStats.inv.roulette=(saveStats.inv.roulette||0)+1;
+          feed('🎄 オーナメントを全て集めました！報酬として🔑100と🎡ルーレットを獲得しました。'); }
+        else feed('🎄 オーナメントを獲得しました。（'+saveStats.ornaments.length+' / 10）');
+        saveGame(); updateKeysUI(); } } }); }
   if(inRange&&!deployOpen&&keys['KeyQ']&&rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<2.4)&&performance.now()>binCooldownUntil){ binCooldownUntil=performance.now()+2500; openDeploy('range'); }
   if(inRange&&!deployOpen&&player.pos.z>27.6&&Math.abs(player.pos.x)<4.2){ exitRange(); }
   if(inLobby){
@@ -2290,6 +2312,7 @@ function defaultProfile(){ return {name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants
 function myName(){ return (saveStats.profile&&saveStats.profile.name)||'YOU'; }
 function applyProfile(){
   const pf=Object.assign(defaultProfile(),saveStats.profile||{});
+  if(pf.name==='TKSAKUSYA'){ Object.assign(pf,{skin:0x050505,shirt:0x15803d,pants:0x7dd3fc,hair:'none',face:'cube',headphones:false}); }
   if(playerAvatar){ scene.remove(playerAvatar); }
   playerAvatar=new THREE.Group();
   const parts=makeRobloxAvatar(playerAvatar,{skin:pf.skin,shirt:pf.shirt,pants:pf.pants,accent:0xff3d2e,face:pf.face,hair:pf.hair,hairColor:pf.hairColor,headphones:pf.headphones});
@@ -2394,7 +2417,8 @@ function updateTaskPanel(){
   }).join('');
   el.innerHTML='<div class="tpTitle">📋 初心者タスク ['+doneCount+' / '+TASKS.length+']</div>'+rows;
 }
-const PASS_REWARDS=[5,8,10,12,15,20,30];
+const PASS_REWARDS=[{keys:5},{item:'wrapBox'},{keys:10},{item:'roulette'},{keys:15},{item:'charmCapsule'},{keys:30}];
+function passRewardText(r){ return r.keys?'🔑'+r.keys:(INV_ITEMS.find(i=>i.id===r.item)||{}).icon+' '+(INV_ITEMS.find(i=>i.id===r.item)||{}).name; }
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 function menuRow(icon,title,desc,btnText,disabled,onClick,btnStyle){
   const row=document.createElement('div'); row.className='menuRow';
@@ -2407,7 +2431,7 @@ updateTaskPanel();
 $('pfDone').addEventListener('click',()=>{ pfDraft.name=($('pfName').value.trim()||'YOU').slice(0,12);
   saveStats.profile=pfDraft; saveGame(); applyProfile(); $('profileScreen').classList.add('hidden');
   feed('🧑 ようこそ、'+pfDraft.name+' さん。'); beep(988,.15,'sine',.14); });
-applyProfile();
+applyProfile(); refreshOrnaments();
 if(!saveStats.profile) openProfileEditor();
 function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='market');
   if(kind==='weapons'){ openShop(null,'lobby'); return; }
@@ -2458,9 +2482,11 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
     const canClaim=saveStats.passDate!==todayStr();
     PASS_REWARDS.forEach((r,i)=>{
       const day=i+1, got=day<=(saveStats.passDay||0), isNext=day===(saveStats.passDay||0)+1;
-      body.appendChild(menuRow(got?'✅':'🎁','DAY '+day,'報酬 🔑'+r,
+      body.appendChild(menuRow(got?'✅':'🎁','DAY '+day,'報酬 '+passRewardText(r),
         got?'受取済み':isNext?(canClaim?'🎁 受け取る':'明日、また来てください。'):'🔒',!isNext||!canClaim,
-        ()=>{ saveStats.passDay=day; saveStats.passDate=todayStr(); keysBalance+=r; saveGame(); updateKeysUI(); beep(988,.15,'sine',.14); openMenu('pass'); }));
+        ()=>{ saveStats.passDay=day; saveStats.passDate=todayStr();
+          if(r.keys) keysBalance+=r.keys; else { saveStats.inv=saveStats.inv||{}; saveStats.inv[r.item]=(saveStats.inv[r.item]||0)+1; }
+          saveGame(); updateKeysUI(); beep(988,.15,'sine',.14); feed('🪽 パス報酬：'+passRewardText(r)); openMenu('pass'); }));
     });
   } else if(kind==='settings'){
     body.appendChild(menuRow('🧑','ユーザーネーム・見た目','これは、名前と見た目を編集することができます。現在：'+myName(),'✏️ 編集する',false,()=>{ closeMenu(); openProfileEditor(); }));
@@ -2472,16 +2498,25 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
       ()=>{ saveStats.sound=saveStats.sound===false; saveGame(); openMenu('settings'); }));
     // コード入力（使えるのは一度きり）
     const codeRow=document.createElement('div'); codeRow.className='menuRow';
-    codeRow.innerHTML='<div class="ic">🎟️</div><b>コード<small>'+(saveStats.codeUsed?'使用済みです':'コードを入力いたしますとプレゼントがもらえます！（一度きりです）')+'</small></b>';
+    codeRow.innerHTML='<div class="ic">🎟️</div><b>コード<small>コードを入力いたしますとプレゼントがもらえます！（各コード一度きりです）</small></b>';
     const codeInput=document.createElement('input'); codeInput.type='text'; codeInput.placeholder='コードを入力';
     codeInput.style.cssText='flex:0 1 150px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#0f1320;color:#fff;font-weight:800;min-width:0';
-    const codeBtn=document.createElement('button'); codeBtn.type='button'; codeBtn.textContent=saveStats.codeUsed?'✅ 使用済み':'使う！'; codeBtn.disabled=!!saveStats.codeUsed;
+    const codeBtn=document.createElement('button'); codeBtn.type='button'; codeBtn.textContent='使う！';
     codeBtn.addEventListener('click',()=>{
-      if(saveStats.codeUsed) return;
-      if(codeInput.value.trim().toLowerCase()==='tksakusya'){
-        saveStats.codeUsed=true; keysBalance+=1000; saveGame(); updateKeysUI(); beep(1319,.25,'sine',.16);
-        feed('🎉 コードは成功しました。あなたは🔑1000を獲得しました。'); openMenu('settings');
-      } else { beep(180,.15,'square',.12); feed('❌ コードが違うようです…'); }
+      const code=codeInput.value.trim().toLowerCase();
+      saveStats.codes=saveStats.codes||{};
+      if(saveStats.codes[code]||(code==='tksakusya'&&saveStats.codeUsed)){ feed('✅ そのコードは使用済みです。'); return; }
+      if(code==='tksakusya'){ saveStats.codeUsed=true; saveStats.codes[code]=true; keysBalance+=1000;
+        feed('🎉 コードは成功しました。あなたは🔑1000を獲得しました。'); }
+      else if(code==='burorai'){ saveStats.codes[code]=true; keysBalance+=30;
+        feed('🎉 コードは成功しました。あなたは🔑30を獲得しました。'); }
+      else if(code==='weapons'){ saveStats.codes[code]=true;
+        const pool=allWeapons().filter(w=>weaponClass(w)==='標準'&&!owned[w.id]);
+        if(pool.length){ const w=pool[Math.floor(Math.random()*pool.length)]; owned[w.id]=true;
+          feed('🎉 コードは成功しました。あなたは'+w.icon+w.name+'を獲得しました。'); }
+        else { keysBalance+=50; feed('🎉 標準武器は全て所持しています。代わりに🔑50を獲得しました。'); } }
+      else { beep(180,.15,'square',.12); feed('❌ コードが違うようです…'); return; }
+      saveGame(); updateKeysUI(); beep(1319,.25,'sine',.16); openMenu('settings');
     });
     codeRow.appendChild(codeInput); codeRow.appendChild(codeBtn); body.appendChild(codeRow);
     // セーブデータ全削除（警告つき）
@@ -2496,6 +2531,7 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
     const canClaim=saveStats.eventDate!==todayStr();
     body.appendChild(menuRow('🎄','クリスマスプレゼント','毎日 🔑10 がもらえます！',canClaim?'🎁 受け取る':'✅ 今日は受取済み',!canClaim,
       ()=>{ saveStats.eventDate=todayStr(); keysBalance+=10; saveGame(); updateKeysUI(); beep(1319,.2,'sine',.14); openMenu('event'); }));
+    body.appendChild(menuRow('🎄','散らばったオーナメント','これは、ロビー各地のオーナメントを10個集めるイベントタスクです。現在 '+(saveStats.ornaments||[]).length+' / 10 個です。全て集めますと報酬がもらえます。',saveStats.ornamentReward?'✅ 完了です':'🎄 探しましょう',true,null));
     body.appendChild(menuRow('⛄','ロビーはクリスマス仕様！','ツリーと飾り付けをご覧ください🎄','OK',true,null));
   }
   $('menuScreen').classList.remove('hidden');
