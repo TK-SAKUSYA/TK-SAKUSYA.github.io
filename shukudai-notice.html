@@ -623,7 +623,7 @@ const calView0=renderCalendar;renderCalendar=function(){calView0();renderCal()};
 const assistant0=renderAssistant;renderAssistant=function(){assistant0();const a=homework.filter(h=>!h.done),p=a.reduce((s,h)=>s+(leftPages(h)||0),0),n=$u('assistantAdvice');if(n&&!a.length)n.innerHTML='<div class="lab-item"><strong>🎉 未完了の宿題はありません！</strong><p>休憩や明日の準備もOK。</p></div>';else if(n&&p===0)n.querySelectorAll('p').forEach(x=>{if(x.textContent.includes('約0日'))x.remove()})};
 const review0=renderReview;renderReview=function(){review0();const n=$u('labReviewList');if(n&&!n.children.length)n.innerHTML='<p>復習ノートは空です。宿題の編集画面から理解度やメモを登録できます。</p>'};
 lab.notifications=lab.notifications.filter(n=>!String(n.key||'').startsWith('login-ready:'));
-if(lab.login.lastDate!==day())claimLogin();else{updateHeaderCoins();renderProfile()}
+if(lab.login.lastDate!==day()){const __lbBefore=coins();if(claimLogin())window.__loginBonusToday={amount:Math.max(0,coins()-__lbBefore),streak:Number(lab.login.streak||0),total:coins()}}else{updateHeaderCoins();renderProfile()}
 renderAllViews();renderCal();renderReview();renderAssistant();
 
 /* Improvement 5: consolidate calendar/home, expand homework playlists, page planning, reports and quests. */
@@ -1448,6 +1448,90 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-store-action="c
 })();
 </script>
 
+<script>
+/* ログインボーナス受取画面: 開いた時に今日のボーナスが付与された時だけ大々的に表示 */
+(function(){
+  var info = window.__loginBonusToday;
+  if(!info) return;
+  var style = document.createElement('style');
+  style.textContent = [
+    '.lb-overlay{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 35%,rgba(255,214,64,.55),rgba(30,40,120,.78) 70%);overflow:hidden}',
+    '.lb-rain{position:absolute;inset:0;pointer-events:none;overflow:hidden}',
+    '.lb-rain span{position:absolute;top:-8vh;animation-name:lb-fall;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}',
+    '@keyframes lb-fall{to{transform:translateY(118vh) rotate(560deg)}}',
+    '.lb-card{position:relative;width:min(92vw,420px);max-height:92dvh;overflow:auto;text-align:center;background:linear-gradient(180deg,#fff8d6,#ffffff 55%);border:4px solid #ffb300;border-radius:28px;padding:28px 22px 24px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:lb-pop .45s cubic-bezier(.2,1.6,.4,1)}',
+    '@keyframes lb-pop{from{transform:scale(.6) translateY(40px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}',
+    '.lb-robot{font-size:76px;line-height:1.1;animation:lb-bounce 1s ease-in-out infinite alternate}',
+    '@keyframes lb-bounce{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-14px) rotate(4deg)}}',
+    '.lb-title{margin:6px 0 2px;font-size:clamp(30px,9vw,42px);font-weight:900;color:#e65100;letter-spacing:.02em;text-shadow:0 2px 0 #ffe082}',
+    '.lb-sub{margin:0 0 10px;font-size:16px;font-weight:700;color:#555}',
+    '.lb-amount{font-size:clamp(52px,16vw,76px);font-weight:900;line-height:1.05;color:#f9a825;text-shadow:0 3px 0 #ffecb3;animation:lb-pulse 1s ease-in-out infinite alternate}',
+    '@keyframes lb-pulse{from{transform:scale(1)}to{transform:scale(1.07)}}',
+    '.lb-streak{margin:10px auto 4px;display:inline-block;background:#fff3e0;border:2px solid #ffb74d;color:#e65100;font-weight:900;font-size:19px;border-radius:999px;padding:6px 18px}',
+    '.lb-total{margin:8px 0 18px;color:#666;font-weight:700;font-size:15px}',
+    '.lb-btn{display:block;width:100%;border:0;cursor:pointer;background:linear-gradient(180deg,#ffb300,#fb8c00);color:#fff;font-size:24px;font-weight:900;border-radius:999px;padding:16px 20px;box-shadow:0 6px 0 #e65100}',
+    '.lb-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #e65100}',
+    '.lb-btn:focus-visible{outline:4px solid #1e88e5;outline-offset:3px}',
+    '@media (prefers-reduced-motion: reduce){.lb-card,.lb-robot,.lb-amount{animation:none}.lb-rain{display:none}}'
+  ].join('\n');
+  document.head.appendChild(style);
+
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(text != null) e.textContent = text;
+    return e;
+  }
+
+  var overlay = el('div', 'lb-overlay');
+  var rain = el('div', 'lb-rain');
+  rain.setAttribute('aria-hidden', 'true');
+  var drops = ['🪙','🪙','🪙','✨','🎉','⭐'];
+  for(var i = 0; i < 28; i++){
+    var d = el('span', '', drops[i % drops.length]);
+    d.style.left = (Math.random() * 100) + 'vw';
+    d.style.fontSize = (20 + Math.random() * 26) + 'px';
+    d.style.animationDuration = (2.4 + Math.random() * 2.6) + 's';
+    d.style.animationDelay = (-Math.random() * 4) + 's';
+    rain.appendChild(d);
+  }
+  overlay.appendChild(rain);
+
+  var card = el('div', 'lb-card');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  card.setAttribute('aria-labelledby', 'lbTitle');
+  card.appendChild(el('div', 'lb-robot', '🤖🎁'));
+  var title = el('h2', 'lb-title', 'ログインボーナス！');
+  title.id = 'lbTitle';
+  card.appendChild(title);
+  card.appendChild(el('p', 'lb-sub', '今日も来てくれてありがとう！'));
+  card.appendChild(el('div', 'lb-amount', '＋' + info.amount + ' 🪙'));
+  if(info.streak >= 1){
+    card.appendChild(el('div', 'lb-streak', '🔥 連続ログイン ' + info.streak + '日目！'));
+  }
+  card.appendChild(el('p', 'lb-total', '所持コイン：🪙 ' + info.total));
+  var btn = el('button', 'lb-btn', '受け取る！🎁');
+  btn.type = 'button';
+  card.appendChild(btn);
+  overlay.appendChild(card);
+
+  var prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  document.body.appendChild(overlay);
+
+  function close(){
+    overlay.remove();
+    document.body.style.overflow = prevOverflow;
+    document.removeEventListener('keydown', onKey);
+  }
+  function onKey(ev){ if(ev.key === 'Escape') close(); }
+  btn.addEventListener('click', close);
+  overlay.addEventListener('click', function(ev){ if(ev.target === overlay) close(); });
+  document.addEventListener('keydown', onKey);
+  setTimeout(function(){ btn.focus(); }, 60);
+})();
+</script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
