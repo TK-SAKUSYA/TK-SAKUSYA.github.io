@@ -372,6 +372,13 @@ canvas{display:block}
 #deathBanner{font-size:clamp(13px,calc(var(--u)*2),20px);max-width:52vw}
 #killFeedTop{font-size:clamp(12px,calc(var(--u)*1.9),19px)}
 @media(max-height:520px){#taskPanel{transform:scale(.82);transform-origin:left center}.playWrap{bottom:calc(var(--u)*12)}}
+
+.tpFill{background:#22d3ee!important}
+.tpName{display:flex;align-items:center;gap:6px}
+.tpNum{margin-left:auto;font-size:1.25em;font-weight:900}
+.tpNum small{opacity:.75;font-size:.7em}
+.tpKey{color:#facc15;font-weight:900}
+.tpKey small{color:#fff}
 </style>
 </head>
 <body>
@@ -759,11 +766,20 @@ function buildViewmodel(def){
   } else if(def.kind==='util'){
     if(def.utilType==='medkit'){ box(.34,.24,.12,0xf8fafc,0,0,0,G); box(.2,.06,.13,0xef4444,0,0,0,G); box(.06,.2,.13,0xef4444,0,0,0,G);
       stripe(.36,.05,.13,0x94a3b8,0,.13,0); stripe(.1,.05,.05,0x475569,0,.18,0); }
-    else if(def.utilType==='satchel'){ // サッチェルバッグ（茶色の鞄＋ベルト＋赤ランプ）
-      box(.36,.3,.16,0x92400e,0,0,0,G); box(.38,.14,.18,0x78350f,0,.12,0,G);
-      stripe(.08,.34,.18,0x451a03,-.1,0,0); stripe(.08,.34,.18,0x451a03,.1,0,0);
-      stripe(.3,.06,.18,0xfacc15,0,-.1,0); box(.07,.07,.05,0xef4444,0,.05,-.1,G);
-      box(.2,.05,.05,0x374151,0,.24,0,G); }
+    else if(def.utilType==='satchel'){ // 画像1：緑のパック＋黒ベルト＋赤/黄ワイヤー＋赤ランプ＋起爆筒
+      box(.38,.44,.2,0x1e4d2e,0,.02,0,G); box(.34,.4,.22,0x27633c,0,.02,-.01,G);
+      stripe(.09,.46,.24,0x111827,-.11,.02,0); stripe(.09,.46,.24,0x111827,.11,.02,0);
+      stripe(.4,.09,.24,0x111827,0,.02,0);
+      box(.13,.13,.08,0x1f2937,0,.06,-.13,G);
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(.045,10,10),new THREE.MeshBasicMaterial({color:0xff2222}));
+      lamp.position.set(0,-.06,-.14); G.add(lamp);
+      const wire=(c,x)=>{ const pts=[new THREE.Vector3(x,.2,-.12),new THREE.Vector3(x*1.7,.34,-.1),new THREE.Vector3(x*.4,.3,-.12),new THREE.Vector3(0,.12,-.13)];
+        const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,.014,6),new THREE.MeshBasicMaterial({color:c})); G.add(tube); };
+      wire(0xef4444,-.08); wire(0xfacc15,.08);
+      const det=new THREE.Mesh(new THREE.CylinderGeometry(.07,.085,.5,12),mat(0x1e4d2e));
+      det.position.set(.05,-.3,-.18); det.rotation.z=1.15; det.rotation.x=.3; G.add(det);
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.09,12),mat(0xdc2626));
+      cap.position.set(.28,-.19,-.2); cap.rotation.z=1.15; G.add(cap); }
     else if(def.utilType==='grenade'){ box(.2,.26,.2,0x4d7c0f,0,0,0,G);
       [-.07,0,.07].forEach(y=>stripe(.22,.035,.22,0x365314,0,y,0)); // 溝
       box(.08,.09,.08,0x111827,0,.17,0,G); stripe(.03,.12,.03,0xd1d5db,.07,.2,0); }
@@ -1597,7 +1613,7 @@ function useUtility(def){
   lastShot=now; charges--; if(slots[wi])slots[wi].charges=charges; sShoot(def);
   const isNade=def.utilType==='grenade';
   if(def.utilType==='satchel'){ satchelLeft=Math.max(0,satchelLeft-1); }
-  const m=new THREE.Mesh(new THREE.BoxGeometry(def.utilType==='satchel'?.42:.22,def.utilType==='satchel'?.34:.22,def.utilType==='satchel'?.2:.22),mat(def.utilType==='satchel'?0x92400e:isNade?0x4d7c0f:0xd1d5db)); m.castShadow=true;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(def.utilType==='satchel'?.42:.22,def.utilType==='satchel'?.34:.22,def.utilType==='satchel'?.2:.22),mat(def.utilType==='satchel'?0x1e4d2e:isNade?0x4d7c0f:0xd1d5db)); m.castShadow=true;
   if(def.utilType==='satchel'){ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.05),new THREE.MeshBasicMaterial({color:0xef4444})); lamp.position.set(0,.08,-.12); m.add(lamp); }
   raycaster.setFromCamera({x:0,y:0},camera); // 画面中央の方向へ投げる
   const dir=raycaster.ray.direction.clone();
@@ -2561,9 +2577,9 @@ const MARKET_ITEMS=[
 ];
 MARKET_ITEMS.sort((a,b)=>(a.kind===b.kind?a.price-b.price:(a.kind==='emote'?-1:1))); // 種類分類＋値段順
 const TASKS=[
-  {id:'play5',icon:'⚔️',name:'バトルを5回プレイする',goal:5,reward:15,get:()=>saveStats.battles||0},
-  {id:'elim15',icon:'💀',name:'エリミネーションを15回する',goal:15,reward:20,get:()=>saveStats.kills||0},
-  {id:'win2',icon:'🏆',name:'バトルに2回勝利する',goal:2,reward:15,get:()=>saveStats.wins||0}
+  {id:'play5',icon:'▶️',name:'デュエルをプレイする',goal:5,reward:10,tier:1,get:()=>saveStats.battles||0},
+  {id:'elim15',icon:'💥',name:'撃破数',goal:15,reward:20,tier:2,get:()=>saveStats.kills||0},
+  {id:'win2',icon:'🏆',name:'デュエルで勝利する',goal:2,reward:30,tier:3,get:()=>saveStats.wins||0}
 ];
 function taskState(task){ // 達成したらまた1から同じタスク（周回制）
   const total=task.get();
@@ -2575,12 +2591,13 @@ function updateTaskPanel(){
   const el=$('taskPanel'); if(!el) return;
   let doneCount=0;
   const rows=TASKS.map(task=>{ const st=taskState(task); if(st.done)doneCount++;
-    return '<div class="tpRow"><div class="tpName">'+task.icon+' '+task.name+(st.cycle>1?' <small>('+st.cycle+'周目)</small>':'')+
+    return '<div class="tpRow"><div class="tpName">'+task.icon+' '+task.name+
+      ' <span class="tpNum">'+st.cur+'<small> /'+task.goal+'</small></span>'+
+      ' <span class="tpKey">🔑<small>x'+task.tier+'</small></span>'+
       (st.done?' <span class="tpCheck">✔</span>':'')+'</div>'+
-      '<div class="tpBar"><div class="tpFill" style="width:'+Math.round(st.cur/task.goal*100)+'%"></div></div>'+
-      '<div class="tpNum">'+st.cur+' / '+task.goal+'</div></div>';
+      '<div class="tpBar"><div class="tpFill" style="width:'+Math.round(st.cur/task.goal*100)+'%"></div></div></div>';
   }).join('');
-  el.innerHTML='<div class="tpTitle">📋 初心者タスク ['+doneCount+' / '+TASKS.length+']</div>'+rows;
+  el.innerHTML='<div class="tpTitle">🗓️ 毎日のタスク</div>'+rows;
 }
 const PASS_REWARDS=[{keys:5},{item:'wrapBox'},{keys:10},{item:'roulette'},{keys:15},{item:'charmCapsule'},{keys:30}];
 function passRewardText(r){ return r.keys?'🔑'+r.keys:(INV_ITEMS.find(i=>i.id===r.item)||{}).icon+' '+(INV_ITEMS.find(i=>i.id===r.item)||{}).name; }
