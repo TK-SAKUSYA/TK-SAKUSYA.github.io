@@ -1144,11 +1144,15 @@ function updateVertical(dt){
 
 // HUD refs
 const $=id=>document.getElementById(id);
+function syncBattleUI(){
+  const vt=$('vsTop'); if(vt) vt.classList.toggle('hidden',!(playing&&!inLobby&&!gameOver&&roundPhase!=='vote'&&!deployOpen&&!shopOpen&&!menuOpen));
+  const wb=$('weaponSwitchBtn'); if(wb) wb.classList.toggle('hidden',!(playing&&!inLobby&&!gameOver&&(roundPhase==='count'||roundPhase==='end')&&!deployOpen&&!shopOpen&&!menuOpen));
+}
 function updateHUD(){
-  const vt=$('vsTop'); if(vt){ const show=playing&&!inLobby&&roundPhase!=='vote'&&!deployOpen&&!shopOpen&&!menuOpen; vt.classList.toggle('hidden',!show);
+  syncBattleUI();
+  const vt=$('vsTop'); if(vt&&!vt.classList.contains('hidden')){
     $('vsTopYou').textContent=matchYou; $('vsTopFoe').textContent=matchFoeScore;
-    $('vsTopTimer').textContent='⏳ '+Math.max(0,phaseT||0).toFixed(1); }
-  const wb=$('weaponSwitchBtn'); if(wb) wb.classList.toggle('hidden',!(playing&&!inLobby&&(roundPhase==='count'||roundPhase==='end')&&!deployOpen&&!shopOpen&&!menuOpen));
+    $('vsTopTimer').textContent='⏳ '+(roundPhase==='fight'?Math.floor(Math.max(0,roundTimeLeft)/60)+':'+String(Math.floor(Math.max(0,roundTimeLeft)%60)).padStart(2,'0'):Math.max(0,phaseT||0).toFixed(1)); }
  $('hpFill').style.width=Math.max(0,hp/1.5)+'%'; $('hpFill').className=hp<=45?'low':''; $('hpFill').id='hpFill';
  $('hpText').textContent=Math.ceil(Math.max(0,hp))+' / 150';
  $('score').textContent=score; $('kills').textContent=kills; $('best').textContent=best;
@@ -1225,7 +1229,7 @@ function startRound(countSec){
   isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; jumpsLeft=2;
   camera.fov=75; camera.updateProjectionMatrix(); camera.rotation.order='YXZ'; camera.rotation.set(0,0,0);
   spawnFoe(); for(let i=1;i<teamSize;i++){ const keep=foeRef; spawnFoe(); foeRef.g.position.x=(i%2?6:-6)*Math.ceil(i/2); foeRef=keep; }
-  roundPhase='count'; phaseT=countSec; lastCountSec=Math.ceil(countSec);
+  roundPhase='count'; phaseT=countSec; roundTimeLeft=90; lastCountSec=Math.ceil(countSec);
   const cd=$('countdown'); cd.style.display='block';
   $('vsCard').innerHTML='😎 '+myName()+'　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>先に5点で勝利🏆</small>';
   $('countNum').textContent=lastCountSec;
@@ -1761,6 +1765,7 @@ const clock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);
+  syncBattleUI(); // 画面遷移のたびに消し忘れが起きないよう毎フレーム同期
   animateLobbyNPCs(performance.now());
   // 照準はカーソルの位置に表示する（ロビー／バトル中のみ、画面が開いているときは隠す）
   const aimEl=$('aimCross'); // 照準は画面中央に固定
@@ -1879,6 +1884,10 @@ function animate(){
         if(matchYou>=WIN_POINTS||matchFoeScore>=WIN_POINTS) endMatch(); else startRound(3);
       }
     }
+    if(roundPhase==='fight'&&!deployOpen){ roundTimeLeft-=dt;
+      if(roundTimeLeft<=0){ const foeHp=enemies.reduce((a,e)=>a+Math.max(0,e.hp),0)/Math.max(1,enemies.length);
+        feed('⏰ 時間切れ！ HP判定です。'); endRound(hp>=foeHp?'you':'foe',false); }
+      if(Math.floor(roundTimeLeft)!==updateHUD._sec){ updateHUD._sec=Math.floor(roundTimeLeft); updateHUD(); } }
     // movement
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
     const sprint=(keys['ShiftLeft']||keys['ShiftRight'])?1.55:1;
@@ -2268,7 +2277,7 @@ function openMapVote(){
   }
 }
 $('restartBtn').addEventListener('click',()=>startGame());
-let teamSize=1;
+let teamSize=1; let roundTimeLeft=90;
 function openModeSelect(){ const g=$('modeGrid'); g.innerHTML='';
   [1,2,3,4,5].forEach(n=>{ const b=document.createElement('button'); b.className='modeCard'; b.textContent=n+'v'+n;
     b.onclick=()=>{ teamSize=n; $('modeScreen').classList.add('hidden'); startGame(); }; g.appendChild(b); });
