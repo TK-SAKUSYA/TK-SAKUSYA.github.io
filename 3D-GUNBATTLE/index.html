@@ -1515,7 +1515,13 @@ function shoot(){
   }
   for(let p=0;p<w.pellets;p++){
     const dir=aimDir.clone();
-    dir.x+=(Math.random()-.5)*2*w.spread; dir.y+=(Math.random()-.5)*2*w.spread; dir.z+=(Math.random()-.5)*2*w.spread; dir.normalize();
+    const nowMs=performance.now();
+    if(nowMs-(window._lastShotMs||0)>420) window._bloom=0;
+    window._lastShotMs=nowMs; window._bloom=Math.min(1,(window._bloom||0)+.09);
+    const moving=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD'])?1.7:1;
+    const air=player.onGround?1:2.4;
+    const effSpread=w.spread*(1+window._bloom*3.2)*moving*air*(zooming?.45:1);
+    dir.x+=(Math.random()-.5)*2*effSpread; dir.y+=(Math.random()-.5)*2*effSpread; dir.z+=(Math.random()-.5)*2*effSpread; dir.normalize();
     raycaster.set(origin,dir); raycaster.far=90;
     // gather enemy meshes（＋爆発タルも撃てる：当たると大爆発で攻撃できる）
     let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0]); });
@@ -1822,7 +1828,9 @@ function animate(){
   animateLobbyNPCs(performance.now());
   // 照準はカーソルの位置に表示する（ロビー／バトル中のみ、画面が開いているときは隠す）
   const aimEl=$('aimCross'); // 照準は画面中央に固定
-  if(aimEl) aimEl.style.display=canLook()?'block':'none';
+  if(aimEl){ aimEl.style.display=canLook()?'block':'none';
+    const bl=(window._bloom||0); if(performance.now()-(window._lastShotMs||0)>420) window._bloom=Math.max(0,bl-dt*2.2);
+    const sz=22+(window._bloom||0)*30; aimEl.style.width=sz+'px'; aimEl.style.height=sz+'px'; }
   const lp=$('lookPrompt');
   if(lp){
     const flash=performance.now()<sensFlashUntil;
