@@ -563,8 +563,28 @@ const sun=new THREE.DirectionalLight(0xffffff,.95); sun.position.set(20,35,15); 
 const hemi=new THREE.HemisphereLight(0xbfe3ff,0x3a5f2a,.5); scene.add(hemi);
 
 // Materials helpers
-function mat(c){return new THREE.MeshLambertMaterial({color:c})}
-function box(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m;}
+const texCache={};
+function canvasTex(kind,base,line){ const k=kind+base; if(texCache[k]) return texCache[k];
+  const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d');
+  x.fillStyle=base; x.fillRect(0,0,128,128);
+  if(kind==='tile'){ x.strokeStyle=line; x.lineWidth=3; x.strokeRect(0,0,128,128); x.strokeRect(64,64,64,64); x.strokeRect(-64,64,64,64); x.strokeRect(64,-64,64,64); x.strokeRect(-64,-64,64,64);
+    x.fillStyle='rgba(255,255,255,.25)'; x.fillRect(4,4,56,10); }
+  else if(kind==='grass'){ for(let i=0;i<900;i++){ x.fillStyle=Math.random()<.5?'rgba(0,0,0,.16)':'rgba(255,255,255,.13)'; x.fillRect(Math.random()*128,Math.random()*128,2,5); } }
+  else if(kind==='road'){ for(let i=0;i<500;i++){ x.fillStyle=Math.random()<.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.22)'; x.fillRect(Math.random()*128,Math.random()*128,2,2); } }
+  else if(kind==='metal'){ x.strokeStyle=line; x.lineWidth=2; for(let i=0;i<=128;i+=32){ x.beginPath();x.moveTo(i,0);x.lineTo(i,128);x.stroke(); x.beginPath();x.moveTo(0,i);x.lineTo(128,i);x.stroke(); }
+    x.fillStyle='rgba(255,255,255,.5)'; [[6,6],[122,6],[6,122],[122,122]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,3,0,7);x.fill();}); }
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; texCache[k]=t; return t; }
+function mat(c){ return new THREE.MeshLambertMaterial({color:c}); }
+function floorMat(c,w,d){ const hex='#'+c.toString(16).padStart(6,'0'); let kind=null,line='rgba(100,116,139,.55)';
+  if([0xf1f5f9,0xe2e8f0,0xe8edf3,0xdde5ee,0xcfd8e3].includes(c)) kind='tile';
+  else if([0x65a30d,0x86c06c,0x4d7c0f,0x84cc16].includes(c)) kind='grass';
+  else if([0x374151,0x9ca3af,0x6b7280].includes(c)) kind='road';
+  else if([0x111318,0x171a21,0x1c2029].includes(c)){ kind='metal'; line='rgba(148,163,184,.4)'; }
+  if(!kind) return mat(c);
+  const t=canvasTex(kind,hex,line).clone(); t.needsUpdate=true; t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(Math.max(1,Math.round(w/4)),Math.max(1,Math.round(d/4)));
+  return new THREE.MeshLambertMaterial({map:t}); }
+function box(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),(w>3||d>3)?floorMat(c,w,d):mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m;}
 
 // Ground & arena
 const groundGroup=new THREE.Group(); scene.add(groundGroup);
@@ -1450,6 +1470,11 @@ function addTracer(from,to,color,width){
 function addParticles(pos,color,n){
   for(let i=0;i<(n||10);i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.09),new THREE.MeshBasicMaterial({color:color})); m.position.copy(pos); scene.add(m); particles.push({m:m,vel:new THREE.Vector3((Math.random()-.5)*4,Math.random()*3.5,(Math.random()-.5)*4),life:.45}); }
 }
+let muzzleFlash=null;
+function showMuzzle(){ if(!muzzleFlash){ muzzleFlash=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.95}));
+  muzzleFlash.position.set(0,.06,-.85); gunGroup.add(muzzleFlash); }
+  muzzleFlash.visible=true; muzzleFlash.scale.setScalar(1+Math.random()*.9);
+  clearTimeout(showMuzzle._t); showMuzzle._t=setTimeout(()=>{ if(muzzleFlash)muzzleFlash.visible=false; },45); }
 function shoot(){
   if(emoteOn) setEmote(false);
   if(!playing||gameOver||reloading||(roundPhase!=='fight'&&roundPhase!=='range')) return;
@@ -1459,7 +1484,7 @@ function shoot(){
   if(w.kind==='util'){ useUtility(w); return; }
   if(now-lastShot<w.rate) return;
   if(ammo<=0){ startReload(); return; }
-  shootAnimT=1; // 撃ってるアニメーション
+  shootAnimT=1; showMuzzle(); // 撃ってるアニメーション
   if(now-lastShot>350) recoilStreak=0;
   lastShot=now; if(!w.infinite){ ammo--; if(slots[wi])slots[wi].ammo=ammo; } sShoot(w);
   if(w.recoil){ recoilStreak++; pitch+=.0035+Math.min(recoilStreak,30)*.00045; yaw+=(Math.random()-.5)*(.004+Math.min(recoilStreak,30)*.0006); clampPitch(); } muzzle.intensity=2.2; setTimeout(()=>muzzle.intensity=0,45);
@@ -1661,7 +1686,8 @@ function showElim(){ const el=$('elimText'); el.innerHTML='Eliminated <b>'+foeNa
 function showDeath(){ const el=$('deathBanner');
   el.innerHTML='<b>'+foeName+'</b>あなたを'+(foeWeapon?foeWeapon.name:'武器')+'で倒しました。';
   el.classList.remove('hidden'); setTimeout(()=>el.classList.add('hidden'),3400); }
-function killEnemy(e,head){
+let dyingFoes=[];
+function killEnemy(e,head){ e.deadT=0; dyingFoes.push(e);
   const idx=enemies.indexOf(e); if(idx<0)return;
   addParticles(e.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0xffffff,18);
   enemies.splice(idx,1);
@@ -1790,6 +1816,9 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);
   syncBattleUI(); // 画面遷移のたびに消し忘れが起きないよう毎フレーム同期
+  for(let i=dyingFoes.length-1;i>=0;i--){ const e=dyingFoes[i]; e.deadT+=dt;
+    e.g.rotation.x=-Math.min(1,e.deadT*3.2)*Math.PI/2; e.g.position.y=Math.max(0,(e.g.position.y||0));
+    if(e.deadT>1.1){ scene.remove(e.g); dyingFoes.splice(i,1); } }
   animateLobbyNPCs(performance.now());
   // 照準はカーソルの位置に表示する（ロビー／バトル中のみ、画面が開いているときは隠す）
   const aimEl=$('aimCross'); // 照準は画面中央に固定
