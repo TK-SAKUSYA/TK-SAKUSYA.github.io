@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#6558d3"><title>キャラクターメーカー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="キャラメーカー">
 <style>
 :root{--bg:#f5f4fa;--panel:#fff;--text:#242333;--muted:#77758a;--line:#e8e6f0;--accent:#6558d3;--soft:#eeecff;--danger:#d94e63;--shadow:0 8px 30px #29204b0c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}body.dark{--bg:#171720;--panel:#22222e;--text:#f3f1fb;--muted:#aaa7bb;--line:#393847;--accent:#a99cff;--soft:#343047;--shadow:0 8px 30px #0003}
@@ -131,4 +138,6 @@ function exportData(){const blob=new Blob([JSON.stringify({format:'character-mak
 function importData(file){const r=new FileReader();r.onload=async()=>{try{const v=JSON.parse(r.result),d=v.data;if(v.format!=='character-maker-backup'||!d||!Array.isArray(d.characters)||!Array.isArray(d.works)||!Array.isArray(d.trash))throw Error();if(!confirm('現在のデータを読み込んだデータで置き換えます。事前にバックアップしましたか？'))return;state=d;await save();render();notify('データを復元しました')}catch(e){alert('バックアップファイルを読み込めませんでした。形式を確認してください。')}};r.readAsText(file)}
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-page]');if(b)switchPage(b.dataset.page)};$('newCharBtn').onclick=()=>openCharacter();$('newWorkBtn').onclick=addWork;$('search').oninput=render;$('workFilter').onchange=render;$('sort').onchange=render;$('backupBtn').onclick=exportData;$('exportBtn').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>{if(e.target.files[0])importData(e.target.files[0]);e.target.value=''};$('emptyTrashBtn').onclick=()=>{if(!state.trash.length)return;if(confirm('ゴミ箱のキャラクターをすべて完全削除しますか？')){state.trash=[];save();render();notify('ゴミ箱を空にしました')}};$('themeBtn').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('cm-theme',document.body.classList.contains('dark')?'dark':'light');$('themeBtn').textContent=document.body.classList.contains('dark')?'☀️':'🌙'};if(localStorage.getItem('cm-theme')==='dark'){$('themeBtn').click()}
 load().then(render);
-</script></body></html>
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}</script>
+</body></html>

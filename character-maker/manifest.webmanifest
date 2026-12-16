@@ -1,0 +1,27 @@
+{
+  "background_color": "#f5f4fa",
+  "description": "オリジナルキャラクターを記録する図鑑アプリ",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "lang": "ja",
+  "name": "キャラクターメーカー",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "キャラメーカー",
+  "start_url": "./",
+  "theme_color": "#6558d3"
+}
