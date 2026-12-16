@@ -299,7 +299,7 @@ canvas{display:block}
 .tpBar{height:8px;background:rgba(255,255,255,.25);border-radius:99px;margin:5px 0 3px;overflow:hidden}
 .tpFill{height:100%;background:#4ade80;border-radius:99px;transition:width .3s}
 .tpNum{font-size:12px;font-weight:800;opacity:.95}
-@media(max-width:760px){#taskPanel{top:auto;bottom:170px;width:min(210px,52vw)}}
+@media(max-width:760px){#taskPanel{top:auto;bottom:170px;width:min(210px,52vw)}#vsTop div{font-size:20px;padding:5px 18px}#chatBox{width:min(240px,52vw)}}
 #emoteWheel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:34;background:rgba(8,10,16,.92);border:2px solid rgba(255,184,0,.6);border-radius:24px;padding:20px 22px;text-align:center;display:none;backdrop-filter:blur(8px)}
 #emoteWheel h3{margin:0 0 14px;font-size:18px}
 .emoteBtns{display:flex;gap:12px}
@@ -696,7 +696,7 @@ const gunGroup=new THREE.Group(); camera.add(gunGroup); scene.add(camera);
 let gunBody,gunBarrel;
 function buildViewmodel(def){
   while(gunGroup.children.length) gunGroup.remove(gunGroup.children[0]);
-  gunGroup.position.set(.42,-.38,-.7); gunGroup.rotation.set(0,0,0);
+  gunGroup.position.set(.34,-.34,-.85); gunGroup.scale.setScalar(.72); gunGroup.rotation.set(0,0,0);
   if(!def) return;
   const id=def.id;
   const G=gunGroup;
@@ -1147,6 +1147,10 @@ const $=id=>document.getElementById(id);
 function syncBattleUI(){
   const vt=$('vsTop'); if(vt) vt.classList.toggle('hidden',!(playing&&!inLobby&&!gameOver&&roundPhase!=='vote'&&!deployOpen&&!shopOpen&&!menuOpen));
   const wb=$('weaponSwitchBtn'); if(wb) wb.classList.toggle('hidden',!(playing&&!inLobby&&!gameOver&&(roundPhase==='count'||roundPhase==='end')&&!deployOpen&&!shopOpen&&!menuOpen));
+  const inBattle=playing&&!inLobby&&roundPhase!=='range';
+  const tp=$('taskPanel'); if(tp) tp.style.display=inBattle?'none':'';
+  const cb=$('chatBox'); if(cb) cb.style.display=inBattle?'none':'';
+  const mm2=$('minimap'); if(mm2&&mm2.parentElement) mm2.parentElement.style.display=inBattle?'none':'';
 }
 function updateHUD(){
   syncBattleUI();
@@ -1851,7 +1855,7 @@ function animate(){
       camera.position.set(player.pos.x+Math.sin(yaw)*back,player.pos.y+1.1,player.pos.z+Math.cos(yaw)*back);
       camera.lookAt(player.pos.x,player.pos.y-.4,player.pos.z);
     }
-    gunGroup.position.y=-.38+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
+    gunGroup.position.y=-.34+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
     // walk through the gate -> deploy (loadout) screen
     if(inRange){ player.pos.x=Math.max(-29,Math.min(29,player.pos.x)); player.pos.z=Math.max(-29,Math.min(30,player.pos.z)); }
     else { player.pos.x=Math.max(-13,Math.min(13,player.pos.x)); player.pos.z=Math.max(-13.5,Math.min(24,player.pos.z)); } // ロビーの範囲
@@ -1931,14 +1935,14 @@ function animate(){
       camera.position.set(player.pos.x+Math.sin(yaw)*back,player.pos.y+1.1,player.pos.z+Math.cos(yaw)*back);
       camera.lookAt(player.pos.x,player.pos.y-.4,player.pos.z);
     }
-    gunGroup.position.y=-.38+Math.abs(bob)*.6-(STAND_EYE-player.pos.y)*.12;
+    gunGroup.position.y=-.34+Math.abs(bob)*.6-(STAND_EYE-player.pos.y)*.12;
     // 右クリック近接：ナイフ=突き刺し（背後150）／バット=タメ（動けない代わりに威力アップ）
     { const cd=curDef();
       if(cd&&(roundPhase==='fight'||roundPhase==='range')&&!shopOpen&&!deployOpen){
         if(cd.id==='knife'&&rightHeld&&!prevRight){
           const now=performance.now();
           if(now-lastShot>=420){ lastShot=now; sShoot(cd);
-            gunGroup.position.z=-.95; setTimeout(()=>{gunGroup.position.z=-.7;},140);
+            gunGroup.position.z=-.95; setTimeout(()=>{gunGroup.position.z=-.85;},140);
             const origin=camera.position.clone();
             raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=2.6;
             let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; tg.push(e.head,e.torso,e.legL.children[0],e.legR.children[0]); });
@@ -2080,7 +2084,7 @@ function animate(){
   }
   // ズーム（照準）：右クリック長押しで覗き込み
   zooming=playing&&!gameOver&&rightHeld&&curDef()&&curDef().kind==='gun'; // 照準（ズーム）は右クリック長押しだけ。左クリックは射撃専用
-  gunGroup.position.x+=((zooming?0:.42)-gunGroup.position.x)*Math.min(1,dt*12);
+  gunGroup.position.x+=((zooming?0:.34)-gunGroup.position.x)*Math.min(1,dt*12);
   if(!playing||gameOver){ if(Math.abs(camera.fov-75)>.05){ camera.fov+=(75-camera.fov)*Math.min(1,dt*10); camera.updateProjectionMatrix(); } }
   // 武器切り替え：クルッと1回転＋少し沈む
   if(switchAnimT>0){ switchAnimT=Math.max(0,switchAnimT-dt/.45); const t=1-switchAnimT, e=1-Math.pow(1-t,3);
@@ -2089,12 +2093,12 @@ function animate(){
   }
   // 撃ってるアニメーション（銃が跳ねる＋少し上を向く）
   if(shootAnimT>0){ shootAnimT=Math.max(0,shootAnimT-dt/.12);
-    gunGroup.position.z=-.7+.1*shootAnimT; gunGroup.rotation.x=-.14*shootAnimT;
-    if(shootAnimT===0){ gunGroup.position.z=-.7; if(!reloading)gunGroup.rotation.x=0; }
+    gunGroup.position.z=-.85+.1*shootAnimT; gunGroup.rotation.x=-.14*shootAnimT;
+    if(shootAnimT===0){ gunGroup.position.z=-.85; if(!reloading)gunGroup.rotation.x=0; }
   }
   // リロードアニメーション（下を向いて傾き、マガジン交換っぽく動く）
   if(reloading){ const rp=Math.min(1,(performance.now()-reloadStart)/reloadDur), sw=Math.sin(rp*Math.PI);
-    gunGroup.rotation.x=.85*sw; gunGroup.rotation.z=.35*sw; gunGroup.position.y=-.38-.16*sw;
+    gunGroup.rotation.x=.85*sw; gunGroup.rotation.z=.35*sw; gunGroup.position.y=-.34-.16*sw;
   } else if(switchAnimT<=0){ gunGroup.position.y=-.38; }
   renderer.render(scene,camera);
 }
