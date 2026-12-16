@@ -1,5 +1,5 @@
-const CACHE = 'character-maker-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'character-maker-v2';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg?v=2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
