@@ -1222,11 +1222,11 @@ function endMatch(){
   roundPhase='over'; gameOver=true; playing=false; inLobby=false;
   document.exitPointerLock&&document.exitPointerLock();
   const won=matchYou>=WIN_POINTS;
-  const reward=won?10:3; keysBalance+=reward; runKeys+=reward; if(won)saveStats.wins++; else saveStats.losses++; saveStats.battles=(saveStats.battles||0)+1; updateTaskPanel(); saveGame(); updateKeysUI();
+  const reward=0; if(won)saveStats.wins++; else saveStats.losses++; saveStats.battles=(saveStats.battles||0)+1; updateTaskPanel(); saveGame(); updateKeysUI();
   $('overBadge').textContent=won?'🏆 VICTORY':'💀 DEFEAT';
   $('overTitle').textContent='🏆 勝者（'+(won?myName():foeName)+'）';
   $('finalStats').textContent='😎 YOU '+matchYou+' - '+matchFoeScore+' 💀 '+foeName;
-  $('finalSub').textContent=(won?'あなたは、5点を先取することによって勝利しました。':'それは、あと少しでした。次は、あなたが勝つことができます。')+' 🔑 +'+reward+' ゲット（所持 '+keysBalance+'）';
+  $('finalSub').textContent=(won?'あなたは、5点を先取することによって勝利しました。':'それは、あと少しでした。次は、あなたが勝つことができます。')+keysBalance+'）';
   $('countdown').style.display='none';
   $('overScreen').classList.remove('hidden'); $('hud').style.display='none'; $('mobile').style.display='none'; $('lobbyHud').style.display='none';
   if(won){ beep(784,.18,'sine',.14); setTimeout(()=>beep(988,.18,'sine',.14),160); setTimeout(()=>beep(1319,.3,'sine',.16),330); }
