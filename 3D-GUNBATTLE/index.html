@@ -1834,7 +1834,7 @@ function animate(){
   animateLobbyNPCs(performance.now());
   // 照準はカーソルの位置に表示する（ロビー／バトル中のみ、画面が開いているときは隠す）
   const aimEl=$('aimCross'); // 照準は画面中央に固定
-  if(aimEl){ aimEl.style.display=canLook()?'block':'none';
+  if(aimEl){ aimEl.style.display=(canLook()&&!inLobby)?'block':'none'; // ロビーでは照準を出さない
     const bl=(window._bloom||0); if(performance.now()-(window._lastShotMs||0)>420) window._bloom=Math.max(0,bl-dt*2.2);
     const sz=22+(window._bloom||0)*30; aimEl.style.width=sz+'px'; aimEl.style.height=sz+'px'; }
   const lp=$('lookPrompt');
