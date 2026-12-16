@@ -225,6 +225,21 @@ canvas{display:block}
 .wdBuy{width:100%;padding:13px;border:0;border-radius:12px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#facc15,#f59e0b);color:#451a03;cursor:pointer}
 .wdBuy:disabled{opacity:.55;cursor:default}
 @media(max-width:760px){.weaponDetail{grid-template-columns:1fr}.wdList{flex-direction:row;flex-wrap:wrap;max-height:none}}
+#elimText{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:70;font-size:clamp(30px,6vw,58px);font-weight:900;color:#fff;text-shadow:0 3px 18px #000;pointer-events:none;white-space:nowrap}
+#elimText b{color:#fde047;background:rgba(0,0,0,.65);border-radius:8px;padding:0 10px}
+#deathBanner{position:fixed;right:18px;bottom:90px;z-index:70;background:linear-gradient(90deg,#b45309,#facc15);color:#fff;border-radius:14px;padding:16px 22px;font-weight:900;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;max-width:70vw}
+#deathBanner b{font-size:clamp(22px,4vw,36px);display:block}
+#killFeedTop{position:fixed;right:16px;top:110px;z-index:70;background:linear-gradient(90deg,#6d28d9 45%,#d97706);color:#fff;border:2px solid #fff;border-radius:10px;padding:9px 18px;font-weight:900;font-size:clamp(16px,3vw,24px);pointer-events:none}
+#roundWinBanner{position:fixed;left:50%;top:19%;transform:translateX(-50%);z-index:70;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border-radius:14px;padding:10px 54px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);pointer-events:none}
+#roundWinBanner small{display:block;font-weight:800}
+#roundWinBanner b{font-size:clamp(28px,5vw,44px)}
+#elimText.hidden,#deathBanner.hidden,#killFeedTop.hidden,#roundWinBanner.hidden{display:none}
+.voteCards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important}
+.voteCard{background:linear-gradient(180deg,#1f2937,#111827)!important;border:3px solid #84cc16!important;border-radius:14px!important;overflow:hidden}
+.voteCard .vi{font-size:74px;padding:22px 0;background:linear-gradient(180deg,#38bdf8,#166534)}
+.voteCard b{display:block;background:repeating-linear-gradient(45deg,#111827 0 12px,#1f2937 12px 24px);padding:10px;font-size:22px}
+#shopScreen{background:radial-gradient(circle at 50% 82%,rgba(255,120,40,.75),transparent 30%),radial-gradient(circle at 12% 20%,rgba(34,197,94,.5),transparent 22%),radial-gradient(circle at 88% 25%,rgba(239,68,68,.45),transparent 24%),linear-gradient(180deg,#2a0f14,#4a1420 55%,#1c0a10)}
+#menuScreen.marketBg{background:radial-gradient(circle at 88% 30%,rgba(56,189,248,.65),transparent 30%),linear-gradient(90deg,#160a12 0 16%,#7f1d2d 16% 84%,#160a12 84%),linear-gradient(180deg,#0b1220,#1e293b)}
 #profileScreen{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 #profileScreen.hidden{display:none}
 .profileCard{background:rgba(15,23,42,.95);color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:20px;padding:22px;width:min(520px,92vw);max-height:92vh;overflow:auto}
@@ -371,6 +386,10 @@ canvas{display:block}
 <button id="rangeExitBtn" type="button">🚪 射撃場を出る</button>
 <div id="taskPanel"></div>
 <div id="dmgPops"></div>
+<div id="elimText" class="hidden"></div>
+<div id="deathBanner" class="hidden"></div>
+<div id="killFeedTop" class="hidden"></div>
+<div id="roundWinBanner" class="hidden"><small>ラウンド</small><b>勝利</b></div>
 <div id="profileScreen" class="hidden"><div class="profileCard">
 <h1>🧑 あなたを作りましょう。</h1>
 <label>ユーザーネーム<input id="pfName" maxlength="12" placeholder="名前を入力してください。"></label>
@@ -1187,12 +1206,13 @@ function endRound(winner,head){
   if(winner==='you'){
     matchYou++;
     if(foeRef){ foeRef.g.rotation.x=-1.45; foeRef.g.position.y=.35; }
+    const rw=$('roundWinBanner'); rw.classList.remove('hidden'); setTimeout(()=>rw.classList.add('hidden'),2300);
     centerMsg('<h2>🎉 ポイントゲット！</h2><p>'+matchYou+' - '+matchFoeScore+(head?' ・ ヘッドショットKO🎯':'')+'</p>',2300);
     beep(880,.16,'sine',.14); setTimeout(()=>beep(1320,.2,'sine',.14),140);
   } else {
     matchFoeScore++;
     pitch=-.45;
-    centerMsg('<h2>💥 やられた…</h2><p>'+matchYou+' - '+matchFoeScore+' ・ 次のラウンドで取り返そう！</p>',2300);
+    showDeath(); centerMsg('<h2>💥 やられた…</h2><p>'+matchYou+' - '+matchFoeScore+' ・ 次のラウンドで取り返そう！</p>',2300);
     beep(220,.25,'sawtooth',.1,110);
   }
   updateHUD();
@@ -1574,13 +1594,20 @@ function explodeProj(p){
   }
   updateHUD();
 }
+function showElim(){ const el=$('elimText'); el.innerHTML='Eliminated <b>'+foeName+'</b>'; el.classList.remove('hidden');
+  setTimeout(()=>el.classList.add('hidden'),2200);
+  const kf=$('killFeedTop'); kf.textContent=myName()+'  '+curDef().icon+'  '+foeName; kf.classList.remove('hidden');
+  setTimeout(()=>kf.classList.add('hidden'),3200); }
+function showDeath(){ const el=$('deathBanner');
+  el.innerHTML='<b>'+foeName+'</b>あなたを'+(foeWeapon?foeWeapon.name:'武器')+'で倒しました。';
+  el.classList.remove('hidden'); setTimeout(()=>el.classList.add('hidden'),3400); }
 function killEnemy(e,head){
   const idx=enemies.indexOf(e); if(idx<0)return;
   addParticles(e.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0xffffff,18);
   enemies.splice(idx,1);
   kills++; saveStats.kills=(saveStats.kills||0)+1; score+=head?150:100; if(score>best)best=score;
   const keyGain=head?2:1; keysBalance+=keyGain; runKeys+=keyGain; saveGame(); updateKeysUI();
-  sKill(); feed((head?'🎯 ヘッドショットKO！ +1点 🔑+2':'💥 KO！ +1点 🔑+1'));
+  sKill(); showElim(); feed((head?'🎯 ヘッドショットKO！ +1点 🔑+2':'💥 KO！ +1点 🔑+1'));
   endRound('you',head);
   updateHUD();
 }
@@ -2178,6 +2205,10 @@ function openMapVote(){
       beep(660,.08,'sine',.1); decide(); });
     wrap.appendChild(b);
   });
+  const rb=document.createElement('button'); rb.type='button'; rb.className='voteCard';
+  rb.innerHTML='<div class="vi">🔀</div><b>ランダム</b><small>これは、ランダムなマップです。</small><div class="votes"></div>';
+  rb.addEventListener('click',()=>{ if(decided) return; myVote=MAPS[Math.floor(Math.random()*MAPS.length)].id; beep(660,.08,'sine',.1); decide(); });
+  wrap.appendChild(rb);
   $('voteScreen').classList.remove('hidden');
   document.exitPointerLock&&document.exitPointerLock();
   clearInterval(voteTimerId);
