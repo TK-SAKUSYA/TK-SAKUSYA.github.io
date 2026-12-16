@@ -653,7 +653,7 @@ const CATALOG={
   {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:95,desc:'これは、投げて爆発・範囲ダメージです。'},
   {id:'medkit',name:'メディキット',icon:'💊',price:50,kind:'util',utilType:'medkit',charges:2,heal:45,desc:'これは、使いますとHPが45回復いたします。'},
   {id:'flash',name:'フラッシュバン',icon:'✨',price:60,kind:'util',utilType:'flash',charges:2,desc:'これは、周りの敵を3.5秒ストップです。'},
-  {id:'satchel',name:'サッチェル',icon:'💣',price:45,kind:'util',utilType:'satchel',charges:3,dmg:130,desc:'これは、投げて設置、右クリックで起爆！爆風でも起爆。1試合3個です。'}
+  {id:'satchel',name:'サッチェル',icon:'💣',price:45,kind:'util',utilType:'satchel',charges:3,dmg:130,desc:'これは、投げて壁にも貼り付け設置、右クリックで起爆！爆風でも起爆。1試合3個です。'}
  ]
 };
 CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{w.cat=c.id;}));
@@ -2041,7 +2041,11 @@ function animate(){
       }
       p.vel.y-=18*dt; p.mesh.position.addScaledVector(p.vel,dt);
       if(p.type==='satchel'){
-        if(p.mesh.position.y<.2){ p.mesh.position.y=.2; placedSatchels.push({mesh:p.mesh,dmg:p.dmg}); projectiles.splice(i,1); beep(990,.08,'sine',.1); }
+        const list=inRange?rangeColliders:obstacles; let stuck=p.mesh.position.y<.2;
+        if(p.mesh.position.y<.2) p.mesh.position.y=.2;
+        if(!stuck) for(const o of list){ if(o.top!==undefined&&p.mesh.position.y<o.top&&Math.abs(p.mesh.position.x-o.x)<Math.max(.25,o.hx-.15)&&Math.abs(p.mesh.position.z-o.z)<Math.max(.25,o.hz-.15)){ stuck=true; break; } }
+        if(!stuck&&(Math.abs(p.mesh.position.x)>30.6||Math.abs(p.mesh.position.z)>30.6)) stuck=true;
+        if(stuck){ p.mesh.rotation.set(0,Math.atan2(p.vel.x,p.vel.z),0); placedSatchels.push({mesh:p.mesh,dmg:p.dmg}); projectiles.splice(i,1); beep(990,.08,'sine',.1); feed('💣 サッチェルが貼り付きました。右クリックで起爆できます。'); }
         continue;
       }
       if(p.mesh.position.y<.15){p.mesh.position.y=.15; p.vel.y*=-.35; p.vel.x*=.7; p.vel.z*=.7;} if(p.fuse<=0){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1);} }
