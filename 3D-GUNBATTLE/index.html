@@ -352,6 +352,26 @@ canvas{display:block}
 #stanceLabel{display:none;margin-top:7px;font-size:12px;font-weight:900;letter-spacing:.06em;color:#fcd34d}
 #stanceLabel.on{display:block}
 @media(max-width:640px){#minimap{display:none}.ammoBox{min-width:126px;padding:8px 10px}#ammo{font-size:24px}.topbar{top:8px;left:8px;right:8px}.bottom{bottom:8px;left:8px;right:8px}}
+
+/* 画面サイズ対応：UI全体を画面の大きさに合わせて縮小 */
+:root{--u:min(1vw,1.9vh)}
+#vsTop div{font-size:clamp(16px,calc(var(--u)*3.2),34px);padding:calc(var(--u)*.8) calc(var(--u)*3)}
+#vsTopTimer{font-size:clamp(14px,calc(var(--u)*2.6),28px)}
+.ammoBox{min-width:0;padding:calc(var(--u)*1) calc(var(--u)*1.4)}
+#ammo{font-size:clamp(18px,calc(var(--u)*3.4),36px)}
+.slotBtn{width:clamp(38px,calc(var(--u)*6),58px);height:clamp(38px,calc(var(--u)*6),58px);font-size:clamp(12px,calc(var(--u)*1.8),18px)}
+#taskPanel{width:min(270px,34vw);font-size:clamp(11px,calc(var(--u)*1.7),16px);padding:calc(var(--u)*1.4)}
+#chatBox{width:min(320px,36vw);font-size:clamp(11px,calc(var(--u)*1.6),15px)}
+.lobbyMenuBar{gap:calc(var(--u)*.6);padding:calc(var(--u)*.8);max-width:96vw}
+.lobbyMenuBar button{font-size:clamp(10px,calc(var(--u)*1.5),14px);padding:calc(var(--u)*.6) calc(var(--u)*1)}
+.lobbyMenuBar .mi{font-size:clamp(18px,calc(var(--u)*3),30px)}
+#lobbyBattleBtn{font-size:clamp(26px,calc(var(--u)*5),54px);padding:calc(var(--u)*1.4) calc(var(--u)*6)}
+#weaponSwitchBtn{font-size:clamp(15px,calc(var(--u)*2.6),26px);padding:calc(var(--u)*1.4) calc(var(--u)*6);bottom:calc(var(--u)*11)}
+#elimText{font-size:clamp(26px,calc(var(--u)*5.4),58px)}
+#roundWinBanner b,#roundLoseBanner b{font-size:clamp(24px,calc(var(--u)*5),48px)}
+#deathBanner{font-size:clamp(13px,calc(var(--u)*2),20px);max-width:52vw}
+#killFeedTop{font-size:clamp(12px,calc(var(--u)*1.9),19px)}
+@media(max-height:520px){#taskPanel{transform:scale(.82);transform-origin:left center}.playWrap{bottom:calc(var(--u)*12)}}
 </style>
 </head>
 <body>
