@@ -1615,7 +1615,17 @@ function useUtility(def){
   const isNade=def.utilType==='grenade';
   if(def.utilType==='satchel'){ satchelLeft=Math.max(0,satchelLeft-1); }
   const m=new THREE.Mesh(new THREE.BoxGeometry(def.utilType==='satchel'?.42:.22,def.utilType==='satchel'?.34:.22,def.utilType==='satchel'?.2:.22),mat(def.utilType==='satchel'?0x1e4d2e:isNade?0x4d7c0f:0xd1d5db)); m.castShadow=true;
-  if(def.utilType==='satchel'){ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.05),new THREE.MeshBasicMaterial({color:0xef4444})); lamp.position.set(0,.08,-.12); m.add(lamp); }
+  if(def.utilType==='satchel'){ // 設置したサッチェルも画像1風：黒ベルト＋赤/黄ワイヤー＋赤ランプ
+    const part=(w,h,d,c,x,y,z,basic)=>{ const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),basic?new THREE.MeshBasicMaterial({color:c}):mat(c)); p.position.set(x,y,z); m.add(p); return p; };
+    part(.36,.28,.02,0x27633c,0,0,-.105); // 前面パネル
+    part(.07,.36,.22,0x111827,-.11,0,0); part(.07,.36,.22,0x111827,.11,0,0); // 縦ベルト
+    part(.44,.07,.22,0x111827,0,0,0); // 横ベルト
+    part(.11,.11,.04,0x1f2937,0,.05,-.12); // 起爆ユニット
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.04,10,10),new THREE.MeshBasicMaterial({color:0xff2222}));
+    lamp.position.set(0,-.07,-.13); m.add(lamp);
+    const wire=(c,x)=>{ const pts=[new THREE.Vector3(x,.15,-.12),new THREE.Vector3(x*1.8,.24,-.1),new THREE.Vector3(x*.4,.2,-.12),new THREE.Vector3(0,.09,-.13)];
+      m.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),14,.012,6),new THREE.MeshBasicMaterial({color:c}))); };
+    wire(0xef4444,-.07); wire(0xfacc15,.07); }
   raycaster.setFromCamera({x:0,y:0},camera); // 画面中央の方向へ投げる
   const dir=raycaster.ray.direction.clone();
   m.position.copy(camera.position).add(dir.clone().multiplyScalar(.7)); scene.add(m);
@@ -2578,9 +2588,9 @@ const MARKET_ITEMS=[
 ];
 MARKET_ITEMS.sort((a,b)=>(a.kind===b.kind?a.price-b.price:(a.kind==='emote'?-1:1))); // 種類分類＋値段順
 const TASKS=[
-  {id:'play5',icon:'▶️',name:'デュエルをプレイする',goal:5,reward:10,tier:1,get:()=>saveStats.battles||0},
-  {id:'elim15',icon:'💥',name:'撃破数',goal:15,reward:20,tier:2,get:()=>saveStats.kills||0},
-  {id:'win2',icon:'🏆',name:'デュエルで勝利する',goal:2,reward:30,tier:3,get:()=>saveStats.wins||0}
+  {id:'play5',icon:'▶️',name:'デュエルをプレイする',goal:5,reward:1,tier:1,get:()=>saveStats.battles||0},
+  {id:'elim15',icon:'💥',name:'撃破数',goal:15,reward:2,tier:2,get:()=>saveStats.kills||0},
+  {id:'win2',icon:'🏆',name:'デュエルで勝利する',goal:2,reward:3,tier:3,get:()=>saveStats.wins||0}
 ];
 function taskState(task){ // 達成したらまた1から同じタスク（周回制）
   const total=task.get();
