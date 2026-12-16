@@ -1145,10 +1145,10 @@ function updateVertical(dt){
 // HUD refs
 const $=id=>document.getElementById(id);
 function updateHUD(){
-  const vt=$('vsTop'); if(vt){ const show=playing&&!inLobby&&roundPhase!=='vote'; vt.classList.toggle('hidden',!show);
+  const vt=$('vsTop'); if(vt){ const show=playing&&!inLobby&&roundPhase!=='vote'&&!deployOpen&&!shopOpen&&!menuOpen; vt.classList.toggle('hidden',!show);
     $('vsTopYou').textContent=matchYou; $('vsTopFoe').textContent=matchFoeScore;
     $('vsTopTimer').textContent='⏳ '+Math.max(0,phaseT||0).toFixed(1); }
-  const wb=$('weaponSwitchBtn'); if(wb) wb.classList.toggle('hidden',!(roundPhase==='count'||roundPhase==='end'));
+  const wb=$('weaponSwitchBtn'); if(wb) wb.classList.toggle('hidden',!(playing&&!inLobby&&(roundPhase==='count'||roundPhase==='end')&&!deployOpen&&!shopOpen&&!menuOpen));
  $('hpFill').style.width=Math.max(0,hp/1.5)+'%'; $('hpFill').className=hp<=45?'low':''; $('hpFill').id='hpFill';
  $('hpText').textContent=Math.ceil(Math.max(0,hp))+' / 150';
  $('score').textContent=score; $('kills').textContent=kills; $('best').textContent=best;
