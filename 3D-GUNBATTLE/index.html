@@ -240,6 +240,7 @@ canvas{display:block}
 .voteCard b{display:block;background:repeating-linear-gradient(45deg,#111827 0 12px,#1f2937 12px 24px);padding:10px;font-size:22px}
 #shopScreen{background:radial-gradient(circle at 50% 82%,rgba(255,120,40,.75),transparent 30%),radial-gradient(circle at 12% 20%,rgba(34,197,94,.5),transparent 22%),radial-gradient(circle at 88% 25%,rgba(239,68,68,.45),transparent 24%),linear-gradient(180deg,#2a0f14,#4a1420 55%,#1c0a10)}
 #menuScreen.marketBg{background:radial-gradient(circle at 88% 30%,rgba(56,189,248,.65),transparent 30%),linear-gradient(90deg,#160a12 0 16%,#7f1d2d 16% 84%,#160a12 84%),linear-gradient(180deg,#0b1220,#1e293b)}
+#centerMsg,#killfeed,.playMode,#versusBar,#levelBar,#foeInfo,#vsCard{display:none!important}
 #profileScreen{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 #profileScreen.hidden{display:none}
 .profileCard{background:rgba(15,23,42,.95);color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:20px;padding:22px;width:min(520px,92vw);max-height:92vh;overflow:auto}
@@ -1606,8 +1607,8 @@ function killEnemy(e,head){
   addParticles(e.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0xffffff,18);
   enemies.splice(idx,1);
   kills++; saveStats.kills=(saveStats.kills||0)+1; score+=head?150:100; if(score>best)best=score;
-  const keyGain=head?2:1; keysBalance+=keyGain; runKeys+=keyGain; saveGame(); updateKeysUI();
-  sKill(); showElim(); feed((head?'🎯 ヘッドショットKO！ +1点 🔑+2':'💥 KO！ +1点 🔑+1'));
+  saveGame(); updateKeysUI();
+  sKill(); showElim(); feed((head?'🎯 ヘッドショットKO！ +1点':'💥 KO！ +1点'));
   endRound('you',head);
   updateHUD();
 }
