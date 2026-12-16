@@ -241,6 +241,27 @@ canvas{display:block}
 #shopScreen{background:radial-gradient(circle at 50% 82%,rgba(255,120,40,.75),transparent 30%),radial-gradient(circle at 12% 20%,rgba(34,197,94,.5),transparent 22%),radial-gradient(circle at 88% 25%,rgba(239,68,68,.45),transparent 24%),linear-gradient(180deg,#2a0f14,#4a1420 55%,#1c0a10)}
 #menuScreen.marketBg{background:radial-gradient(circle at 88% 30%,rgba(56,189,248,.65),transparent 30%),linear-gradient(90deg,#160a12 0 16%,#7f1d2d 16% 84%,#160a12 84%),linear-gradient(180deg,#0b1220,#1e293b)}
 #centerMsg,#killfeed,.playMode,#versusBar,#levelBar,#foeInfo,#vsCard{display:none!important}
+#modeScreen{position:fixed;inset:0;z-index:85;background:rgba(10,14,20,.92);padding:7vh 6vw;overflow:auto}
+#modeScreen.hidden{display:none}
+#modeClose{position:absolute;right:22px;top:18px;background:#ef4444;color:#fff;border:0;border-radius:10px;font-size:22px;font-weight:900;padding:6px 18px}
+#modeGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:980px;margin:auto}
+.modeCard{border:3px solid rgba(255,255,255,.25);border-radius:12px;min-height:130px;color:#fff;font-size:clamp(28px,5vw,52px);font-weight:900;background:linear-gradient(135deg,#7c3aed,#db2777 55%,#f59e0b);cursor:pointer}
+.modeCard.locked{background:linear-gradient(135deg,#1f2937,#374151);font-size:24px}
+.modeCard.wide{grid-column:1/-1;background:linear-gradient(90deg,#06b6d4,#a855f7,#f97316)}
+#modeNote{max-width:980px;margin:14px auto;color:#fff;font-weight:800;background:rgba(0,0,0,.55);padding:10px 16px;border-radius:10px}
+#vsTop{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:65;display:flex;gap:10px;pointer-events:none}
+#vsTop.hidden{display:none}
+#vsTop div{border-radius:12px;color:#fff;font-weight:900;font-size:30px;padding:8px 30px}
+#vsTopYou{background:linear-gradient(180deg,#facc15,#b45309)} #vsTopFoe{background:linear-gradient(180deg,#7c3aed,#4c1d95)}
+#vsTopTimer{background:rgba(20,10,10,.85);font-size:24px}
+#weaponSwitchBtn{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:66;background:linear-gradient(90deg,#06b6d4,#0284c7);color:#fff;border:0;border-radius:12px;font-size:22px;font-weight:900;padding:14px 70px;cursor:pointer}
+#weaponSwitchBtn span{background:rgba(0,0,0,.55);border-radius:7px;padding:2px 10px;margin-left:12px}
+#weaponSwitchBtn.hidden{display:none}
+#roundLoseBanner{position:fixed;left:50%;top:19%;transform:translateX(-50%);z-index:70;background:linear-gradient(180deg,#ef4444,#991b1b);color:#fff;border-radius:14px;padding:10px 54px;text-align:center;pointer-events:none}
+#roundLoseBanner small{display:block;font-weight:800} #roundLoseBanner b{font-size:clamp(28px,5vw,44px)}
+#roundLoseBanner.hidden{display:none}
+#loadScreen{position:fixed;inset:0;z-index:120;background:linear-gradient(180deg,#111827,#1f2937);display:flex;flex-direction:column;justify-content:flex-end;padding:34px;transition:opacity .4s}
+#loadChicken{font-size:110px} #loadTip{background:#e5e7eb;color:#111;border-radius:16px;padding:16px 22px;font-weight:800;font-size:clamp(16px,3vw,26px)}
 #profileScreen{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 #profileScreen.hidden{display:none}
 .profileCard{background:rgba(15,23,42,.95);color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:20px;padding:22px;width:min(520px,92vw);max-height:92vh;overflow:auto}
@@ -391,6 +412,12 @@ canvas{display:block}
 <div id="deathBanner" class="hidden"></div>
 <div id="killFeedTop" class="hidden"></div>
 <div id="roundWinBanner" class="hidden"><small>ラウンド</small><b>勝利</b></div>
+<div id="modeScreen" class="hidden"><button id="modeClose">✕</button><div id="modeGrid"></div>
+<div id="modeNote">⏱️ これは、毎時間新しいゲームモードが登場します。</div></div>
+<div id="vsTop" class="hidden"><div id="vsTopYou">0</div><div id="vsTopTimer">⏳ 0.0</div><div id="vsTopFoe">0</div></div>
+<button id="weaponSwitchBtn" class="hidden">武器の切り替え <span>M</span></button>
+<div id="roundLoseBanner" class="hidden"><small>ラウンド</small><b>敗北</b></div>
+<div id="loadScreen"><div id="loadChicken">🐔</div><div id="loadTip">プレイページでは、毎時間新しいゲームモードが登場します</div></div>
 <div id="profileScreen" class="hidden"><div class="profileCard">
 <h1>🧑 あなたを作りましょう。</h1>
 <label>ユーザーネーム<input id="pfName" maxlength="12" placeholder="名前を入力してください。"></label>
@@ -1118,6 +1145,10 @@ function updateVertical(dt){
 // HUD refs
 const $=id=>document.getElementById(id);
 function updateHUD(){
+  const vt=$('vsTop'); if(vt){ const show=playing&&!inLobby&&roundPhase!=='vote'; vt.classList.toggle('hidden',!show);
+    $('vsTopYou').textContent=matchYou; $('vsTopFoe').textContent=matchFoeScore;
+    $('vsTopTimer').textContent='⏳ '+Math.max(0,phaseT||0).toFixed(1); }
+  const wb=$('weaponSwitchBtn'); if(wb) wb.classList.toggle('hidden',!(roundPhase==='count'||roundPhase==='end'));
  $('hpFill').style.width=Math.max(0,hp/1.5)+'%'; $('hpFill').className=hp<=45?'low':''; $('hpFill').id='hpFill';
  $('hpText').textContent=Math.ceil(Math.max(0,hp))+' / 150';
  $('score').textContent=score; $('kills').textContent=kills; $('best').textContent=best;
@@ -1193,7 +1224,7 @@ function startRound(countSec){
   player.pos.set(0,1.7,17); player.vel.set(0,0,0); resetLook();
   isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; jumpsLeft=2;
   camera.fov=75; camera.updateProjectionMatrix(); camera.rotation.order='YXZ'; camera.rotation.set(0,0,0);
-  spawnFoe();
+  spawnFoe(); for(let i=1;i<teamSize;i++){ const keep=foeRef; spawnFoe(); foeRef.g.position.x=(i%2?6:-6)*Math.ceil(i/2); foeRef=keep; }
   roundPhase='count'; phaseT=countSec; lastCountSec=Math.ceil(countSec);
   const cd=$('countdown'); cd.style.display='block';
   $('vsCard').innerHTML='😎 '+myName()+'　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>先に5点で勝利🏆</small>';
@@ -1213,7 +1244,7 @@ function endRound(winner,head){
   } else {
     matchFoeScore++;
     pitch=-.45;
-    showDeath(); centerMsg('<h2>💥 やられた…</h2><p>'+matchYou+' - '+matchFoeScore+' ・ 次のラウンドで取り返そう！</p>',2300);
+    showDeath(); const rl=$('roundLoseBanner'); rl.classList.remove('hidden'); setTimeout(()=>rl.classList.add('hidden'),2300); centerMsg('<h2>💥 やられた…</h2><p>'+matchYou+' - '+matchFoeScore+' ・ 次のラウンドで取り返そう！</p>',2300);
     beep(220,.25,'sawtooth',.1,110);
   }
   updateHUD();
@@ -1609,7 +1640,7 @@ function killEnemy(e,head){
   kills++; saveStats.kills=(saveStats.kills||0)+1; score+=head?150:100; if(score>best)best=score;
   saveGame(); updateKeysUI();
   sKill(); showElim(); feed((head?'🎯 ヘッドショットKO！ +1点':'💥 KO！ +1点'));
-  endRound('you',head);
+  if(enemies.length===0) endRound('you',head); else feed('💥 エリミネーション！ 残り'+enemies.length+'人');
   updateHUD();
 }
 function startReload(){
@@ -2237,7 +2268,18 @@ function openMapVote(){
   }
 }
 $('restartBtn').addEventListener('click',()=>startGame());
-$('lobbyBattleBtn').addEventListener('click',()=>startGame());
+let teamSize=1;
+function openModeSelect(){ const g=$('modeGrid'); g.innerHTML='';
+  [1,2,3,4,5].forEach(n=>{ const b=document.createElement('button'); b.className='modeCard'; b.textContent=n+'v'+n;
+    b.onclick=()=>{ teamSize=n; $('modeScreen').classList.add('hidden'); startGame(); }; g.appendChild(b); });
+  const r=document.createElement('button'); r.className='modeCard locked'; r.innerHTML='ランク付き<br>🔒<br><small>レベル100でアンロックされます</small>';
+  r.onclick=()=>feed('🔒 それは、レベル100でアンロックされます。'); g.appendChild(r);
+  const sp=document.createElement('button'); sp.className='modeCard wide'; sp.textContent='スプリーグ 8v8';
+  sp.onclick=()=>{ teamSize=8; $('modeScreen').classList.add('hidden'); startGame(); }; g.appendChild(sp);
+  $('modeScreen').classList.remove('hidden'); }
+$('weaponSwitchBtn').addEventListener('click',()=>openDeploy('match'));
+$('modeClose').addEventListener('click',()=>$('modeScreen').classList.add('hidden'));
+$('lobbyBattleBtn').addEventListener('click',openModeSelect);
 $('lobbyReturnBtn').addEventListener('click',enterLobbyWalk);
 const sbh=$('shopBtnHud'); if(sbh) sbh.addEventListener('click',()=>openShop(null,'lobby'));
 $('overShopBtn').addEventListener('click',()=>openShop(null,'over'));
@@ -2362,7 +2404,7 @@ function applyProfile(){
   playerAvatar.userData.parts=parts; playerAvatar.scale.setScalar(.86);
   const cv=document.createElement('canvas'); cv.width=320; cv.height=64; const cx=cv.getContext('2d');
   cx.fillStyle='rgba(0,0,0,.55)'; cx.beginPath(); cx.roundRect(20,8,280,48,24); cx.fill();
-  cx.fillStyle='#fff'; cx.font='900 32px sans-serif'; cx.textAlign='center'; cx.fillText(pf.name||'YOU',160,44);
+  cx.fillStyle='#fff'; cx.font='900 32px sans-serif'; cx.textAlign='center'; cx.fillText('🔥'+(saveStats.wins||0)+' '+(pf.name||'YOU')+' 🖥️',160,44);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
   sp.scale.set(1.7,.34,1); sp.position.y=3.05; playerAvatar.add(sp);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.62,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.32}));
@@ -2474,7 +2516,8 @@ updateTaskPanel();
 $('pfDone').addEventListener('click',()=>{ pfDraft.name=($('pfName').value.trim()||'YOU').slice(0,12);
   saveStats.profile=pfDraft; saveGame(); applyProfile(); $('profileScreen').classList.add('hidden');
   feed('🧑 ようこそ、'+pfDraft.name+' さん。'); beep(988,.15,'sine',.14); });
-applyProfile(); refreshOrnaments();
+applyProfile(); setTimeout(()=>{ const ls=$('loadScreen'); if(ls){ ls.style.opacity='0'; setTimeout(()=>ls.remove(),450); } },1400);
+refreshOrnaments();
 if(!saveStats.profile) openProfileEditor();
 function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='market');
   if(kind==='weapons'){ openShop(null,'lobby'); return; }
