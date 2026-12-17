@@ -808,11 +808,14 @@ function buildViewmodel(def){
       box(.05,.05,.06,0x111827,ox,-.02,-.02,G);
     });
     gunBarrel=box(.05,.05,.05,0x7dd3fc,.02,.05,-.42,G);
-  } else if(id==='distortion'){
-    part(.16,.2,.95,0x1e293b,0,0,-.2); part(.07,.07,.5,0x111827,-.07,.08,-.75); part(.07,.07,.5,0x111827,.07,.08,-.75); part(.07,.07,.5,0x111827,0,-.06,-.75);
-    const core=new THREE.Mesh(new THREE.SphereGeometry(.09,12,12),new THREE.MeshBasicMaterial({color:0x67e8f9})); core.position.set(0,0,-.35); gunGroup.add(core);
-    const core2=core.clone(); core2.position.set(0,-.02,.18); core2.scale.setScalar(.7); gunGroup.add(core2);
-    part(.1,.28,.12,0x111827,0,-.22,.25);
+  } else if(id==='distortion'){ // 画像1：暗い多連装＋シアンコア
+    gunBody=box(.18,.22,.95,0x1e293b,0,0,-.2,G);
+    box(.08,.08,.55,0x111827,-.08,.09,-.75,G); box(.08,.08,.55,0x111827,.08,.09,-.75,G); box(.08,.08,.55,0x111827,0,-.07,-.75,G);
+    box(.2,.1,.3,0x334155,0,.16,-.1,G);
+    const core=new THREE.Mesh(new THREE.SphereGeometry(.1,14,14),new THREE.MeshBasicMaterial({color:0x67e8f9})); core.position.set(0,0,-.38); G.add(core);
+    const core2=core.clone(); core2.position.set(0,-.02,.2); core2.scale.setScalar(.75); G.add(core2);
+    box(.11,.3,.13,0x111827,0,-.24,.28,G); box(.09,.22,.1,0x1e293b,0,-.2,-.45,G);
+    gunBarrel=box(.05,.05,.05,0x67e8f9,0,0,-1.02,G);
   } else if(id==='wildcat'){ // 金色の連射銃
     gunBody=box(.16,.24,.58,0xd97706,0,0,-.02,G);
     gunBarrel=box(.09,.09,.3,0x111827,0,.07,-.42,G); stripe(.12,.12,.1,0x1f2937,0,.07,-.54);
