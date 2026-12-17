@@ -684,6 +684,7 @@ const CATALOG={
   {id:'smg',name:'サブマシンガン',icon:'🔫',price:55,kind:'gun',dmg:13,head:1.8,rate:65,mag:40,reload:1100,auto:true,spread:.03,pellets:1,kick:.006,desc:'これは、超連射！弾幕で押し切ります。'},
   {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:75,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'これは、一撃必殺・超高威力です。'},
   {id:'wildcat',name:'ワイルドキャット',icon:'🐆',price:65,kind:'gun',dmg:14,head:1.8,rate:80,mag:36,reload:650,auto:true,spread:.02,pellets:1,kick:.01,recoil:true,desc:'これは、金色の連射銃！リロードは超速いですが、リコイルで照準がズレます。'}
+  {id:'distortion',name:'ディストーション',icon:'🌀',price:700,kind:'gun',dmg:8,head:1,rate:180,mag:45,reload:2000,auto:true,spread:.01,pellets:1,kick:0,distortion:true,desc:'これは、プレイヤーを重力渦の中に閉じ込めることができます。1ラウンド45弾です。'},
  ],
  sub:[
   {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:36,head:2,rate:240,mag:12,reload:850,auto:false,spread:.006,pellets:1,kick:.02,desc:'これは、高威力・取り回し抜群です。'},
@@ -807,6 +808,11 @@ function buildViewmodel(def){
       box(.05,.05,.06,0x111827,ox,-.02,-.02,G);
     });
     gunBarrel=box(.05,.05,.05,0x7dd3fc,.02,.05,-.42,G);
+  } else if(id==='distortion'){
+    part(.16,.2,.95,0x1e293b,0,0,-.2); part(.07,.07,.5,0x111827,-.07,.08,-.75); part(.07,.07,.5,0x111827,.07,.08,-.75); part(.07,.07,.5,0x111827,0,-.06,-.75);
+    const core=new THREE.Mesh(new THREE.SphereGeometry(.09,12,12),new THREE.MeshBasicMaterial({color:0x67e8f9})); core.position.set(0,0,-.35); gunGroup.add(core);
+    const core2=core.clone(); core2.position.set(0,-.02,.18); core2.scale.setScalar(.7); gunGroup.add(core2);
+    part(.1,.28,.12,0x111827,0,-.22,.25);
   } else if(id==='wildcat'){ // 金色の連射銃
     gunBody=box(.16,.24,.58,0xd97706,0,0,-.02,G);
     gunBarrel=box(.09,.09,.3,0x111827,0,.07,-.42,G); stripe(.12,.12,.1,0x1f2937,0,.07,-.54);
@@ -1534,6 +1540,14 @@ function shoot(){
   const origin=camera.position.clone();
   raycaster.setFromCamera({x:0,y:0},camera); // 照準は画面中央。弾は中央へ飛ぶ
   const aimDir=raycaster.ray.direction.clone();
+  if(w.distortion){ const dir2=new THREE.Vector3(); camera.getWorldDirection(dir2);
+      const wd=rayBlockDist(camera.position,dir2,60); const pt=camera.position.clone().add(dir2.multiplyScalar(Math.min(wd,40)));
+      addTracer(camera.position.clone().add(new THREE.Vector3(0,-.1,0)),pt,0x67e8f9);
+      addParticles(pt,0x67e8f9,8);
+      enemies.forEach(e=>{ if(e.hp>0&&e.g.position.distanceTo(pt)<6){ const pull=pt.clone().sub(e.g.position); pull.y=0;
+        e.g.position.add(pull.multiplyScalar(.35)); e.hp-=w.dmg; dmgPopup(w.dmg,false); e.stun=Math.max(e.stun||0,.35);
+        if(e.hp<=0) killEnemy(e,false); } });
+      return; }
   if(w.flare){
     if(flareLeft<=0){ feed('🟢 フレアガンは弾切れです。（それは次のラウンドにおいて回復します）'); updateHUD(); return; }
     flareLeft--; ammo=0; if(slots[wi])slots[wi].ammo=0;
@@ -2241,7 +2255,7 @@ function renderSlots(){
     CATMETA.forEach(c=>{ const d=defOf(c.id,loadoutSel[c.id]); const b=document.createElement('button'); b.type='button'; b.className='slotRow'; b.innerHTML='<span class="cat">'+c.label+'</span><b>'+d.icon+' '+d.name+'</b><span style="opacity:.6;font-size:12px">変更 ›</span>'; b.addEventListener('click',()=>openDeploy('walk')); el.appendChild(b); });
   }
 }
-function weaponClass(d){ return d.id==='epistol'?'プライム':'標準'; } // 分類：標準／プライム／禁制品
+function weaponClass(d){ return d.id==='distortion'?'密輸品':d.id==='epistol'?'プライム':'標準'; } // 分類：標準／プライム／禁制品
 let shopSel=null;
 function renderShop(){
   updateKeysUI();
