@@ -381,7 +381,7 @@ canvas{display:block}
 .tpKey{color:#facc15;font-weight:900}
 .tpKey small{color:#fff}
 </style>
-</head>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script></head>
 <body>
 <div id="game"></div>
 <div id="aimCross"><div id="aimDot"></div></div>
@@ -1335,7 +1335,7 @@ function endMatch(){
   if(won){ beep(784,.18,'sine',.14); setTimeout(()=>beep(988,.18,'sine',.14),160); setTimeout(()=>beep(1319,.3,'sine',.16),330); }
 }
 // 敵AI：プレイヤーのように走る・跳ぶ（2段も）・スライディング・しゃがみ・武器で撃つ
-function updateFoe(dt){
+function updateFoe(dt){ if(window._online){ if(foeRef){ foeRef.walk+=dt*7; const sw=Math.sin(foeRef.walk)*.4; foeRef.legL.rotation.x=-sw; foeRef.legR.rotation.x=sw; } return; }
   const e=foeRef; if(!e) return;
   const dx=player.pos.x-e.g.position.x, dz=player.pos.z-e.g.position.z;
   const dist=Math.hypot(dx,dz)||.001, ux=dx/dist, uz=dz/dist;
@@ -1587,7 +1587,7 @@ function shoot(){
       const isHead=h.object.userData.part==='head';
       const partMul=isHead?w.head:(h.object.userData.part==='leg'?.7:1); // 頭部／腹部／脚部
       const dmg=(w.id==='sniper'&&isHead)?150:Math.round(w.dmg*partMul*(0.9+Math.random()*.2));
-      e.hp-=dmg; dmgPopup(dmg,isHead); sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
+      e.hp-=dmg; dmgPopup(dmg,isHead); if(window._online&&conn&&conn.open)conn.send({t:'dmg',dmg:dmg}); sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
       addParticles(h.point,isHead?0xffb800:0xff3d2e, isHead?12:7);
       if(e.hp<=0) killEnemy(e,isHead);
       else { e.g.position.x+=dir.x*0.25; e.g.position.z+=dir.z*0.25; }
@@ -1618,7 +1618,7 @@ function meleeAttack(def){
     const e=enemies[h.object.userData.eIdx]; if(!e) return;
     const isHead=h.object.userData.part==='head';
     const dmg=Math.round(def.dmg*(isHead?1.5:(h.object.userData.part==='leg'?.7:1)));
-    e.hp-=dmg; dmgPopup(dmg,isHead); sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
+    e.hp-=dmg; dmgPopup(dmg,isHead); if(window._online&&conn&&conn.open)conn.send({t:'dmg',dmg:dmg}); sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
     addParticles(h.point,0xe5e7eb,8);
     if(e.hp<=0) killEnemy(e,isHead);
   }
@@ -2415,6 +2415,8 @@ function openModeSelect(){ const g=$('modeGrid'); g.innerHTML='';
   r.onclick=()=>feed('🔒 それは、レベル100でアンロックされます。'); g.appendChild(r);
   const sp=document.createElement('button'); sp.className='modeCard wide'; sp.textContent='スプリーグ 8v8';
   sp.onclick=()=>{ teamSize=8; $('modeScreen').classList.add('hidden'); startGame(); }; g.appendChild(sp);
+  const on=document.createElement('button'); on.className='modeCard wide'; on.textContent='🌐 オンライン対戦（実在のプレイヤー）';
+  on.onclick=()=>{ $('modeScreen').classList.add('hidden'); onlineMenu(); }; g.appendChild(on);
   $('modeScreen').classList.remove('hidden'); }
 $('weaponSwitchBtn').addEventListener('click',()=>openDeploy('match'));
 $('modeClose').addEventListener('click',()=>$('modeScreen').classList.add('hidden'));
@@ -2797,6 +2799,39 @@ enterLobbyWalk(false); // 起動したら2Dメニューは一切出さず、本�
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 updateHUD();
 })();
+
+// ===== オンライン対戦（PeerJS P2P） =====
+window._online=false; let peer=null, conn=null, onlineHost=false, onlineTimer=null;
+function onlineMenu(){
+  const host=confirm('オンライン対戦\nOK＝部屋を作る（コードを友達に教える）\nキャンセル＝コードを入力して参加');
+  if(typeof Peer==='undefined'){ feed('🌐 接続ライブラリが読み込めませんでした。'); return; }
+  if(host){ const code='BR3D'+Math.random().toString(36).slice(2,8).toUpperCase();
+    peer=new Peer(code); onlineHost=true;
+    peer.on('open',()=>{ prompt('このコードを友達に教えてね（コピーしてOK）',code); feed('🌐 相手を待っています… コード '+code); });
+    peer.on('connection',c=>{ conn=c; setupConn(); });
+    peer.on('error',e=>feed('🌐 エラー: '+e.type));
+  } else { const code=(prompt('友達のコードを入力')||'').trim().toUpperCase(); if(!code) return;
+    peer=new Peer(); onlineHost=false;
+    peer.on('open',()=>{ conn=peer.connect(code,{reliable:true}); setupConn(); });
+    peer.on('error',e=>feed('🌐 エラー: '+e.type));
+  }
+}
+function setupConn(){
+  conn.on('open',()=>{ window._online=true; teamSize=1; matchFoe=null;
+    groundGroup.visible=true; buildMap('arena'); currentMap='arena';
+    startRound(5);
+    if(!onlineHost){ player.pos.set(0,1.7,-17); yaw=Math.PI; }
+    feed('🌐 接続しました！実在のプレイヤーと対戦です！');
+    clearInterval(onlineTimer);
+    onlineTimer=setInterval(()=>{ if(conn&&conn.open) conn.send({t:'state',x:player.pos.x,y:player.pos.y-1.7,z:player.pos.z,yaw:yaw,hp:hp,name:myName()}); },100);
+  });
+  conn.on('data',d=>{ if(!d) return;
+    if(d.t==='state'&&foeRef){ foeRef.g.position.set(d.x,d.y,d.z); foeRef.g.rotation.y=d.yaw+Math.PI; foeName=d.name||foeName; }
+    if(d.t==='dmg'){ hurtPlayer(d.dmg); }
+    if(d.t==='dead'){ endRound('you',false); }
+  });
+  conn.on('close',()=>{ feed('🌐 相手が切断しました。'); window._online=false; clearInterval(onlineTimer); });
+}
 </script>
 </body>
 </html>
