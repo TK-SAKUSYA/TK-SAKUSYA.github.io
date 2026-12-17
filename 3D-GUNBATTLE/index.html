@@ -214,6 +214,7 @@ canvas{display:block}
 .wdClass{display:inline-block;font-weight:900;padding:4px 16px;border-radius:999px;background:#334155;color:#fff}
 .wdClass.cls-プライム{background:linear-gradient(90deg,#f59e0b,#facc15);color:#451a03}
 .wdClass.cls-禁制品{background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff}
+.wdClass.cls-密輸品{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff}
 .wdChains{position:absolute;inset:36px 0 auto;font-size:clamp(44px,9vw,84px);text-shadow:0 6px 18px #000;pointer-events:none}
 .wdBottom{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .wdBottom button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 12px;font-weight:900;cursor:pointer}
@@ -707,7 +708,7 @@ const CATALOG={
 };
 CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{w.cat=c.id;}));
 CATMETA.forEach(c=>CATALOG[c.id].sort((a,b)=>a.price-b.price)); // 武器の並びは値段順
-let keysBalance=40, runKeys=0;
+let keysBalance=0, runKeys=0;
 const owned={}; CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{ if(w.price===0) owned[w.id]=true; }));
 const loadoutSel={main:'rifle',sub:'pistol',melee:'knife',util:'grenade'};
 let saveStats={wins:0,losses:0,best:0,kills:0,emotes:0,targets:0,claimed:{},items:{},skin:null,emote:'dance',passDay:0,passDate:'',eventDate:'',sound:true,inv:{},wraps:{},charms:{},finishers:{},profile:null,codes:{},ornaments:[]};
