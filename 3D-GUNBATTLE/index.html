@@ -2762,6 +2762,11 @@ function openMenu(kind){ $('menuScreen').classList.toggle('marketBg',kind==='mar
         if(pool.length){ const w=pool[Math.floor(Math.random()*pool.length)]; owned[w.id]=true;
           feed('🎉 コードは成功しました。あなたは'+w.icon+w.name+'を獲得しました。'); }
         else { keysBalance+=50; feed('🎉 標準武器は全て所持しています。代わりに🔑50を獲得しました。'); } }
+      else if(code==='contraband'){ saveStats.codes[code]=true;
+        const pool=allWeapons().filter(w=>weaponClass(w)==='密輸品'&&!owned[w.id]);
+        if(pool.length){ const w=pool[Math.floor(Math.random()*pool.length)]; owned[w.id]=true;
+          feed('🎉 コードは成功しました。あなたは'+w.icon+w.name+'を獲得しました。'); }
+        else { keysBalance+=100; feed('🎉 密輸品は全て所持しています。代わりに🔑100を獲得しました。'); } }
       else { beep(180,.15,'square',.12); feed('❌ コードが違うようです…'); return; }
       saveGame(); updateKeysUI(); beep(1319,.25,'sine',.16); openMenu('settings');
     });
