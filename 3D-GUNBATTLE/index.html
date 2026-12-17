@@ -679,7 +679,7 @@ const CATMETA=[{id:'main',label:'メイン',icon:'🔫'},{id:'sub',label:'サブ
 const CATALOG={
  main:[
   {id:'rifle',name:'アサルトライフル',icon:'🔫',price:0,kind:'gun',dmg:22,head:2,rate:115,mag:30,reload:1300,auto:true,spread:.012,pellets:1,kick:.012,desc:'これは、連射・万能の標準ライフルです。'},
-  {id:'rpg',name:'RPG',icon:'🚀',price:25,kind:'gun',explosive:true,dmg:110,head:1,rate:950,mag:4,reload:2100,auto:false,spread:0,pellets:1,kick:.07,desc:'これは、ロケットを発射いたします。爆発で範囲ダメージです。'},
+  {id:'rpg',name:'RPG',icon:'🚀',price:25,kind:'gun',explosive:true,dmg:50,head:1,rate:950,mag:1,reload:1400,auto:false,spread:0,pellets:1,kick:.07,desc:'これは、ロケットを発射いたします。爆風50、直撃100、1ラウンド16弾です。'},
   {id:'shotgun',name:'ショットガン',icon:'💥',price:30,kind:'gun',dmg:13,head:1.6,rate:720,mag:6,reload:1600,auto:false,spread:.055,pellets:7,kick:.045,desc:'これは、近距離で超火力・7発同時発射です。'},
   {id:'smg',name:'サブマシンガン',icon:'🔫',price:55,kind:'gun',dmg:13,head:1.8,rate:65,mag:40,reload:1100,auto:true,spread:.03,pellets:1,kick:.006,desc:'これは、超連射！弾幕で押し切ります。'},
   {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:120,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'これは、一撃必殺・超高威力です。'},
@@ -1098,7 +1098,7 @@ const WIN_POINTS=5;
 const player={pos:new THREE.Vector3(0,1.7,17), vel:new THREE.Vector3(), onGround:true};
 let knockX=0, knockZ=0; // 爆風の吹き飛び速度
 let recoilStreak=0; // ワイルドキャットの連射リコイル
-let flareLeft=2, flareZones=[];
+let flareLeft=2, flareZones=[]; let rpgLeft=16;
 let prevRight=false, batCharge=0, batCharging=false, katanaGuard=false;
 let shootAnimT=0, reloadStart=0, reloadDur=1;
 // サッチェル状態は前で宣言済み // 射撃／リロードアニメ // バットのタメ // フレアガンは1試合2弾まで／残留ゾーン
@@ -1222,7 +1222,7 @@ function updateHUD(){
  $('wave').textContent=Math.max(1,wave); $('left').textContent=enemies.length+toSpawn;
  $('ammo').innerHTML=ammo+' <small>/ ∞</small>';
  const d=curDef();
- if(d){ if(d.kind==='gun'){ $('ammo').innerHTML=d.infinite?'∞ <small>/ ∞</small>':d.flare?ammo+' <small>/ 残り'+flareLeft+'弾</small>':ammo+' <small>/ ∞</small>'; } else if(d.kind==='melee'){ $('ammo').innerHTML='∞ <small>近接</small>'; } else { $('ammo').innerHTML=charges+' <small>個</small>'; } $('weaponName').textContent=d.icon+' '+d.name+' ['+(wi+1)+']'; }
+ if(d){ if(d.kind==='gun'){ $('ammo').innerHTML=d.infinite?'∞ <small>/ ∞</small>':d.flare?ammo+' <small>/ 残り'+flareLeft+'弾</small>':d.explosive?ammo+' <small>/ 残り'+(inRange?'∞':rpgLeft)+'弾</small>':ammo+' <small>/ ∞</small>'; } else if(d.kind==='melee'){ $('ammo').innerHTML='∞ <small>近接</small>'; } else { $('ammo').innerHTML=charges+' <small>個</small>'; } $('weaponName').textContent=d.icon+' '+d.name+' ['+(wi+1)+']'; }
  document.querySelectorAll('#slotBtns button').forEach((b,i)=>b.classList.toggle('active',i===wi));
  const kh=$('keysHud'); if(kh)kh.textContent=keysBalance;
  const m=Math.floor(elapsed/60),s=Math.floor(elapsed%60); $('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
@@ -1284,7 +1284,7 @@ function spawnFoe(){
   return foeRef;
 }
 function startRound(countSec){
-  if(!inRange){ flareLeft=2; satchelLeft=3; // 全武器ラウンドごとに補充
+  if(!inRange){ flareLeft=2; rpgLeft=16; satchelLeft=3; // 全武器ラウンドごとに補充
     placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[]; }
   cleanupBattle();
   hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
@@ -1530,6 +1530,9 @@ function shoot(){
     updateHUD(); return;
   }
   if(w.explosive){
+    if(!inRange&&rpgLeft<=0){ feed('🚀 RPGは弾切れです。（それは次のラウンドにおいて回復します）'); updateHUD(); return; }
+    if(!inRange) rpgLeft--; ammo=0; if(slots[wi])slots[wi].ammo=0;
+    if(inRange||rpgLeft>0) setTimeout(startReload,250); // 1発ごとにリロード
     // RPG：ロケット弾を実体として発射し、着弾で爆発させる
     const rm=new THREE.Mesh(new THREE.BoxGeometry(.17,.17,.55),mat(0x9ca3af)); rm.castShadow=true;
     rm.position.copy(origin).add(aimDir.clone().multiplyScalar(.9)); rm.lookAt(rm.position.clone().add(aimDir)); scene.add(rm);
@@ -1658,7 +1661,7 @@ function detonateSatchels(){
   list.forEach(sc=>{ const pos=sc.mesh.position.clone(); scene.remove(sc.mesh); explodeAt(pos,5.2,sc.dmg||130,true,false); });
   feed('💣💥 サッチェルが起爆されました。'); return true;
 }
-function explodeAt(pos,radius,dmg,big,fromFoe){
+function explodeAt(pos,radius,dmg,big,fromFoe,fixed){
   // 爆風でサッチェルも起爆（連鎖）
   for(let i=placedSatchels.length-1;i>=0;i--){ const sc=placedSatchels[i];
     if(sc.mesh.position.distanceTo(pos)<radius+1){ placedSatchels.splice(i,1);
@@ -1672,14 +1675,14 @@ function explodeAt(pos,radius,dmg,big,fromFoe){
       const power=(1-pd/(radius+1.2))*14, dl=pd||1;
       knockX+=(player.pos.x-pos.x)/dl*power; knockZ+=(player.pos.z-pos.z)/dl*power;
       player.vel.y=Math.max(player.vel.y,3.5+power*.55); player.onGround=false;
-      if(fromFoe) hurtPlayer(Math.round(dmg*(1-Math.max(0,pd-1)/(radius+1)*.7)));
+      if(fromFoe) hurtPlayer(fixed?dmg:Math.round(dmg*(1-Math.max(0,pd-1)/(radius+1)*.7)));
     }
   }
   if(!fromFoe){
   enemies.slice().forEach(e=>{
     const d=Math.hypot(e.g.position.x-pos.x,e.g.position.z-pos.z);
     if(d<radius){
-      const fall=1-(d/radius)*.55; // 中心ほど大ダメージ
+      const fall=fixed?1:1-(d/radius)*.55; // RPGは固定ダメージ
       e.hp-=Math.round(dmg*fall); dmgPopup(Math.round(dmg*fall),false);
       const power=(1-d/radius)*15, dx=e.g.position.x-pos.x, dz=e.g.position.z-pos.z, dl=Math.hypot(dx,dz)||1;
       e.kbX=(e.kbX||0)+dx/dl*power; e.kbZ=(e.kbZ||0)+dz/dl*power; // 爆風で吹っ飛ぶ
@@ -1712,7 +1715,7 @@ function explodeProj(p){
     updateHUD(); return;
   }
   if(p.type==='grenade'||p.type==='rocket'){
-    explodeAt(pos,p.type==='rocket'?5.6:4.8,p.dmg,p.type==='rocket',p.foe);
+    explodeAt(pos,p.type==='rocket'?5.6:4.8,p.type==='rocket'?(p.direct?100:50):p.dmg,p.type==='rocket',p.foe,p.type==='rocket');
     if(inRange){ const seen=new Set(); rangeTargets.forEach(t=>{ const g=t.userData.rangeTarget;
       if(g&&!g.userData.down&&!seen.has(g)&&pos.distanceTo(g.position)<5.6){ seen.add(g); g.userData.down=true; g.rotation.x=-1.35;
         rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame();
@@ -1745,7 +1748,7 @@ function killEnemy(e,head){ e.deadT=0; dyingFoes.push(e);
   updateHUD();
 }
 function startReload(){
-  const d=curDef(); if(reloading||!d||d.kind!=='gun'||d.infinite||ammo===d.mag||(d.flare&&flareLeft<=0)) return; reloading=true; sReload(); $('reloadHint').textContent='🔄 リロード中…';
+  const d=curDef(); if(reloading||!d||d.kind!=='gun'||d.infinite||ammo===d.mag||(d.flare&&flareLeft<=0)||(d.explosive&&!inRange&&rpgLeft<=0)) return; reloading=true; sReload(); $('reloadHint').textContent='🔄 リロード中…';
   reloadStart=performance.now(); reloadDur=d.reload;
   setTimeout(()=>{ ammo=d.flare?Math.min(1,flareLeft):d.mag; if(slots[wi]&&slots[wi].def===d)slots[wi].ammo=ammo; reloading=false; $('reloadHint').textContent=''; gunGroup.rotation.x=0; gunGroup.rotation.z=0; updateHUD(); },d.reload);
 }
@@ -2130,7 +2133,7 @@ function animate(){
         if(!boom){ for(const o of obstacles){ if(o.top!==undefined&&p.mesh.position.y<o.top&&Math.abs(p.mesh.position.x-o.x)<Math.max(.2,o.hx-.3)&&Math.abs(p.mesh.position.z-o.z)<Math.max(.2,o.hz-.3)){ boom=true; break; } } }
         if(!boom&&p.foe){ if(Math.hypot(player.pos.x-p.mesh.position.x,player.pos.z-p.mesh.position.z)<1.4&&Math.abs(player.pos.y-p.mesh.position.y)<2.2) boom=true; }
         if(!boom&&inRange){ for(const t of rangeTargets){ const g=t.userData.rangeTarget; if(g&&!g.userData.down&&p.mesh.position.distanceTo(g.position)<1.2){ boom=true; break; } } }
-        if(!boom&&!p.foe){ for(const e of enemies){ if(p.mesh.position.y<2.7+e.g.position.y&&Math.hypot(e.g.position.x-p.mesh.position.x,e.g.position.z-p.mesh.position.z)<1.3){ boom=true; break; } } }
+        if(!boom&&!p.foe){ for(const e of enemies){ if(p.mesh.position.y<2.7+e.g.position.y&&Math.hypot(e.g.position.x-p.mesh.position.x,e.g.position.z-p.mesh.position.z)<1.3){ boom=true; p.direct=true; break; } } }
         if(boom){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1); }
         continue;
       }
