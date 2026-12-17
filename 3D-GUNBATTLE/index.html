@@ -1087,7 +1087,7 @@ function animateLobbyNPCs(t){
 // ---------- Game state ----------
 let playing=false, gameOver=false, inLobby=false;
 let yaw=0,pitch=0, hp=150, score=0,kills=0,best=0,wave=0, startTime=0, elapsed=0;
-let ammo=30, charges=0, reloading=false, lastShot=0, mouseDown=false;
+let ammo=30, charges=0, reloading=false, reloadTimer=null, lastShot=0, mouseDown=false;
 let projectiles=[], wasInGate=false, shopOpen=false, deployOpen=false, underlay='walk', shopFrom='lobby', deployFrom='walk', shopCat='main';
 let enemies=[], tracers=[], particles=[], enemyShots=[];
 let explosions=[], pendingBooms=[]; // 爆発エフェクト（火球・衝撃波・閃光）と誘爆キュー
@@ -1291,7 +1291,7 @@ function startRound(countSec){
   if(!inRange){ flareLeft=2; rpgLeft=16; satchelLeft=3; // 全武器ラウンドごとに補充
     placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[]; }
   cleanupBattle();
-  hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+  hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; cancelReload();
   buildViewmodel(curDef()); buildSlotButtons();
   player.pos.set(0,1.7,17); player.vel.set(0,0,0); resetLook();
   isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; jumpsLeft=2;
@@ -1428,7 +1428,7 @@ function updateFoe(dt){ if(window._online){ if(foeRef){ foeRef.walk+=dt*7; const
   if(w.kind==='melee'){
     if(dist<2.8){ e.shootCd=w.rate/1000*1.2; e.armR.rotation.x=-2.8;
       beep(300,.08,'sawtooth',.06,120);
-      hurtPlayer(w.id==='katana'?45:w.id==='bat'?35:25);
+      hurtPlayer(w.id==='katana'?45:w.id==='bat'?35:25,'melee',e);
       const kb=collide(player.pos.x+ux*1.3,player.pos.z+uz*1.3,feetY()); player.pos.x=kb.x; player.pos.z=kb.z;
     } else e.shootCd=.12;
     return;
@@ -1463,7 +1463,7 @@ function updateFoe(dt){ if(window._online){ if(foeRef){ foeRef.walk+=dt*7; const
     const to=player.pos.clone(); to.y-=.25;
     if(!hit){ to.x+=(Math.random()-.5)*3.2; to.y+=(Math.random()-.5)*1.8; to.z+=(Math.random()-.5)*3.2; }
     addTracer(from,to,0xff5555);
-    if(hit){ const headHit=Math.random()<.12; hurtPlayer(w.dmg*.30*(headHit?1.6:1)); }
+    if(hit){ const headHit=Math.random()<.12; hurtPlayer(w.dmg*.30*(headHit?1.6:1),'bullet',e); }
   }
 }
 function collide(x,z,feet){
@@ -1691,7 +1691,7 @@ function explodeAt(pos,radius,dmg,big,fromFoe,fixed){
       const power=(1-pd/(radius+1.2))*14, dl=pd||1;
       knockX+=(player.pos.x-pos.x)/dl*power; knockZ+=(player.pos.z-pos.z)/dl*power;
       player.vel.y=Math.max(player.vel.y,3.5+power*.55); player.onGround=false;
-      if(fromFoe) hurtPlayer(fixed?dmg:Math.round(dmg*(1-Math.max(0,pd-1)/(radius+1)*.7)));
+      if(fromFoe) hurtPlayer(fixed?dmg:Math.round(dmg*(1-Math.max(0,pd-1)/(radius+1)*.7)),'explosion');
     }
   }
   if(!fromFoe){
@@ -1763,23 +1763,28 @@ function killEnemy(e,head){ e.deadT=0; dyingFoes.push(e);
   if(enemies.length===0) endRound('you',head); else feed('💥 エリミネーション！ 残り'+enemies.length+'人');
   updateHUD();
 }
+function cancelReload(){
+  if(reloadTimer){ clearTimeout(reloadTimer); reloadTimer=null; }
+  reloading=false; const rh=$('reloadHint'); if(rh)rh.textContent='';
+}
 function startReload(){
   const d=curDef(); if(reloading||!d||d.kind!=='gun'||d.infinite||ammo===d.mag||(d.flare&&flareLeft<=0)||(d.explosive&&!inRange&&rpgLeft<=0)) return; reloading=true; sReload(); $('reloadHint').textContent='🔄 リロード中…';
   reloadStart=performance.now(); reloadDur=d.reload;
-  setTimeout(()=>{ ammo=d.flare?Math.min(1,flareLeft):d.mag; if(slots[wi]&&slots[wi].def===d)slots[wi].ammo=ammo; reloading=false; $('reloadHint').textContent=''; gunGroup.rotation.x=0; gunGroup.rotation.z=0; updateHUD(); },d.reload);
+  reloadTimer=setTimeout(()=>{ reloadTimer=null; ammo=d.flare?Math.min(1,flareLeft):d.mag; if(slots[wi]&&slots[wi].def===d)slots[wi].ammo=ammo; cancelReload(); $('reloadHint').textContent=''; gunGroup.rotation.x=0; gunGroup.rotation.z=0; updateHUD(); },d.reload);
 }
 function switchSlot(i){
-  if(i===wi||!slots[i]) return; reloading=false; if(slots[wi]){ slots[wi].ammo=ammo; slots[wi].charges=charges; }
+  if(i===wi||!slots[i]) return; cancelReload(); if(slots[wi]){ slots[wi].ammo=ammo; slots[wi].charges=charges; }
   wi=i; ammo=slots[wi].ammo; charges=slots[wi].charges; buildViewmodel(curDef()); switchAnimT=1; beep(520,.09,'square',.07,880); updateHUD();
 }
 function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
-function hurtPlayer(dmg){
+function hurtPlayer(dmg,source,attacker){
   if(gameOver||roundPhase!=='fight')return;
-  if(katanaGuard){ sHit(true); addParticles(camera.position.clone().add(new THREE.Vector3(0,-.1,-1)),0xfde68a,10);
-    if(foeRef&&foeRef.hp>0){ const rd=Math.max(5,Math.round(dmg)); foeRef.hp-=rd; dmgPopup(rd,true);
-      addTracer(camera.position.clone(),foeRef.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0xfde68a);
+  if(katanaGuard&&source==='bullet'){ sHit(true); addParticles(camera.position.clone().add(new THREE.Vector3(0,-.1,-1)),0xfde68a,10);
+    const target=(attacker&&attacker.hp>0)?attacker:foeRef;
+    if(target&&target.hp>0){ const rd=Math.max(5,Math.round(dmg)); target.hp-=rd; dmgPopup(rd,true);
+      addTracer(camera.position.clone(),target.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0xfde68a);
       feed('🗡️ 弾を跳ね返して'+rd+'ダメージ！');
-      if(foeRef.hp<=0) killEnemy(foeRef,false); }
+      if(target.hp<=0) killEnemy(target,false); }
     return; } hp-=dmg; sHurt(); $('damageVignette').classList.add('hit'); setTimeout(()=>$('damageVignette').classList.remove('hit'),180);
   if(hp<=0){ hp=0; endRound('foe',false); } updateHUD();
 }
@@ -2323,13 +2328,13 @@ function openDeploy(from){
 function closeDeploy(){ $('deployScreen').classList.add('hidden'); deployOpen=false; }
 function deployGo(){
   if(deployFrom==='range'){ // 射撃場：無料で好きな武器を試せる（ロビーの装備には影響しない）
-    closeDeploy(); buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+    closeDeploy(); buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; cancelReload();
     buildViewmodel(curDef()); buildSlotButtons(); updateHUD();
     feed('🎯 '+curDef().icon+curDef().name+' を試し撃ち！');
     return;
   }
   if(deployFrom==='match'){ // 待機時間中のロードアウト変更：試合はそのまま続く
-    closeDeploy(); buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+    closeDeploy(); buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; cancelReload();
     buildViewmodel(curDef()); buildSlotButtons(); updateHUD(); saveGame();
     feed('🎒 ロードアウト変更！メインは '+curDef().icon+curDef().name);
     return;
@@ -2339,7 +2344,7 @@ function deployGo(){
 function enterLobbyWalk(lock){ if(typeof groundGroup!=='undefined') groundGroup.visible=false;
   if(emoteOn) setEmote(false);
   cleanupBattle();
-  hp=150; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false; buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
+  hp=150; wave=0; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; cancelReload(); buildViewmodel(curDef()); buildSlotButtons(); underlay='walk';
   player.pos.set(0,1.7,17); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
   placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[];
@@ -2510,7 +2515,7 @@ function enterRange(){ groundGroup.visible=true; gunGroup.visible=true; if(playe
   inRange=true; rangeHitCount=0;
   if(emoteOn) setEmote(false);
   cleanupBattle(); spawnRangeTargets(); rangeGroup.visible=true; mapGroup.visible=false; wallGroup.visible=false; // マップの壁は見えない壁
-  hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; reloading=false;
+  hp=150; buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; cancelReload();
   buildViewmodel(curDef()); buildSlotButtons(); updateHUD();
   player.pos.set(0,1.7,24); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; player.onGround=true;
   gameOver=false; playing=true; inLobby=false; lobbyGroup.visible=false; roundPhase='range'; foeRef=null;
