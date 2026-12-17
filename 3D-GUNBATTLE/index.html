@@ -1357,15 +1357,20 @@ function updateFoe(dt){
   if(e.stun>0){ e.stun-=dt; if(Math.random()<dt*6) addParticles(e.g.position.clone().add(new THREE.Vector3(0,2.4,0)),0xfacc15,2); return; }
   e.switchCd=(e.switchCd||0)-dt;
   if(e.loadout&&e.switchCd<=0){ const d0=Math.hypot(player.pos.x-e.g.position.x,player.pos.z-e.g.position.z);
-    const want=d0<3.2?e.loadout.melee:d0<9?e.loadout.sub:e.loadout.main;
-    if(want&&want!==e.weapon){ e.weapon=want; foeWeapon=want; e.switchCd=1.2; } }
+    let want;
+    if(d0<3.5) want=e.loadout.melee;
+    else if(e.weapon===e.loadout.main) want=e.loadout.sub;
+    else if(e.weapon===e.loadout.sub) want=Math.random()<.35?e.loadout.melee:e.loadout.main;
+    else want=e.loadout.main;
+    e.weapon=want; foeWeapon=want; e.switchCd=2.2+Math.random()*1.8;
+    if(want===e.loadout.melee) e.mode='rush'; }
   const w=e.weapon, pref=foePrefRange(w);
   // 思考：接近／間合い維持／回り込み／突撃／後退
   e.thinkT-=dt;
   if(e.thinkT<=0){ e.thinkT=.7+Math.random()*.9;
     if(Math.random()<.55) e.strafe*=-1;
     const r=Math.random();
-    e.mode=dist>pref+4?(r<.18?'rush':r<.55?'approach':'strafe'):dist<pref-2.2?(r<.65?'retreat':'strafe'):(r<.6?'strafe':r<.88?'hold':'rush');
+    e.mode=dist>pref+4?(r<.25?'rush':r<.5?'approach':r<.8?'strafe':'hold'):dist<pref-2.2?(r<.4?'retreat':r<.75?'strafe':'rush'):(r<.35?'strafe':r<.6?'hold':r<.85?'rush':'retreat');
     if(e.hp<50&&r<.75) e.mode='cover'; // HPが減ったら遮蔽物へ下がる
     if(e.hp<30) e.mode='cover';
   }
