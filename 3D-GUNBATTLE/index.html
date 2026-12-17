@@ -1769,14 +1769,18 @@ function startReload(){
   setTimeout(()=>{ ammo=d.flare?Math.min(1,flareLeft):d.mag; if(slots[wi]&&slots[wi].def===d)slots[wi].ammo=ammo; reloading=false; $('reloadHint').textContent=''; gunGroup.rotation.x=0; gunGroup.rotation.z=0; updateHUD(); },d.reload);
 }
 function switchSlot(i){
-  if(i===wi||reloading||!slots[i]) return; if(slots[wi]){ slots[wi].ammo=ammo; slots[wi].charges=charges; }
+  if(i===wi||!slots[i]) return; reloading=false; if(slots[wi]){ slots[wi].ammo=ammo; slots[wi].charges=charges; }
   wi=i; ammo=slots[wi].ammo; charges=slots[wi].charges; buildViewmodel(curDef()); switchAnimT=1; beep(520,.09,'square',.07,880); updateHUD();
 }
 function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
 function hurtPlayer(dmg){
   if(gameOver||roundPhase!=='fight')return;
   if(katanaGuard){ sHit(true); addParticles(camera.position.clone().add(new THREE.Vector3(0,-.1,-1)),0xfde68a,10);
-    if(Math.random()<.35) feed('🗡️ 弾を跳ね返しました。'); return; } hp-=dmg; sHurt(); $('damageVignette').classList.add('hit'); setTimeout(()=>$('damageVignette').classList.remove('hit'),180);
+    if(foeRef&&foeRef.hp>0){ const rd=Math.max(5,Math.round(dmg)); foeRef.hp-=rd; dmgPopup(rd,true);
+      addTracer(camera.position.clone(),foeRef.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0xfde68a);
+      feed('🗡️ 弾を跳ね返して'+rd+'ダメージ！');
+      if(foeRef.hp<=0) killEnemy(foeRef,false); }
+    return; } hp-=dmg; sHurt(); $('damageVignette').classList.add('hit'); setTimeout(()=>$('damageVignette').classList.remove('hit'),180);
   if(hp<=0){ hp=0; endRound('foe',false); } updateHUD();
 }
 function cleanupBattle(){
