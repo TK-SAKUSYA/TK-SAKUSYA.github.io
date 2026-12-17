@@ -1368,7 +1368,7 @@ function updateFoe(dt){
   // 思考：接近／間合い維持／回り込み／突撃／後退
   e.thinkT-=dt;
   if(e.thinkT<=0){ e.thinkT=.7+Math.random()*.9;
-    if(Math.random()<.55) e.strafe*=-1;
+    if(Math.random()<.8) e.strafe*=-1;
     const r=Math.random();
     e.mode=dist>pref+4?(r<.25?'rush':r<.5?'approach':r<.8?'strafe':'hold'):dist<pref-2.2?(r<.4?'retreat':r<.75?'strafe':'rush'):(r<.35?'strafe':r<.6?'hold':r<.85?'rush':'retreat');
     if(e.hp<50&&r<.75) e.mode='cover'; // HPが減ったら遮蔽物へ下がる
@@ -1378,7 +1378,7 @@ function updateFoe(dt){
   if(e.mode==='approach') radial=dist>pref?0.75:0; else if(e.mode==='rush') radial=dist>pref*.8?1:.25;
   else if(e.mode==='retreat'||e.mode==='cover') radial=-1;
   else if(e.mode==='hold') radial=dist>pref+1?.6:dist<pref-1?-.6:0;
-  const strafeAmt=e.mode==='strafe'?1.15:e.mode==='cover'?1.15:e.mode==='hold'?.85:.7;
+  const strafeAmt=e.mode==='strafe'?1.6:e.mode==='cover'?1.4:e.mode==='hold'?1.1:1.0;
   let mx=ux*radial+(-uz)*e.strafe*strafeAmt, mz=uz*radial+(ux)*e.strafe*strafeAmt;
   const ml=Math.hypot(mx,mz); if(ml>1){mx/=ml;mz/=ml;}
   // アクション：スライディング／しゃがみ／ジャンプ
