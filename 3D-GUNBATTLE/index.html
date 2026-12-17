@@ -931,7 +931,9 @@ function makeSign(text,color,x,y,z,ry,w){
   const cv=document.createElement('canvas'); cv.width=512; cv.height=128;
   const cx=cv.getContext('2d'); cx.fillStyle='rgba(8,10,16,.92)'; cx.fillRect(0,0,512,128);
   cx.strokeStyle=color; cx.lineWidth=8; cx.strokeRect(6,6,500,116);
-  cx.font='900 58px sans-serif'; cx.textAlign='center'; cx.textBaseline='middle';
+  let fs=58; cx.font='900 '+fs+'px sans-serif';
+  while(cx.measureText(text).width>460&&fs>20){ fs-=2; cx.font='900 '+fs+'px sans-serif'; }
+  cx.textAlign='center'; cx.textBaseline='middle';
   cx.fillStyle=color; cx.shadowColor=color; cx.shadowBlur=18; cx.fillText(text,256,68);
   const tex=new THREE.CanvasTexture(cv);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w||7,(w||7)/4),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
