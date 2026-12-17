@@ -682,7 +682,7 @@ const CATALOG={
   {id:'rpg',name:'RPG',icon:'🚀',price:25,kind:'gun',explosive:true,dmg:50,head:1,rate:950,mag:1,reload:1400,auto:false,spread:0,pellets:1,kick:.07,desc:'これは、ロケットを発射いたします。爆風50、直撃100、1ラウンド16弾です。'},
   {id:'shotgun',name:'ショットガン',icon:'💥',price:30,kind:'gun',dmg:13,head:1.6,rate:720,mag:6,reload:1600,auto:false,spread:.055,pellets:7,kick:.045,desc:'これは、近距離で超火力・7発同時発射です。'},
   {id:'smg',name:'サブマシンガン',icon:'🔫',price:55,kind:'gun',dmg:13,head:1.8,rate:65,mag:40,reload:1100,auto:true,spread:.03,pellets:1,kick:.006,desc:'これは、超連射！弾幕で押し切ります。'},
-  {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:120,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'これは、一撃必殺・超高威力です。'},
+  {id:'sniper',name:'スナイパーライフル',icon:'🎯',price:95,kind:'gun',dmg:75,head:2,rate:1150,mag:5,reload:1900,auto:false,spread:0,pellets:1,kick:.06,desc:'これは、一撃必殺・超高威力です。'},
   {id:'wildcat',name:'ワイルドキャット',icon:'🐆',price:65,kind:'gun',dmg:14,head:1.8,rate:80,mag:36,reload:650,auto:true,spread:.02,pellets:1,kick:.01,recoil:true,desc:'これは、金色の連射銃！リロードは超速いですが、リコイルで照準がズレます。'}
  ],
  sub:[
@@ -1093,7 +1093,7 @@ let enemies=[], tracers=[], particles=[], enemyShots=[];
 let explosions=[], pendingBooms=[]; // 爆発エフェクト（火球・衝撃波・閃光）と誘爆キュー
 let toSpawn=0, spawnTimer=0, betweenWaves=false, waveTimer=0;
 // ===== 1v1マッチ状態 =====
-let matchYou=0, matchFoeScore=0, roundPhase='lobby', phaseT=0, lastCountSec=99, foeRef=null, foeName='RIVAL', foeWeapon=null;
+let matchYou=0, matchFoeScore=0, roundPhase='lobby', phaseT=0, lastCountSec=99, foeRef=null, foeName='RIVAL', foeWeapon=null, matchFoe=null;
 const WIN_POINTS=5;
 const player={pos:new THREE.Vector3(0,1.7,17), vel:new THREE.Vector3(), onGround:true};
 let knockX=0, knockZ=0; // 爆風の吹き飛び速度
@@ -1249,11 +1249,14 @@ const FOE_NAMES=['BLOCK BOY','NEON GIRL','SNIPER KID','DARK ACE','TURBO REX','PI
 function randomFoeWeapon(){ const pool=[].concat(CATALOG.main,CATALOG.sub,CATALOG.melee).filter(w=>!w.flare); return pool[Math.floor(Math.random()*pool.length)]; }
 function foePrefRange(w){ if(w.kind==='melee')return 1.9; if(w.id==='shotgun')return 7.5; if(w.id==='sniper')return 19; if(w.id==='rpg')return 16; if(w.id==='revolver')return 13; if(w.id==='smg'||w.id==='mpistol')return 9; return 12; }
 function spawnFoe(){
-  foeWeapon=randomFoeWeapon();
-  foeName=FOE_NAMES[Math.floor(Math.random()*FOE_NAMES.length)];
+  if(!matchFoe){ const pickW=a=>a[Math.floor(Math.random()*a.length)];
+    matchFoe={name:FOE_NAMES[Math.floor(Math.random()*FOE_NAMES.length)],
+      loadout:{main:pickW(CATALOG.main),sub:pickW(CATALOG.sub.filter(w=>!w.flare)),melee:pickW(CATALOG.melee),util:pickW(CATALOG.util)},
+      look:null}; }
+  foeName=matchFoe.name; foeWeapon=matchFoe.loadout.main;
   const g=new THREE.Group(); g.position.set(0,0,-22);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  const av=makeRobloxAvatar(g,{
+  if(!matchFoe.look) matchFoe.look={
     shirt:pick(COLORS), pants:pick([0x1e3a5f,0x111827,0x374151,0x7c2d12,0x14532d,0x581c87]),
     skin:pick([0xf5cd30,0xf5cd30,0xf5cd30,0xfcd9b8,0xc68642]),
     accent:pick([0xffffff,0xfacc15,0x111827,0xfbcfe8]),
@@ -1261,7 +1264,8 @@ function spawnFoe(){
     hair:pick(['cap','spiky','flat','mohawk','none']),
     hairColor:pick([0x3b2314,0x111827,0xfacc15,0xec4899,0x06b6d4,0xdc2626]),
     capColor:pick(COLORS), headphones:Math.random()<.25
-  });
+  };
+  const av=makeRobloxAvatar(g,matchFoe.look);
   const head=av.head, torso=av.torso, armL=av.armL, armR=av.armR, legL=av.legL, legR=av.legR;
   // 武器モデル（右手に持つ。種類で見た目が変わる）
   const w=foeWeapon, hand=armR;
@@ -1278,7 +1282,7 @@ function spawnFoe(){
   scene.add(g);
   foeRef={g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:150,maxHp:150,stun:0,
     speed:w.kind==='melee'?5.9:(w.id==='sniper'?4.6:5.2),shootCd:1.4,strafe:Math.random()<.5?1:-1,strafeT:0,
-    walk:Math.random()*10,armL:armL,armR:armR,legL:legL,legR:legR,weapon:w,
+    walk:Math.random()*10,armL:armL,armR:armR,legL:legL,legR:legR,weapon:w,loadout:matchFoe.loadout,switchCd:0,
     velY:0,onGround:true,jumps:2,thinkT:0,mode:'approach',slideT:0,crouchT:0,actCd:1+Math.random()*2,burst:4};
   enemies=[foeRef];
   return foeRef;
@@ -1351,6 +1355,10 @@ function updateFoe(dt){
     return;
   }
   if(e.stun>0){ e.stun-=dt; if(Math.random()<dt*6) addParticles(e.g.position.clone().add(new THREE.Vector3(0,2.4,0)),0xfacc15,2); return; }
+  e.switchCd=(e.switchCd||0)-dt;
+  if(e.loadout&&e.switchCd<=0){ const d0=Math.hypot(player.pos.x-e.g.position.x,player.pos.z-e.g.position.z);
+    const want=d0<3.2?e.loadout.melee:d0<9?e.loadout.sub:e.loadout.main;
+    if(want&&want!==e.weapon){ e.weapon=want; foeWeapon=want; e.switchCd=1.2; } }
   const w=e.weapon, pref=foePrefRange(w);
   // 思考：接近／間合い維持／回り込み／突撃／後退
   e.thinkT-=dt;
@@ -1900,7 +1908,7 @@ function animate(){
   if(inLobby){
     // walk around the 3D lobby (no enemies / no shooting)
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
-    const sprintL=(keys['ShiftLeft']||keys['ShiftRight'])?1.55:1;
+    const sprintL=(keys['ShiftLeft']||keys['ShiftRight'])?1:1;
     let mxL=0,mzL=0;
     if(keys['KeyW'])mzL-=1; if(keys['KeyS'])mzL+=1; if(keys['KeyA'])mxL-=1; if(keys['KeyD'])mxL+=1;
     if(joy.x||joy.y){mxL+=joy.x; mzL+=joy.y;}
@@ -1995,7 +2003,7 @@ function animate(){
       if(Math.floor(roundTimeLeft)!==updateHUD._sec){ updateHUD._sec=Math.floor(roundTimeLeft); updateHUD(); } }
     // movement
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
-    const sprint=(keys['ShiftLeft']||keys['ShiftRight'])?1.55:1;
+    const sprint=(keys['ShiftLeft']||keys['ShiftRight'])?1:1;
     let mx=0,mz=0;
     if((roundPhase==='fight'||roundPhase==='range')&&!batCharging){
       if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1; if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1;
@@ -2330,7 +2338,7 @@ function enterLobbyWalk(lock){ if(typeof groundGroup!=='undefined') groundGroup.
   if(lock===false) return; // 起動直後はユーザー操作がないので音声だけ止めておく
   try{ac();}catch(e){}
 }
-function startGame(){ groundGroup.visible=true; gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false;
+function startGame(){ matchFoe=null; groundGroup.visible=true; gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false;
   lockTried=false;
   // PLAYボタン／ゲート／Enter：1v1マッチ開始（5秒待機→FIGHT、先に5点で勝利）
   matchYou=0; matchFoeScore=0; score=0; kills=0; wave=0; runKeys=0; flareLeft=2; satchelLeft=3; placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[];
