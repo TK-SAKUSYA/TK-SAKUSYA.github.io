@@ -690,7 +690,7 @@ const CATALOG={
  sub:[
   {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:12,dmgMin:6,falloff:[50,100],head:1.25,rate:130,mag:13,reserve:91,reload:1060,equip:.2,move:1,auto:false,spread:.009,pellets:1,kick:.02,desc:'これは、装着0.2秒・ダメージ12〜6・13/91弾です。'},
   {id:'mpistol',name:'マシンピストル',icon:'🔫',price:45,kind:'gun',dmg:16,head:1.8,rate:95,mag:24,reload:1000,auto:true,spread:.022,pellets:1,kick:.009,desc:'これは、サブなのにフルオート連射です。'},
-  {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'これは、サブとは思えない破壊力です。'},
+  {id:'revolver',name:'リボルバー',icon:'🔫',price:25,kind:'gun',dmg:30,dmgMin:15,falloff:[75,150],head:1.33,rate:400,mag:6,reserve:36,reload:1800,equip:.6,move:.95,auto:false,spread:.002,pellets:1,kick:.05,desc:'これは、装着0.6秒・ダメージ30〜15・6/36弾です。'},
   {id:'flare',name:'フレアガン',icon:'🟢',price:10,kind:'gun',dmg:20,head:1,rate:250,mag:1,reserve:1,reload:770,equip:1.3,move:1.1,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'これは、装着1.3秒・移動+10%・炎ダメージ50/秒・1/1弾です。'},
   {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:300,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'これは、二丁拳銃！弾数無限・リロード不要・リコイル無しです。'}
  ],
@@ -866,12 +866,12 @@ function buildViewmodel(def){
     box(.08,.3,.08,0x111827,0,-.24,.02,G); stripe(.09,.05,.09,0xa855f7,0,-.16,.02); // ロングマガジン
     box(.1,.2,.12,0x374151,0,-.14,.14,G);
     stripe(.14,.05,.2,0xa855f7,0,.12,-.05); stripe(.04,.07,.04,0xfacc15,0,.15,-.18);
-  } else if(id==='revolver'){
-    gunBody=box(.12,.16,.34,0x4a044e,0,.03,-.08,G);
-    gunBarrel=box(.07,.07,.32,0x2e1065,0,.06,-.38,G); stripe(.09,.09,.06,0xc084fc,0,.06,-.5);
-    const cyl=box(.15,.15,.14,0x9ca3af,0,.02,-.02,G); stripe(.16,.05,.15,0x6b7280,0,.02,-.02); // シリンダー
-    box(.11,.24,.13,0x78350f,0,-.16,.12,G); stripe(.12,.06,.14,0xfacc15,0,-.26,.12); // 金のグリップ底
-    stripe(.04,.08,.04,0xfacc15,0,.15,-.24); stripe(.13,.04,.12,0xc084fc,0,.12,.02);
+  } else if(id==='revolver'){ // 画像1：銀色＋黒グリップ
+    gunBody=box(.12,.17,.34,0xd1d5db,0,.03,-.08,G);
+    gunBarrel=box(.07,.08,.36,0xe5e7eb,0,.07,-.4,G); stripe(.09,.1,.06,0x9ca3af,0,.07,-.56);
+    const cyl=box(.16,.16,.15,0xc0c6ce,0,.02,-.02,G); stripe(.17,.05,.16,0x8a939e,0,.02,-.02);
+    box(.11,.28,.14,0x111827,0,-.18,.13,G);
+    stripe(.04,.07,.04,0x9ca3af,0,.16,-.24);
   } else { // assault rifle
     gunBody=box(.16,.22,.62,0x1f2937,0,0,0,G);
     gunBarrel=box(.07,.07,.42,0x111827,0,.06,-.48,G); stripe(.1,.1,.1,0x6b7280,0,.06,-.66); // マズル
