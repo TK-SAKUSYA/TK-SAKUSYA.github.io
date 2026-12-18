@@ -697,7 +697,8 @@ const CATALOG={
  melee:[
   {id:'knife',name:'ナイフ',icon:'🔪',price:20,kind:'melee',dmg:40,rate:600,equip:.45,move:1.1,desc:'これは、装着0.45秒・移動+10%・ダメージ40・背後突き150です。'},
   {id:'katana',name:'カタナ',icon:'🗡️',price:45,kind:'melee',dmg:45,rate:700,equip:.65,move:1,desc:'これは、装着0.65秒・ダメージ45・右クリックで1秒反射（待ち4秒）です。'},
-  {id:'sickle',name:'鎌',icon:'🌙',price:55,kind:'melee',dmg:42,rate:650,equip:.5,move:1.05,desc:'これは、オリジナル！装着0.5秒・移動+5%・ダメージ42です。'}
+  {id:'sickle',name:'鎌',icon:'🌙',price:55,kind:'melee',dmg:42,rate:650,equip:.5,move:1.05,desc:'これは、オリジナル！装着0.5秒・移動+5%・ダメージ42です。'},
+  {id:'racket',name:'ラケット',icon:'🏸',price:30,kind:'melee',dmg:35,rate:550,equip:.4,move:1.08,desc:'これは、黒いバドミントンラケットです。右クリックで打ち、左クリックはためて吹き飛ばします。'}
  ],
  util:[
   {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:75,equip:.85,move:1,desc:'これは、装着0.85秒・爆発ダメージ75・爆破2秒です。'},
@@ -760,6 +761,15 @@ function buildViewmodel(def){
     const grip=box(.07,.09,.3,0x111318,0,-.03,.1,G); grip.rotation.x=.25;        // 黒グリップ
     for(let k=0;k<4;k++){ const rib=box(.085,.1,.03,0x23262e,0,-.03+k*.012,.02+k*.07,G); rib.rotation.x=.25; } // グリップの溝
   }
+  else if(id==='racket'){ // 黒いバドミントンラケット
+      box(.05,.05,.5,0x111827,0,0,-.05,G); // シャフト
+      box(.07,.12,.22,0x000000,0,-.02,.22,G); // グリップ
+      // フレーム（楕円っぽく箱で）
+      stripe(.34,.04,.04,0x111827,0,.34,-.62); stripe(.34,.04,.04,0x111827,0,-.18,-.62);
+      stripe(.04,.52,.04,0x111827,-.17,.08,-.62); stripe(.04,.52,.04,0x111827,.17,.08,-.62);
+      // ガット
+      for(let k=-2;k<=2;k++){ stripe(.012,.48,.012,0xd1d5db,k*.07,.08,-.62); stripe(.3,.012,.012,0xd1d5db,0,.08+k*.1,-.62); }
+    }
   else if(id==='bat'){ box(.09,.09,.85,0xb45309,0,0,-.22,G); box(.12,.12,.2,0x92400e,0,0,-.55,G);
       [-.62,-.45,-.28].forEach(z=>stripe(.13,.13,.05,0xfacc15,0,0,z)); // テープ巻き
       stripe(.1,.1,.16,0x111827,0,0,.16); }
@@ -1639,6 +1649,7 @@ function meleeAttack(def){
     const dmg=Math.round(def.dmg*(isHead?1.5:(h.object.userData.part==='leg'?.7:1)));
     e.hp-=dmg; dmgPopup(dmg,isHead); if(window._online&&conn&&conn.open)conn.send({t:'dmg',dmg:dmg}); sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
     addParticles(h.point,0xe5e7eb,8);
+    if(def.id==='racket'){ const kb=mDir.clone(); kb.y=.45; e.g.position.addScaledVector(kb,4.5); feed('🏸 スマッシュ！相手を吹き飛ばしました！'); }
     if(e.hp<=0) killEnemy(e,isHead);
   }
   updateHUD();
