@@ -2263,7 +2263,7 @@ function renderSlots(){
     CATMETA.forEach(c=>{ const d=defOf(c.id,loadoutSel[c.id]); const b=document.createElement('button'); b.type='button'; b.className='slotRow'; b.innerHTML='<span class="cat">'+c.label+'</span><b>'+d.icon+' '+d.name+'</b><span style="opacity:.6;font-size:12px">変更 ›</span>'; b.addEventListener('click',()=>openDeploy('walk')); el.appendChild(b); });
   }
 }
-function weaponClass(d){ return d.id==='distortion'?'密輸品':d.id==='epistol'?'プライム':'標準'; } // 分類：標準／プライム／禁制品
+function weaponClass(d){ return d.id==='distortion'?'密輸品':(d.id==='epistol'||d.id==='medkit')?'プライム':'標準'; } // 分類：標準／プライム／禁制品
 let shopSel=null;
 function renderShop(){
   updateKeysUI();
