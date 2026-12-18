@@ -691,7 +691,7 @@ const CATALOG={
   {id:'pistol',name:'ピストル',icon:'🔫',price:0,kind:'gun',dmg:12,dmgMin:6,falloff:[50,100],head:1.25,rate:130,mag:13,reserve:91,reload:1060,equip:.2,move:1,auto:false,spread:.009,pellets:1,kick:.02,desc:'これは、装着0.2秒・ダメージ12〜6・13/91弾です。'},
   {id:'mpistol',name:'マシンピストル',icon:'🔫',price:45,kind:'gun',dmg:16,head:1.8,rate:95,mag:24,reload:1000,auto:true,spread:.022,pellets:1,kick:.009,desc:'これは、サブなのにフルオート連射です。'},
   {id:'revolver',name:'リボルバー',icon:'🔫',price:75,kind:'gun',dmg:85,head:2.2,rate:520,mag:6,reload:1500,auto:false,spread:.002,pellets:1,kick:.05,desc:'これは、サブとは思えない破壊力です。'},
-  {id:'flare',name:'フレアガン',icon:'🟢',price:60,kind:'gun',dmg:20,head:1,rate:600,mag:1,reload:1500,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'これは、ラウンドごとに2弾！大きな緑の炎と煙が残留し、離れても継続ダメージです。'},
+  {id:'flare',name:'フレアガン',icon:'🟢',price:10,kind:'gun',dmg:20,head:1,rate:250,mag:1,reserve:1,reload:770,equip:1.3,move:1.1,auto:false,spread:0,pellets:1,kick:0,flare:true,desc:'これは、装着1.3秒・移動+10%・炎ダメージ50/秒・1/1弾です。'},
   {id:'epistol',name:'エネルギーピストル',icon:'⚡',price:300,kind:'gun',dmg:15,head:1.8,rate:110,mag:999,reload:0,auto:true,spread:.014,pellets:1,kick:0,infinite:true,desc:'これは、二丁拳銃！弾数無限・リロード不要・リコイル無しです。'}
  ],
  melee:[
@@ -2205,9 +2205,9 @@ function animate(){
       z.light.intensity=3.6+Math.sin(performance.now()*.02)*1.1; z.core.scale.set(1.9,1.9,1.9);
       enemies.forEach(e=>{ if(Math.hypot(e.g.position.x-z.pos.x,e.g.position.z-z.pos.z)<3.6) e.burnT=5; }); // 離れても5秒継続
       if(z.t<=0){ scene.remove(z.light); scene.remove(z.core); flareZones.splice(i,1); } }
-    enemies.forEach(e=>{ if(e.burnT>0){ e.burnT-=dt; e.burnAcc=(e.burnAcc||0)+dt*9;
+    enemies.forEach(e=>{ if(e.burnT>0){ e.burnT-=dt; e.burnAcc=(e.burnAcc||0)+dt*50;
       if(Math.random()<.5) addParticles(e.g.position.clone().add(new THREE.Vector3(0,1.4,0)),0x4ade80,1);
-      if(e.burnAcc>=9){ e.burnAcc-=9; e.hp-=9; dmgPopup(9,false); sHit(false); updateHUD();
+      if(e.burnAcc>=10){ e.burnAcc-=10; e.hp-=10; dmgPopup(10,false); sHit(false); updateHUD();
         if(e.hp<=0&&roundPhase==='fight') killEnemy(e,false); } } });
     // tracers fade
     for(let i=tracers.length-1;i>=0;i--){ tracers[i].life-=dt; tracers[i].line.material.opacity=Math.max(0,tracers[i].life/.07); if(tracers[i].life<=0){scene.remove(tracers[i].line); tracers.splice(i,1);} }
