@@ -2201,7 +2201,15 @@ function animate(){
         if(stuck){ p.mesh.rotation.set(0,Math.atan2(p.vel.x,p.vel.z),0); placedSatchels.push({mesh:p.mesh,dmg:p.dmg}); projectiles.splice(i,1); beep(990,.08,'sine',.1); feed('💣 サッチェルが貼り付きました。右クリックで起爆できます。'); }
         continue;
       }
-      if(p.mesh.position.y<.15){p.mesh.position.y=.15; p.vel.y*=-.35; p.vel.x*=.7; p.vel.z*=.7;} if(p.fuse<=0){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1);} }
+      if(p.mesh.position.y<.15){p.mesh.position.y=.15; p.vel.y*=-.35; p.vel.x*=.7; p.vel.z*=.7;}
+      // 壁に跳ね返る
+      if(Math.abs(p.mesh.position.x)>30.5){ p.mesh.position.x=Math.sign(p.mesh.position.x)*30.5; p.vel.x*=-.6; }
+      if(Math.abs(p.mesh.position.z)>30.5){ p.mesh.position.z=Math.sign(p.mesh.position.z)*30.5; p.vel.z*=-.6; }
+      for(const o of obstacles){ if(o.top!==undefined&&p.mesh.position.y<o.top&&Math.abs(p.mesh.position.x-o.x)<Math.max(.25,o.hx-.2)&&Math.abs(p.mesh.position.z-o.z)<Math.max(.25,o.hz-.2)){
+        const dx=p.mesh.position.x-o.x, dz=p.mesh.position.z-o.z;
+        if(Math.abs(dx)/(o.hx||1)>Math.abs(dz)/(o.hz||1)){ p.vel.x*=-.6; p.mesh.position.x=o.x+Math.sign(dx||1)*(o.hx); }
+        else { p.vel.z*=-.6; p.mesh.position.z=o.z+Math.sign(dz||1)*(o.hz); } break; } }
+      if(p.fuse<=0){ explodeProj(p); scene.remove(p.mesh); projectiles.splice(i,1);} }
     // フレア残留ゾーン：緑の光と煙＋触れた敵に継続ダメージ
     for(let i=flareZones.length-1;i>=0;i--){ const z=flareZones[i]; z.t-=dt;
       addParticles(z.pos.clone().add(new THREE.Vector3((Math.random()-.5)*5.6,Math.random()*2.8,(Math.random()-.5)*5.6)),Math.random()<.6?0x4ade80:0xbbf7d0,4);
