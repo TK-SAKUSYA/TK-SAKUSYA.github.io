@@ -530,6 +530,7 @@ canvas{display:block}
 (function(){
 "use strict";
 window.addEventListener('error',function(ev){
+  if(performance.now()>8000) return; // 起動直後だけ自動復旧（対戦中のエラーでリセットしない）
   try{
     if(sessionStorage.getItem('br3d-recovered')) return;
     sessionStorage.setItem('br3d-recovered','1');
