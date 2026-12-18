@@ -733,7 +733,7 @@ function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||
 loadGame();
 let slots=[];
 let wi=0; let switchAnimT=0; // 武器切り替えスピン // curDef()が初期化時にも使うので、Game stateより前に宣言する（後ろだとTDZエラーで画面が真っ暗になる）
-function defOf(cat,id){ return CATALOG[cat].find(w=>w.id===id); }
+function defOf(cat,id){ return CATALOG[cat].find(w=>w.id===id)||CATALOG[cat][0]; }
 let satchelLeft=3, placedSatchels=[]; // サッチェルは1試合3個（buildSlotsより前に宣言）
 function buildSlots(){ slots=CATMETA.map(c=>{ const d=defOf(c.id,loadoutSel[c.id]); return {cat:c.id,def:d,ammo:d.flare?Math.min(1,flareLeft):(d.mag||0),charges:d.utilType==='satchel'?Math.min(3,satchelLeft):(d.charges||0)}; }); }
 function curDef(){ return slots[wi]?slots[wi].def:null; }
