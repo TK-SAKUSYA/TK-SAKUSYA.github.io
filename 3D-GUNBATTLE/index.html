@@ -2419,7 +2419,7 @@ function enterLobbyWalk(lock){ if(typeof groundGroup!=='undefined') groundGroup.
   player.pos.set(0,1.7,17); player.vel.set(0,0,0); resetLook(); isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; camera.fov=75; camera.updateProjectionMatrix();
   camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // メニューの周回カメラ(lookAt)の傾きを引き継がない
   placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[];
-  gameOver=false; playing=false; inLobby=true; lobbyGroup.visible=true; mapGroup.visible=false; wallGroup.visible=false; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
+  gameOver=false; playing=false; inLobby=true; groundGroup.visible=false; lobbyGroup.visible=true; mapGroup.visible=false; wallGroup.visible=false; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
   $('overScreen').classList.add('hidden');
   $('hud').style.display='none'; $('lobbyHud').style.display='block'; $('btnFire').style.display='none'; $('btnReload').style.display='none'; $('btnCrouch').style.display='none';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
