@@ -777,11 +777,12 @@ function buildViewmodel(def){
       const bl=box(.04,.7,.15,0x8a94a6,-.16,.18,-.5,G); bl.rotation.z=.15;
       box(.11,.12,.13,0x6b7280,-.1,.52,-.5,G);
     }
-  else if(id==='umbrella'){ // 深い紫の傘
-      box(.04,.04,.7,0x2e1065,0,0,-.2,G);
-      box(.06,.18,.06,0x1e1b4b,0,-.12,.18,G);
-      const canopy=box(.62,.06,.62,0x4c1d95,0,.12,-.62,G); canopy.rotation.x=.2;
-      stripe(.5,.05,.5,0x5b21b6,0,.16,-.62);
+  else if(id==='umbrella'){ // 画像1：閉じた深紫の傘＋黄色い曲がり柄
+      const cone=box(.16,.16,.75,0x4c1d95,0,.05,-.35,G); cone.rotation.x=.15;
+      stripe(.1,.1,.3,0x5b21b6,0,.08,-.62);
+      box(.035,.035,.35,0xd1d5db,0,0,.12,G);
+      const hook=box(.04,.18,.04,0xfacc15,0,.08,.3,G);
+      stripe(.04,.04,.14,0xfacc15,-.05,.16,.3);
     }
   else if(id==='bat'){ box(.09,.09,.85,0xb45309,0,0,-.22,G); box(.12,.12,.2,0x92400e,0,0,-.55,G);
       [-.62,-.45,-.28].forEach(z=>stripe(.13,.13,.05,0xfacc15,0,0,z)); // テープ巻き
@@ -1458,15 +1459,15 @@ function updateFoe(dt){ if(window._online){ if(foeRef){ foeRef.walk+=dt*7; const
   const targetScaleY=(e.slideT>0||e.crouchT>0)?.72:1;
   e.g.scale.y+=(targetScaleY-e.g.scale.y)*Math.min(1,dt*12);
   // 攻撃（反応遅れ：見えてから撃つまで人間らしく間がある）
-  const losNow=!losBlocked(e.g.position.clone().add(new THREE.Vector3(0,1.3,0)),player.pos.clone().add(new THREE.Vector3(0,-.25,0)));
+  const losNow=!(window._invisUntil&&performance.now()<window._invisUntil)&&!losBlocked(e.g.position.clone().add(new THREE.Vector3(0,1.3,0)),player.pos.clone().add(new THREE.Vector3(0,-.25,0)));
   if(losNow) e.seenT=(e.seenT||0)+dt; else e.seenT=0;
   e.shootCd-=dt;
   if(e.seenT<.28) return;
   if(e.shootCd>0) return;
   if(w.kind==='melee'){
-    if(dist<2.8){ e.shootCd=w.rate/1000*1.2; e.armR.rotation.x=-2.8;
+    if(dist<(w.id==='sickle'?4.5:3.2)){ e.shootCd=w.rate/1000*1.2; e.armR.rotation.x=-2.8;
       beep(300,.08,'sawtooth',.06,120);
-      hurtPlayer(w.id==='katana'?45:w.id==='bat'?35:25,'melee',e);
+      hurtPlayer(w.dmg||25,'melee',e);
       const kb=collide(player.pos.x+ux*1.3,player.pos.z+uz*1.3,feetY()); player.pos.x=kb.x; player.pos.z=kb.z;
     } else e.shootCd=.12;
     return;
@@ -1560,7 +1561,7 @@ function shoot(){ if(window._equipUntil&&performance.now()<window._equipUntil) r
   if(!playing||gameOver||reloading||(roundPhase!=='fight'&&roundPhase!=='range')) return;
   const now=performance.now(), w=curDef();
   if(!w) return;
-  if(w.kind==='melee'){ meleeAttack(w); return; }
+  if(w.kind==='melee'){ if(w.id==='racket'||w.id==='umbrella') return; meleeAttack(w); return; }
   if(w.kind==='util'){ useUtility(w); return; }
   if(now-lastShot<w.rate) return;
   if(ammo<=0){ startReload(); return; }
@@ -1646,16 +1647,16 @@ function shoot(){ if(window._equipUntil&&performance.now()<window._equipUntil) r
   if(ammo===0) setTimeout(startReload,220);
   updateHUD();
 }
-function meleeAttack(def){
+function meleeAttack(def,smash){
   const now=performance.now(); if(now-lastShot<def.rate) return; lastShot=now; sShoot(def);
   gunGroup.rotation.x=-1.1; setTimeout(()=>{gunGroup.rotation.x=0;},130);
   const origin=camera.position.clone();
-  raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=4.4; // 画面中央の方向へ振る
+  raycaster.setFromCamera({x:0,y:0},camera); const mFar=def.id==='sickle'?6:4.4; raycaster.far=mFar; // 鎌は攻撃距離6
   let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0]); });
   if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
   const hits=raycaster.intersectObjects(targets,false);
   const mDir=raycaster.ray.direction.clone();
-  if(hits.length&&hits[0].distance<rayBlockDist(origin,mDir,4.4)){
+  if(hits.length&&hits[0].distance<rayBlockDist(origin,mDir,mFar)){
     const h=hits[0];
     if(h.object.userData.rangeTarget){ const g=h.object.userData.rangeTarget; g.userData.down=true; g.rotation.x=-1.35;
       rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame(); sHit(true);
@@ -1667,7 +1668,7 @@ function meleeAttack(def){
     const dmg=Math.round(def.dmg*(isHead?1.5:(h.object.userData.part==='leg'?.7:1)));
     e.hp-=dmg; dmgPopup(dmg,isHead); if(window._online&&conn&&conn.open)conn.send({t:'dmg',dmg:dmg}); sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
     addParticles(h.point,0xe5e7eb,8);
-    if(def.id==='racket'){ const kb=mDir.clone(); kb.y=.45; e.g.position.addScaledVector(kb,4.5); feed('🏸 スマッシュ！相手を吹き飛ばしました！'); }
+    if(def.id==='racket'&&smash){ const kb=mDir.clone(); kb.y=.45; e.g.position.addScaledVector(kb,4.5); feed('🏸 スマッシュ！相手を吹き飛ばしました！'); }
     if(e.hp<=0) killEnemy(e,isHead);
   }
   updateHUD();
@@ -1828,7 +1829,7 @@ function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
 function hurtPlayer(dmg,source,attacker){
   if(gameOver||roundPhase!=='fight')return;
   if(window._invisUntil&&performance.now()<window._invisUntil&&source==='bullet') return;
-  if(curDef()&&curDef().id==='umbrella'&&mouseDown&&source==='bullet'){ sHit(true); feed('☂️ 傘で弾をガードしました！'); return; }
+  if(curDef()&&curDef().id==='umbrella'&&(mouseDown||touchFire)&&source==='bullet'){ sHit(true); feed('☂️ 傘で弾をガードしました！'); return; }
   if(katanaGuard&&source==='bullet'){ sHit(true); addParticles(camera.position.clone().add(new THREE.Vector3(0,-.1,-1)),0xfde68a,10);
     const target=(attacker&&attacker.hp>0)?attacker:foeRef;
     if(target&&target.hp>0){ const rd=Math.max(5,Math.round(dmg)); target.hp-=rd; dmgPopup(rd,true);
@@ -2145,6 +2146,15 @@ function animate(){
             }
           }
         }
+        if(cd.id==='sickle'&&rightHeld&&!prevRight){ const now=performance.now();
+          if(!window._sickleUntil||now>window._sickleUntil){ window._sickleUntil=now+4000;
+            knockX+=-Math.sin(yaw)*13; knockZ+=-Math.cos(yaw)*13; beep(700,.15,'sine',.12,1400); feed('🌙 鎌で急ぎました！（待ち4秒）'); }
+          else feed('🌙 鎌の急ぎは待ち時間中です'); }
+        if(cd.id==='racket'&&rightHeld&&!prevRight) meleeAttack(cd,false);
+        if(cd.id==='umbrella'&&rightHeld&&!prevRight) meleeAttack(cd,false);
+        if(cd.id==='racket'){ if(mouseDown||touchFire){ window._racketCharge=Math.min(1,(window._racketCharge||0)+dt/.45); gunGroup.rotation.x=.7*window._racketCharge; }
+          else if(window._racketCharge>0){ const ch=window._racketCharge; window._racketCharge=0; gunGroup.rotation.x=0; if(ch>=.25) meleeAttack(cd,true); else meleeAttack(cd,false); } }
+        if(cd.id==='umbrella'&&(mouseDown||touchFire)){ gunGroup.rotation.x=-.35; gunGroup.position.x=.1; }
         katanaGuard=false;
         if(cd.id==='katana'&&rightHeld){ const now=performance.now();
           if(!window._katanaUntil||now>window._katanaUntil+4000){ window._katanaUntil=now+1000; }
@@ -2200,7 +2210,7 @@ function animate(){
       }
     }
     // shooting auto
-    if(mouseDown||touchFire){ const cd=curDef(); if(cd&&cd.kind==='gun'&&cd.auto) shoot(); else { shoot(); mouseDown=false; touchFire=false; } }
+    if(mouseDown||touchFire){ const cd=curDef(); if(cd&&(cd.id==='umbrella'||cd.id==='racket')){ /* 左長押し: 傘ガード/ラケットため */ } else if(cd&&cd.kind==='gun'&&cd.auto) shoot(); else { shoot(); mouseDown=false; touchFire=false; } }
     updateFoe(dt); // 1v1の相手AI
     // utility projectiles (grenade / flash)
     for(let i=projectiles.length-1;i>=0;i--){ const p=projectiles[i]; p.fuse-=dt;
@@ -2894,11 +2904,11 @@ function setupConn(){
     if(!onlineHost){ player.pos.set(0,1.7,-17); yaw=Math.PI; }
     feed('🌐 接続しました！実在のプレイヤーと対戦です！');
     clearInterval(onlineTimer);
-    onlineTimer=setInterval(()=>{ if(conn&&conn.open) conn.send({t:'state',x:player.pos.x,y:player.pos.y-1.7,z:player.pos.z,yaw:yaw,hp:hp,name:myName()}); },100);
+    onlineTimer=setInterval(()=>{ if(conn&&conn.open) conn.send({t:'state',x:player.pos.x,y:player.pos.y-1.7,z:player.pos.z,yaw:yaw,hp:hp,name:myName(),inv:!!(window._invisUntil&&performance.now()<window._invisUntil)}); },100);
   });
   conn.on('data',d=>{ if(!d) return;
-    if(d.t==='state'&&foeRef){ foeRef.g.position.set(d.x,d.y,d.z); foeRef.g.rotation.y=d.yaw+Math.PI; foeName=d.name||foeName; }
-    if(d.t==='dmg'){ hurtPlayer(d.dmg); }
+    if(d.t==='state'&&foeRef){ foeRef.g.position.set(d.x,d.y,d.z); foeRef.g.rotation.y=d.yaw+Math.PI; foeRef.g.visible=!d.inv; foeName=d.name||foeName; }
+    if(d.t==='dmg'){ hurtPlayer(d.dmg,'bullet'); }
     if(d.t==='dead'){ endRound('you',false); }
   });
   conn.on('close',()=>{ feed('🌐 相手が切断しました。'); window._online=false; clearInterval(onlineTimer); });
