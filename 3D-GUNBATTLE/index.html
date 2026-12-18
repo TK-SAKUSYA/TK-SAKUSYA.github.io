@@ -705,7 +705,8 @@ const CATALOG={
   {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:75,equip:.85,move:1,desc:'これは、装着0.85秒・爆発ダメージ75・爆破2秒です。'},
   {id:'medkit',name:'メディキット',icon:'💊',price:300,kind:'util',utilType:'medkit',charges:2,heal:70,equip:.9,move:.9,desc:'これは、装着0.9秒・移動-10%・HP70回復です。'},
   {id:'flash',name:'閃光弾',icon:'✨',price:15,kind:'util',utilType:'flash',charges:2,equip:.55,move:1,desc:'これは、装着0.55秒・失明3秒・2個です。'},
-  {id:'satchel',name:'サッチェル',icon:'💣',price:35,kind:'util',utilType:'satchel',charges:3,dmg:25,equip:0,move:1,desc:'これは、装着0秒・爆発ダメージ25・3個・右クリック起爆です。'}
+  {id:'satchel',name:'サッチェル',icon:'💣',price:35,kind:'util',utilType:'satchel',charges:3,dmg:25,equip:0,move:1,desc:'これは、装着0秒・爆発ダメージ25・3個・右クリック起爆です。',
+  {id:'cloak',name:'光学迷彩ケープ',icon:'👻',price:200,kind:'util',utilType:'cloak',charges:1,equip:.6,move:1,desc:'これは、透明なマントです。着ると5秒間透明になります。1ラウンド1回です。'}
  ]
 };
 CATMETA.forEach(c=>CATALOG[c.id].forEach(w=>{w.cat=c.id;}));
@@ -784,7 +785,12 @@ function buildViewmodel(def){
       box(.16,.16,.05,0xffb800,0,0,.2,G); box(.07,.24,.07,0x7c2d12,0,-.02,.32,G); // 鍔＋柄
       stripe(.08,.05,.08,0x111827,0,-.1,.32); stripe(.08,.05,.08,0x111827,0,.06,.32); }
   } else if(def.kind==='util'){
-    if(def.utilType==='medkit'){ box(.34,.24,.12,0xf8fafc,0,0,0,G); box(.2,.06,.13,0xef4444,0,0,0,G); box(.06,.2,.13,0xef4444,0,0,0,G);
+    if(def.utilType==='cloak'){
+    if(charges<=0){ feed('👻 ケープは次のラウンドで補充されます'); return; }
+    lastShot=now; charges--; if(slots[wi])slots[wi].charges=charges;
+    window._invisUntil=performance.now()+5000; feed('👻 光学迷彩！5秒間透明です！'); beep(1200,.2,'sine',.1,600); updateHUD(); return;
+  }
+  if(def.utilType==='medkit'){ box(.34,.24,.12,0xf8fafc,0,0,0,G); box(.2,.06,.13,0xef4444,0,0,0,G); box(.06,.2,.13,0xef4444,0,0,0,G);
       stripe(.36,.05,.13,0x94a3b8,0,.13,0); stripe(.1,.05,.05,0x475569,0,.18,0); }
     else if(def.utilType==='satchel'){ // 画像1：緑のパック＋黒ベルト＋赤/黄ワイヤー＋赤ランプ＋起爆筒
       box(.38,.44,.2,0x1e4d2e,0,.02,0,G); box(.34,.4,.22,0x27633c,0,.02,-.01,G);
@@ -1816,6 +1822,7 @@ function switchSlot(i){
 function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
 function hurtPlayer(dmg,source,attacker){
   if(gameOver||roundPhase!=='fight')return;
+  if(window._invisUntil&&performance.now()<window._invisUntil&&source==='bullet') return;
   if(curDef()&&curDef().id==='umbrella'&&mouseDown&&source==='bullet'){ sHit(true); feed('☂️ 傘で弾をガードしました！'); return; }
   if(katanaGuard&&source==='bullet'){ sHit(true); addParticles(camera.position.clone().add(new THREE.Vector3(0,-.1,-1)),0xfde68a,10);
     const target=(attacker&&attacker.hp>0)?attacker:foeRef;
@@ -2290,7 +2297,7 @@ function renderSlots(){
     CATMETA.forEach(c=>{ const d=defOf(c.id,loadoutSel[c.id]); const b=document.createElement('button'); b.type='button'; b.className='slotRow'; b.innerHTML='<span class="cat">'+c.label+'</span><b>'+d.icon+' '+d.name+'</b><span style="opacity:.6;font-size:12px">変更 ›</span>'; b.addEventListener('click',()=>openDeploy('walk')); el.appendChild(b); });
   }
 }
-function weaponClass(d){ return d.id==='distortion'?'密輸品':(d.id==='epistol'||d.id==='medkit')?'プライム':'標準'; } // 分類：標準／プライム／禁制品
+function weaponClass(d){ return d.id==='distortion'?'密輸品':(d.id==='epistol'||d.id==='medkit'||d.id==='cloak')?'プライム':'標準'; } // 分類：標準／プライム／禁制品
 let shopSel=null;
 function renderShop(){
   updateKeysUI();
