@@ -794,7 +794,8 @@ function buildViewmodel(def){
     if(def.utilType==='cloak'){
     if(charges<=0){ feed('👻 ケープは次のラウンドで補充されます'); return; }
     lastShot=now; charges--; if(slots[wi])slots[wi].charges=charges;
-    window._invisUntil=performance.now()+5000; feed('👻 光学迷彩！5秒間透明です！'); beep(1200,.2,'sine',.1,600); updateHUD(); return;
+    window._invisUntil=performance.now()+5000; window._cloakAnim=performance.now();
+    for(let k=0;k<24;k++) addParticles(camera.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.6,Math.random()*1.8-.9,(Math.random()-.5)*1.6)),0xa5f3fc,3); feed('👻 光学迷彩！5秒間透明です！'); beep(1200,.2,'sine',.1,600); updateHUD(); return;
   }
   if(def.utilType==='medkit'){ box(.34,.24,.12,0xf8fafc,0,0,0,G); box(.2,.06,.13,0xef4444,0,0,0,G); box(.06,.2,.13,0xef4444,0,0,0,G);
       stripe(.36,.05,.13,0x94a3b8,0,.13,0); stripe(.1,.05,.05,0x475569,0,.18,0); }
