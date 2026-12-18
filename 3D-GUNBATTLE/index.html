@@ -772,18 +772,10 @@ function buildViewmodel(def){
       // ガット
       for(let k=-2;k<=2;k++){ stripe(.012,.48,.012,0xd1d5db,k*.07,.08,-.62); stripe(.3,.012,.012,0xd1d5db,0,.08+k*.1,-.62); }
     }
-  else if(id==='sickle'){ // 画像2：灰色の曲刃＋茶色の曲がった柄
-      const sg=new THREE.Group(); sg.position.set(0,0,-.5); sg.rotation.z=-.5; G.add(sg);
-      const sb=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,sg);
-      // 柄：下から上へ、少し曲がる
-      const h1=sb(.045,.55,.045,0xb45309,0,-.15,0);
-      const h2=sb(.045,.45,.045,0xd97706,.07,.28,0); h2.rotation.z=-.25;
-      // 付け根
-      sb(.11,.13,.13,0x6b7280,.13,.52,0);
-      // 刃：付け根から下へ曲がる
-      const b1=sb(.035,.5,.14,0x8a94a6,.02,.28,0); b1.rotation.z=.18;
-      const b2=sb(.035,.38,.11,0x9aa3b2,-.06,-.05,0); b2.rotation.z=.35;
-      const b3=sb(.03,.24,.08,0xaab3c2,-.16,-.3,0); b3.rotation.z=.6;
+  else if(id==='sickle'){ // 画像2：灰色の刃＋茶色の柄
+      const h=box(.05,.9,.05,0xb45309,.1,0,-.5,G); h.rotation.z=-.6;
+      const bl=box(.04,.7,.15,0x8a94a6,-.16,.18,-.5,G); bl.rotation.z=.15;
+      box(.11,.12,.13,0x6b7280,-.1,.52,-.5,G);
     }
   else if(id==='umbrella'){ // 深い紫の傘
       box(.04,.04,.7,0x2e1065,0,0,-.2,G);
