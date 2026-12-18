@@ -1650,12 +1650,12 @@ function meleeAttack(def){
   const now=performance.now(); if(now-lastShot<def.rate) return; lastShot=now; sShoot(def);
   gunGroup.rotation.x=-1.1; setTimeout(()=>{gunGroup.rotation.x=0;},130);
   const origin=camera.position.clone();
-  raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=3.1; // 画面中央の方向へ振る
+  raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=4.4; // 画面中央の方向へ振る
   let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0]); });
   if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
   const hits=raycaster.intersectObjects(targets,false);
   const mDir=raycaster.ray.direction.clone();
-  if(hits.length&&hits[0].distance<rayBlockDist(origin,mDir,3.1)){
+  if(hits.length&&hits[0].distance<rayBlockDist(origin,mDir,4.4)){
     const h=hits[0];
     if(h.object.userData.rangeTarget){ const g=h.object.userData.rangeTarget; g.userData.down=true; g.rotation.x=-1.35;
       rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame(); sHit(true);
