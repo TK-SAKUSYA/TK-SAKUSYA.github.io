@@ -698,7 +698,8 @@ const CATALOG={
   {id:'knife',name:'ナイフ',icon:'🔪',price:20,kind:'melee',dmg:40,rate:600,equip:.45,move:1.1,desc:'これは、装着0.45秒・移動+10%・ダメージ40・背後突き150です。'},
   {id:'katana',name:'カタナ',icon:'🗡️',price:45,kind:'melee',dmg:45,rate:700,equip:.65,move:1,desc:'これは、装着0.65秒・ダメージ45・右クリックで1秒反射（待ち4秒）です。'},
   {id:'sickle',name:'鎌',icon:'🌙',price:55,kind:'melee',dmg:42,rate:650,equip:.5,move:1.05,desc:'これは、オリジナル！装着0.5秒・移動+5%・ダメージ42です。'},
-  {id:'racket',name:'ラケット',icon:'🏸',price:30,kind:'melee',dmg:35,rate:550,equip:.4,move:1.08,desc:'これは、黒いバドミントンラケットです。右クリックで打ち、左クリックはためて吹き飛ばします。'}
+  {id:'racket',name:'ラケット',icon:'🏸',price:30,kind:'melee',dmg:35,rate:550,equip:.4,move:1.08,desc:'これは、黒いバドミントンラケットです。右クリックで打ち、左クリックはためて吹き飛ばします。'},
+  {id:'umbrella',name:'傘',icon:'☂️',price:35,kind:'melee',dmg:38,rate:600,equip:.5,move:1.02,desc:'これは、深い紫色の大人用の傘です。左クリック長押しで開いて弾をガードします。'}
  ],
  util:[
   {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:75,equip:.85,move:1,desc:'これは、装着0.85秒・爆発ダメージ75・爆破2秒です。'},
@@ -769,6 +770,12 @@ function buildViewmodel(def){
       stripe(.04,.52,.04,0x111827,-.17,.08,-.62); stripe(.04,.52,.04,0x111827,.17,.08,-.62);
       // ガット
       for(let k=-2;k<=2;k++){ stripe(.012,.48,.012,0xd1d5db,k*.07,.08,-.62); stripe(.3,.012,.012,0xd1d5db,0,.08+k*.1,-.62); }
+    }
+  else if(id==='umbrella'){ // 深い紫の傘
+      box(.04,.04,.7,0x2e1065,0,0,-.2,G);
+      box(.06,.18,.06,0x1e1b4b,0,-.12,.18,G);
+      const canopy=box(.62,.06,.62,0x4c1d95,0,.12,-.62,G); canopy.rotation.x=.2;
+      stripe(.5,.05,.5,0x5b21b6,0,.16,-.62);
     }
   else if(id==='bat'){ box(.09,.09,.85,0xb45309,0,0,-.22,G); box(.12,.12,.2,0x92400e,0,0,-.55,G);
       [-.62,-.45,-.28].forEach(z=>stripe(.13,.13,.05,0xfacc15,0,0,z)); // テープ巻き
@@ -1809,6 +1816,7 @@ function switchSlot(i){
 function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
 function hurtPlayer(dmg,source,attacker){
   if(gameOver||roundPhase!=='fight')return;
+  if(curDef()&&curDef().id==='umbrella'&&mouseDown&&source==='bullet'){ sHit(true); feed('☂️ 傘で弾をガードしました！'); return; }
   if(katanaGuard&&source==='bullet'){ sHit(true); addParticles(camera.position.clone().add(new THREE.Vector3(0,-.1,-1)),0xfde68a,10);
     const target=(attacker&&attacker.hp>0)?attacker:foeRef;
     if(target&&target.hp>0){ const rd=Math.max(5,Math.round(dmg)); target.hp-=rd; dmgPopup(rd,true);
