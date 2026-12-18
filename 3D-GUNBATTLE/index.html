@@ -697,7 +697,7 @@ const CATALOG={
  melee:[
   {id:'knife',name:'ナイフ',icon:'🔪',price:20,kind:'melee',dmg:40,rate:600,equip:.45,move:1.1,desc:'これは、装着0.45秒・移動+10%・ダメージ40・背後突き150です。'},
   {id:'katana',name:'カタナ',icon:'🗡️',price:45,kind:'melee',dmg:45,rate:700,equip:.65,move:1,desc:'これは、装着0.65秒・ダメージ45・右クリックで1秒反射（待ち4秒）です。'},
-  {id:'sickle',name:'鎌',icon:'🌙',price:55,kind:'melee',dmg:42,rate:650,equip:.5,move:1.05,desc:'これは、オリジナル！装着0.5秒・移動+5%・ダメージ42です。'},
+  {id:'sickle',name:'鎌',icon:'🌙',price:40,kind:'melee',dmg:35,rate:700,equip:1,move:1,desc:'これは、装着1秒・ダメージ35・攻撃0.70秒・右クリックで急ぎます（待ち4秒）。'},
   {id:'racket',name:'ラケット',icon:'🏸',price:30,kind:'melee',dmg:35,rate:550,equip:.4,move:1.08,desc:'これは、黒いバドミントンラケットです。右クリックで打ち、左クリックはためて吹き飛ばします。'},
   {id:'umbrella',name:'傘',icon:'☂️',price:35,kind:'melee',dmg:38,rate:600,equip:.5,move:1.02,desc:'これは、深い紫色の大人用の傘です。左クリック長押しで開いて弾をガードします。'}
  ],
@@ -771,6 +771,13 @@ function buildViewmodel(def){
       stripe(.04,.52,.04,0x111827,-.17,.08,-.62); stripe(.04,.52,.04,0x111827,.17,.08,-.62);
       // ガット
       for(let k=-2;k<=2;k++){ stripe(.012,.48,.012,0xd1d5db,k*.07,.08,-.62); stripe(.3,.012,.012,0xd1d5db,0,.08+k*.1,-.62); }
+    }
+  else if(id==='sickle'){ // 画像1：灰色の曲刃＋茶色の曲がった柄
+      const bl=box(.03,.7,.14,0x8a94a6,0,.1,-.55,G); bl.rotation.x=.25;
+      const tip=box(.03,.35,.1,0x9aa3b2,0,-.28,-.68,G); tip.rotation.x=.6;
+      box(.09,.12,.16,0x6b7280,0,.48,-.42,G);
+      const h1=box(.045,.045,.6,0xb45309,0,.35,-.1,G); h1.rotation.x=-.5;
+      const h2=box(.045,.045,.55,0xd97706,0,.05,.18,G); h2.rotation.x=-.9;
     }
   else if(id==='umbrella'){ // 深い紫の傘
       box(.04,.04,.7,0x2e1065,0,0,-.2,G);
