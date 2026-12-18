@@ -2114,7 +2114,10 @@ function animate(){
             }
           }
         }
-        katanaGuard=(cd.id==='katana'&&rightHeld);
+        katanaGuard=false;
+        if(cd.id==='katana'&&rightHeld){ const now=performance.now();
+          if(!window._katanaUntil||now>window._katanaUntil+4000){ window._katanaUntil=now+1000; }
+          katanaGuard=now<window._katanaUntil; }
         if(katanaGuard){ gunGroup.rotation.z+= (1.35-gunGroup.rotation.z)*Math.min(1,dt*14);
           gunGroup.rotation.x+= (-.25-gunGroup.rotation.x)*Math.min(1,dt*14);
           gunGroup.position.x+= (0-gunGroup.position.x)*Math.min(1,dt*14); }
