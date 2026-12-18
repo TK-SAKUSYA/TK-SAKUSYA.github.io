@@ -2915,7 +2915,7 @@ function onlineMenu(){
   }
 }
 function setupConn(){
-  conn.on('open',()=>{ window._online=true; teamSize=1; matchFoe=null;
+  conn.on('open',()=>{ window._online=true; teamSize=1; matchFoe=null; inLobby=false; playing=true; gameOver=false; lobbyGroup.visible=false; matchYou=0; matchFoeScore=0;
     groundGroup.visible=true; buildMap('arena'); currentMap='arena';
     startRound(5);
     if(!onlineHost){ player.pos.set(0,1.7,-17); yaw=Math.PI; }
