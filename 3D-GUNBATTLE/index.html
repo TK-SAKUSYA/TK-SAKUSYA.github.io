@@ -1340,7 +1340,7 @@ function startRound(countSec){
   isCrouching=false; isSliding=false; slideTimer=0; slideCooldown=0; player.onGround=true; jumpsLeft=2;
   camera.fov=75; camera.updateProjectionMatrix(); camera.rotation.order='YXZ'; camera.rotation.set(0,0,0);
   spawnFoe(); for(let i=1;i<teamSize;i++){ const keep=foeRef; spawnFoe(); foeRef.g.position.x=(i%2?6:-6)*Math.ceil(i/2); foeRef=keep; }
-  window._allies=[]; for(let i=1;i<teamSize;i++){ const a=makeRobloxAvatar(scene,{shirt:0x2563eb,pants:0x1e3a8a,skin:0xf5cd30,face:'smile'}); a.position.set((i%2?5:-5)*Math.ceil(i/2),0,15); window._allies.push(a); }
+  window._allies=[]; for(let i=1;i<teamSize;i++){ const a=new THREE.Group(); a.position.set((i%2?5:-5)*Math.ceil(i/2),0,15); scene.add(a); makeRobloxAvatar(a,{shirt:0x2563eb,pants:0x1e3a8a,skin:0xf5cd30,face:'smile'}); window._allies.push(a); }
   roundPhase='count'; phaseT=countSec; roundTimeLeft=90; lastCountSec=Math.ceil(countSec);
   const cd=$('countdown'); cd.style.display='block';
   $('vsCard').innerHTML='😎 '+myName()+'　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>先に5点で勝利🏆</small>';
