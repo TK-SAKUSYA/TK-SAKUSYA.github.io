@@ -143,6 +143,29 @@ body.light-theme #bottomNav{background:rgba(249,249,249,.97);border-top-color:#d
 body.light-theme .bottom-nav-item{color:#0f0f0f}
 body.light-theme .bottom-nav-avatar{background:#e5e5e5}
 }
+/* ===== モバイルヘッダー見切れ修正（作成ボタン縦長化・ベル画面外・動画一覧左切れ対策） ===== */
+@media(max-width:768px){
+header{gap:6px;padding:0 8px}
+header>*{min-width:0}
+#menu,.brand,.headright{flex:none}
+.search{flex:1 1 auto;min-width:0;margin:0}
+.search input{min-width:0}
+.search button{flex:none;width:44px}
+.headright{gap:2px}
+.create{white-space:nowrap;flex:none;padding:9px 11px}
+.iconbtn,.pill{flex:none;width:38px;height:38px}
+.sortbar{padding:0 10px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.sortbar::-webkit-scrollbar{display:none}
+.sortbar>*{flex:none;white-space:nowrap}
+}
+@media(max-width:420px){
+header{gap:4px;padding:0 6px}
+.iconbtn,.pill{width:36px;height:36px}
+.create{padding:8px 9px;font-size:13px}
+.search button{width:40px}
+.search input{padding:9px 10px}
+.brand .logo{margin-right:0;padding:3px 7px}
+}
 </style></head>
 <body>
 <header><button class="iconbtn" id="menu" title="メニュー">☰</button><div class="brand" id="home"><span class="logo">▶</span>YouTube</div>
