@@ -796,7 +796,14 @@ function buildViewmodel(def){
       box(.16,.16,.05,0xffb800,0,0,.2,G); box(.07,.24,.07,0x7c2d12,0,-.02,.32,G); // 鍔＋柄
       stripe(.08,.05,.08,0x111827,0,-.1,.32); stripe(.08,.05,.08,0x111827,0,.06,.32); }
   } else if(def.kind==='util'){
-    if(def.utilType==='cloak'){ // 半透明シアンのケープ布＋金の留め具
+    if(def.utilType==='warp'){
+    lastShot=now;
+    if(window._warpStone){ player.pos.copy(window._warpStone); window._warpStone=null; feed('🟣 ワープ！'); beep(880,.15,'sine',.12); return; }
+    const dir=new THREE.Vector3(); camera.getWorldDirection(dir);
+    window._warpStone=player.pos.clone().add(dir.multiplyScalar(12)); window._warpStone.y=Math.max(1.7,window._warpStone.y);
+    feed('🟣 ワープストーンを投げました。もう一度使うと移動します。'); return;
+  }
+  if(def.utilType==='cloak'){ // 半透明シアンのケープ布＋金の留め具
       const cape=new THREE.Mesh(new THREE.BoxGeometry(.46,.6,.05),new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:.5}));
       cape.position.set(0,-.06,-.28); cape.rotation.x=.28; G.add(cape);
       const cape2=new THREE.Mesh(new THREE.BoxGeometry(.36,.5,.04),new THREE.MeshBasicMaterial({color:0xa5f3fc,transparent:true,opacity:.35}));
