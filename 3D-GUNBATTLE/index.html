@@ -446,7 +446,7 @@ canvas{display:block}
 <div id="modeScreen" class="hidden"><button id="modeClose">✕</button><div id="modeGrid"></div>
 <div id="modeNote">⏱️ これは、毎時間新しいゲームモードが登場します。</div></div>
 <div id="vsTop" class="hidden"><div id="vsTopYou">0</div><div id="vsTopTimer">⏳ 0.0</div><div id="vsTopFoe">0</div></div>
-<button id="weaponSwitchBtn" class="hidden">武器の切り替え <span>M</span></button>
+<button id="weaponSwitchBtn" class="hidden">武器の切り替え <span>M</span></button><button id="battleQuitBtn" class="hidden" type="button" style="position:fixed;left:10px;top:10px;z-index:60;border:1px solid rgba(255,255,255,.35);background:rgba(8,10,16,.78);color:#fff;border-radius:999px;padding:8px 13px;font-weight:900;cursor:pointer">🏠 ロビーへ</button>
 <div id="roundLoseBanner" class="hidden"><small>ラウンド</small><b>敗北</b></div>
 <div id="loadScreen"><div id="loadChicken">🐔</div><div id="loadTip">プレイページでは、毎時間新しいゲームモードが登場します</div></div>
 <div id="profileScreen" class="hidden"><div class="profileCard">
@@ -1250,7 +1250,7 @@ function updateVertical(dt){
 const $=id=>document.getElementById(id);
 function syncBattleUI(){
   const vt=$('vsTop'); if(vt) vt.classList.toggle('hidden',!(playing&&!inLobby&&!gameOver&&roundPhase!=='vote'&&!deployOpen&&!shopOpen&&!menuOpen));
-  const wb=$('weaponSwitchBtn'); if(wb) wb.classList.toggle('hidden',!(playing&&!inLobby&&!gameOver&&(roundPhase==='count'||roundPhase==='end')&&!deployOpen&&!shopOpen&&!menuOpen));
+  const qb=$('battleQuitBtn'); if(qb) qb.classList.toggle('hidden',!(playing&&!inLobby&&!gameOver&&roundPhase!=='vote'&&roundPhase!=='range'&&!deployOpen&&!shopOpen&&!menuOpen)); const wb=$('weaponSwitchBtn'); if(wb) wb.classList.toggle('hidden',!(playing&&!inLobby&&!gameOver&&(roundPhase==='count'||roundPhase==='end')&&!deployOpen&&!shopOpen&&!menuOpen));
   const inBattle=playing&&!inLobby&&roundPhase!=='range';
   const tp=$('taskPanel'); if(tp) tp.style.display=inBattle?'none':'';
   const cb=$('chatBox'); if(cb) cb.style.display=inBattle?'none':'';
@@ -2526,7 +2526,7 @@ function openModeSelect(){ const g=$('modeGrid'); g.innerHTML='';
 $('weaponSwitchBtn').addEventListener('click',()=>openDeploy('match'));
 $('modeClose').addEventListener('click',()=>$('modeScreen').classList.add('hidden'));
 $('lobbyBattleBtn').addEventListener('click',openModeSelect);
-$('lobbyReturnBtn').addEventListener('click',enterLobbyWalk);
+$('lobbyReturnBtn').addEventListener('click',enterLobbyWalk); $('battleQuitBtn').addEventListener('click',()=>{ if(window._online){ window._online=false; try{conn&&conn.close();}catch(e){} try{peer&&peer.destroy();}catch(e){} } enterLobbyWalk(); });
 const sbh=$('shopBtnHud'); if(sbh) sbh.addEventListener('click',()=>openShop(null,'lobby'));
 $('overShopBtn').addEventListener('click',()=>openShop(null,'over'));
 $('shopCloseBtn').addEventListener('click',closeShop);
@@ -2909,8 +2909,6 @@ renderSlots(); renderShop();
 enterLobbyWalk(false); // 起動したら2Dメニューは一切出さず、本家Rivals風にいきなり歩ける3Dロビーから始める
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 updateHUD();
-})();
-
 // ===== オンライン対戦（PeerJS P2P） =====
 window._online=false; let peer=null, conn=null, onlineHost=false, onlineTimer=null;
 function onlineMenu(){
@@ -2929,7 +2927,7 @@ function onlineMenu(){
 }
 function setupConn(){
   conn.on('open',()=>{ window._online=true; teamSize=1; matchFoe=null; inLobby=false; playing=true; gameOver=false; lobbyGroup.visible=false; matchYou=0; matchFoeScore=0;
-    groundGroup.visible=true; buildMap('arena'); currentMap='arena';
+    groundGroup.visible=true; gunGroup.visible=true; if(playerAvatar)playerAvatar.visible=false; $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block'; if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block'; buildMap('arena'); currentMap='arena';
     startRound(5);
     if(!onlineHost){ player.pos.set(0,1.7,-17); yaw=Math.PI; }
     feed('🌐 接続しました！実在のプレイヤーと対戦です！');
@@ -2943,6 +2941,7 @@ function setupConn(){
   });
   conn.on('close',()=>{ feed('🌐 相手が切断しました。'); window._online=false; clearInterval(onlineTimer); });
 }
+})();
 </script>
 </body>
 </html>
