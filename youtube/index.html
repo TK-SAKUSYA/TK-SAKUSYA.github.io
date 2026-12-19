@@ -1604,6 +1604,197 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  window.__ytStorageOffload={restoreState,flush:window.__ytImagesFlush,cache};
 })();
 </script>
+<script id="youtubeDeleteVideoFix">
+(()=>{
+ "use strict";
+ /* 動画削除の修正:
+    1) 削除ボタンの表示をチャンネル名一致ではなく ownerAccountId（所有アカウント）で判定する。
+       チャンネル改名後も自分の動画は消せて、同名の他アカウント動画は消せない。
+    2) 削除した動画IDを墓標（tombstone）として保存し、state・全アカウントsnapshot・
+       localStorageへの全書き込みから除去する。公開フィード統合（mergePublicData）や
+       アカウント切替時の古いsnapshot同期で削除済み動画が復活しないようにする。 */
+ const ACCOUNT_KEY="yt_local_accounts_v1";
+ const TOMB_KEY="yt_deleted_video_ids_v1";
+ const MARK="idb:img:";
+ function tombstones(){
+  try{const a=JSON.parse(localStorage.getItem(TOMB_KEY)||"[]");return new Set(Array.isArray(a)?a.filter(x=>typeof x==="string"):[])}
+  catch(e){return new Set()}
+ }
+ function addTombstone(id){
+  const s=tombstones();s.add(id);
+  try{localStorage.setItem(TOMB_KEY,JSON.stringify([...s].slice(-500)))}catch(e){}
+ }
+ function activeAccountId(){
+  try{return JSON.parse(localStorage.getItem(ACCOUNT_KEY)||"{}").activeId||""}catch(e){return ""}
+ }
+ function isOwnVideo(v){
+  if(!v)return false;
+  const active=activeAccountId();
+  if(v.ownerAccountId)return !!active&&v.ownerAccountId===active;
+  /* owner不明の旧データはハンドル一致を優先し、なければ名前一致で判定 */
+  if(v.channelHandle&&state.channel&&state.channel.handle)return v.channelHandle===state.channel.handle;
+  return !!(v.channelName&&state.channel&&v.channelName===state.channel.name);
+ }
+ function purgeFromData(d,ids){
+  if(!d||typeof d!=="object"||!ids.size)return;
+  if(Array.isArray(d.videos))d.videos=d.videos.filter(v=>!(v&&ids.has(v.id)));
+  for(const k of ["history","watchlater","liked","disliked","queue"])
+   if(Array.isArray(d[k]))d[k]=d[k].filter(x=>!ids.has(x));
+  if(Array.isArray(d.playlists))d.playlists.forEach(p=>{if(p&&Array.isArray(p.ids))p.ids=p.ids.filter(x=>!ids.has(x))});
+  if(d.comments&&typeof d.comments==="object")ids.forEach(id=>delete d.comments[id]);
+  if(Array.isArray(d.drafts))d.drafts=d.drafts.filter(x=>!(x&&ids.has(x.id)));
+  if(Array.isArray(d.scheduledVideos))d.scheduledVideos=d.scheduledVideos.filter(x=>!(x&&ids.has(x.id)));
+ }
+ function purgeStored(ids){
+  if(!ids.size)return;
+  try{
+   const s=JSON.parse(localStorage.getItem("yt_local_state")||"null");
+   if(s){purgeFromData(s,ids);localStorage.setItem("yt_local_state",JSON.stringify(s))}
+  }catch(e){}
+  try{
+   const raw=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||"null");
+   if(raw&&Array.isArray(raw.accounts)){
+    raw.accounts.forEach(a=>purgeFromData(a&&a.data,ids));
+    localStorage.setItem(ACCOUNT_KEY,JSON.stringify(raw));
+   }
+  }catch(e){}
+ }
+ /* アカウント切替runtimeがメモリ上の古いsnapshotを書き戻しても復活しないよう、
+    保存JSONへの書き込み時点で墓標の動画を必ず除去する */
+ const storageProto=Object.getPrototypeOf(localStorage);
+ const prevSet=storageProto.setItem;
+ storageProto.setItem=function(key,value){
+  if(this===localStorage&&(key==="yt_local_state"||key===ACCOUNT_KEY)&&typeof value==="string"){
+   const tomb=tombstones();
+   if(tomb.size){
+    try{
+     const parsed=JSON.parse(value);
+     if(key===ACCOUNT_KEY)(parsed.accounts||[]).forEach(a=>purgeFromData(a&&a.data,tomb));
+     else purgeFromData(parsed,tomb);
+     value=JSON.stringify(parsed);
+    }catch(e){}
+   }
+  }
+  return prevSet.call(this,key,value);
+ };
+ /* アカウント切替で古いsnapshotがstateへ入っても、描画前に除去する */
+ const baseRender=render;
+ let rerendering=false;
+ render=function(){
+  const tomb=tombstones();
+  if(tomb.size)purgeFromData(state,tomb);
+  const result=baseRender.apply(this,arguments);
+  if(tomb.size){
+   const before=(state.videos||[]).length;
+   purgeFromData(state,tomb);
+   if((state.videos||[]).length!==before&&!rerendering){
+    rerendering=true;
+    try{baseRender.apply(this,arguments)}finally{rerendering=false}
+   }
+  }
+  return result;
+ };
+ function collectThumbKeys(videoId,v){
+  const keys=new Set();
+  const addThumb=thumb=>{
+   if(typeof thumb!=="string")return;
+   if(thumb.startsWith(MARK))keys.add(thumb.slice(MARK.length));
+   else if(thumb.startsWith("data:image/")&&window.__ytStorageOffload&&window.__ytStorageOffload.cache){
+    for(const [k,data] of window.__ytStorageOffload.cache)if(data===thumb)keys.add(k);
+   }
+  };
+  if(v)addThumb(v.thumb);
+  try{
+   const raw=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||"{}");
+   (raw.accounts||[]).forEach(a=>((a&&a.data&&a.data.videos)||[]).forEach(x=>{if(x&&x.id===videoId)addThumb(x.thumb)}));
+  }catch(e){}
+  return keys;
+ }
+ function thumbStillReferenced(key){
+  const marker=MARK+key;
+  try{
+   if(JSON.stringify(state).includes(marker))return true;
+   for(const k of ["yt_local_state",ACCOUNT_KEY]){
+    const raw=localStorage.getItem(k);
+    if(raw&&raw.includes(marker))return true;
+   }
+  }catch(e){}
+  return false;
+ }
+ function idbDeleteFrom(storeName,keys){
+  return new Promise(resolve=>{
+   let done=false;const finish=()=>{if(!done){done=true;resolve()}};
+   setTimeout(finish,2500);
+   try{
+    const req=indexedDB.open(DB_NAME,DB_VERSION);
+    req.onsuccess=()=>{
+     try{
+      const database=req.result;
+      if(!database.objectStoreNames.contains(storeName)){finish();return}
+      const tx=database.transaction(storeName,"readwrite");
+      const store=tx.objectStore(storeName);
+      keys.forEach(k=>store.delete(k));
+      tx.oncomplete=finish;tx.onerror=finish;tx.onabort=finish;
+     }catch(e){finish()}
+    };
+    req.onerror=finish;
+   }catch(e){finish()}
+  });
+ }
+ async function deleteVideo(videoId){
+  const v=getVideo(videoId);
+  if(!v||!isOwnVideo(v))return;
+  if(!confirm("この動画を削除しますか？"))return;
+  const thumbKeys=collectThumbKeys(videoId,v);
+  const ids=new Set([videoId]);
+  addTombstone(videoId);
+  purgeFromData(state,ids);
+  purgeStored(ids);
+  /* 動画本体Blobと、他から参照されていないサムネイル画像を削除（失敗しても削除自体は成立させる） */
+  await idbDeleteFrom(STORE,[videoId]);
+  const orphanThumbs=[...thumbKeys].filter(k=>!thumbStillReferenced(k));
+  if(orphanThumbs.length)await idbDeleteFrom("images",orphanThumbs);
+  try{saveState()}catch(e){console.error("Save after delete failed",e)}
+  purgeStored(ids);
+  modalClose();
+  if(typeof currentVideoId!=="undefined"&&currentVideoId===videoId&&typeof closeWatch==="function"){
+   try{closeWatch()}catch(e){}
+  }
+  render();
+  toast("動画を削除しました");
+ }
+ const baseMenu=showVideoMenu;
+ showVideoMenu=function(videoId){
+  baseMenu(videoId);
+  const v=getVideo(videoId);
+  if(!v)return;
+  let btn=document.getElementById("deleteVideo");
+  if(!isOwnVideo(v)){
+   if(btn)btn.remove();
+   return;
+  }
+  if(!btn){
+   btn=document.createElement("button");
+   btn.id="deleteVideo";
+   btn.className="secondary";
+   btn.type="button";
+   btn.textContent="削除";
+   const body=$("modalBody");
+   if(body)body.appendChild(btn);
+  }
+  btn.onclick=()=>deleteVideo(videoId);
+ };
+ /* 起動時点で墓標が残っていれば既存データからも除去しておく */
+ const initialTomb=tombstones();
+ if(initialTomb.size){
+  const before=(state.videos||[]).length;
+  purgeFromData(state,initialTomb);
+  purgeStored(initialTomb);
+  if((state.videos||[]).length!==before)render();
+ }
+ window.__ytDeleteVideoFix={isOwnVideo,deleteVideo,tombstones};
+})();
+</script>
 <script id="youtubePwaFeature">
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
