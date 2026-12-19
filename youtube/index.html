@@ -2084,6 +2084,282 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  window.__ytVideoUrl={videoUrl,shareVideo,parseVideoLink};
 })();
 </script>
+<script id="youtubeBackgroundPlayFeature">
+/* バックグラウンド再生対応:
+   - Media Session API で通知欄・ロック画面にタイトル/チャンネル/サムネイルを表示し操作可能にする
+   - 対応環境では自動PiP（autoPictureInPicture＋タブを離れた時のPiP試行）で画面を離れても再生を続ける
+   - タブ非表示・アプリ切替で勝手にpauseしない（止めるのはプレイヤーを閉じた時・削除した時だけ）
+   非対応環境では何もせず通常再生のまま。設定でON/OFF可能（デフォルトON）。 */
+(()=>{
+ "use strict";
+ const KEY="yt_background_play";
+ const video=document.getElementById("watchVideo");
+ const player=document.getElementById("playerBg");
+ if(!video||!player)return;
+ const isEnabled=()=>{try{return localStorage.getItem(KEY)!=="false"}catch(e){return true}};
+ const hasMediaSession=()=>isEnabled()&&"mediaSession" in navigator&&!!navigator.mediaSession;
+ const pipSupported=()=>!!(document.pictureInPictureEnabled&&typeof video.requestPictureInPicture==="function"&&!video.disablePictureInPicture);
+ let lastAutoPipAt=0;
+ let pipClosedByUserAt=0;
+ let closing=false;
+
+ function currentData(){
+  try{
+   if(typeof currentVideoId==="undefined"||!currentVideoId)return null;
+   return (typeof getVideo==="function")?getVideo(currentVideoId):null;
+  }catch(e){return null}
+ }
+ function artworkFor(v){
+  const thumb=v&&typeof v.thumb==="string"?v.thumb:"";
+  if(!thumb)return [];
+  const m=thumb.match(/^data:(image\/[a-zA-Z0-9.+-]+);/);
+  if(m)return [{src:thumb,sizes:"640x360",type:m[1]}];
+  if(/^https?:\/\//.test(thumb))return [{src:thumb,sizes:"640x360"}];
+  return [];
+ }
+ function updatePositionState(){
+  if(!hasMediaSession()||typeof navigator.mediaSession.setPositionState!=="function")return;
+  try{
+   const d=video.duration;
+   if(Number.isFinite(d)&&d>0){
+    navigator.mediaSession.setPositionState({
+     duration:d,
+     playbackRate:video.playbackRate||1,
+     position:Math.min(Math.max(video.currentTime||0,0),d)
+    });
+   }
+  }catch(e){}
+ }
+ function updatePlaybackState(){
+  if(closing||!hasMediaSession())return;
+  try{
+   navigator.mediaSession.playbackState=video.paused?"paused":"playing";
+  }catch(e){}
+  updatePositionState();
+ }
+ function playVideo(){try{const p=video.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+ function seekBy(delta){
+  try{
+   const d=Number.isFinite(video.duration)?video.duration:Infinity;
+   video.currentTime=Math.min(d,Math.max(0,(video.currentTime||0)+delta));
+  }catch(e){}
+  updatePositionState();
+ }
+ function nextVideoId(){
+  const cur=currentData();if(!cur)return null;
+  try{
+   const rec=window.__ytRecommendations&&window.__ytRecommendations.recommendations;
+   if(typeof rec==="function"){
+    const list=rec(cur);
+    if(Array.isArray(list)&&list.length&&list[0]&&list[0].id)return list[0].id;
+   }
+  }catch(e){}
+  try{
+   const others=(state.videos||[]).filter(x=>x&&x.id!==cur.id)
+    .sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+   return others.length?others[0].id:null;
+  }catch(e){return null}
+ }
+ function prevVideoId(){
+  const cur=currentData();if(!cur)return null;
+  try{
+   const hist=Array.isArray(state.history)?state.history:[];
+   for(const id of hist){
+    if(id&&id!==cur.id&&typeof getVideo==="function"&&getVideo(id))return id;
+   }
+  }catch(e){}
+  return null;
+ }
+ function goTo(id){if(id&&typeof watch==="function")watch(id)}
+ function setHandler(action,handler){
+  try{navigator.mediaSession.setActionHandler(action,handler)}catch(e){}
+ }
+ function registerHandlers(){
+  if(!hasMediaSession()||typeof navigator.mediaSession.setActionHandler!=="function")return;
+  setHandler("play",()=>playVideo());
+  setHandler("pause",()=>{try{video.pause()}catch(e){}});
+  setHandler("seekbackward",details=>seekBy(-((details&&details.seekOffset)||10)));
+  setHandler("seekforward",details=>seekBy((details&&details.seekOffset)||10));
+  setHandler("seekto",details=>{
+   if(!details||typeof details.seekTime!=="number")return;
+   try{
+    if(details.fastSeek&&typeof video.fastSeek==="function")video.fastSeek(details.seekTime);
+    else video.currentTime=details.seekTime;
+   }catch(e){}
+   updatePositionState();
+  });
+  setHandler("previoustrack",()=>goTo(prevVideoId()));
+  setHandler("nexttrack",()=>goTo(nextVideoId()));
+  setHandler("stop",()=>{if(typeof closeWatch==="function")closeWatch()});
+ }
+ function updateMetadata(){
+  const v=currentData();
+  if(!v)return;
+  if(hasMediaSession()&&typeof window.MediaMetadata==="function"){
+   try{
+    navigator.mediaSession.metadata=new window.MediaMetadata({
+     title:v.title||"YouTube",
+     artist:v.channelName||"",
+     album:"YouTube",
+     artwork:artworkFor(v)
+    });
+   }catch(e){}
+  }
+  registerHandlers();
+  updatePlaybackState();
+  applyAutoPip();
+  syncPipButton();
+ }
+ function clearMediaSession(){
+  if("mediaSession" in navigator&&navigator.mediaSession){
+   try{navigator.mediaSession.metadata=null}catch(e){}
+   try{navigator.mediaSession.playbackState="none"}catch(e){}
+  }
+ }
+ function applyAutoPip(){
+  const on=isEnabled()&&!!currentData()&&player.classList.contains("show");
+  try{
+   if("autoPictureInPicture" in video)video.autoPictureInPicture=on;
+   if(on)video.setAttribute("autoPictureInPicture","");
+   else video.removeAttribute("autoPictureInPicture");
+  }catch(e){}
+ }
+ function syncPipButton(){
+  let btn=document.getElementById("ytPip");
+  if(!btn){
+   /* 既存の追加コントロールが生成されていない環境でもPiPボタンを用意する */
+   btn=document.getElementById("ytBackgroundPip");
+   if(!btn){
+    const top=player.querySelector(".watchtop");
+    if(!top)return;
+    btn=document.createElement("button");
+    btn.type="button";
+    btn.id="ytBackgroundPip";
+    btn.className="round";
+    btn.textContent="▣";
+    btn.setAttribute("aria-label","ミニ画面（ピクチャーインピクチャー）");
+    btn.onclick=async()=>{
+     if(document.pictureInPictureElement)await exitPiP();
+     else if(!(await enterPiP())&&typeof toast==="function")toast("ミニ画面を開始できませんでした");
+    };
+    const closeBtn=document.getElementById("watchClose");
+    if(closeBtn&&closeBtn.parentElement===top)top.insertBefore(btn,closeBtn);
+    else top.appendChild(btn);
+   }
+  }
+  const ok=pipSupported();
+  btn.style.display=ok?"":"none";
+  btn.title="ミニ画面（ピクチャーインピクチャー）";
+ }
+ async function enterPiP(){
+  if(!pipSupported())return false;
+  try{
+   if(document.pictureInPictureElement!==video)await video.requestPictureInPicture();
+   return true;
+  }catch(e){return false}
+ }
+ async function exitPiP(){
+  try{
+   if(document.pictureInPictureElement&&typeof document.exitPictureInPicture==="function"){
+    await document.exitPictureInPicture();
+   }
+  }catch(e){}
+ }
+
+ /* 再生状態の変化をMediaSessionへ反映 */
+ ["play","playing","pause","ended","seeked","ratechange","loadedmetadata","durationchange"].forEach(name=>{
+  video.addEventListener(name,()=>{updatePlaybackState();applyAutoPip()});
+ });
+ let lastPositionAt=0;
+ video.addEventListener("timeupdate",()=>{
+  const now=Date.now();
+  if(now-lastPositionAt>=1000){lastPositionAt=now;updatePositionState()}
+ });
+ video.addEventListener("enterpictureinpicture",()=>{updatePlaybackState()});
+ video.addEventListener("leavepictureinpicture",()=>{
+  /* PiPを閉じた直後に自動PiPで開き直さない。再生自体はブラウザの挙動に任せ、勝手に止めない */
+  pipClosedByUserAt=Date.now();
+  updatePlaybackState();
+ });
+
+ /* タブを離れた時: pauseはせず、対応環境では自動PiPを試みる */
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden){updatePlaybackState();return}
+  if(!isEnabled()||video.paused||!currentData()||!player.classList.contains("show"))return;
+  applyAutoPip();
+  const now=Date.now();
+  if(now-lastAutoPipAt<3000||now-pipClosedByUserAt<3000)return;
+  if(document.pictureInPictureElement)return;
+  lastAutoPipAt=now;
+  enterPiP();
+ });
+
+ /* 動画を開いたらメタデータを更新（おすすめ切替でもwatchが呼ばれる） */
+ if(typeof watch==="function"){
+  const baseWatch=watch;
+  watch=async function(videoId){
+   const result=await baseWatch.apply(this,arguments);
+   updateMetadata();
+   return result;
+  };
+ }
+ /* プレイヤーを閉じたら確実に止め、PiPとMediaSessionを後始末する（削除時もcloseWatch経由） */
+ if(typeof closeWatch==="function"){
+  const baseClose=closeWatch;
+  closeWatch=function(){
+   closing=true;
+   exitPiP();
+   clearMediaSession();
+   let result;
+   try{result=baseClose.apply(this,arguments)}finally{closing=false}
+   clearMediaSession();
+   applyAutoPip();
+   return result;
+  };
+ }
+
+ /* 設定画面にON/OFFトグルを追加 */
+ function mountSetting(){
+  const main=document.getElementById("main");
+  const head=main&&main.querySelector(".pagehead h1");
+  if(!head||!head.textContent.includes("設定"))return;
+  if(document.getElementById("ytBackgroundPlayPanel"))return;
+  const sec=document.createElement("section");
+  sec.id="ytBackgroundPlayPanel";
+  sec.className="description yt-setting-panel";
+  sec.style.cssText="padding:20px";
+  sec.innerHTML='<label style="display:flex;gap:12px;align-items:center;font-size:16px;font-weight:700">'+
+   '<input id="ytBackgroundPlaySetting" type="checkbox" style="width:19px;height:19px"> 🎧 バックグラウンド再生</label>'+
+   '<p class="muted">オンにすると、他のアプリに切り替えたり画面を消したりしても再生が続きやすくなります。'+
+   '通知欄・ロック画面に動画のタイトルが表示され、そこから再生／一時停止もできます。'+
+   '対応しているブラウザでは、タブを離れた時に自動でミニ画面（ピクチャーインピクチャー）になります。'+
+   '実際に音が続くかどうかはブラウザや端末の仕様によります。</p>';
+  main.appendChild(sec);
+  const box=document.getElementById("ytBackgroundPlaySetting");
+  box.checked=isEnabled();
+  box.onchange=()=>{
+   try{localStorage.setItem(KEY,String(box.checked))}catch(e){}
+   if(box.checked){
+    updateMetadata();
+    if(typeof toast==="function")toast("🎧 バックグラウンド再生をオンにしました");
+   }else{
+    exitPiP();
+    clearMediaSession();
+    applyAutoPip();
+    if(typeof toast==="function")toast("🎧 バックグラウンド再生をオフにしました");
+   }
+  };
+ }
+ try{
+  const observer=new MutationObserver(mountSetting);
+  observer.observe(document.getElementById("main")||document.body,{childList:true,subtree:true});
+  mountSetting();
+ }catch(e){}
+
+ syncPipButton();
+ window.__ytBackgroundPlay={isEnabled,updateMetadata,enterPiP,exitPiP,pipSupported};
+})();
+</script>
 <script id="youtubePwaFeature">
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
