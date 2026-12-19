@@ -2360,6 +2360,522 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  window.__ytBackgroundPlay={isEnabled,updateMetadata,enterPiP,exitPiP,pipSupported};
 })();
 </script>
+<script id="youtubeFirebaseSyncFeature">
+/* Firebaseオンライン同期:
+   - Googleログインでアカウント情報（チャンネル/プレイリスト/履歴/いいね/登録チャンネル）を
+     users/{uid} に同期し、別端末でも同じ状態にする（競合は和集合マージで、ローカルを消さない）
+   - 動画は videos/{id}（メタデータ）＋ videos/{id}/chunks/{n}（base64分割）へ公開し、
+     別端末・共有リンク #v=<id> から取得して再生できるようにする
+   - Spark無料枠（Firestore 1GiB）保護のため、オンライン公開は1本25MBまで
+   - SDK読み込み失敗・未ログイン・オフラインでは従来のローカル動作のまま何も壊れない */
+(()=>{
+ "use strict";
+ const CONFIG={apiKey:"AIzaSyBlHvjAVn6qPSGux_IW41t2M0Q-NP273iE",authDomain:"fir-68d39.firebaseapp.com",projectId:"fir-68d39",storageBucket:"fir-68d39.firebasestorage.app",messagingSenderId:"690478066127",appId:"1:690478066127:web:afdbd4f46f897e03b2caba",measurementId:"G-QD7NTXEQSM"};
+ const SDK_BASE="https://www.gstatic.com/firebasejs/10.14.1/";
+ const MAX_ONLINE_BYTES=25*1024*1024; /* 25MB: base64化で約33MB。1GiB枠でも約30本分、書き込みも約36回/本で無料枠内 */
+ const CHUNK_BYTES=700*1024; /* base64後 約933KB で1MiBドキュメント上限未満 */
+ let fb=null,auth=null,dbFs=null,user=null,ready=false,applyingCloud=false,syncTimer=null;
+ const uploading=new Set(),fetching=new Set();
+ const $id=x=>document.getElementById(x);
+ const say=m=>{try{if(typeof toast==="function")toast(m)}catch(e){}};
+ function tombstones(){
+  try{const a=JSON.parse(localStorage.getItem("yt_deleted_video_ids_v1")||"[]");return new Set(Array.isArray(a)?a:[])}
+  catch(e){return new Set()}
+ }
+ function progress(text){
+  let el=$id("ytOnlineProgress");
+  if(!text){if(el)el.remove();return}
+  if(!el){
+   el=document.createElement("div");el.id="ytOnlineProgress";
+   el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;background:var(--panel,#212121);color:var(--text,#fff);border:1px solid var(--line,#303030);border-radius:999px;padding:10px 18px;font-size:14px;box-shadow:0 4px 24px rgba(0,0,0,.4)";
+   document.body.appendChild(el);
+  }
+  el.textContent=text;
+ }
+ /* ---------- SDK読み込み（失敗してもアプリは通常動作） ---------- */
+ function loadScript(src){
+  return new Promise((resolve,reject)=>{
+   const s=document.createElement("script");s.src=src;s.async=true;
+   s.onload=resolve;s.onerror=()=>reject(new Error("SDK load failed: "+src));
+   document.head.appendChild(s);
+  });
+ }
+ async function initFirebase(){
+  try{
+   if(!window.firebase||!window.firebase.initializeApp){
+    await loadScript(SDK_BASE+"firebase-app-compat.js");
+    await loadScript(SDK_BASE+"firebase-auth-compat.js");
+    await loadScript(SDK_BASE+"firebase-firestore-compat.js");
+   }
+   fb=window.firebase;
+   if(!fb||!fb.initializeApp)return;
+   if(!fb.apps||!fb.apps.length)fb.initializeApp(CONFIG);
+   auth=fb.auth();dbFs=fb.firestore();
+   ready=true;
+   try{await auth.getRedirectResult()}catch(e){}
+   auth.onAuthStateChanged(u=>{
+    user=u||null;
+    updatePanel();
+    if(user)syncAccountFromCloud();
+   });
+   refreshOnlineVideos();
+   openOnlineFromLink();
+  }catch(e){
+   console.warn("Firebase init failed (local mode continues)",e);
+   ready=false;updatePanel();
+  }
+ }
+ /* ---------- ログイン ---------- */
+ async function login(){
+  if(!ready||!auth){say("オンライン機能を読み込めませんでした。通信環境を確認してください");return}
+  const provider=new fb.auth.GoogleAuthProvider();
+  try{await auth.signInWithPopup(provider)}
+  catch(e){
+   if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"||e.code==="auth/operation-not-supported-in-this-environment")){
+    try{await auth.signInWithRedirect(provider);return}catch(e2){}
+   }
+   if(e&&e.code!=="auth/popup-closed-by-user")say("ログインできませんでした: "+((e&&e.message)||e));
+  }
+ }
+ async function logout(){
+  if(!auth)return;
+  try{await auth.signOut();say("ログアウトしました（この端末のデータはそのまま残ります）")}catch(e){}
+ }
+ /* ---------- アカウント同期（和集合マージで破壊しない） ---------- */
+ function accountPayload(){
+  const ch=Object.assign({},state.channel||{});
+  if(typeof ch.avatar==="string"&&ch.avatar.length>300000)ch.avatar=""; /* 巨大アバターは1MiB上限回避のため同期しない */
+  if(typeof ch.banner==="string"&&ch.banner.length>300000)ch.banner="";
+  return {
+   channel:ch,
+   playlists:Array.isArray(state.playlists)?state.playlists:[],
+   history:(state.history||[]).slice(0,300),
+   watchlater:state.watchlater||[],liked:state.liked||[],disliked:state.disliked||[],
+   subscriptions:state.subscriptions||[],
+   updatedAt:Date.now()
+  };
+ }
+ function unionIds(local,cloud){
+  const out=[];const seen=new Set();
+  [...(Array.isArray(local)?local:[]),...(Array.isArray(cloud)?cloud:[])].forEach(x=>{
+   if(typeof x==="string"&&!seen.has(x)){seen.add(x);out.push(x)}
+  });
+  return out;
+ }
+ function mergeAccount(cloud){
+  if(!cloud||typeof cloud!=="object")return;
+  applyingCloud=true;
+  try{
+   const localCh=state.channel||{},cloudCh=cloud.channel||{};
+   if(cloudCh.created&&!localCh.created){
+    state.channel=Object.assign({},localCh,cloudCh);
+   }else if(cloudCh.created&&localCh.created){
+    /* 両方ある場合はクラウドの名前等を採用しつつ、ローカルにしか無い画像は残す */
+    state.channel=Object.assign({},localCh,cloudCh);
+    if(!state.channel.avatar&&localCh.avatar)state.channel.avatar=localCh.avatar;
+    if(!state.channel.banner&&localCh.banner)state.channel.banner=localCh.banner;
+   }
+   state.history=unionIds(state.history,cloud.history).slice(0,300);
+   state.watchlater=unionIds(state.watchlater,cloud.watchlater);
+   state.liked=unionIds(state.liked,cloud.liked);
+   state.disliked=unionIds(state.disliked,cloud.disliked);
+   state.subscriptions=unionIds(state.subscriptions,cloud.subscriptions);
+   const byId=new Map((state.playlists||[]).map(p=>[p.id,p]));
+   (Array.isArray(cloud.playlists)?cloud.playlists:[]).forEach(p=>{
+    if(!p||!p.id)return;
+    const local=byId.get(p.id);
+    if(!local)byId.set(p.id,p);
+    else local.ids=unionIds(local.ids,p.ids);
+   });
+   state.playlists=[...byId.values()];
+   if(typeof saveState==="function")saveState();
+   if(typeof render==="function")render();
+  }finally{applyingCloud=false}
+ }
+ async function syncAccountFromCloud(){
+  if(!ready||!user||!dbFs)return;
+  try{
+   const snap=await dbFs.collection("users").doc(user.uid).get();
+   if(snap.exists)mergeAccount(snap.data());
+   await pushAccount(); /* 初回はローカルを上げ、既存時はマージ結果を上げる */
+  }catch(e){console.warn("Account sync failed",e)}
+ }
+ async function pushAccount(){
+  if(!ready||!user||!dbFs||applyingCloud)return;
+  try{
+   const data=accountPayload();
+   if(JSON.stringify(data).length>900000)data.history=data.history.slice(0,50);
+   await dbFs.collection("users").doc(user.uid).set(data,{merge:true});
+  }catch(e){console.warn("Account push failed",e)}
+ }
+ function schedulePush(){
+  if(!ready||!user||applyingCloud)return;
+  clearTimeout(syncTimer);syncTimer=setTimeout(pushAccount,2000);
+ }
+ if(typeof saveState==="function"){
+  const baseSave=saveState;
+  saveState=function(){const r=baseSave.apply(this,arguments);schedulePush();return r};
+ }
+ /* ---------- base64分割 ---------- */
+ function bytesToBase64(bytes){
+  let bin="";
+  for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(bin);
+ }
+ function base64ToBytes(b64){
+  const bin=atob(b64);const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return bytes;
+ }
+ function blobToBytes(blob){
+  if(blob.arrayBuffer)return blob.arrayBuffer().then(b=>new Uint8Array(b));
+  return new Promise((resolve,reject)=>{
+   const r=new FileReader();
+   r.onload=()=>resolve(new Uint8Array(r.result));r.onerror=reject;
+   r.readAsArrayBuffer(blob);
+  });
+ }
+ /* ---------- 動画のオンライン公開 ---------- */
+ function isOwnLocal(v){
+  try{if(window.__ytDeleteVideoFix&&window.__ytDeleteVideoFix.isOwnVideo)return window.__ytDeleteVideoFix.isOwnVideo(v)}catch(e){}
+  return !!(v&&state.channel&&(v.channelHandle===state.channel.handle||v.channelName===state.channel.name));
+ }
+ async function publishOnline(videoId,opts){
+  opts=opts||{};
+  const v=(typeof getVideo==="function")?getVideo(videoId):null;
+  if(!v)return false;
+  if(!ready||!user){if(!opts.quiet)say("オンライン公開にはGoogleログインが必要です（設定画面からログインできます）");return false}
+  if(v.online&&v.ownerUid===user.uid){if(!opts.quiet)say("この動画はすでにオンライン公開済みです");return true}
+  if(uploading.has(videoId))return false;
+  let item=null;
+  try{item=(typeof dbGet==="function")?await dbGet(videoId):null}catch(e){}
+  if(!item||!item.blob){if(!opts.quiet)say("動画ファイルがこの端末に無いため公開できません");return false}
+  const blob=item.blob;
+  if(blob.size>MAX_ONLINE_BYTES){
+   say("この動画は25MBを超えるため、この端末のみに保存しました（オンライン公開は25MBまで）");
+   return false;
+  }
+  uploading.add(videoId);
+  try{
+   const bytes=await blobToBytes(blob);
+   const chunkCount=Math.max(1,Math.ceil(bytes.length/CHUNK_BYTES));
+   const thumb=(typeof v.thumb==="string"&&v.thumb.startsWith("data:image/")&&v.thumb.length<700000)?v.thumb:"";
+   const meta={
+    ownerUid:user.uid,title:v.title||"",description:v.description||"",category:v.category||"その他",
+    tags:Array.isArray(v.tags)?v.tags:(Array.isArray(v.hashtags)?v.hashtags:[]),
+    channelName:v.channelName||state.channel.name,channelHandle:v.channelHandle||state.channel.handle,
+    thumbnail:thumb,duration:v.duration||"",type:v.type||(v.isShort?"short":"video"),isShort:!!v.isShort,
+    sizeBytes:blob.size,chunkCount,mimeType:blob.type||v.mime||"video/mp4",
+    createdAt:Number(v.createdAt)||Date.now(),views:Number(v.views)||0,updatedAt:Date.now()
+   };
+   const ref=dbFs.collection("videos").doc(videoId);
+   progress("🌐 オンラインに公開中… 0%");
+   await ref.set(meta); /* ルール上、chunksより先に親ドキュメントを作る */
+   for(let i=0;i<chunkCount;i++){
+    const part=bytes.subarray(i*CHUNK_BYTES,(i+1)*CHUNK_BYTES);
+    await ref.collection("chunks").doc(String(i)).set({index:i,data:bytesToBase64(part)});
+    progress("🌐 オンラインに公開中… "+Math.round((i+1)/chunkCount*100)+"%");
+   }
+   v.online=true;v.ownerUid=user.uid;v.chunkCount=chunkCount;v.size=blob.size;
+   if(typeof saveState==="function")saveState();
+   if(typeof render==="function")render();
+   progress("");
+   say("🌐 オンラインに公開しました！共有リンクで他の端末でも見られます");
+   return true;
+  }catch(e){
+   progress("");
+   console.warn("Online publish failed",e);
+   say("オンライン公開に失敗しました（この端末には保存済みです）: "+((e&&e.message)||e));
+   return false;
+  }finally{uploading.delete(videoId)}
+ }
+ /* 投稿直後に自動でオンライン公開を試みる */
+ if(typeof publishVideo==="function"){
+  const basePublish=publishVideo;
+  publishVideo=async function(){
+   const before=new Set((state.videos||[]).map(v=>v&&v.id));
+   const result=await basePublish.apply(this,arguments);
+   const added=(state.videos||[]).find(v=>v&&!before.has(v.id));
+   if(added){
+    if(ready&&user)publishOnline(added.id);
+    else if(ready)say("この端末に保存しました。Googleログインするとオンライン公開できて、他の端末でも見られます");
+   }
+   return result;
+  };
+ }
+ /* ---------- オンライン動画の一覧マージ ---------- */
+ function metaToVideo(id,m){
+  return {
+   id,title:m.title||"",description:m.description||"",category:m.category||"その他",
+   channelName:m.channelName||"",channelHandle:m.channelHandle||"",
+   thumb:m.thumbnail||"",fileName:"",mime:m.mimeType||"video/mp4",size:Number(m.sizeBytes)||0,
+   createdAt:Number(m.createdAt)||Date.now(),date:"",views:Number(m.views)||0,
+   isShort:!!m.isShort||m.type==="short",type:m.type||"video",duration:m.duration||"",
+   hashtags:Array.isArray(m.tags)?m.tags:[],online:true,ownerUid:m.ownerUid||"",chunkCount:Number(m.chunkCount)||0
+  };
+ }
+ function mergeOnlineVideo(id,m){
+  if(tombstones().has(id))return false;
+  const incoming=metaToVideo(id,m);
+  const existing=(typeof getVideo==="function")?getVideo(id):null;
+  if(!existing){state.videos.unshift(incoming);return true}
+  let changed=false;
+  if(!existing.online){existing.online=true;changed=true}
+  if(existing.ownerUid!==incoming.ownerUid){existing.ownerUid=incoming.ownerUid;changed=true}
+  if(existing.chunkCount!==incoming.chunkCount){existing.chunkCount=incoming.chunkCount;changed=true}
+  if(!existing.thumb&&incoming.thumb){existing.thumb=incoming.thumb;changed=true}
+  return changed;
+ }
+ async function refreshOnlineVideos(){
+  if(!ready||!dbFs)return;
+  try{
+   const snap=await dbFs.collection("videos").orderBy("createdAt","desc").limit(50).get();
+   let changed=false;
+   snap.forEach(doc=>{if(mergeOnlineVideo(doc.id,doc.data()))changed=true});
+   if(changed){
+    if(typeof saveState==="function")saveState();
+    if(typeof render==="function")render();
+   }
+   updatePanel();
+  }catch(e){console.warn("Online list fetch failed",e)}
+ }
+ /* ---------- オンライン動画の取得・再生 ---------- */
+ async function fetchOnlineVideo(videoId){
+  if(!ready||!dbFs||fetching.has(videoId))return false;
+  fetching.add(videoId);
+  try{
+   progress("🌐 オンライン動画を読み込み中…");
+   const ref=dbFs.collection("videos").doc(videoId);
+   const snap=await ref.get();
+   if(!snap.exists){progress("");return false}
+   const meta=snap.data();
+   mergeOnlineVideo(videoId,meta);
+   const chunkCount=Math.max(1,Number(meta.chunkCount)||1);
+   const parts=[];
+   for(let i=0;i<chunkCount;i++){
+    const cs=await ref.collection("chunks").doc(String(i)).get();
+    if(!cs.exists)throw new Error("chunk missing: "+i);
+    parts.push(base64ToBytes(cs.data().data||""));
+    progress("🌐 オンライン動画を読み込み中… "+Math.round((i+1)/chunkCount*100)+"%");
+   }
+   const blob=new Blob(parts,{type:meta.mimeType||"video/mp4"});
+   const v=getVideo(videoId);
+   if(typeof dbPut==="function"&&typeof db!=="undefined"&&db){
+    try{await dbPut(Object.assign({},v,{blob}))}catch(e){}
+   }
+   if(typeof saveState==="function")saveState();
+   progress("");
+   return true;
+  }catch(e){
+   progress("");
+   console.warn("Online video fetch failed",e);
+   return false;
+  }finally{fetching.delete(videoId)}
+ }
+ async function waitForDb(){
+  for(let i=0;i<50;i++){
+   if(typeof db!=="undefined"&&db)return true;
+   await new Promise(r=>setTimeout(r,100));
+  }
+  return typeof db!=="undefined"&&!!db;
+ }
+ async function ensurePlayable(videoId){
+  await waitForDb();
+  let item=null;
+  try{item=(typeof dbGet==="function"&&typeof db!=="undefined"&&db)?await dbGet(videoId):null}catch(e){}
+  if(item&&item.blob)return true;
+  const v=(typeof getVideo==="function")?getVideo(videoId):null;
+  if(v&&!v.online&&ready){
+   /* ローカルに本体が無くオンライン有無不明なら、Firestoreに無いか確認する */
+   return fetchOnlineVideo(videoId);
+  }
+  if(v&&v.online)return fetchOnlineVideo(videoId);
+  if(!v)return fetchOnlineVideo(videoId);
+  return false;
+ }
+ if(typeof watch==="function"){
+  const baseWatch=watch;
+  watch=async function(videoId){
+   if(ready&&videoId&&!tombstones().has(videoId)){
+    const ok=await ensurePlayable(videoId);
+    if(ok)fetchOnlineComments(videoId);
+   }
+   return baseWatch.apply(this,arguments);
+  };
+ }
+ /* 共有リンク #v=<id> をオンラインから開く（ローカルに無い場合） */
+ function linkVideoId(){
+  try{
+   const hash=new URLSearchParams((location.hash||"").replace(/^#/,""));
+   const search=new URLSearchParams(location.search||"");
+   return hash.get("v")||hash.get("video")||search.get("v")||search.get("video")||"";
+  }catch(e){return ""}
+ }
+ async function openOnlineFromLink(){
+  const videoId=linkVideoId();
+  if(!videoId||tombstones().has(videoId))return;
+  if(typeof currentVideoId!=="undefined"&&currentVideoId===videoId)return;
+  await waitForDb();
+  let item=null;
+  try{item=(typeof dbGet==="function"&&typeof db!=="undefined"&&db)?await dbGet(videoId):null}catch(e){}
+  if(item&&item.blob)return; /* ローカル再生は既存のURL機能が担当 */
+  const ok=await fetchOnlineVideo(videoId);
+  if(!ok)return; /* 無ければ既存の案内バナーに任せる */
+  if(typeof watch==="function")await watch(videoId);
+  const notice=$id("ytVideoLinkNotice");if(notice)notice.remove();
+ }
+ window.addEventListener("hashchange",()=>{if(ready)openOnlineFromLink()});
+ /* ---------- コメント同期（オンライン動画のみ） ---------- */
+ async function fetchOnlineComments(videoId){
+  const v=(typeof getVideo==="function")?getVideo(videoId):null;
+  if(!ready||!dbFs||!v||!v.online)return;
+  try{
+   const snap=await dbFs.collection("videos").doc(videoId).collection("comments")
+    .orderBy("createdAt","desc").limit(100).get();
+   state.comments=state.comments||{};
+   const arr=Array.isArray(state.comments[videoId])?state.comments[videoId]:[];
+   const byId=new Map(arr.map(c=>[c.id,c]));
+   let changed=false;
+   snap.forEach(doc=>{
+    const d=doc.data();
+    if(!byId.has(doc.id)){
+     byId.set(doc.id,{id:doc.id,author:d.author||"",handle:d.handle||"",text:d.text||"",
+      likes:Number(d.likes)||0,dislikes:0,createdAt:Number(d.createdAt)||Date.now(),uid:d.uid||""});
+     changed=true;
+    }
+   });
+   if(changed){
+    state.comments[videoId]=[...byId.values()].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    if(typeof saveState==="function")saveState();
+    if(typeof currentVideoId!=="undefined"&&currentVideoId===videoId&&typeof renderComments==="function")renderComments();
+   }
+  }catch(e){console.warn("Comment fetch failed",e)}
+ }
+ document.addEventListener("submit",e=>{
+  if(!e.target||e.target.id!=="commentForm")return;
+  const videoId=(typeof currentVideoId!=="undefined")?currentVideoId:null;
+  setTimeout(async()=>{
+   if(!ready||!user||!dbFs||!videoId)return;
+   const v=(typeof getVideo==="function")?getVideo(videoId):null;
+   if(!v||!v.online)return;
+   const arr=(state.comments||{})[videoId]||[];
+   const mine=arr.find(c=>c&&!c.uid&&!c.ai&&c.author===state.channel.name);
+   if(!mine)return;
+   try{
+    await dbFs.collection("videos").doc(videoId).collection("comments").doc(mine.id).set({
+     uid:user.uid,author:mine.author||state.channel.name,handle:mine.handle||state.channel.handle,
+     text:mine.text||"",likes:Number(mine.likes)||0,createdAt:Number(mine.createdAt)||Date.now()
+    });
+    mine.uid=user.uid;
+    if(typeof saveState==="function")saveState();
+   }catch(err){console.warn("Comment push failed",err)}
+  },50);
+ },true);
+ /* ---------- 削除連携＋公開ボタン（動画メニュー） ---------- */
+ async function deleteOnlineVideo(videoId){
+  if(!ready||!user||!dbFs)return;
+  try{
+   const ref=dbFs.collection("videos").doc(videoId);
+   const snap=await ref.get();
+   if(!snap.exists)return;
+   const meta=snap.data();
+   if(meta.ownerUid!==user.uid)return;
+   const chunkCount=Math.max(1,Number(meta.chunkCount)||1);
+   for(let i=0;i<chunkCount;i++){
+    try{await ref.collection("chunks").doc(String(i)).delete()}catch(e){}
+   }
+   try{
+    const comments=await ref.collection("comments").get();
+    const deletions=[];comments.forEach(doc=>deletions.push(doc.ref.delete()));
+    await Promise.all(deletions);
+   }catch(e){}
+   await ref.delete();
+  }catch(e){console.warn("Online delete failed",e)}
+ }
+ if(typeof showVideoMenu==="function"){
+  const baseMenu=showVideoMenu;
+  showVideoMenu=function(videoId){
+   baseMenu(videoId);
+   const v=(typeof getVideo==="function")?getVideo(videoId):null;
+   const body=$id("modalBody");
+   if(!v||!body)return;
+   const mineOnline=!!(user&&v.online&&v.ownerUid===user.uid);
+   /* 他人のオンライン動画は、ローカル所有判定が付いていても削除・公開させない */
+   const foreignOnline=!!(user&&v.online&&v.ownerUid&&v.ownerUid!==user.uid);
+   if(foreignOnline){const d=$id("deleteVideo");if(d)d.remove()}
+   if(!foreignOnline&&(isOwnLocal(v)||mineOnline)){
+    const b=document.createElement("button");
+    b.id="menuPublishOnline";b.className="secondary";b.type="button";
+    b.style.margin="6px 6px 0 0";
+    b.textContent=v.online?"🌐 オンライン公開済み":"🌐 オンラインに公開";
+    b.disabled=!!v.online;
+    b.onclick=async()=>{if(typeof modalClose==="function")modalClose();await publishOnline(videoId)};
+    body.appendChild(b);
+   }
+   const del=$id("deleteVideo");
+   if(del&&v.online){
+    const wasMine=mineOnline;
+    del.onclick=async()=>{
+     if(window.__ytDeleteVideoFix&&window.__ytDeleteVideoFix.deleteVideo){
+      await window.__ytDeleteVideoFix.deleteVideo(videoId);
+     }
+     if(wasMine&&tombstones().has(videoId))await deleteOnlineVideo(videoId);
+    };
+   }
+  };
+ }
+ /* ---------- 設定画面パネル ---------- */
+ function myOnlineBytes(){
+  if(!user)return 0;
+  return (state.videos||[]).filter(v=>v&&v.online&&v.ownerUid===user.uid)
+   .reduce((n,v)=>n+(Number(v.size)||0),0);
+ }
+ function panelHTML(){
+  const mb=(myOnlineBytes()/1048576).toFixed(1);
+  if(!ready)return '<h2>🌐 オンライン同期（Firebase）</h2><p class="muted">オンライン機能を読み込めませんでした。通信環境を確認して再読み込みしてください。この端末だけのローカル動作はそのまま使えます。</p>';
+  if(user)return '<h2>🌐 オンライン同期（Firebase）</h2>'+
+   '<p>✅ <strong>'+esc(user.displayName||user.email||"ログイン中")+'</strong> でログイン中です。'+
+   'チャンネル・プレイリスト・履歴・いいね・登録チャンネルが自動で同期され、別の端末で同じGoogleアカウントでログインすると引き継げます。</p>'+
+   '<p class="muted">あなたのオンライン動画の合計: 約'+mb+' MB（無料枠は全体で約1GB、1本の上限は25MBです。大事に使ってください）</p>'+
+   '<button class="secondary" id="ytFbLogout" type="button">ログアウト</button> '+
+   '<button class="secondary" id="ytFbRefresh" type="button">オンライン動画を再読み込み</button>';
+  return '<h2>🌐 オンライン同期（Firebase）</h2>'+
+   '<p>Googleでログインすると、アカウント情報が同期され、投稿した動画（25MBまで）をオンライン公開して他の端末や共有リンクから見られるようになります。</p>'+
+   '<button class="primary" id="ytFbLogin" type="button">Googleでログイン</button>';
+ }
+ function updatePanel(){
+  const panel=$id("ytFirebasePanel");
+  if(!panel)return;
+  panel.innerHTML=panelHTML();
+  const loginBtn=$id("ytFbLogin");if(loginBtn)loginBtn.onclick=login;
+  const logoutBtn=$id("ytFbLogout");if(logoutBtn)logoutBtn.onclick=logout;
+  const refreshBtn=$id("ytFbRefresh");if(refreshBtn)refreshBtn.onclick=()=>{refreshOnlineVideos();say("オンライン動画を読み込み直しています")};
+ }
+ function mountPanel(){
+  const main=$id("main");
+  const head=main&&main.querySelector(".pagehead h1");
+  if(!head||!head.textContent.includes("設定"))return;
+  if($id("ytFirebasePanel"))return; /* updatePanelはinnerHTMLを書き換えるため、ここで呼ぶとObserverが無限ループする */
+  const sec=document.createElement("section");
+  sec.id="ytFirebasePanel";sec.className="description yt-setting-panel";
+  sec.style.cssText="padding:20px";
+  main.appendChild(sec);
+  updatePanel();
+ }
+ try{
+  const observer=new MutationObserver(mountPanel);
+  observer.observe($id("main")||document.body,{childList:true,subtree:true});
+  mountPanel();
+ }catch(e){}
+ window.__ytFirebaseSync={
+  get ready(){return ready},get user(){return user},
+  login,logout,publishOnline,fetchOnlineVideo,refreshOnlineVideos,
+  deleteOnlineVideo,syncAccountFromCloud,pushAccount,mergeAccount,
+  MAX_ONLINE_BYTES,CHUNK_BYTES,bytesToBase64,base64ToBytes
+ };
+ initFirebase();
+})();
+</script>
 <script id="youtubePwaFeature">
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
