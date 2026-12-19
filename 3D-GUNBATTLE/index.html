@@ -2087,7 +2087,7 @@ function animate(){
     }
     if(roundPhase==='fight'&&!deployOpen){ roundTimeLeft-=dt;
       if(roundTimeLeft<=0){ const foeHp=enemies.reduce((a,e)=>a+Math.max(0,e.hp),0)/Math.max(1,enemies.length);
-        feed('⏰ 時間切れ！ HP判定です。'); endRound(hp>=foeHp?'you':'foe',false); }
+        feed('⏰ 時間切れ！ HP判定です。'); endRound(hp===foeHp?(Math.random()<.5?'you':'foe'):(hp>foeHp?'you':'foe'),false); }
       if(Math.floor(roundTimeLeft)!==updateHUD._sec){ updateHUD._sec=Math.floor(roundTimeLeft); updateHUD(); } }
     // movement
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
