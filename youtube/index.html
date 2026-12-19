@@ -2572,16 +2572,18 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  async function publishOnline(videoId,opts){
   opts=opts||{};
   const v=(typeof getVideo==="function")?getVideo(videoId):null;
-  if(!v)return false;
-  if(!ready||!user){if(!opts.quiet)say("オンライン公開にはGoogleログインが必要です（設定画面からログインできます）");return false}
+  const detail=opts.detail||null;
+  if(!v){if(detail)detail.reason="not-found";return false}
+  if(!ready||!user){if(detail)detail.reason="not-logged-in";if(!opts.quiet)say("オンライン公開にはGoogleログインが必要です（設定画面からログインできます）");return false}
   if(v.online&&v.ownerUid===user.uid){if(!opts.quiet)say("この動画はすでにオンライン公開済みです");return true}
-  if(uploading.has(videoId))return false;
+  if(uploading.has(videoId)){if(detail)detail.reason="already-uploading";return false}
   let item=null;
   try{item=(typeof dbGet==="function")?await dbGet(videoId):null}catch(e){}
-  if(!item||!item.blob){if(!opts.quiet)say("動画ファイルがこの端末に無いため公開できません");return false}
+  if(!item||!item.blob){if(detail)detail.reason="missing-file";if(!opts.quiet)say("動画ファイルがこの端末に無いため公開できません");return false}
   const blob=item.blob;
   if(blob.size>MAX_ONLINE_BYTES){
-   say("この動画は25MBを超えるため、この端末のみに保存しました（オンライン公開は25MBまで）");
+   if(detail)detail.reason="too-large";
+   if(!opts.quiet)say("この動画は25MBを超えるため、この端末のみに保存しました（オンライン公開は25MBまで）");
    return false;
   }
   uploading.add(videoId);
@@ -2598,23 +2600,23 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
     createdAt:Number(v.createdAt)||Date.now(),views:Number(v.views)||0,updatedAt:Date.now()
    };
    const ref=dbFs.collection("videos").doc(videoId);
-   progress("🌐 オンラインに公開中… 0%");
+   if(opts.onProgress)opts.onProgress(0);else if(!opts.quiet)progress("🌐 オンラインに公開中… 0%");
    await ref.set(meta); /* ルール上、chunksより先に親ドキュメントを作る */
    for(let i=0;i<chunkCount;i++){
     const part=bytes.subarray(i*CHUNK_BYTES,(i+1)*CHUNK_BYTES);
     await ref.collection("chunks").doc(String(i)).set({index:i,data:bytesToBase64(part)});
-    progress("🌐 オンラインに公開中… "+Math.round((i+1)/chunkCount*100)+"%");
+    const pct=Math.round((i+1)/chunkCount*100);
+    if(opts.onProgress)opts.onProgress(pct);else if(!opts.quiet)progress("🌐 オンラインに公開中… "+pct+"%");
    }
    v.online=true;v.ownerUid=user.uid;v.chunkCount=chunkCount;v.size=blob.size;
    if(typeof saveState==="function")saveState();
    if(typeof render==="function")render();
-   progress("");
-   say("🌐 オンラインに公開しました！共有リンクで他の端末でも見られます");
+   if(!opts.quiet){progress("");say("🌐 オンラインに公開しました！共有リンクで他の端末でも見られます")}
    return true;
   }catch(e){
-   progress("");
+   if(detail)detail.reason="error: "+((e&&e.message)||e);
+   if(!opts.quiet){progress("");say("オンライン公開に失敗しました（この端末には保存済みです）: "+((e&&e.message)||e))}
    console.warn("Online publish failed",e);
-   say("オンライン公開に失敗しました（この端末には保存済みです）: "+((e&&e.message)||e));
    return false;
   }finally{uploading.delete(videoId)}
  }
@@ -3090,6 +3092,360 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  try{new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true})}catch(e){}
  fixNavIcons();decorate();schedule();
  window.__ytShareGuardFeature={guard,decorate,fixNavIcons,badgeText};
+})();
+</script>
+<script id="youtubeBulkPublishFeature">
+/* まとめてオンライン公開:
+   - 設定の「🌐 オンライン同期（Firebase）」パネルから、未公開（📱 この端末だけ）の
+     自分の動画を選んで一括でオンライン公開できる
+   - 公開するとアプリを開いた全員のホームに表示され誰でも見られるため、
+     注意書き＋選択＋確認ステップを必ず挟む（家族向け等はチェックを外す）
+   - 25MB超は選択不可。Firestore無料枠1GiB（base64で約1.33倍）保護のため、
+     既存の自分のオンライン合計＋今回の推定保存量が約900MBを超える選択はブロック
+   - 未ログインでも一覧は見られ、実行時にGoogleログインへ誘導してそのまま続行
+   - 1本ずつ順番に公開し、失敗はスキップして最後に結果サマリー。キャンセル可 */
+(()=>{
+ "use strict";
+ const MAX=25*1024*1024;
+ const EST_LIMIT=900*1024*1024; /* 推定保存量（base64込み）の上限目安 */
+ const $id=x=>document.getElementById(x);
+ const fb=()=>window.__ytFirebaseSync||null;
+ const say=m=>{try{if(typeof toast==="function")toast(m)}catch(e){}};
+ function escHtml(x){return String(x==null?"":x).replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+ function fmtMB(bytes){
+  const n=Number(bytes)||0;
+  if(n<=0)return "サイズ不明";
+  if(n<1048576)return Math.max(1,Math.round(n/1024))+"KB";
+  return (n/1048576).toFixed(1)+"MB";
+ }
+ function tombstones(){
+  try{const a=JSON.parse(localStorage.getItem("yt_deleted_video_ids_v1")||"[]");return new Set(Array.isArray(a)?a:[])}
+  catch(e){return new Set()}
+ }
+ function isOwn(v){
+  try{if(window.__ytDeleteVideoFix&&window.__ytDeleteVideoFix.isOwnVideo)return window.__ytDeleteVideoFix.isOwnVideo(v)}catch(e){}
+  return !!(v&&typeof state!=="undefined"&&state.channel&&(v.channelHandle===state.channel.handle||v.channelName===state.channel.name));
+ }
+ function unpublishedOwn(){
+  if(typeof state==="undefined"||!Array.isArray(state.videos))return [];
+  const dead=tombstones();
+  const f=fb(),uid=f&&f.user?f.user.uid:null;
+  return state.videos.filter(v=>{
+   if(!v||!v.id||v.online||dead.has(v.id))return false;
+   if(v.ownerUid&&uid&&v.ownerUid!==uid)return false; /* 他人の動画は対象外 */
+   return isOwn(v);
+  });
+ }
+ function myOnlineRawBytes(){
+  if(typeof state==="undefined"||!Array.isArray(state.videos))return 0;
+  const f=fb(),uid=f&&f.user?f.user.uid:null;
+  return state.videos.filter(v=>v&&v.online&&(uid?v.ownerUid===uid:isOwn(v)))
+   .reduce((n,v)=>n+(Number(v.size)||0),0);
+ }
+ function estimateStored(rawBytes){return Math.round((Number(rawBytes)||0)*4/3)} /* base64で約1.33倍 */
+ async function waitUser(ms){
+  const end=Date.now()+(ms||20000);
+  while(Date.now()<end){
+   const f=fb();if(f&&f.user)return f.user;
+   await new Promise(r=>setTimeout(r,250));
+  }
+  return null;
+ }
+ function showModal(title,body,buttons){
+  if(typeof modalOpen==="function"){modalOpen(title,body,buttons);return true}
+  alert(title+"\n"+body.replace(/<[^>]+>/g,""));return false;
+ }
+ function closeModal(){if(typeof modalClose==="function")modalClose()}
+
+ /* ---------- 設定パネルへのボタン注入 ---------- */
+ function ensurePanelButton(){
+  const panel=$id("ytFirebasePanel");
+  if(!panel)return;
+  let box=$id("ytBulkPublishBox");
+  if(!box){
+   box=document.createElement("div");
+   box.id="ytBulkPublishBox";
+   box.style.cssText="margin-top:16px;padding-top:14px;border-top:1px solid var(--line,#303030)";
+   box.innerHTML='<p style="margin:0 0 8px">📱「この端末だけ」の動画がたまっていたら、選んでまとめてオンライン公開できます。</p>'+
+    '<button class="primary" id="ytBulkPublishBtn" type="button">📤 まとめてオンライン公開</button> '+
+    '<span class="muted" id="ytBulkPublishCount"></span>';
+   panel.appendChild(box);
+   const btn=$id("ytBulkPublishBtn");
+   if(btn)btn.onclick=()=>openBulk();
+  }
+  const count=unpublishedOwn().length;
+  const label="未公開（この端末だけ）: "+count+"本";
+  const el=$id("ytBulkPublishCount");
+  if(el&&el.textContent!==label)el.textContent=label;
+  const btn=$id("ytBulkPublishBtn");
+  if(btn)btn.disabled=false;
+ }
+ let scheduled=false;
+ function schedule(){
+  if(scheduled)return;scheduled=true;
+  setTimeout(()=>{scheduled=false;try{ensurePanelButton()}catch(e){}},80);
+ }
+ try{new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ ensurePanelButton();schedule();
+
+ /* ---------- 一覧・選択 ---------- */
+ let rows=[]; /* {video,size,sizeKnown,missingFile} */
+ const selected=new Set();
+ let running=false,cancelled=false;
+
+ async function collectRows(){
+  const list=unpublishedOwn();
+  const out=[];
+  for(const v of list){
+   let size=Number(v.size)||0,sizeKnown=size>0,missingFile=false;
+   try{
+    const item=(typeof dbGet==="function")?await dbGet(v.id):null;
+    if(item&&item.blob&&typeof item.blob.size==="number"){
+     size=item.blob.size;sizeKnown=true;
+     if(v.size!==size)v.size=size;
+    }else if(!item||!item.blob){
+     missingFile=true;
+     if(!sizeKnown)size=0;
+    }
+   }catch(e){/* サイズ不明のまま公開時に判定 */}
+   out.push({video:v,size,sizeKnown,missingFile});
+  }
+  return out;
+ }
+ function selectedRows(){return rows.filter(r=>selected.has(r.video.id))}
+ function selectionTotals(){
+  const sel=selectedRows();
+  const raw=sel.reduce((n,r)=>n+(r.sizeKnown?r.size:0),0);
+  const unknown=sel.filter(r=>!r.sizeKnown).length;
+  const est=estimateStored(myOnlineRawBytes()+raw);
+  return {count:sel.length,raw,unknown,est,overCapacity:est>EST_LIMIT};
+ }
+ const WARNING='<div style="border:1px solid #8a6420;background:#3a2a12;color:#ffcf87;border-radius:12px;padding:12px 14px;margin:0 0 14px">'+
+  '<strong>⚠️ オンライン公開すると、リンクを知らない人も含め、このアプリを開いた全員のホームに表示され、誰でも見られるようになります。</strong>'+
+  '<p style="margin:6px 0 0">家族だけに見せたい動画など、みんなに見せたくない動画はチェックを外してください。</p></div>';
+
+ function renderList(message){
+  const f=fb();
+  const overCount=rows.filter(r=>r.sizeKnown&&r.size>MAX).length;
+  let body=WARNING;
+  if(message)body+='<p><strong>'+escHtml(message)+'</strong></p>';
+  if(!rows.length){
+   body+='<p>🎉 未公開（この端末だけ）の自分の動画はありません。全部オンライン公開済みです。</p>';
+   showModal("📤 まとめてオンライン公開",body,
+    '<button class="primary" id="ytBulkClose" type="button">閉じる</button>');
+   const c=$id("ytBulkClose");if(c)c.onclick=closeModal;
+   return;
+  }
+  body+='<p>未公開の動画が <strong>'+rows.length+'本</strong> あります。公開したい動画にチェックを入れてください。'+
+   (overCount?'（うち'+overCount+'本は25MB超のため公開できません）':'')+'</p>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">'+
+   '<button class="secondary" id="ytBulkSelectAll" type="button">25MB以下を全部選択</button>'+
+   '<button class="secondary" id="ytBulkClear" type="button">選択を全部外す</button></div>'+
+   '<div id="ytBulkList" style="display:grid;gap:8px;max-height:46vh;overflow:auto;padding-right:2px">';
+  rows.forEach(r=>{
+   const v=r.video;
+   const over=r.sizeKnown&&r.size>MAX;
+   const sizeText=r.sizeKnown?fmtMB(r.size):"サイズ不明（公開時に判定します）";
+   const dur=v.duration?String(v.duration):"長さ不明";
+   body+='<label style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#383838);border-radius:12px;padding:10px 12px;'+(over?'opacity:.55':'cursor:pointer')+'">'+
+    '<input type="checkbox" class="yt-bulk-check" data-video="'+escHtml(v.id)+'" '+(selected.has(v.id)?"checked ":"")+(over?"disabled":"")+' style="width:20px;height:20px;flex:0 0 auto;margin-top:2px">'+
+    '<span style="min-width:0;flex:1"><strong style="display:block;overflow-wrap:anywhere">'+escHtml(v.title||"（無題）")+'</strong>'+
+    '<span class="muted">'+escHtml(sizeText)+' ・ '+escHtml(dur)+
+    (over?' ・ <strong>25MB超のため公開できません</strong>':'')+
+    (!over&&r.missingFile?' ・ 動画ファイルがこの端末に無い可能性があります':'')+
+    '</span></span></label>';
+  });
+  body+='</div><div id="ytBulkSummary" style="margin-top:14px"></div>';
+  const execLabel=(f&&f.user)?"選択した動画を公開する":"Googleでログインして公開する";
+  showModal("📤 まとめてオンライン公開",body,
+   '<button class="secondary" id="ytBulkClose" type="button">閉じる</button> '+
+   '<button class="primary" id="ytBulkToConfirm" type="button">'+execLabel+'</button>');
+  const close=$id("ytBulkClose");if(close)close.onclick=closeModal;
+  document.querySelectorAll(".yt-bulk-check").forEach(cb=>{
+   cb.onchange=()=>{if(cb.checked)selected.add(cb.dataset.video);else selected.delete(cb.dataset.video);updateSummary()};
+  });
+  const all=$id("ytBulkSelectAll");
+  if(all)all.onclick=()=>{
+   rows.forEach(r=>{if(!(r.sizeKnown&&r.size>MAX))selected.add(r.video.id)});
+   document.querySelectorAll(".yt-bulk-check").forEach(cb=>{if(!cb.disabled)cb.checked=true});
+   updateSummary();
+  };
+  const clear=$id("ytBulkClear");
+  if(clear)clear.onclick=()=>{
+   selected.clear();
+   document.querySelectorAll(".yt-bulk-check").forEach(cb=>{cb.checked=false});
+   updateSummary();
+  };
+  const toConfirm=$id("ytBulkToConfirm");
+  if(toConfirm)toConfirm.onclick=()=>{
+   const t=selectionTotals();
+   if(!t.count){say("公開したい動画にチェックを入れてください");return}
+   if(t.overCapacity){say("容量が大きすぎます。本数を減らしてください");return}
+   renderConfirm();
+  };
+  updateSummary();
+ }
+ function updateSummary(){
+  const el=$id("ytBulkSummary");if(!el)return;
+  const t=selectionTotals();
+  let html='<p style="margin:0">選択中: <strong>'+t.count+'本</strong> ・ 合計 約'+fmtMB(t.raw)+
+   (t.unknown?'（サイズ不明'+t.unknown+'本は含みません）':'')+'</p>'+
+   '<p class="muted" style="margin:6px 0 0">保存量の目安: 既存の自分のオンライン動画と合わせて約'+fmtMB(t.est)+
+   '（動画は文字データに変換され約1.33倍になります。無料枠は全体で約1GBなので、約900MBを超える選択はできません）</p>';
+  if(t.overCapacity){
+   html+='<p style="color:#ff9d9d"><strong>⚠️ 合計が大きすぎて無料枠を超えてしまいます。チェックを減らして本数を少なくしてください。</strong></p>';
+  }
+  if(el.innerHTML!==html)el.innerHTML=html;
+  const btn=$id("ytBulkToConfirm");
+  if(btn)btn.disabled=!t.count||t.overCapacity;
+ }
+
+ /* ---------- 確認ステップ ---------- */
+ function renderConfirm(){
+  const f=fb(),t=selectionTotals();
+  const titles=selectedRows().map(r=>"・"+escHtml(r.video.title||"（無題）")).join("<br>");
+  const body=WARNING+
+   '<p>次の <strong>'+t.count+'本</strong>（合計 約'+fmtMB(t.raw)+'）をオンライン公開します。よろしいですか？</p>'+
+   '<p style="max-height:30vh;overflow:auto">'+titles+'</p>'+
+   '<p class="muted">保存量の目安は既存分と合わせて約'+fmtMB(t.est)+'です。公開後は全員のホームに表示され、誰でも見られます。</p>'+
+   (f&&f.user?"":'<p><strong>まだログインしていません。</strong>「Googleでログインして公開する」を押すとログイン画面が出て、そのまま公開まで進みます。</p>');
+  const execLabel=(f&&f.user)?"公開する":"Googleでログインして公開する";
+  showModal("📤 公開の確認",body,
+   '<button class="secondary" id="ytBulkBack" type="button">戻る</button> '+
+   '<button class="primary" id="ytBulkExec" type="button">'+execLabel+'</button>');
+  const back=$id("ytBulkBack");if(back)back.onclick=()=>renderList();
+  const exec=$id("ytBulkExec");
+  if(exec)exec.onclick=async()=>{
+   exec.disabled=true;
+   const ff=fb();
+   if(!ff||!ff.ready){
+    renderList("オンライン機能を読み込めませんでした。通信環境を確認してページを再読み込みしてください。");
+    return;
+   }
+   if(!ff.user){
+    exec.textContent="ログイン中…";
+    try{await ff.login()}catch(e){}
+    const user=await waitUser(20000);
+    if(!user){
+     renderList("ログインが完了しませんでした。設定→「🌐 オンライン同期（Firebase）」からログインして、もう一度お試しください。");
+     return;
+    }
+   }
+   runBulk();
+  };
+ }
+
+ /* ---------- 実行（順次公開・進捗・キャンセル・サマリー） ---------- */
+ function floatingPill(text){
+  let el=$id("ytBulkProgress");
+  if(!text){if(el)el.remove();return}
+  if(!el){
+   el=document.createElement("div");el.id="ytBulkProgress";
+   el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:10000;background:var(--panel,#212121);color:var(--text,#fff);border:1px solid var(--line,#303030);border-radius:999px;padding:10px 14px;font-size:14px;box-shadow:0 4px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px)";
+   el.innerHTML='<span id="ytBulkProgressText"></span><button class="secondary" id="ytBulkCancelFloat" type="button" style="padding:4px 12px">キャンセル</button>';
+   document.body.appendChild(el);
+   const c=$id("ytBulkCancelFloat");
+   if(c)c.onclick=()=>{cancelled=true;say("キャンセルを受け付けました。今の動画が終わったら止まります")};
+  }
+  const t=$id("ytBulkProgressText");
+  if(t&&t.textContent!==text)t.textContent=text;
+ }
+ function reasonText(reason){
+  if(reason==="too-large")return "25MB超のため公開できません";
+  if(reason==="missing-file")return "動画ファイルがこの端末にありません";
+  if(reason==="not-logged-in")return "ログインできていません";
+  if(reason==="not-found")return "動画が見つかりません";
+  if(reason==="already-uploading")return "すでに公開処理中です";
+  if(reason&&reason.indexOf("error")===0)return "公開に失敗しました（通信環境など）: "+reason.slice(6);
+  return "公開に失敗しました";
+ }
+ async function runBulk(){
+  if(running)return;
+  const f=fb();
+  const targets=selectedRows();
+  if(!f||!targets.length)return;
+  running=true;cancelled=false;
+  const results={success:[],failed:[],excluded:[]};
+  let done=0;
+  const renderProgress=(current,pct)=>{
+   const text="📤 まとめて公開中… "+Math.min(done+1,targets.length)+"/"+targets.length+"本"+
+    (current?"「"+(current.video.title||"（無題）")+"」"+(pct!=null?" "+pct+"%":""):"");
+   floatingPill(text);
+   const bar=$id("ytBulkBar"),label=$id("ytBulkProgressLabel");
+   if(label)label.textContent=text;
+   if(bar)bar.style.width=Math.round((done+(pct!=null?pct/100:0))/targets.length*100)+"%";
+  };
+  showModal("📤 まとめてオンライン公開中",
+   '<p id="ytBulkProgressLabel">準備中…</p>'+
+   '<div style="height:12px;border-radius:999px;background:var(--surface2,#333);overflow:hidden"><div id="ytBulkBar" style="height:100%;width:0%;background:#3ea6ff;transition:width .2s"></div></div>'+
+   '<p class="muted">1本ずつ順番に公開しています。この画面を閉じても公開は続きます。止めたい時はキャンセルを押してください（公開済みの分はそのまま有効です）。</p>',
+   '<button class="secondary" id="ytBulkCancel" type="button">キャンセル</button>');
+  const cancelBtn=$id("ytBulkCancel");
+  if(cancelBtn)cancelBtn.onclick=()=>{cancelled=true;say("キャンセルを受け付けました。今の動画が終わったら止まります")};
+  for(const r of targets){
+   if(cancelled)break;
+   renderProgress(r,0);
+   const detail={};
+   let ok=false;
+   try{
+    ok=await f.publishOnline(r.video.id,{
+     quiet:true,detail,
+     onProgress:pct=>renderProgress(r,pct)
+    });
+   }catch(e){detail.reason="error: "+((e&&e.message)||e)}
+   done++;
+   if(ok){results.success.push(r);selected.delete(r.video.id)}
+   else if(detail.reason==="too-large")results.excluded.push({row:r,reason:reasonText(detail.reason)});
+   else results.failed.push({row:r,reason:reasonText(detail.reason)});
+   renderProgress(null,null);
+   try{ensurePanelButton()}catch(e){}
+   if(typeof render==="function"){try{render()}catch(e){}}
+  }
+  running=false;
+  floatingPill("");
+  const remaining=targets.length-done;
+  rows=await collectRows();
+  try{ensurePanelButton()}catch(e){}
+  if(typeof render==="function"){try{render()}catch(e){}}
+  let body='<p>✅ 成功: <strong>'+results.success.length+'本</strong></p>';
+  if(results.excluded.length)body+='<p>⏭️ 25MB超で除外: <strong>'+results.excluded.length+'本</strong></p>';
+  if(results.failed.length){
+   body+='<p>❌ 失敗: <strong>'+results.failed.length+'本</strong>（この端末には保存されたままです）</p><ul style="margin:6px 0;padding-left:20px">'+
+    results.failed.map(x=>'<li>'+escHtml(x.row.video.title||"（無題）")+' — '+escHtml(x.reason)+'</li>').join("")+'</ul>';
+  }
+  if(results.excluded.length){
+   body+='<ul style="margin:6px 0;padding-left:20px">'+
+    results.excluded.map(x=>'<li>'+escHtml(x.row.video.title||"（無題）")+' — '+escHtml(x.reason)+'</li>').join("")+'</ul>';
+  }
+  if(cancelled&&remaining>0)body+='<p>🛑 キャンセルしたため、残り <strong>'+remaining+'本</strong> は公開していません。公開済みの分はそのまま有効です。</p>';
+  if(results.success.length)body+='<p>🌐 公開した動画は「🌐 オンライン公開済み」になり、共有リンクで他の端末でも見られます。全員のホームにも表示されます。</p>';
+  const modal=$id("modalBg");
+  if(modal&&modal.classList.contains("show")){
+   showModal("📤 まとめて公開の結果",body,
+    (rows.length?'<button class="secondary" id="ytBulkAgain" type="button">続けて選ぶ</button> ':'')+
+    '<button class="primary" id="ytBulkClose" type="button">閉じる</button>');
+   const c=$id("ytBulkClose");if(c)c.onclick=closeModal;
+   const again=$id("ytBulkAgain");if(again)again.onclick=()=>renderList();
+  }else{
+   say("📤 まとめて公開が終わりました（成功"+results.success.length+"本／失敗"+results.failed.length+"本）");
+  }
+ }
+
+ async function openBulk(){
+  if(running){say("まとめて公開の処理中です。終わるまで待ってください");return}
+  showModal("📤 まとめてオンライン公開",'<p>未公開の動画を確認しています…</p>',
+   '<button class="secondary" id="ytBulkClose" type="button">閉じる</button>');
+  const c=$id("ytBulkClose");if(c)c.onclick=closeModal;
+  rows=await collectRows();
+  /* 一覧に無い選択は掃除する */
+  const ids=new Set(rows.map(r=>r.video.id));
+  [...selected].forEach(id=>{if(!ids.has(id))selected.delete(id)});
+  renderList();
+ }
+ window.__ytBulkPublish={
+  open:openBulk,unpublishedOwn,collectRows,selectionTotals,estimateStored,
+  get running(){return running},MAX,EST_LIMIT
+ };
 })();
 </script>
 <script id="youtubePwaFeature">
