@@ -1379,7 +1379,15 @@ function endMatch(){
   if(won){ beep(784,.18,'sine',.14); setTimeout(()=>beep(988,.18,'sine',.14),160); setTimeout(()=>beep(1319,.3,'sine',.16),330); }
 }
 // 敵AI：プレイヤーのように走る・跳ぶ（2段も）・スライディング・しゃがみ・武器で撃つ
-function updateFoe(dt){ if(window._online){ if(foeRef){ foeRef.walk+=dt*7; const sw=Math.sin(foeRef.walk)*.4; foeRef.legL.rotation.x=-sw; foeRef.legR.rotation.x=sw; } return; }
+function updateFoe(dt){
+  // 多対多：追加CPも動く＋味方CPも動く
+  if(roundPhase==='fight'&&!window._online){
+    enemies.forEach(e=>{ if(e!==foeRef&&e.hp>0){ const dx=player.pos.x-e.g.position.x,dz=player.pos.z-e.g.position.z,d=Math.hypot(dx,dz)||1;
+      if(d>7){ e.g.position.x+=dx/d*dt*4.5; e.g.position.z+=dz/d*dt*4.5; } e.g.lookAt(player.pos.x,e.g.position.y,player.pos.z); } });
+    (window._allies||[]).forEach(a=>{ const t=enemies.find(e=>e.hp>0); if(t){ const dx=t.g.position.x-a.position.x,dz=t.g.position.z-a.position.z,d=Math.hypot(dx,dz)||1;
+      if(d>8){ a.position.x+=dx/d*dt*4.5; a.position.z+=dz/d*dt*4.5; } a.lookAt(t.g.position.x,a.position.y,t.g.position.z); } });
+  }
+  if(window._online){ if(foeRef){ foeRef.walk+=dt*7; const sw=Math.sin(foeRef.walk)*.4; foeRef.legL.rotation.x=-sw; foeRef.legR.rotation.x=sw; } return; }
   const e=foeRef; if(!e) return;
   const dx=player.pos.x-e.g.position.x, dz=player.pos.z-e.g.position.z;
   const dist=Math.hypot(dx,dz)||.001, ux=dx/dist, uz=dz/dist;
