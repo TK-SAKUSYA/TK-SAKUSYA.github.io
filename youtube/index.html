@@ -1795,6 +1795,122 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  window.__ytDeleteVideoFix={isOwnVideo,deleteVideo,tombstones};
 })();
 </script>
+<script id="youtubeRecommendationsFeature">
+(()=>{
+ "use strict";
+ /* 再生画面のコメント欄の下に「おすすめ動画」を表示する。
+    同カテゴリ・同チャンネル・共通ハッシュタグ/ワードを優先し、
+    次に再生回数・新しさで並べる。最大12件、0件ならセクションなし。 */
+ const style=document.createElement("style");
+ style.textContent=
+  "#ytRecommendations{margin:22px 0 8px;color:var(--text,#f1f1f1)}"+
+  "#ytRecommendations h2{font-size:19px;margin:0 0 14px}"+
+  ".yt-rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px 14px}"+
+  ".playerbg.mini #ytRecommendations{display:none}"+
+  ".watch.short-watch #ytRecommendations{grid-column:1/-1}"+
+  ".watch.live-watch #ytRecommendations{grid-column:1/-1}"+
+  "@media(max-width:700px){.yt-rec-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}#ytRecommendations{margin-left:2px;margin-right:2px}}";
+ document.head.appendChild(style);
+
+ function deletedIds(){
+  try{const a=JSON.parse(localStorage.getItem("yt_deleted_video_ids_v1")||"[]");return new Set(Array.isArray(a)?a:[])}
+  catch(e){return new Set()}
+ }
+ function words(v){
+  const text=((v.title||"")+" "+(v.description||"")).toLowerCase();
+  const set=new Set();
+  text.split(/[^\p{L}\p{N}]+/u).forEach(w=>{if(w.length>=2)set.add(w)});
+  /* 日本語タイトルでも効くよう文字バイグラムも加える */
+  const title=(v.title||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+  for(let i=0;i+1<title.length;i++)set.add(title.slice(i,i+2));
+  return set;
+ }
+ function score(cur,v,curWords){
+  let s=0;
+  if(cur.category&&v.category===cur.category&&!["なし","すべて"].includes(cur.category))s+=40;
+  const sameChannel=(cur.ownerAccountId&&v.ownerAccountId&&cur.ownerAccountId===v.ownerAccountId)||
+   (cur.channelHandle&&v.channelHandle&&cur.channelHandle===v.channelHandle)||
+   (cur.channelName&&v.channelName===cur.channelName);
+  if(sameChannel)s+=30;
+  const curTags=new Set((cur.hashtags||[]).map(t=>String(t).toLowerCase()));
+  let tagHits=0;
+  (v.hashtags||[]).forEach(t=>{if(curTags.has(String(t).toLowerCase()))tagHits++});
+  s+=Math.min(45,tagHits*15);
+  let wordHits=0;
+  words(v).forEach(w=>{if(curWords.has(w))wordHits++});
+  s+=Math.min(25,wordHits*3);
+  if((cur.type||"video")===(v.type||"video"))s+=5;
+  s+=Math.min(20,Math.log10(Number(v.views||0)+1)*5);
+  const ageDays=Math.max(0,(Date.now()-Number(v.createdAt||0))/86400000);
+  s+=Math.max(0,10-ageDays/6);
+  return s;
+ }
+ function recommendations(cur){
+  if(!cur)return [];
+  const deleted=deletedIds();
+  const curWords=words(cur);
+  return (Array.isArray(state.videos)?state.videos:[])
+   .filter(v=>v&&v.id&&v.id!==cur.id&&!deleted.has(v.id))
+   .map(v=>({v,s:score(cur,v,curWords)}))
+   .sort((a,b)=>b.s-a.s||Number(b.v.views||0)-Number(a.v.views||0)||Number(b.v.createdAt||0)-Number(a.v.createdAt||0))
+   .slice(0,12)
+   .map(x=>x.v);
+ }
+ let lastSignature="";
+ function renderRecommendations(){
+  const watchBox=document.querySelector("#playerBg .watch");
+  const existing=document.getElementById("ytRecommendations");
+  if(!watchBox||!currentVideoId||!$("playerBg").classList.contains("show")){
+   if(existing)existing.remove();
+   lastSignature="";
+   return;
+  }
+  const cur=getVideo(currentVideoId);
+  const list=recommendations(cur);
+  if(!list.length){
+   if(existing)existing.remove();
+   lastSignature="";
+   return;
+  }
+  const signature=currentVideoId+"|"+list.map(v=>v.id+":"+(v.views||0)+":"+v.title).join(",");
+  if(existing&&signature===lastSignature&&existing.parentElement===watchBox)return;
+  lastSignature=signature;
+  const section=existing||document.createElement("section");
+  section.id="ytRecommendations";
+  section.innerHTML="<h2>おすすめ動画</h2><div class=\"yt-rec-grid\">"+list.map(card).join("")+"</div>";
+  /* コメント欄など再生画面のコンテンツの一番下に置く */
+  watchBox.appendChild(section);
+  section.querySelectorAll("[data-video]").forEach(el=>{
+   el.onclick=e=>{
+    if(e.target.closest("[data-more]")){e.stopPropagation();showVideoMenu(el.dataset.video);return}
+    watch(el.dataset.video);
+    const bg=$("playerBg");if(bg)bg.scrollTop=0;
+    const wb=document.querySelector("#playerBg .watch");if(wb)wb.scrollTop=0;
+   };
+   el.onkeydown=e=>{if(e.key==="Enter")watch(el.dataset.video)};
+  });
+ }
+ const baseWatch=watch;
+ watch=async function(videoId){
+  await baseWatch(videoId);
+  if(currentVideoId===videoId)renderRecommendations();
+ };
+ const baseRender=render;
+ render=function(){
+  const result=baseRender.apply(this,arguments);
+  renderRecommendations();
+  return result;
+ };
+ const baseClose=closeWatch;
+ closeWatch=function(){
+  baseClose();
+  const section=document.getElementById("ytRecommendations");
+  if(section)section.remove();
+  lastSignature="";
+ };
+ window.__ytRecommendations={renderRecommendations,recommendations};
+})();
+</script>
 <script id="youtubePwaFeature">
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
