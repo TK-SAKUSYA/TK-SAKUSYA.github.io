@@ -1941,6 +1941,10 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  async function shareVideo(videoId,t){
   if(!videoId)return;
   const v=(typeof getVideo==="function")?getVideo(videoId):null;
+  /* オンライン未公開の動画の死んだリンクを送らせない（youtubeShareGuardFeatureが判定） */
+  if(window.__ytShareGuard){
+   try{if(!(await window.__ytShareGuard(videoId,v)))return}catch(e){console.warn("share guard failed",e);return}
+  }
   const url=videoUrl(videoId,t);
   const title=(v&&v.title)||"YouTube";
   if(navigator.share){
@@ -2006,27 +2010,42 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
   e.preventDefault();e.stopPropagation();
   if(typeof closeWatch==="function")closeWatch();else setAddressBar("");
  },true);
- let linkNoticeActive=false;
- function showLinkNotice(silent){
-  linkNoticeActive=true;
+ let linkNoticeActive=false,linkNoticeLoading=false;
+ function showLinkNotice(silent,loading){
+  linkNoticeActive=true;linkNoticeLoading=!!loading;
   const main=document.getElementById("main");
-  if(main&&!document.getElementById("ytVideoLinkNotice")){
-   const box=document.createElement("section");
-   box.id="ytVideoLinkNotice";box.className="description";
-   box.style.cssText="margin:12px 0;padding:14px 16px;border:1px solid var(--line,#303030);border-radius:12px";
-   box.innerHTML="<strong>この動画はこの端末に保存されていません</strong>"+
-    "<p class=\"muted\" style=\"margin:6px 0 0\">リンクの動画は、投稿した端末の中にだけ保存されています。"+
-    "この端末では再生できないため、ホームを表示しています。</p>";
-   main.prepend(box);
+  if(main){
+   let box=document.getElementById("ytVideoLinkNotice");
+   if(!box){
+    box=document.createElement("section");
+    box.id="ytVideoLinkNotice";
+    box.setAttribute("role","alert");
+    main.prepend(box);
+   }
+   box.style.cssText="margin:12px;padding:18px;border:2px solid #f03;border-radius:14px;background:#2a1215;color:#fff;font-size:16px;line-height:1.6;white-space:normal";
+   box.innerHTML=loading
+    ? "<strong style=\"font-size:19px\">🌐 送られた動画を読み込んでいます…</strong>"+
+      "<p style=\"margin:8px 0 0\">少し待ってください。開けない場合は、ここに理由を表示します。</p>"
+    : "<strong style=\"font-size:19px\">⚠️ 送られた動画を開けませんでした</strong>"+
+      "<p style=\"margin:8px 0 0\">この動画はこの端末に保存されていません。"+
+      "まだオンライン公開されていないため、送った人の端末の中にだけある動画のようです。</p>"+
+      "<p style=\"margin:8px 0 0\">送った人に「<strong>Googleでログインして、動画をオンライン公開してから、もう一度リンクを送って</strong>」と伝えてください。</p>";
   }
-  if(!silent)toast("この動画はこの端末に保存されていません");
+  if(!silent)toast("送られた動画を開けませんでした（オンライン未公開の可能性があります）");
+ }
+ function clearLinkNotice(){
+  linkNoticeActive=false;linkNoticeLoading=false;
+  const box=document.getElementById("ytVideoLinkNotice");if(box)box.remove();
  }
  if(typeof render==="function"){
   const baseRender=render;
   render=function(){
    const result=baseRender.apply(this,arguments);
-   if(linkNoticeActive&&!document.getElementById("ytVideoLinkNotice")&&
-      !(typeof currentVideoId!=="undefined"&&currentVideoId))showLinkNotice(true);
+   if(linkNoticeActive&&!(typeof currentVideoId!=="undefined"&&currentVideoId)){
+    const box=document.getElementById("ytVideoLinkNotice");
+    if(!box)showLinkNotice(true,linkNoticeLoading);
+    else if(box.parentElement!==document.getElementById("main"))document.getElementById("main").prepend(box);
+   }
    return result;
   };
  }
@@ -2039,6 +2058,8 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
   else video.addEventListener("loadedmetadata",apply,{once:true});
  }
  async function openFromLink(link){
+  /* まず読み込み中を大きく表示する（空ホームだけ見えて「何もならん」にならないように） */
+  if(!(typeof getVideo==="function"&&getVideo(link.id))&&!deletedIds().has(link.id))showLinkNotice(true,true);
   /* 状態とIndexedDBの準備を少し待つ（アカウント統合で動画が後から入る場合もある） */
   for(let i=0;i<50;i++){
    const exists=typeof getVideo==="function"&&!!getVideo(link.id)&&!deletedIds().has(link.id);
@@ -2046,7 +2067,11 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
    if(deletedIds().has(link.id))break;
    await new Promise(r=>setTimeout(r,100));
   }
-  const v=(typeof getVideo==="function")?getVideo(link.id):null;
+  let v=(typeof getVideo==="function")?getVideo(link.id):null;
+  if(!v&&!deletedIds().has(link.id)&&window.__ytFirebaseSync&&window.__ytFirebaseSync.ready){
+   try{await window.__ytFirebaseSync.fetchOnlineVideo(link.id)}catch(e){}
+   v=(typeof getVideo==="function")?getVideo(link.id):null;
+  }
   if(!v||deletedIds().has(link.id)){
    setAddressBar("");
    if(typeof render==="function")render();
@@ -2056,7 +2081,10 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
   /* 動画本体（Blob）がこの端末にあるか確認 */
   if(typeof db!=="undefined"&&db&&typeof dbGet==="function"){
    try{
-    const item=await dbGet(link.id);
+    let item=await dbGet(link.id);
+    if((!item||!item.blob)&&window.__ytFirebaseSync&&window.__ytFirebaseSync.ready){
+     try{await window.__ytFirebaseSync.fetchOnlineVideo(link.id);item=await dbGet(link.id)}catch(e){}
+    }
     if(!item||!item.blob){
      setAddressBar("");
      if(typeof render==="function")render();
@@ -2066,6 +2094,7 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
    }catch(e){}
   }
   suppressDupId=link.id;suppressDupUntil=Date.now()+2500;
+  clearLinkNotice();
   await watch(link.id);
   seekTo(link.t);
  }
@@ -2081,7 +2110,7 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
   if(typeof currentVideoId!=="undefined"&&currentVideoId===link.id)return;
   openFromLink(link);
  });
- window.__ytVideoUrl={videoUrl,shareVideo,parseVideoLink};
+ window.__ytVideoUrl={videoUrl,shareVideo,parseVideoLink,showLinkNotice,clearLinkNotice};
 })();
 </script>
 <script id="youtubeBackgroundPlayFeature">
@@ -2598,7 +2627,7 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
    const added=(state.videos||[]).find(v=>v&&!before.has(v.id));
    if(added){
     if(ready&&user)publishOnline(added.id);
-    else if(ready)say("この端末に保存しました。Googleログインするとオンライン公開できて、他の端末でも見られます");
+    else say("📱 この端末だけに保存しました（まだオンライン未公開）。他の人に送る前に、設定→🌐オンライン同期でGoogleログインしてオンライン公開してください");
    }
    return result;
   };
@@ -2722,7 +2751,8 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
   const ok=await fetchOnlineVideo(videoId);
   if(!ok)return; /* 無ければ既存の案内バナーに任せる */
   if(typeof watch==="function")await watch(videoId);
-  const notice=$id("ytVideoLinkNotice");if(notice)notice.remove();
+  if(window.__ytVideoUrl&&window.__ytVideoUrl.clearLinkNotice)window.__ytVideoUrl.clearLinkNotice();
+  else{const notice=$id("ytVideoLinkNotice");if(notice)notice.remove()}
  }
  window.addEventListener("hashchange",()=>{if(ready)openOnlineFromLink()});
  /* ---------- コメント同期（オンライン動画のみ） ---------- */
@@ -2837,10 +2867,12 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
    '<p>✅ <strong>'+esc(user.displayName||user.email||"ログイン中")+'</strong> でログイン中です。'+
    'チャンネル・プレイリスト・履歴・いいね・登録チャンネルが自動で同期され、別の端末で同じGoogleアカウントでログインすると引き継げます。</p>'+
    '<p class="muted">あなたのオンライン動画の合計: 約'+mb+' MB（無料枠は全体で約1GB、1本の上限は25MBです。大事に使ってください）</p>'+
+   '<p>🔗 <strong>他の人に動画を送る前に:</strong>「🌐 オンライン公開済み」の動画だけが相手の端末で開けます。「📱 この端末だけ」の動画は、共有ボタンを押すと公開してから送れるように案内します。</p>'+
    '<button class="secondary" id="ytFbLogout" type="button">ログアウト</button> '+
    '<button class="secondary" id="ytFbRefresh" type="button">オンライン動画を再読み込み</button>';
   return '<h2>🌐 オンライン同期（Firebase）</h2>'+
    '<p>Googleでログインすると、アカウント情報が同期され、投稿した動画（25MBまで）をオンライン公開して他の端末や共有リンクから見られるようになります。</p>'+
+   '<p>⚠️ <strong>ログインしていない間は、動画はこの端末の中だけに保存されます。</strong>そのままリンクを送っても、相手の端末では開けません。送る前に必ずログインしてオンライン公開してください。</p>'+
    '<button class="primary" id="ytFbLogin" type="button">Googleでログイン</button>';
  }
  function updatePanel(){
@@ -2867,13 +2899,197 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
   observer.observe($id("main")||document.body,{childList:true,subtree:true});
   mountPanel();
  }catch(e){}
+ async function isOnlinePublished(videoId){
+  if(!ready||!dbFs)return null; /* 確認できない時はnull（既知の公開済みを止めない） */
+  try{const snap=await dbFs.collection("videos").doc(videoId).get();return !!snap.exists}
+  catch(e){return null}
+ }
  window.__ytFirebaseSync={
   get ready(){return ready},get user(){return user},
   login,logout,publishOnline,fetchOnlineVideo,refreshOnlineVideos,
-  deleteOnlineVideo,syncAccountFromCloud,pushAccount,mergeAccount,
+  deleteOnlineVideo,syncAccountFromCloud,pushAccount,mergeAccount,isOnlinePublished,
   MAX_ONLINE_BYTES,CHUNK_BYTES,bytesToBase64,base64ToBytes
  };
  initFirebase();
+})();
+</script>
+<script id="youtubeShareGuardFeature">
+/* 共有ガード＋オンライン公開バッジ＋下部ナビSVGアイコン:
+   - オンライン未公開の動画は、死んだリンクをそのまま送らせない
+     （ログイン中: 公開してから共有 / 未ログイン: ログイン案内 / 25MB超: 明示）
+   - カードと再生画面に「🌐 オンライン公開済み / 📱 この端末だけ」を表示
+   - ▣等のフォント依存記号（豆腐になる）をインラインSVGに差し替え。ナビ構成・ラベルは不変 */
+(()=>{
+ "use strict";
+ const MAX=25*1024*1024;
+ const $id=x=>document.getElementById(x);
+ const fb=()=>window.__ytFirebaseSync||null;
+ const say=m=>{try{if(typeof toast==="function")toast(m)}catch(e){}};
+ function escHtml(x){return String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+ async function waitReady(ms){
+  const end=Date.now()+(ms||6000);
+  while(Date.now()<end){
+   const f=fb();if(f&&f.ready)return true;
+   await new Promise(r=>setTimeout(r,150));
+  }
+  const f=fb();return !!(f&&f.ready);
+ }
+ async function waitUser(ms){
+  const end=Date.now()+(ms||15000);
+  while(Date.now()<end){
+   const f=fb();if(f&&f.user)return f.user;
+   await new Promise(r=>setTimeout(r,250));
+  }
+  return null;
+ }
+ function showModal(title,body,buttons){
+  if(typeof modalOpen==="function"){modalOpen(title,body,buttons);return true}
+  alert(title+"\n"+body.replace(/<[^>]+>/g,""));return false;
+ }
+ function closeModal(){if(typeof modalClose==="function")modalClose()}
+ function openSettings(){
+  closeModal();
+  const nav=document.querySelector('.sidebar .nav[data-page="settings"]');
+  if(nav){nav.click();return}
+  if(typeof setPage==="function")setPage("settings");
+ }
+ async function publishThenShare(videoId){
+  const f=fb();if(!f)return;
+  closeModal();
+  say("🌐 オンラインに公開しています…終わったら共有画面を開きます");
+  const ok=await f.publishOnline(videoId);
+  if(ok&&window.__ytVideoUrl)await window.__ytVideoUrl.shareVideo(videoId);
+  else if(!ok)showModal("⚠️ オンライン公開できませんでした",
+   "<p>公開できなかったため、リンクはまだ送っていません（送っても相手の端末で開けません）。</p>"+
+   "<p>通信環境を確認して、もう一度共有ボタンを押してください。動画はこの端末に保存されています。</p>",
+   '<button class="primary" id="ytGuardClose" type="button">閉じる</button>'),
+   bindClose();
+ }
+ function bindClose(){const b=$id("ytGuardClose");if(b)b.onclick=closeModal}
+ async function guard(videoId,v){
+  v=v||((typeof getVideo==="function")?getVideo(videoId):null);
+  if(!v)return true;
+  const f0=fb();
+  if(v.online){
+   /* 公開済みフラグが古い（オンライン側で消えた）場合は死んだリンクになるので実在確認する */
+   if(f0&&f0.ready&&typeof f0.isOnlinePublished==="function"){
+    const exists=await f0.isOnlinePublished(videoId);
+    if(exists!==false)return true;
+    v.online=false; /* 実在しないので未公開として扱い、下の公開フローへ */
+   }else return true;
+  }
+  const size=Number(v.size)||0;
+  if(size>MAX){
+   showModal("⚠️ この動画は他の端末で開けません",
+    "<p><strong>「"+escHtml(v.title||"この動画")+"」は約"+Math.round(size/1048576)+"MBで、オンライン公開の上限25MBを超えています。</strong></p>"+
+    "<p>このままリンクを送っても、相手の端末では動画が開けません。25MB以下に圧縮・短くして投稿し直すか、動画ファイル自体を送ってください。</p>",
+    '<button class="primary" id="ytGuardClose" type="button">分かった</button>');
+   bindClose();return false;
+  }
+  const ready=await waitReady(6000);
+  const f=fb();
+  if(!ready||!f){
+   showModal("⚠️ オンライン状態を確認できません",
+    "<p>この動画はまだオンライン公開されていないため、このままリンクを送っても相手の端末では開けません。</p>"+
+    "<p>通信環境を確認してページを再読み込みし、設定→「🌐 オンライン同期（Firebase）」でGoogleログインしてから、もう一度共有してください。</p>",
+    '<button class="secondary" id="ytGuardSettings" type="button">設定を開く</button> '+
+    '<button class="primary" id="ytGuardClose" type="button">閉じる</button>');
+   bindClose();const s=$id("ytGuardSettings");if(s)s.onclick=openSettings;
+   return false;
+  }
+  if(!f.user){
+   showModal("⚠️ まだ送れません（オンライン未公開）",
+    "<p><strong>「"+escHtml(v.title||"この動画")+"」はこの端末の中だけに保存されています。</strong></p>"+
+    "<p>このままリンクを送っても、相手のスマホでは「動画はまだありません」と表示されて開けません。</p>"+
+    "<p>先にGoogleでログインしてオンライン公開すれば、そのまま共有できます。</p>",
+    '<button class="secondary" id="ytGuardSettings" type="button">設定を開く</button> '+
+    '<button class="primary" id="ytGuardLoginPublish" type="button">Googleでログインして公開・共有</button>');
+   const s=$id("ytGuardSettings");if(s)s.onclick=openSettings;
+   const b=$id("ytGuardLoginPublish");
+   if(b)b.onclick=async()=>{
+    b.disabled=true;b.textContent="ログイン中…";
+    try{await f.login()}catch(e){}
+    const user=await waitUser(20000);
+    if(user)publishThenShare(videoId);
+    else{say("ログインが完了しませんでした。設定→🌐オンライン同期からログインしてください");closeModal();openSettings()}
+   };
+   return false;
+  }
+  showModal("🌐 オンラインに公開してから送りますか？",
+   "<p><strong>「"+escHtml(v.title||"この動画")+"」はまだオンライン未公開です。</strong></p>"+
+   "<p>このままリンクを送っても、相手の端末では開けません。先にオンライン公開（25MBまで）してから共有します。</p>",
+   '<button class="secondary" id="ytGuardClose" type="button">やめる</button> '+
+   '<button class="primary" id="ytGuardPublish" type="button">🌐 公開して共有</button>');
+  bindClose();
+  const b=$id("ytGuardPublish");if(b)b.onclick=()=>publishThenShare(videoId);
+  return false;
+ }
+ window.__ytShareGuard=guard;
+
+ /* ---------- オンライン公開バッジ ---------- */
+ const style=document.createElement("style");
+ style.textContent=
+  ".yt-online-badge{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.5}"+
+  ".yt-online-badge.is-online{background:#12351f;color:#7ee2a0;border:1px solid #2e7d4f}"+
+  ".yt-online-badge.is-local{background:#3a2a12;color:#ffcf87;border:1px solid #8a6420}"+
+  "#ytOnlineBadgeWatch{margin:6px 0 0}"+
+  ".bottom-icon svg,.mobile-icon svg{width:24px;height:24px;display:block;margin:0 auto}"+
+  ".empty .big svg{width:48px;height:48px}";
+ document.head.appendChild(style);
+ function badgeText(v){return v&&v.online?"🌐 オンライン公開済み":"📱 この端末だけ"}
+ function decorate(){
+  document.querySelectorAll(".card[data-video]").forEach(card=>{
+   const v=(typeof getVideo==="function")?getVideo(card.dataset.video):null;
+   if(!v)return;
+   const details=card.querySelector(".details");if(!details)return;
+   let badge=details.querySelector(".yt-online-badge");
+   if(!badge){badge=document.createElement("span");details.appendChild(badge)}
+   const text=badgeText(v),cls="yt-online-badge "+(v.online?"is-online":"is-local");
+   if(badge.textContent!==text)badge.textContent=text;
+   if(badge.className!==cls)badge.className=cls;
+   const sb=card.querySelector(".short-badge");
+   if(sb&&sb.textContent.includes("▣"))sb.textContent="▶ ショート";
+  });
+  const title=$id("watchTitle");
+  if(title&&typeof currentVideoId!=="undefined"&&currentVideoId){
+   const v=(typeof getVideo==="function")?getVideo(currentVideoId):null;
+   if(v){
+    let badge=$id("ytOnlineBadgeWatch");
+    if(!badge){badge=document.createElement("div");badge.id="ytOnlineBadgeWatch";title.insertAdjacentElement("afterend",badge)}
+    const text=badgeText(v)+(v.online?"（共有リンクで他の端末でも見られます）":"（共有する前にオンライン公開が必要です）");
+    const cls="yt-online-badge "+(v.online?"is-online":"is-local");
+    if(badge.textContent!==text)badge.textContent=text;
+    if(badge.className!==cls)badge.className=cls;
+   }
+  }
+  document.querySelectorAll(".empty .big").forEach(el=>{
+   if(el.textContent.trim()==="▣")el.innerHTML=ICONS.library;
+  });
+ }
+ /* ---------- 下部ナビSVGアイコン（豆腐対策。構成・ラベル不変） ---------- */
+ const svg=(inner)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';
+ const ICONS={
+  home:svg('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>'),
+  shorts:svg('<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"/>'),
+  subscriptions:svg('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 3h10"/><path d="m10.5 9.5 4.5 3-4.5 3z" fill="currentColor" stroke="none"/>'),
+  library:svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/>'),
+  channel:svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/>')
+ };
+ function fixNavIcons(){
+  document.querySelectorAll("#ytMobileBottom [data-bottom-page],#mobileBottomNav [data-mobile-page]").forEach(btn=>{
+   const page=btn.dataset.bottomPage||btn.dataset.mobilePage;
+   const icon=btn.querySelector(".bottom-icon,.mobile-icon");
+   if(icon&&ICONS[page]&&!icon.querySelector("svg"))icon.innerHTML=ICONS[page];
+  });
+ }
+ let scheduled=false;
+ function schedule(){
+  if(scheduled)return;scheduled=true;
+  setTimeout(()=>{scheduled=false;try{fixNavIcons();decorate()}catch(e){}},60);
+ }
+ try{new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ fixNavIcons();decorate();schedule();
+ window.__ytShareGuardFeature={guard,decorate,fixNavIcons,badgeText};
 })();
 </script>
 <script id="youtubePwaFeature">
