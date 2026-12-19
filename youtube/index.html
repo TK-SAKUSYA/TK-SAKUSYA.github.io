@@ -1911,6 +1911,179 @@ applyDisplayMode(localStorage.getItem("yt_display_mode")||detectDeviceMode());
  window.__ytRecommendations={renderRecommendations,recommendations};
 })();
 </script>
+<script id="youtubeVideoUrlFeature">
+(()=>{
+ "use strict";
+ /* 動画ごとのURL: https://tk-sakusya.github.io/youtube/#v=<動画ID>
+    旧形式 #video=<ID> と ?v=<ID> / ?video=<ID> も受け付ける。
+    データは端末内保存なので、別端末では動画本体が無い場合があり、その時は案内を出す。 */
+ function videoUrl(videoId,t){
+  let url=location.origin+location.pathname+"#v="+encodeURIComponent(videoId);
+  if(t&&Number(t)>0)url+="&t="+Math.floor(Number(t));
+  return url;
+ }
+ function parseVideoLink(){
+  const hash=new URLSearchParams((location.hash||"").replace(/^#/,""));
+  const search=new URLSearchParams(location.search||"");
+  const id=hash.get("v")||hash.get("video")||search.get("v")||search.get("video")||"";
+  const t=Number(hash.get("t")||search.get("t")||0);
+  return id?{id,t:Number.isFinite(t)&&t>0?t:0}:null;
+ }
+ function setAddressBar(videoId){
+  try{
+   const url=videoId?location.pathname+"#v="+encodeURIComponent(videoId):location.pathname;
+   history.replaceState(null,"",url);
+  }catch(e){}
+ }
+ function deletedIds(){
+  try{const x=JSON.parse(localStorage.getItem("yt_deleted_video_ids_v1")||"[]");return new Set(Array.isArray(x)?x:[])}catch(e){return new Set()}
+ }
+ async function shareVideo(videoId,t){
+  if(!videoId)return;
+  const v=(typeof getVideo==="function")?getVideo(videoId):null;
+  const url=videoUrl(videoId,t);
+  const title=(v&&v.title)||"YouTube";
+  if(navigator.share){
+   try{await navigator.share({title,text:title,url});return}
+   catch(e){if(e&&(e.name==="AbortError"||e.name==="NotAllowedError"))return}
+  }
+  try{
+   if(navigator.clipboard&&navigator.clipboard.writeText){
+    await navigator.clipboard.writeText(url);
+    toast(t?"再生位置付きリンクをコピーしました":"動画リンクをコピーしました");
+    return;
+   }
+   throw new Error("clipboard unavailable");
+  }catch(e){prompt("このリンクをコピーしてください",url)}
+ }
+ /* 既存の共有ボタン3箇所（🔗共有 / ↗共有 / 再生位置を共有）を新しいURL形式に統一 */
+ document.addEventListener("click",e=>{
+  const btn=e.target&&e.target.closest?e.target.closest("#shareBtn,#shareVideoBtn,#ytTimestamp"):null;
+  if(!btn)return;
+  e.preventDefault();e.stopPropagation();
+  if(typeof currentVideoId==="undefined"||!currentVideoId)return;
+  if(btn.id==="ytTimestamp"){
+   const video=document.getElementById("watchVideo");
+   shareVideo(currentVideoId,video?video.currentTime:0);
+  }else{
+   shareVideo(currentVideoId);
+  }
+ },true);
+ /* ⋮メニューにも共有を追加 */
+ if(typeof showVideoMenu==="function"){
+  const baseMenu=showVideoMenu;
+  showVideoMenu=function(videoId){
+   baseMenu(videoId);
+   const body=document.getElementById("modalBody");
+   if(!body||document.getElementById("menuShareVideo"))return;
+   const b=document.createElement("button");
+   b.id="menuShareVideo";b.className="secondary";b.type="button";
+   b.style.margin="6px 6px 0 0";b.textContent="🔗 共有";
+   b.onclick=()=>{modalClose();shareVideo(videoId)};
+   body.appendChild(b);
+  };
+ }
+ /* 動画を開いたらアドレスバーをその動画のURLに、閉じたら通常URLに戻す */
+ let suppressDupId="",suppressDupUntil=0;
+ if(typeof watch==="function"){
+  const baseWatch=watch;
+  watch=async function(videoId){
+   if(videoId&&videoId===suppressDupId&&Date.now()<suppressDupUntil&&
+      typeof currentVideoId!=="undefined"&&currentVideoId===videoId&&
+      document.getElementById("playerBg")?.classList.contains("show"))return;
+   await baseWatch(videoId);
+   if(typeof currentVideoId!=="undefined"&&currentVideoId===videoId)setAddressBar(videoId);
+  };
+ }
+ if(typeof closeWatch==="function"){
+  const baseClose=closeWatch;
+  closeWatch=function(){baseClose();setAddressBar("")};
+ }
+ /* 閉じるボタンのonclickは初期のcloseWatchを直接指しているため、クリックを横取りして現在のcloseWatchを呼ぶ */
+ document.addEventListener("click",e=>{
+  const btn=e.target&&e.target.closest?e.target.closest("#watchClose"):null;
+  if(!btn)return;
+  e.preventDefault();e.stopPropagation();
+  if(typeof closeWatch==="function")closeWatch();else setAddressBar("");
+ },true);
+ let linkNoticeActive=false;
+ function showLinkNotice(silent){
+  linkNoticeActive=true;
+  const main=document.getElementById("main");
+  if(main&&!document.getElementById("ytVideoLinkNotice")){
+   const box=document.createElement("section");
+   box.id="ytVideoLinkNotice";box.className="description";
+   box.style.cssText="margin:12px 0;padding:14px 16px;border:1px solid var(--line,#303030);border-radius:12px";
+   box.innerHTML="<strong>この動画はこの端末に保存されていません</strong>"+
+    "<p class=\"muted\" style=\"margin:6px 0 0\">リンクの動画は、投稿した端末の中にだけ保存されています。"+
+    "この端末では再生できないため、ホームを表示しています。</p>";
+   main.prepend(box);
+  }
+  if(!silent)toast("この動画はこの端末に保存されていません");
+ }
+ if(typeof render==="function"){
+  const baseRender=render;
+  render=function(){
+   const result=baseRender.apply(this,arguments);
+   if(linkNoticeActive&&!document.getElementById("ytVideoLinkNotice")&&
+      !(typeof currentVideoId!=="undefined"&&currentVideoId))showLinkNotice(true);
+   return result;
+  };
+ }
+ function seekTo(t){
+  if(!t)return;
+  const video=document.getElementById("watchVideo");
+  if(!video)return;
+  const apply=()=>{try{if(!Number.isFinite(video.duration)||t<video.duration)video.currentTime=t}catch(e){}};
+  if(video.readyState>=1)apply();
+  else video.addEventListener("loadedmetadata",apply,{once:true});
+ }
+ async function openFromLink(link){
+  /* 状態とIndexedDBの準備を少し待つ（アカウント統合で動画が後から入る場合もある） */
+  for(let i=0;i<50;i++){
+   const exists=typeof getVideo==="function"&&!!getVideo(link.id)&&!deletedIds().has(link.id);
+   if(exists&&(typeof db==="undefined"||db))break;
+   if(deletedIds().has(link.id))break;
+   await new Promise(r=>setTimeout(r,100));
+  }
+  const v=(typeof getVideo==="function")?getVideo(link.id):null;
+  if(!v||deletedIds().has(link.id)){
+   setAddressBar("");
+   if(typeof render==="function")render();
+   showLinkNotice();
+   return;
+  }
+  /* 動画本体（Blob）がこの端末にあるか確認 */
+  if(typeof db!=="undefined"&&db&&typeof dbGet==="function"){
+   try{
+    const item=await dbGet(link.id);
+    if(!item||!item.blob){
+     setAddressBar("");
+     if(typeof render==="function")render();
+     showLinkNotice();
+     return;
+    }
+   }catch(e){}
+  }
+  suppressDupId=link.id;suppressDupUntil=Date.now()+2500;
+  await watch(link.id);
+  seekTo(link.t);
+ }
+ const initial=parseVideoLink();
+ if(initial){
+  /* 旧 #video= ハンドラ（700ms後）と二重に開かないよう、先に新形式へ寄せる */
+  setAddressBar(initial.id);
+  setTimeout(()=>{openFromLink(initial)},50);
+ }
+ window.addEventListener("hashchange",()=>{
+  const link=parseVideoLink();
+  if(!link)return;
+  if(typeof currentVideoId!=="undefined"&&currentVideoId===link.id)return;
+  openFromLink(link);
+ });
+ window.__ytVideoUrl={videoUrl,shareVideo,parseVideoLink};
+})();
+</script>
 <script id="youtubePwaFeature">
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{

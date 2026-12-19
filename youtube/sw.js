@@ -1,4 +1,4 @@
-const CACHE = 'youtube-v3';
+const CACHE = 'youtube-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
