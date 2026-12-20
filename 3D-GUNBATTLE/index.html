@@ -2636,7 +2636,7 @@ function animate(){
         saveGame(); updateKeysUI(); } } }); }
   if(inRange&&!deployOpen&&keys['KeyQ']&&rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<2.4)&&performance.now()>binCooldownUntil){ binCooldownUntil=performance.now()+2500; openDeploy('range'); }
   if(inRange&&!deployOpen&&player.pos.z>27.6&&Math.abs(player.pos.x)<4.2){ exitRange(); }
-  if(inRange&&!deployOpen&&performance.now()>binCooldownUntil&&rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<1.7)){ binCooldownUntil=performance.now()+2500; openDeploy('range'); }
+  checkBinAuto();
   if(inLobby){
     // walk around the 3D lobby (no enemies / no shooting)
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
@@ -2702,10 +2702,7 @@ function animate(){
     else { player.pos.x=Math.max(-13,Math.min(13,player.pos.x)); player.pos.z=Math.max(-13.5,Math.min(24,player.pos.z)); } // ロビーの範囲
     if(inRange&&!deployOpen){
       if(player.pos.z>27.6&&Math.abs(player.pos.x)<4.2){ exitRange(); }
-      else if(performance.now()>binCooldownUntil){
-        for(const b of rangeBins){ if(Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<1.7){
-          binCooldownUntil=performance.now()+2500; openDeploy('range'); break; } }
-      }
+      else checkBinAuto();
     }
     const onPad=player.pos.z<-6.7&&player.pos.z>-10.5&&Math.abs(player.pos.x)<8.6; // マッチ場の1v1パッド
     if(onPad&&!wasInGate){ startGame(); }
@@ -3095,7 +3092,7 @@ function openDeploy(from){
   document.exitPointerLock&&document.exitPointerLock();
   try{ac();}catch(e){}
 }
-function closeDeploy(){ $('deployScreen').classList.add('hidden'); deployOpen=false; }
+function closeDeploy(){ $('deployScreen').classList.add('hidden'); deployOpen=false; binArmed=false; binCooldownUntil=performance.now()+4000; }
 function deployGo(){
   if(deployFrom==='range'){ // 射撃場：無料で好きな武器を試せる（ロビーの装備には影響しない）
     closeDeploy(); buildSlots(); wi=0; ammo=slots[0].ammo; charges=slots[0].charges; cancelReload();
@@ -3237,7 +3234,13 @@ function openEmoteWheel(){
 function closeEmoteWheel(){ emoteWheelOpen=false; $('emoteWheel').style.display='none'; }
 // inRange等は前で宣言済み
 const rangeGroup=new THREE.Group(); rangeGroup.visible=false; scene.add(rangeGroup);
-let rangeColliders=[], rangeBins=[], binCooldownUntil=0;
+let rangeColliders=[], rangeBins=[], binCooldownUntil=0, binArmed=true;
+function checkBinAuto(){ // ゴミ箱に近づいた時だけ自動で開く。閉じた直後に再表示しない
+  if(!inRange||deployOpen) return;
+  const near=rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<1.7);
+  if(!near){ if(!rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<2.8)) binArmed=true; return; }
+  if(binArmed&&performance.now()>binCooldownUntil){ binArmed=false; binCooldownUntil=performance.now()+2500; openDeploy('range'); }
+}
 function spawnRangeTargets(){
   while(rangeGroup.children.length) rangeGroup.remove(rangeGroup.children[0]);
   rangeTargets=[]; rangeColliders=[]; rangeBins=[];
