@@ -197,7 +197,7 @@ canvas{display:block}
 .voteCard .votes{margin-top:12px;font-weight:900;color:#fcd34d;min-height:22px}
 .voteCard.picked{border-color:#22c55e;background:rgba(34,197,94,.14)}
 #dmgPops{position:fixed;left:50%;top:42%;z-index:40;pointer-events:none}
-.dmgPop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:26px;color:#fff;text-shadow:0 2px 0 #b91c1c,0 4px 10px #000;animation:dmgFloat .8s ease-out forwards}
+.dmgPop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:32px;color:#fff;text-shadow:0 2px 0 #b91c1c,0 4px 10px #000;animation:dmgFloat 1.2s ease-out forwards}
 .dmgPop.head{color:#ffb800;font-size:34px}
 @keyframes dmgFloat{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-56px}}
 #shopScreen{background:radial-gradient(circle at 50% 78%,rgba(255,120,40,.55),transparent 34%),linear-gradient(180deg,#2a0f14,#4a1420 55%,#1c0a10)}
@@ -1736,9 +1736,12 @@ function losBlocked(from,to){ // from→toの間に壁があるか
 }
 const raycaster=new THREE.Raycaster();
 function addTracer(from,to,color,width){
-  const geo=new THREE.BufferGeometry().setFromPoints([from,to]);
-  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color,transparent:true,opacity:.95}));
-  scene.add(line); tracers.push({line:line,life:.07});
+  const dir=to.clone().sub(from); const len=Math.max(.1,dir.length());
+  const line=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,len,6),
+    new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.95,depthWrite:false}));
+  line.position.copy(from).addScaledVector(dir,.5);
+  line.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  scene.add(line); tracers.push({line:line,life:.14});
 }
 function addParticles(pos,color,n){
   for(let i=0;i<(n||10);i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.09),new THREE.MeshBasicMaterial({color:color})); m.position.copy(pos); scene.add(m); particles.push({m:m,vel:new THREE.Vector3((Math.random()-.5)*4,Math.random()*3.5,(Math.random()-.5)*4),life:.45}); }
@@ -2508,7 +2511,7 @@ function animate(){
       if(e.burnAcc>=10){ e.burnAcc-=10; e.hp-=10; sendOnlineDamage(10); dmgPopup(10,false); sHit(false); updateHUD();
         if(e.hp<=0&&roundPhase==='fight') killEnemy(e,false); } } });
     // tracers fade
-    for(let i=tracers.length-1;i>=0;i--){ tracers[i].life-=dt; tracers[i].line.material.opacity=Math.max(0,tracers[i].life/.07); if(tracers[i].life<=0){scene.remove(tracers[i].line); tracers.splice(i,1);} }
+    for(let i=tracers.length-1;i>=0;i--){ tracers[i].life-=dt; tracers[i].line.material.opacity=Math.max(0,tracers[i].life/.14); if(tracers[i].life<=0){scene.remove(tracers[i].line); tracers.splice(i,1);} }
     for(let i=particles.length-1;i>=0;i--){ const p=particles[i]; p.life-=dt; p.vel.y-=9*dt; p.m.position.addScaledVector(p.vel,dt); if(p.life<=0){scene.remove(p.m);particles.splice(i,1);} }
     // 爆発エフェクトのアニメーション（火球が膨らんで消え、衝撃波リングが広がり、閃光が減衰する）
     for(let i=explosions.length-1;i>=0;i--){ const ex=explosions[i]; ex.t+=dt; const pr=ex.t/ex.dur;
@@ -3129,7 +3132,7 @@ function dmgPopup(amount,head){ const box=$('dmgPops'); if(!box||!(amount>0))ret
   const d=document.createElement('div'); d.className='dmgPop'+(head?' head':'');
   d.textContent=(head?'💥':'')+Math.round(amount);
   d.style.left=(Math.random()*90-45)+'px'; d.style.top=(Math.random()*30-15)+'px';
-  box.appendChild(d); setTimeout(()=>d.remove(),820); }
+  box.appendChild(d); setTimeout(()=>d.remove(),1250); }
 function addChat(name,text,color){ const box=$('chatMsgs'); if(!box)return;
   const d=document.createElement('div'); d.className='chatMsg';
   const b=document.createElement('b'); b.textContent='['+name+'] '; if(color)b.style.color=color;
