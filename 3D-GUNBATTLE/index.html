@@ -780,7 +780,7 @@ const CATALOG={
   {id:'katana',name:'カタナ',icon:'🗡️',price:45,kind:'melee',dmg:45,rate:700,equip:.65,move:1,desc:'これは、装着0.65秒・ダメージ45・右クリックで1秒反射（待ち4秒）です。'},
   {id:'sickle',name:'鎌',icon:'🌙',price:40,kind:'melee',dmg:35,rate:700,equip:1,move:1,desc:'これは、装着1秒・ダメージ35・攻撃0.70秒・右クリックで急ぎます（待ち4秒）。'},
   {id:'racket',name:'ラケット',icon:'🏸',price:30,kind:'melee',dmg:35,rate:550,equip:.4,move:1.08,desc:'これは、黒いバドミントンラケットです。右クリックで打ち、左クリックはためて吹き飛ばします。'},
-  {id:'rubberarm',name:'ゴムの腕',icon:'🦾',price:565,kind:'melee',dmg:55,rate:800,equip:.6,move:1.05,desc:'これは、プライムです。右クリックで殴り、左クリックで腕を伸ばして殴ります。'},
+  {id:'rubberarm',name:'ゴムの腕',icon:'🦾',price:565,kind:'melee',dmg:55,rate:800,equip:.6,move:1.05,desc:'これは、プライムです。右クリックで殴り、左クリックで腕を伸ばして殴ります。壁を掴むと、その場所へ移動することができます。'},
   {id:'umbrella',name:'傘',icon:'☂️',price:35,kind:'melee',dmg:38,rate:600,equip:.5,move:1.02,desc:'これは、深い紫色の大人用の傘です。左クリック長押しで開いて弾をガードします。'}
  ],
  util:[
@@ -1720,7 +1720,7 @@ function rayBlockDist(origin,dir,maxDist){
     }
     if(tmin>0.01&&tmin<best) best=tmin;
   }
-  for(const o of obstacles){ if(o.top===undefined) continue;
+  for(const o of ((typeof inRange!=='undefined'&&inRange)?rangeColliders:obstacles)){ if(o.top===undefined) continue;
     const hx=Math.max(.2,o.hx-.3), hz=Math.max(.2,o.hz-.3);
     slab(o.x-hx,0,o.z-hz,o.x+hx,o.top,o.z+hz);
   }
@@ -1842,16 +1842,124 @@ function shoot(){ if(window._equipUntil&&performance.now()<window._equipUntil) r
   if(ammo===0) setTimeout(startReload,220);
   updateHUD();
 }
+// ---------- ゴムの腕：伸びるアニメーション＋壁掴み移動 ----------
+let rubberArms=[];
+function rubberHandPos(){
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  return camera.position.clone().addScaledVector(right,.32).add(new THREE.Vector3(0,-.28,0));
+}
+function spawnRubberArm(to,grapple){
+  const from=rubberHandPos();
+  const group=new THREE.Group(); scene.add(group);
+  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,1,10),new THREE.MeshBasicMaterial({color:0xf5cd30}));
+  group.add(cyl);
+  const fist=new THREE.Group(); group.add(fist);
+  const fistMesh=new THREE.Mesh(new THREE.BoxGeometry(.36,.36,.4),new THREE.MeshBasicMaterial({color:0xf5cd30})); fist.add(fistMesh);
+  [-.11,0,.11].forEach(x=>{ const f=new THREE.Mesh(new THREE.BoxGeometry(.09,.12,.14),new THREE.MeshBasicMaterial({color:0xeab308})); f.position.set(x,.16,.16); fist.add(f); });
+  const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.34,10),new THREE.MeshBasicMaterial({color:0x2563eb}));
+  group.add(sleeve);
+  const dist=from.distanceTo(to);
+  const arm={group:group,cyl:cyl,fist:fist,sleeve:sleeve,from:from,to:to.clone(),t:0,
+    extendDur:Math.min(.3,.08+dist*.014),holdDur:grapple?999:.06,retractDur:.17,phase:'extend',grapple:!!grapple};
+  rubberArms.push(arm);
+  window._rubberAnim={t:0,dur:arm.extendDur+arm.retractDur+.06};
+  return arm;
+}
+function layoutRubberArm(arm,fistPos){
+  const from=rubberHandPos();
+  const dir=fistPos.clone().sub(from); const len=Math.max(.1,dir.length()); dir.normalize();
+  arm.cyl.position.copy(from).addScaledVector(dir,len/2);
+  arm.cyl.scale.set(1,len,1);
+  arm.cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  arm.sleeve.position.copy(from).addScaledVector(dir,.12);
+  arm.sleeve.quaternion.copy(arm.cyl.quaternion);
+  arm.fist.position.copy(fistPos);
+  arm.fist.lookAt(fistPos.clone().add(dir));
+}
+function updateRubberArms(dt){
+  for(let i=rubberArms.length-1;i>=0;i--){
+    const arm=rubberArms[i]; arm.t+=dt;
+    const from=rubberHandPos(); let fistPos;
+    if(arm.phase==='extend'){
+      const k=Math.min(1,arm.t/arm.extendDur), e=1-Math.pow(1-k,3);
+      fistPos=from.clone().lerp(arm.to,e);
+      if(k>=1){ arm.phase='hold'; arm.t=0; }
+    } else if(arm.phase==='hold'){
+      fistPos=arm.to.clone();
+      if(!arm.grapple&&arm.t>=arm.holdDur){ arm.phase='retract'; arm.t=0; }
+      if(arm.grapple&&!window._grapple&&arm.t>.05){ arm.phase='retract'; arm.t=0; }
+    } else {
+      const k=Math.min(1,arm.t/arm.retractDur), e=k*k;
+      fistPos=arm.to.clone().lerp(from,e);
+      if(k>=1){ scene.remove(arm.group); rubberArms.splice(i,1); continue; }
+    }
+    layoutRubberArm(arm,fistPos);
+  }
+  if(window._rubberAnim){
+    const a=window._rubberAnim; a.t+=dt;
+    const k=Math.min(1,a.t/a.dur), sw=Math.sin(k*Math.PI);
+    gunGroup.position.z=-.85-sw*.55; gunGroup.rotation.x=-sw*.55;
+    gunGroup.scale.set(.72,.72,.72+sw*.85);
+    if(k>=1){ window._rubberAnim=null; gunGroup.position.z=-.85; gunGroup.rotation.x=0; gunGroup.scale.setScalar(.72); }
+  }
+}
+function startRubberGrapple(point,dir){
+  if(!playing||gameOver||(roundPhase!=='fight'&&roundPhase!=='range')) return;
+  const flat=new THREE.Vector3(dir.x,0,dir.z);
+  if(flat.lengthSq()<.01) flat.set(-Math.sin(yaw),0,-Math.cos(yaw)); flat.normalize();
+  const to=point.clone().addScaledVector(flat,-1.15); to.y=Math.max(1.7,point.y+.25);
+  window._grapple={from:player.pos.clone(),to:to,t:0,dur:.32,dir:flat};
+  player.vel.set(0,0,0); player.onGround=false; isSliding=false;
+  beep(520,.16,'sine',.13,1040);
+  feed('🦾 壁を掴んだ！その場所へ移動します。');
+}
 function meleeAttack(def,smash,stretch){
   const now=performance.now(); if(now-lastShot<def.rate) return; lastShot=now; sShoot(def);
-  gunGroup.rotation.x=-1.1; if(stretch){ gunGroup.position.z=-1.3; gunGroup.scale.set(.72,.72,1.55); } setTimeout(()=>{gunGroup.rotation.x=0; gunGroup.position.z=-.85; gunGroup.scale.setScalar(.72);},stretch?220:130);
+  if(def.id!=='rubberarm'){ gunGroup.rotation.x=-1.1; setTimeout(()=>{gunGroup.rotation.x=0; gunGroup.position.z=-.85; gunGroup.scale.setScalar(.72);},130); }
   const origin=camera.position.clone();
-  raycaster.setFromCamera({x:0,y:0},camera); const mFar=stretch?9:(def.id==='sickle'?6:(def.id==='rubberarm'?3.4:4.4)); raycaster.far=mFar; // ゴムの腕・左は伸びて9、鎌は6
+  raycaster.setFromCamera({x:0,y:0},camera); const mFar=stretch?16:(def.id==='sickle'?6:(def.id==='rubberarm'?3.4:4.4)); raycaster.far=mFar; // ゴムの腕・左は敵9／壁掴み16、鎌は6
   let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
   if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
   const hits=raycaster.intersectObjects(targets.filter(Boolean),false);
   const mDir=raycaster.ray.direction.clone();
-  if(hits.length&&hits[0].distance<rayBlockDist(origin,mDir,mFar)){
+  const wallDist=rayBlockDist(origin,mDir,mFar);
+  if(def.id==='rubberarm'&&stretch){
+    const enemyHit=(hits.length&&hits[0].distance<wallDist&&hits[0].distance<=9)?hits[0]:null;
+    if(enemyHit){
+      const arm=spawnRubberArm(enemyHit.point,false);
+      const h=enemyHit, delayMs=arm.extendDur*1000;
+      setTimeout(()=>{
+        if(!playing||gameOver||(roundPhase!=='fight'&&roundPhase!=='range')) return;
+        if(h.object.userData.rangeTarget){ const g=h.object.userData.rangeTarget; if(g.userData.down)return; g.userData.down=true; g.rotation.x=-1.35;
+          rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame(); sHit(true);
+          addParticles(h.point,0xef4444,12); feed('🦾🎯 ゴムの腕で的に命中！（'+rangeHitCount+'個目）');
+          setTimeout(()=>{ g.rotation.x=0; g.userData.down=false; },1600); return; }
+        const e=enemies[h.object.userData.eIdx]; if(!e||e.hp<=0) return;
+        const isHead=h.object.userData.part==='head';
+        const dmg=Math.round(55*(isHead?1.5:(h.object.userData.part==='leg'?.7:1)));
+        e.hp-=dmg; dmgPopup(dmg,isHead); sendOnlineDamage(dmg); sHit(isHead);
+        $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff';
+        setTimeout(()=>$('hitmark').classList.remove('on'),110);
+        addParticles(h.point,isHead?0xffb800:0xf5cd30,14);
+        e.g.position.x+=mDir.x*.35; e.g.position.z+=mDir.z*.35;
+        if(e.hp<=0) killEnemy(e,isHead);
+        updateHUD();
+      },delayMs);
+      updateHUD(); return;
+    }
+    const wallPoint=origin.clone().addScaledVector(mDir,wallDist);
+    if(wallDist<mFar&&wallDist>2.2&&wallPoint.y>.45&&mDir.y>-.6){
+      const arm=spawnRubberArm(wallPoint,true);
+      setTimeout(()=>{ startRubberGrapple(wallPoint,mDir); },arm.extendDur*1000);
+      updateHUD(); return;
+    }
+    spawnRubberArm(origin.clone().addScaledVector(mDir,Math.min(9,wallDist)),false);
+    updateHUD(); return;
+  }
+  if(def.id==='rubberarm'&&!stretch){
+    spawnRubberArm(origin.clone().addScaledVector(mDir,2.3),false);
+  }
+  if(hits.length&&hits[0].distance<wallDist){
     const h=hits[0];
     if(h.object.userData.rangeTarget){ const g=h.object.userData.rangeTarget; g.userData.down=true; g.rotation.x=-1.35;
       rangeHitCount++; saveStats.targets=(saveStats.targets||0)+1; saveGame(); sHit(true);
@@ -1860,7 +1968,7 @@ function meleeAttack(def,smash,stretch){
       setTimeout(()=>{ g.rotation.x=0; g.userData.down=false; },1600); return; }
     const e=enemies[h.object.userData.eIdx]; if(!e) return;
     const isHead=h.object.userData.part==='head';
-    const baseDmg=def.id==='rubberarm'?(stretch?55:40):def.dmg; const dmg=Math.round(baseDmg*(isHead?1.5:(h.object.userData.part==='leg'?.7:1))); if(stretch)addTracer(camera.position.clone().add(new THREE.Vector3(.25,-.25,0)),h.point,0xf5cd30);
+    const baseDmg=def.id==='rubberarm'?40:def.dmg; const dmg=Math.round(baseDmg*(isHead?1.5:(h.object.userData.part==='leg'?.7:1)));
     e.hp-=dmg; dmgPopup(dmg,isHead); sendOnlineDamage(dmg); sHit(isHead); $('hitmark').classList.add('on'); $('hitmark').style.color=isHead?'#ffb800':'#fff'; setTimeout(()=>$('hitmark').classList.remove('on'),90);
     addParticles(h.point,0xe5e7eb,8);
     if(def.id==='racket'&&smash){ const kb=mDir.clone(); kb.y=.45; e.g.position.addScaledVector(kb,4.5); feed('🏸 スマッシュ！相手を吹き飛ばしました！'); }
@@ -2069,6 +2177,7 @@ function hurtPlayer(dmg,source,attacker){
 function clearWarpStone(){ if(window._warp){ if(window._warp.mesh)scene.remove(window._warp.mesh); window._warp.mesh=null; window._warp.cooldownUntil=0; window._warp.token++; } }
 function cleanupBattle(){
   clearWarpStone();
+  rubberArms.forEach(a=>scene.remove(a.group)); rubberArms=[]; window._grapple=null; window._rubberAnim=null;
   enemies.forEach(e=>scene.remove(e.g)); enemies=[];
   (window._allies||[]).forEach(a=>scene.remove(a.g||a)); window._allies=[];
   dyingFoes.forEach(e=>scene.remove(e.g)); dyingFoes=[];
@@ -2303,9 +2412,16 @@ function animate(){
       if(Math.floor(roundTimeLeft)!==updateHUD._sec){ updateHUD._sec=Math.floor(roundTimeLeft); updateHUD(); } }
     // movement
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
+    if(window._grapple){
+      const gr=window._grapple; gr.t+=dt;
+      const k=Math.min(1,gr.t/gr.dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      player.pos.lerpVectors(gr.from,gr.to,e);
+      player.vel.set(0,0,0); player.onGround=false;
+      if(k>=1){ window._grapple=null; player.vel.set(gr.dir.x*3.2,2.6,gr.dir.z*3.2); }
+    }
     const sprint=(keys['ShiftLeft']||keys['ShiftRight'])?1:1;
     let mx=0,mz=0;
-    if((roundPhase==='fight'||roundPhase==='range')&&!batCharging&&!uiOpen()){
+    if((roundPhase==='fight'||roundPhase==='range')&&!batCharging&&!uiOpen()&&!window._grapple){
       if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1; if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1;
       if(joy.x||joy.y){mx+=joy.x; mz+=joy.y;}
     }
@@ -2554,6 +2670,7 @@ function animate(){
       if(Math.random()<.7) addParticles(camera.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.4,Math.random()*1.6-.8,(Math.random()-.5)*1.4)),0xa5f3fc,2);
     } else { window._cloakAnim=0; gunGroup.position.z=-.85; gunGroup.rotation.x=0; gunGroup.rotation.z=0; }
   }
+  updateRubberArms(dt);
   renderer.render(scene,camera);
 }
 let inRange=false, rangeTargets=[], rangeHitCount=0, savedLoadout=null;
