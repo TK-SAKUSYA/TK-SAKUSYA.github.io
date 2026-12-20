@@ -1059,50 +1059,58 @@ function buildViewmodel(def){
       [-.09,-.03,.03,.09].forEach(dx=>sph(.052,0xeab308,dx,.13,-.58));
       torus(.13,.025,0xeab308,0,-.08,-.42,Math.PI/2,0,0);
     } else if(id==='racket'){
-      cylZ(.02,.62,0x111827,0,-.04,-.02); // 細く長いシャフト
-      const gripMesh=cylZ(.045,.34,0x0a0a0a,0,-.1,.34); gripMesh.rotation.x=Math.PI/2-.18;
-      [-.1,-.03,.04,.11].forEach(dz=>{ const tape=torus(.047,.007,0xf8fafc,0,-.1+dz*.18,.34+dz);
-        tape.rotation.x=.18; tape.material=glow(0xf8fafc); });
-      bx(.035,.07,.02,0xf8fafc,.03,-.02,.2,.18,0,.4); // 白いロゴ
-      const frame=torus(.3,.024,0x111827,0,.14,-.58); frame.scale.set(.8,1.22,1);
-      const frame2=torus(.285,.01,0x374151,0,.14,-.575); frame2.scale.set(.8,1.22,1);
-      for(let i=-6;i<=6;i++){
-        const v=cylY(.0035,.66,0xd1d5db,i*.035,.14,-.58); v.material=glow(0xd1d5db);
-        const h=part(new THREE.CylinderGeometry(.0035,.0035,.44,5),0xd1d5db,0,.14+i*.052,-.58,0,0,Math.PI/2); h.material=glow(0xd1d5db);
-      }
-      bx(.045,.14,.045,0x111827,0,-.24,-.36,.4,0,0); // ジョイント
+      const frame=torus(.3,.022,0x111827,0,.16,-.58); frame.scale.set(.8,1.22,1);
+      const rx=.24, ry=.366, cy=.16;
+      for(let i=-6;i<=6;i++){ const x=i*.034;
+        const len=2*ry*Math.sqrt(Math.max(0,1-(x/rx)*(x/rx)))*.97;
+        const v=cylY(.0032,len,0xe5e7eb,x,cy,-.58); v.material=glow(0xe5e7eb); }
+      for(let i=-7;i<=7;i++){ const y=cy+i*.048;
+        const w=2*rx*Math.sqrt(Math.max(0,1-((y-cy)/ry)*((y-cy)/ry)))*.97;
+        const h=part(new THREE.CylinderGeometry(.0032,.0032,w,5),0xe5e7eb,0,y,-.58,0,0,Math.PI/2); h.material=glow(0xe5e7eb); }
+      tubeBetween(new THREE.Vector3(0,-.12,.3),new THREE.Vector3(0,cy-ry+.02,-.58),.017,0x111827); // シャフト
+      tubeBetween(new THREE.Vector3(0,-.16,.48),new THREE.Vector3(0,-.12,.28),.042,0x0a0a0a); // グリップ
+      [.34,.4,.46].forEach(z=>{ const tape=torus(.044,.006,0xf8fafc,0,-.16+(.48-z)*.2,z);
+        tape.material=glow(0xf8fafc); });
     } else if(id==='sickle'){
-      tubeBetween(new THREE.Vector3(.14,-.34,.28),new THREE.Vector3(-.08,.28,-.42),.045,0xb45309);
-      const blade=torus(.34,.035,0x9aa7b8,-.2,.34,-.48,0,.25,2.45);
-      blade.scale.set(1,1,.45);
-      const tip=coneZ(.06,.22,0xd7dde6,-.48,.08,-.48); tip.rotation.z=.8; tip.scale.set(.35,1,1);
-      sph(.07,0x6b7280,-.08,.3,-.42);
+      tubeBetween(new THREE.Vector3(.1,-.38,.3),new THREE.Vector3(-.02,.22,-.4),.042,0x92400e); // 柄
+      tubeBetween(new THREE.Vector3(.1,-.38,.3),new THREE.Vector3(.04,-.16,.02),.048,0x451a03); // 握り
+      const blade=part(new THREE.TorusGeometry(.3,.028,10,36,2.35),0xc7d0da,-.02,.3,-.46,0,0,2.55);
+      blade.scale.set(1,1,.4);
+      const edge=part(new THREE.TorusGeometry(.268,.012,8,36,2.35),0xf1f5f9,-.02,.3,-.46,0,0,2.55);
+      edge.scale.set(1,1,.4); edge.material=glow(0xf1f5f9);
+      sph(.055,0x6b7280,-.02,.24,-.42);
     } else if(id==='umbrella'){
       const closed=new THREE.Group(); G.add(closed);
-      const canopy=coneZ(.18,.86,0x4c1d95,0,.05,-.36); canopy.scale.set(1,.82,1);
+      const canopy=part(new THREE.CylinderGeometry(.03,.095,.88,16),0x4c1d95,0,.06,-.34,-Math.PI/2,0,0);
       G.remove(canopy); closed.add(canopy);
+      const band=part(new THREE.CylinderGeometry(.098,.1,.07,16),0x2e1065,0,.06,.06,-Math.PI/2,0,0);
+      G.remove(band); closed.add(band);
       for(let i=0;i<8;i++){ const a=i/8*Math.PI*2;
-        const rib=tubeBetween(new THREE.Vector3(Math.cos(a)*.035,.05+Math.sin(a)*.03,.04),
-                    new THREE.Vector3(Math.cos(a)*.165,.05+Math.sin(a)*.135,-.66),.011,i%2?0x7c3aed:0x3b1470);
+        const rib=tubeBetween(new THREE.Vector3(Math.cos(a)*.028,.06+Math.sin(a)*.028,-.74),
+                    new THREE.Vector3(Math.cos(a)*.09,.06+Math.sin(a)*.09,.08),.006,0x7c3aed);
         G.remove(rib); closed.add(rib); }
-      const tip=cylZ(.016,.18,0xe5e7eb,0,.05,-.84); G.remove(tip); closed.add(tip);
-      const shaft=cylZ(.018,.44,0xd1d5db,0,0,.22); G.remove(shaft); closed.add(shaft);
-      const hook=torus(.11,.026,0xfacc15,-.08,-.09,.44,0,0,2.4); G.remove(hook); closed.add(hook);
-      const hookStem=cylY(.026,.2,0xfacc15,.02,.01,.44); G.remove(hookStem); closed.add(hookStem);
-      // 開いた傘（画像3）：大きな深紫の円盤＋骨
+      const tip=cylZ(.013,.16,0xe5e7eb,0,.06,-.84); G.remove(tip); closed.add(tip);
+      const shaft=cylZ(.016,.4,0xd1d5db,0,.02,.28); G.remove(shaft); closed.add(shaft);
+      const hook=torus(.1,.024,0xfacc15,-.07,-.06,.48,0,0,2.4); G.remove(hook); closed.add(hook);
+      const hookStem=cylY(.024,.18,0xfacc15,.015,.02,.48); G.remove(hookStem); closed.add(hookStem);
+      // 開いた傘：深紫の傘面＋表面に沿う骨＋縁
       const open=new THREE.Group(); open.visible=false; G.add(open);
-      const dome=part(new THREE.ConeGeometry(.78,.34,24,1,true),0x581c87,0,.02,-.62,-Math.PI/2,0,0,
-        new THREE.MeshStandardMaterial({color:0x581c87,side:THREE.DoubleSide,roughness:.62,metalness:.05}));
+      const dome=part(new THREE.ConeGeometry(.72,.3,16,1,true),0x581c87,0,.04,-.6,-Math.PI/2,0,0,
+        new THREE.MeshStandardMaterial({color:0x581c87,side:THREE.DoubleSide,roughness:.65,metalness:.05,flatShading:true}));
       G.remove(dome); open.add(dome);
-      const domeTop=part(new THREE.ConeGeometry(.62,.26,24,1,true),0x4c1d95,0,.05,-.7,-Math.PI/2,0,0,
-        new THREE.MeshStandardMaterial({color:0x4c1d95,side:THREE.DoubleSide,roughness:.62,metalness:.05}));
-      G.remove(domeTop); open.add(domeTop);
-      for(let i=0;i<12;i++){ const a=i/12*Math.PI*2;
-        const rib=tubeBetween(new THREE.Vector3(0,.02,-.78),
-          new THREE.Vector3(Math.cos(a)*.76,.02+Math.sin(a)*.76,-.48),.009,0x2e1065);
-        G.remove(rib); open.add(rib); }
-      const openShaft=cylZ(.018,.7,0x111827,0,.02,-.25); G.remove(openShaft); open.add(openShaft);
-      const openHook=torus(.1,.024,0xfacc15,-.07,-.08,.16,0,0,2.4); G.remove(openHook); open.add(openHook);
+      const rim=torus(.72,.014,0x2e1065,0,.04,-.45); G.remove(rim); open.add(rim);
+      for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+.2;
+        const r1=tubeBetween(new THREE.Vector3(0,.04,-.74),
+          new THREE.Vector3(Math.cos(a)*.38,.04+Math.sin(a)*.38,-.6),.007,0x3b1470);
+        G.remove(r1); open.add(r1);
+        const r2=tubeBetween(new THREE.Vector3(Math.cos(a)*.38,.04+Math.sin(a)*.38,-.6),
+          new THREE.Vector3(Math.cos(a)*.72,.04+Math.sin(a)*.72,-.45),.007,0x3b1470);
+        G.remove(r2); open.add(r2);
+        const tipS=sph(.018,0xd1d5db,Math.cos(a)*.73,.04+Math.sin(a)*.73,-.45);
+        G.remove(tipS); open.add(tipS); }
+      const cap=cylZ(.03,.1,0xe5e7eb,0,.04,-.78); G.remove(cap); open.add(cap);
+      const openShaft=cylZ(.016,.66,0x111827,0,.02,-.2); G.remove(openShaft); open.add(openShaft);
+      const openHook=torus(.1,.024,0xfacc15,-.07,-.06,.18,0,0,2.4); G.remove(openHook); open.add(openHook);
       window._umbrellaClosed=closed; window._umbrellaOpen=open;
     } else if(id==='bat'){
       tubeBetween(new THREE.Vector3(0,-.18,.3),new THREE.Vector3(0,.08,-.62),.075,0xb45309);
@@ -1400,7 +1408,9 @@ function makeRobloxAvatar(g,o){
   const armL=arm(-.71), armR=arm(.71);
   // 頭（四角＋クラシック顔）
   const head=box(.64,.64,.64,skin,0,2.16,0,g);
-  if(o.face==='cube'){ box(.2,.2,.03,0x22d3ee,0,2.16,.33,g); } // 黒い箱頭＋水色の四角
+  if(o.face==='cube'){ box(.2,.2,.03,0x22d3ee,0,2.16,.33,g);
+    const eg=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.66,.66,.66)),
+      new THREE.LineBasicMaterial({color:0x9ca3af})); eg.position.set(0,2.16,0); g.add(eg); } // 黒い箱頭＋水色の四角（輪郭付き）
   else if(o.face==='cool'){ box(.56,.16,.03,0x111827,0,2.24,.33,g); } // サングラス
   else { box(.08,.14,.03,0x111827,-.15,2.24,.33,g); box(.08,.14,.03,0x111827,.15,2.24,.33,g); }
   if(o.face==='angry'){ const b1=box(.2,.05,.03,0x111827,-.15,2.4,.33,g); b1.rotation.z=-.5;
@@ -1826,7 +1836,9 @@ function updateFoe(dt){
       if(!o.onGround){ const prevY=o.g.position.y; o.velY-=18*dt; o.g.position.y+=o.velY*dt;
         const fl=groundHeightAt(o.g.position.x,o.g.position.z,prevY);
         if(o.velY<=0&&o.g.position.y<=fl&&prevY>=fl-.56){ o.g.position.y=fl; o.velY=0; o.onGround=true; } }
-      o.g.lookAt(tx,o.g.position.y,tz);
+      { const dy=Math.atan2(tx-o.g.position.x,tz-o.g.position.z);
+        let dd=dy-o.g.rotation.y; while(dd>Math.PI)dd-=Math.PI*2; while(dd<-Math.PI)dd+=Math.PI*2;
+        o.g.rotation.y+=Math.max(-dt*3.2,Math.min(dt*3.2,dd)); }
       o.walk+=dt*8; const sw=Math.sin(o.walk)*.4;
       const parts=o.parts||o;
       if(parts.legL)parts.legL.rotation.x=-sw; if(parts.legR)parts.legR.rotation.x=sw;
@@ -1882,7 +1894,12 @@ function updateFoe(dt){
   const e=foeRef; if(!e) return;
   const dx=player.pos.x-e.g.position.x, dz=player.pos.z-e.g.position.z;
   const dist=Math.hypot(dx,dz)||.001, ux=dx/dist, uz=dz/dist;
-  e.g.lookAt(player.pos.x,e.g.position.y,player.pos.z);
+  { const canSee=dist<30&&!(window._invisUntil&&performance.now()<window._invisUntil)&&
+      !losBlocked(e.g.position.clone().add(new THREE.Vector3(0,1.3,0)),player.pos.clone().add(new THREE.Vector3(0,-.25,0)));
+    if(canSee||dist<4) e.desiredYaw=Math.atan2(dx,dz);
+    if(e.desiredYaw===undefined) e.desiredYaw=e.g.rotation.y;
+    let dd=e.desiredYaw-e.g.rotation.y; while(dd>Math.PI)dd-=Math.PI*2; while(dd<-Math.PI)dd+=Math.PI*2;
+    e.g.rotation.y+=Math.max(-dt*3.4,Math.min(dt*3.4,dd)); }
   e.barFg.lookAt(camera.position); e.barBg.lookAt(camera.position);
   const pct=Math.max(0,e.hp/e.maxHp); e.barFg.scale.x=pct; e.barFg.material.color.setHex(pct>.5?0x22c55e:pct>.25?0xeab308:0xef4444);
   if(Math.abs(e.kbX||0)>.05||Math.abs(e.kbZ||0)>.05){ // 爆風で吹き飛び中
@@ -1937,7 +1954,8 @@ function updateFoe(dt){
   for(let k=0;k<3;k++){ const cc=collide(nx,nz,e.g.position.y); nx=cc.x; nz=cc.z;
     for(const o of obstacles){ if(o.top!==undefined&&o.top<=e.g.position.y+.56) continue;
       const dx=nx-o.x,dz=nz-o.z,hx=o.hx+.45,hz=o.hz+.45;
-      if(Math.abs(dx)<hx&&Math.abs(dz)<hz){ if(Math.abs(dx)/hx>Math.abs(dz)/hz) nx=o.x+Math.sign(dx||1)*hx; else nz=o.z+Math.sign(dz||1)*hz; } } }
+      if(Math.abs(dx)<hx&&Math.abs(dz)<hz){ if(hx-Math.abs(dx)<hz-Math.abs(dz)) nx=o.x+Math.sign(dx||1)*hx; else nz=o.z+Math.sign(dz||1)*hz; } } }
+  if(!(e.seenT>0)&&Math.hypot(mx,mz)>.2) e.desiredYaw=Math.atan2(mx,mz); // 見えてない時は進行方向を向く
   const moved=Math.hypot(nx-px,nz-pz), expected=Math.hypot(mx,mz)*speed*dt;
   e.g.position.x=nx; e.g.position.z=nz;
   if(expected>.01&&moved<expected*.35){ // ブロックに引っかかったら跳んで乗る
@@ -2636,7 +2654,6 @@ function animate(){
         saveGame(); updateKeysUI(); } } }); }
   if(inRange&&!deployOpen&&keys['KeyQ']&&rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<2.4)&&performance.now()>binCooldownUntil){ binCooldownUntil=performance.now()+2500; openDeploy('range'); }
   if(inRange&&!deployOpen&&player.pos.z>27.6&&Math.abs(player.pos.x)<4.2){ exitRange(); }
-  checkBinAuto();
   if(inLobby){
     // walk around the 3D lobby (no enemies / no shooting)
     updateLook(dt); // 矢印キー視点（マウス／スワイプはイベントで直接回る）
@@ -2671,8 +2688,10 @@ function animate(){
       const mv=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.active);
       const parts2=playerAvatar.userData.parts, tt=performance.now()/1000;
       if(parts2){ const sw=mv?Math.sin(tt*9)*.65:0;
-        parts2.armL.rotation.x=sw+(mv?0:Math.sin(tt*1.8)*.06); parts2.armR.rotation.x=-.5-sw*.5;
-        parts2.legL.rotation.x=-sw; parts2.legR.rotation.x=sw; }
+        parts2.armL.rotation.set(sw+(mv?0:Math.sin(tt*1.8)*.06),0,.06);
+        parts2.armR.rotation.set(-.35-sw*.5,0,-.06);
+        parts2.legL.rotation.set(-sw,0,0); parts2.legR.rotation.set(sw,0,0);
+        if(parts2.head) parts2.head.rotation.set(0,0,0); }
       const back2=4.3;
       const side2=.55;
       camera.position.set(player.pos.x+Math.sin(yaw)*Math.cos(pitch)*back2+Math.cos(yaw)*side2,
@@ -2702,7 +2721,6 @@ function animate(){
     else { player.pos.x=Math.max(-13,Math.min(13,player.pos.x)); player.pos.z=Math.max(-13.5,Math.min(24,player.pos.z)); } // ロビーの範囲
     if(inRange&&!deployOpen){
       if(player.pos.z>27.6&&Math.abs(player.pos.x)<4.2){ exitRange(); }
-      else checkBinAuto();
     }
     const onPad=player.pos.z<-6.7&&player.pos.z>-10.5&&Math.abs(player.pos.x)<8.6; // マッチ場の1v1パッド
     if(onPad&&!wasInGate){ startGame(); }
@@ -3314,7 +3332,7 @@ function enterRange(){ groundGroup.visible=true; gunGroup.visible=true; if(playe
   $('versusBar').style.display='none'; $('rangeExitBtn').style.display='block';
   $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display=''; $('btnSub').style.display='';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
-  feed('🎯 射撃場！そのまま撃てます。武器変更はMキー／赤いゴミ箱、退出は右上のボタンです。'); updateHUD();
+  feed('🎯 射撃場！そのまま撃てます。武器変更はMキー／赤いゴミ箱の近くでQキー、退出は右上のボタンです。'); updateHUD();
 }
 function exitRange(){
   if(!inRange) return;
