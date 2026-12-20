@@ -707,8 +707,8 @@ function canvasTex(kind,base,line){ const k=kind+base; if(texCache[k]) return te
     x.strokeStyle='rgba(226,232,240,.55)'; x.lineWidth=3;
     for(let yy=0;yy<=256;yy+=bh){ x.beginPath();x.moveTo(0,yy);x.lineTo(256,yy);x.stroke(); }
   } else if(kind==='carpet'){
-    for(let i=0;i<7000;i++){ x.fillStyle=rnd()<.5?'rgba(0,0,0,.16)':'rgba(255,255,255,.09)';
-      x.fillRect(rnd()*256,rnd()*256,1.5,3); }
+    for(let i=0;i<9000;i++){ x.fillStyle=rnd()<.5?'rgba(0,0,0,.15)':'rgba(255,255,255,.08)';
+      x.fillRect(rnd()*256,rnd()*256,1.6,1.6); }
     x.strokeStyle='rgba(250,204,21,.65)'; x.lineWidth=7; x.strokeRect(10,10,236,236);
     x.strokeStyle='rgba(255,255,255,.28)'; x.lineWidth=3; x.strokeRect(28,28,200,200);
   } else if(kind==='sand'){
@@ -960,7 +960,7 @@ const gunGroup=new THREE.Group(); camera.add(gunGroup); scene.add(camera);
 function vmBase(){
   const aspect=innerWidth/Math.max(1,innerHeight);
   const t=Math.max(0,Math.min(1,(aspect-.45)/.75));
-  return {x:.16+.18*t,y:-.29-.05*t,z:-1.02+.17*t,scale:.5+.22*t};
+  return {x:.08+.26*t,y:-.17-.17*t,z:-1.14+.29*t,scale:.38+.34*t};
 }
 function layoutViewmodel(){
   const b=vmBase();
