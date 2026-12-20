@@ -2541,6 +2541,15 @@ document.addEventListener('keydown',e=>{ keys[e.code]=true;
 if(playing&&(roundPhase==='count'||roundPhase==='end')){ openDeploy('match'); return; }
     if(inLobby){ openDeploy('walk'); return; }
   }
+  if(e.code==='KeyQ'&&!e.repeat&&inRange&&!shopOpen&&!deployOpen&&!menuOpen){
+    const tag=document.activeElement&&document.activeElement.tagName;
+    if(tag!=='INPUT'&&tag!=='TEXTAREA'&&!(document.activeElement&&document.activeElement.isContentEditable)){
+      if(rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<3.5)){
+        if(performance.now()>binCooldownUntil){ binCooldownUntil=performance.now()+2500; openDeploy('range'); }
+      }else feed('🗑️ 赤いゴミ箱にもっと近づいて、Qキーを押してください。');
+      return;
+    }
+  }
   if(e.code==='Space'&&!e.repeat)jump();
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
 });
@@ -2652,7 +2661,6 @@ function animate(){
           feed('🎄 オーナメントを全て集めました！報酬として🔑100と🎡ルーレットを獲得しました。'); }
         else feed('🎄 オーナメントを獲得しました。（'+saveStats.ornaments.length+' / 10）');
         saveGame(); updateKeysUI(); } } }); }
-  if(inRange&&!deployOpen&&keys['KeyQ']&&rangeBins.some(b=>Math.hypot(player.pos.x-b.x,player.pos.z-b.z)<2.4)&&performance.now()>binCooldownUntil){ binCooldownUntil=performance.now()+2500; openDeploy('range'); }
   if(inRange&&!deployOpen&&player.pos.z>27.6&&Math.abs(player.pos.x)<4.2){ exitRange(); }
   if(inLobby){
     // walk around the 3D lobby (no enemies / no shooting)
