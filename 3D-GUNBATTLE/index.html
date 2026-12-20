@@ -350,6 +350,8 @@ canvas{display:block}
 #btnReload{right:28px;bottom:196px;width:58px;height:58px;font-size:11px}
 #btnCrouch{right:116px;bottom:156px;width:58px;height:58px;font-size:10px;line-height:1.25}
 #btnCrouch.on{background:rgba(255,184,0,.9);color:#111;border-color:#ffb800}
+#btnSub{right:116px;bottom:228px;width:58px;height:58px;font-size:11px;line-height:1.25;background:rgba(124,58,237,.85)}
+#btnSub.on{background:rgba(255,184,0,.95);color:#111;border-color:#ffb800}
 #stanceLabel{display:none;margin-top:7px;font-size:12px;font-weight:900;letter-spacing:.06em;color:#fcd34d}
 #stanceLabel.on{display:block}
 @media(max-width:640px){#minimap{display:none}.ammoBox{min-width:126px;padding:8px 10px}#ammo{font-size:24px}.topbar{top:8px;left:8px;right:8px}.bottom{bottom:8px;left:8px;right:8px}}
@@ -421,6 +423,7 @@ canvas{display:block}
   #btnJump{right:106px;bottom:140px;width:56px;height:56px}
   #btnCrouch{right:106px;bottom:206px;width:56px;height:56px}
   #btnReload{right:24px;bottom:244px;width:56px;height:56px}
+  #btnSub{right:106px;bottom:272px;width:56px;height:56px}
   .bottom{left:8px;right:8px;bottom:8px;gap:8px}
   .hpWrap{width:42vw}.ammoBox{width:148px;box-sizing:border-box}
   #weaponName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -489,6 +492,7 @@ canvas{display:block}
 <div id="mobile">
   <div id="joyBase"><div id="joyKnob"></div></div>
   <button class="mbtn" id="btnFire">FIRE<br>撃つ</button>
+  <button class="mbtn" id="btnSub">SUB<br>右クリック</button>
   <button class="mbtn" id="btnJump">JUMP</button>
   <button class="mbtn" id="btnReload">RELOAD</button>
   <button class="mbtn" id="btnCrouch">C<br>しゃがみ</button>
@@ -1767,7 +1771,7 @@ function startRound(countSec){
   }
   if(teamSize>1) feed('👥 '+teamSize+'v'+teamSize+'！味方は青い輪、敵は赤い輪です。');
   roundPhase='count'; phaseT=countSec; roundTimeLeft=90; lastCountSec=Math.ceil(countSec);
-  $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display=''; if(matchMedia('(pointer:coarse)').matches)$('mobile').style.display='block';
+  $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display=''; $('btnSub').style.display=''; if(matchMedia('(pointer:coarse)').matches)$('mobile').style.display='block';
   const cd=$('countdown'); cd.style.display='block';
   $('vsCard').innerHTML='😎 '+myName()+'　<b style="color:#ffb800">VS</b>　💀 '+foeName+'<small>先に5点で勝利🏆</small>';
   $('countNum').textContent=lastCountSec;
@@ -2066,7 +2070,7 @@ function shoot(){ if(window._equipUntil&&performance.now()<window._equipUntil) r
   if(!playing||gameOver||reloading||(roundPhase!=='fight'&&roundPhase!=='range')) return;
   const now=performance.now(), w=curDef();
   if(!w) return;
-  if(w.kind==='melee'){ meleeAttack(w,false,w.id==='rubberarm'&&touchFire); return; }
+  if(w.kind==='melee'){ meleeAttack(w,false,false); return; } // FIRE=左クリック、SUB=右クリック
   if(w.kind==='util'){ useUtility(w); return; }
   if(now-lastShot<w.rate) return;
   if(ammo<=0){ startReload(); return; }
@@ -2572,6 +2576,11 @@ let touchFire=false;
 $('btnFire').addEventListener('touchstart',e=>{e.preventDefault();touchFire=true;},{passive:false});
 $('btnFire').addEventListener('touchend',()=>touchFire=false);
 $('btnFire').addEventListener('mousedown',()=>touchFire=true); $('btnFire').addEventListener('mouseup',()=>touchFire=false);
+const setSub=v=>{rightHeld=v; $('btnSub').classList.toggle('on',v);};
+$('btnSub').addEventListener('touchstart',e=>{e.preventDefault();setSub(true);},{passive:false});
+$('btnSub').addEventListener('touchend',e=>{e.preventDefault();setSub(false);},{passive:false});
+$('btnSub').addEventListener('touchcancel',()=>setSub(false));
+$('btnSub').addEventListener('mousedown',()=>setSub(true)); $('btnSub').addEventListener('mouseup',()=>setSub(false)); $('btnSub').addEventListener('mouseleave',()=>setSub(false));
 $('btnJump').addEventListener('touchstart',e=>{e.preventDefault(); jump();},{passive:false}); $('btnJump').addEventListener('click',jump);
 $('btnReload').addEventListener('touchstart',e=>{e.preventDefault();startReload();},{passive:false}); $('btnReload').addEventListener('click',startReload);
 $('btnCrouch').addEventListener('touchstart',e=>{e.preventDefault();mobileCrouch=true;},{passive:false}); $('btnCrouch').addEventListener('touchend',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mousedown',()=>mobileCrouch=true); $('btnCrouch').addEventListener('mouseup',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mouseleave',()=>mobileCrouch=false);
@@ -3111,7 +3120,7 @@ function enterLobbyWalk(lock){ if(typeof groundGroup!=='undefined') groundGroup.
   placedSatchels.forEach(sc=>scene.remove(sc.mesh)); placedSatchels=[];
   gameOver=false; playing=false; inLobby=true; groundGroup.visible=false; lobbyGroup.visible=true; mapGroup.visible=false; wallGroup.visible=false; roundPhase='lobby'; foeRef=null; foeWeapon=null; $('countdown').style.display='none';
   $('overScreen').classList.add('hidden');
-  $('hud').style.display='none'; $('lobbyHud').style.display='block'; $('btnFire').style.display='none'; $('btnReload').style.display='none'; $('btnCrouch').style.display='none';
+  $('hud').style.display='none'; $('lobbyHud').style.display='block'; $('btnFire').style.display='none'; $('btnReload').style.display='none'; $('btnCrouch').style.display='none'; $('btnSub').style.display='none';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
   if(lock===false) return; // 起動直後はユーザー操作がないので音声だけ止めておく
   try{ac();}catch(e){}
@@ -3300,7 +3309,7 @@ function enterRange(){ groundGroup.visible=true; gunGroup.visible=true; if(playe
   gameOver=false; playing=true; inLobby=false; lobbyGroup.visible=false; roundPhase='range'; foeRef=null;
   $('overScreen').classList.add('hidden'); $('lobbyHud').style.display='none'; $('hud').style.display='block';
   $('versusBar').style.display='none'; $('rangeExitBtn').style.display='block';
-  $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display='';
+  $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display=''; $('btnSub').style.display='';
   if(matchMedia('(pointer:coarse)').matches) $('mobile').style.display='block';
   feed('🎯 射撃場！そのまま撃てます。武器変更はMキー／赤いゴミ箱、退出は右上のボタンです。'); updateHUD();
 }
