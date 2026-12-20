@@ -749,7 +749,7 @@ function floorMat(c,w,d){
 }
 function box(w,h,d,c,x,y,z,parent){
   const useTex=Math.max(w,h,d)>1.25;
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),useTex?floorMat(c,Math.max(w,d),Math.max(h,Math.min(w,d))):mat(c));
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),useTex?floorMat(c,h<.5?w:Math.max(w,d),h<.5?d:Math.max(h,Math.min(w,d))):mat(c));
   m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; (parent||scene).add(m); return m;
 }
 
@@ -957,10 +957,20 @@ function curDef(){ return slots[wi]?slots[wi].def:null; }
 
 // Gun viewmodel
 const gunGroup=new THREE.Group(); camera.add(gunGroup); scene.add(camera);
+function vmBase(){
+  const aspect=innerWidth/Math.max(1,innerHeight);
+  const t=Math.max(0,Math.min(1,(aspect-.45)/.75));
+  return {x:.16+.18*t,y:-.29-.05*t,z:-1.02+.17*t,scale:.5+.22*t};
+}
+function layoutViewmodel(){
+  const b=vmBase();
+  gunGroup.position.set(b.x,b.y,b.z);
+  gunGroup.scale.setScalar(b.scale);
+}
 let gunBody,gunBarrel;
 function buildViewmodel(def){
   while(gunGroup.children.length) gunGroup.remove(gunGroup.children[0]);
-  gunGroup.position.set(.34,-.34,-.85); gunGroup.scale.setScalar(.72); gunGroup.rotation.set(0,0,0);
+  layoutViewmodel(); gunGroup.rotation.set(0,0,0);
   if(!def) return;
   const id=def.id, G=gunGroup;
   const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?.5:r,metalness:m===undefined?.3:m});
@@ -2172,9 +2182,9 @@ function updateRubberArms(dt){
   if(window._rubberAnim){
     const a=window._rubberAnim; a.t+=dt;
     const k=Math.min(1,a.t/a.dur), sw=Math.sin(k*Math.PI);
-    gunGroup.position.z=-.85-sw*.55; gunGroup.rotation.x=-sw*.55;
-    gunGroup.scale.set(.72,.72,.72+sw*.85);
-    if(k>=1){ window._rubberAnim=null; gunGroup.position.z=-.85; gunGroup.rotation.x=0; gunGroup.scale.setScalar(.72); }
+    const vb=vmBase(); gunGroup.position.z=vb.z-sw*.55; gunGroup.rotation.x=-sw*.55;
+    gunGroup.scale.set(vb.scale,vb.scale,vb.scale+sw*.85);
+    if(k>=1){ window._rubberAnim=null; layoutViewmodel(); gunGroup.rotation.x=0; }
   }
 }
 function startRubberGrapple(point,dir){
@@ -2189,7 +2199,7 @@ function startRubberGrapple(point,dir){
 }
 function meleeAttack(def,smash,stretch){
   const now=performance.now(); if(now-lastShot<def.rate) return; lastShot=now; sShoot(def);
-  if(def.id!=='rubberarm'){ gunGroup.rotation.x=-1.1; setTimeout(()=>{gunGroup.rotation.x=0; gunGroup.position.z=-.85; gunGroup.scale.setScalar(.72);},130); }
+  if(def.id!=='rubberarm'){ gunGroup.rotation.x=-1.1; setTimeout(()=>{gunGroup.rotation.x=0; layoutViewmodel();},130); }
   const origin=camera.position.clone();
   raycaster.setFromCamera({x:0,y:0},camera); const mFar=stretch?16:(def.id==='sickle'?6:(def.id==='rubberarm'?3.4:4.4)); raycaster.far=mFar; // ゴムの腕・左は敵9／壁掴み16、鎌は6
   let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
@@ -2647,7 +2657,7 @@ function animate(){
       camera.position.set(player.pos.x+Math.sin(yaw)*back,player.pos.y+1.1,player.pos.z+Math.cos(yaw)*back);
       camera.lookAt(player.pos.x,player.pos.y-.4,player.pos.z);
     }
-    gunGroup.position.y=-.34+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
+    gunGroup.position.y=vmBase().y+Math.abs(bobL)*.6-(STAND_EYE-player.pos.y)*.12;
     // walk through the gate -> deploy (loadout) screen
     if(inRange){ player.pos.x=Math.max(-29,Math.min(29,player.pos.x)); player.pos.z=Math.max(-29,Math.min(30,player.pos.z)); }
     else { player.pos.x=Math.max(-13,Math.min(13,player.pos.x)); player.pos.z=Math.max(-13.5,Math.min(24,player.pos.z)); } // ロビーの範囲
@@ -2734,14 +2744,14 @@ function animate(){
       camera.position.set(player.pos.x+Math.sin(yaw)*back,player.pos.y+1.1,player.pos.z+Math.cos(yaw)*back);
       camera.lookAt(player.pos.x,player.pos.y-.4,player.pos.z);
     }
-    gunGroup.position.y=-.34+Math.abs(bob)*.6-(STAND_EYE-player.pos.y)*.12;
+    gunGroup.position.y=vmBase().y+Math.abs(bob)*.6-(STAND_EYE-player.pos.y)*.12;
     // 右クリック近接：ナイフ=突き刺し（背後150）／バット=タメ（動けない代わりに威力アップ）
     { const cd=curDef();
       if(cd&&(roundPhase==='fight'||roundPhase==='range')&&!shopOpen&&!deployOpen){
         if(cd.id==='knife'&&rightHeld&&!prevRight){
           const now=performance.now();
           if(now-lastShot>=420){ lastShot=now; sShoot(cd);
-            gunGroup.position.z=-.95; setTimeout(()=>{gunGroup.position.z=-.85;},140);
+            gunGroup.position.z=vmBase().z-.12; setTimeout(()=>{gunGroup.position.z=vmBase().z;},140);
             const origin=camera.position.clone();
             raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=2.6;
             let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; tg.push(e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
@@ -2921,7 +2931,7 @@ function animate(){
   }
   // ズーム（照準）：右クリック長押しで覗き込み
   zooming=playing&&!gameOver&&rightHeld&&curDef()&&curDef().kind==='gun'; // 照準（ズーム）は右クリック長押しだけ。左クリックは射撃専用
-  gunGroup.position.x+=((zooming?0:.34)-gunGroup.position.x)*Math.min(1,dt*12);
+  gunGroup.position.x+=((zooming?0:vmBase().x)-gunGroup.position.x)*Math.min(1,dt*12);
   if(!playing||gameOver){ if(Math.abs(camera.fov-75)>.05){ camera.fov+=(75-camera.fov)*Math.min(1,dt*10); camera.updateProjectionMatrix(); } }
   // 武器切り替え：クルッと1回転＋少し沈む
   if(switchAnimT>0){ switchAnimT=Math.max(0,switchAnimT-dt/.45); const t=1-switchAnimT, e=1-Math.pow(1-t,3);
@@ -2930,19 +2940,19 @@ function animate(){
   }
   // 撃ってるアニメーション（銃が跳ねる＋少し上を向く）
   if(shootAnimT>0){ shootAnimT=Math.max(0,shootAnimT-dt/.12);
-    gunGroup.position.z=-.85+.1*shootAnimT; gunGroup.rotation.x=-.14*shootAnimT;
-    if(shootAnimT===0){ gunGroup.position.z=-.85; if(!reloading)gunGroup.rotation.x=0; }
+    gunGroup.position.z=vmBase().z+.1*shootAnimT; gunGroup.rotation.x=-.14*shootAnimT;
+    if(shootAnimT===0){ gunGroup.position.z=vmBase().z; if(!reloading)gunGroup.rotation.x=0; }
   }
   // リロードアニメーション（下を向いて傾き、マガジン交換っぽく動く）
   if(reloading){ const rp=Math.min(1,(performance.now()-reloadStart)/reloadDur), sw=Math.sin(rp*Math.PI);
-    gunGroup.rotation.x=.85*sw; gunGroup.rotation.z=.35*sw; gunGroup.position.y=-.34-.16*sw;
-  } else if(switchAnimT<=0){ gunGroup.position.y=-.38; }
+    gunGroup.rotation.x=.85*sw; gunGroup.rotation.z=.35*sw; gunGroup.position.y=vmBase().y-.16*sw;
+  } else if(switchAnimT<=0){ gunGroup.position.y=vmBase().y-.04; }
   // 光学迷彩ケープを着るアニメーション：布を羽織るように持ち上げてキラキラしながら透明化
   if(window._cloakAnim){ const ca=(performance.now()-window._cloakAnim)/800;
     if(ca<1){ const sw=Math.sin(ca*Math.PI);
-      gunGroup.position.y=-.38+sw*.34; gunGroup.position.z=-.85+sw*.22; gunGroup.rotation.x=-sw*.7; gunGroup.rotation.z=sw*.25;
+      gunGroup.position.y=vmBase().y+sw*.34; gunGroup.position.z=vmBase().z+sw*.22; gunGroup.rotation.x=-sw*.7; gunGroup.rotation.z=sw*.25;
       if(Math.random()<.7) addParticles(camera.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.4,Math.random()*1.6-.8,(Math.random()-.5)*1.4)),0xa5f3fc,2);
-    } else { window._cloakAnim=0; gunGroup.position.z=-.85; gunGroup.rotation.x=0; gunGroup.rotation.z=0; }
+    } else { window._cloakAnim=0; layoutViewmodel(); gunGroup.rotation.x=0; gunGroup.rotation.z=0; }
   }
   updateRubberArms(dt);
   renderer.render(scene,camera);
@@ -3547,7 +3557,7 @@ $('menuCloseBtn').addEventListener('click',closeMenu);
 refreshLobby();
 renderSlots(); renderShop();
 enterLobbyWalk(false); // 起動したら2Dメニューは一切出さず、本家Rivals風にいきなり歩ける3Dロビーから始める
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);layoutViewmodel();});
 updateHUD();
 // ===== オンライン対戦（PeerJS P2P） =====
 window._online=false; let peer=null, conn=null, onlineHost=false, onlineTimer=null;
