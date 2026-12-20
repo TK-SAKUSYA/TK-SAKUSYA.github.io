@@ -383,6 +383,12 @@ canvas{display:block}
 .tpKey small{color:#fff}
 @media (orientation:portrait){ #taskPanel{transform:scale(.75);transform-origin:left top} .playWrap{bottom:180px!important} #chatBox{max-width:55vw} }
 #fireBtn{bottom:110px!important}
+@media (orientation:portrait){
+ .menuBtn{white-space:nowrap;font-size:11px!important;padding:6px 4px!important}
+ #taskPanel{max-width:42vw} #chatBox{max-width:48vw}
+ .modalCard,.menuCard{max-height:92vh;overflow:auto}
+}
+#aimCross{left:50%!important;top:50%!important;transform:translate(-50%,-50%)}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script></head>
 <body>
@@ -2350,7 +2356,7 @@ function renderSlots(){
     CATMETA.forEach(c=>{ const d=defOf(c.id,loadoutSel[c.id]); const b=document.createElement('button'); b.type='button'; b.className='slotRow'; b.innerHTML='<span class="cat">'+c.label+'</span><b>'+d.icon+' '+d.name+'</b><span style="opacity:.6;font-size:12px">変更 ›</span>'; b.addEventListener('click',()=>openDeploy('walk')); el.appendChild(b); });
   }
 }
-function weaponClass(d){ return d.id==='distortion'?'密輸品':(d.id==='epistol'||d.id==='medkit'||d.id==='cloak')?'プライム':'標準'; } // 分類：標準／プライム／禁制品
+function weaponClass(d){ return d.id==='distortion'?'密輸品':(d.id==='epistol'||d.id==='medkit'||d.id==='cloak'||d.id==='rubberarm'||d.id==='warpstone')?'プライム':'標準'; } // 分類：標準／プライム／禁制品
 let shopSel=null;
 function renderShop(){
   updateKeysUI();
