@@ -3490,7 +3490,7 @@ $('pfDone').addEventListener('click',()=>{ pfDraft.name=($('pfName').value.trim(
   saveStats.profile=pfDraft; saveGame(); applyProfile(); feed('🧑 ようこそ、'+pfDraft.name+' さん。'); beep(988,.15,'sine',.14); closeProfileEditor(false); });
 $('pfCancel').addEventListener('click',()=>closeProfileEditor(true));
 document.addEventListener('keydown',e=>{ if(e.code==='Escape'&&!$('profileScreen').classList.contains('hidden')&&pfPrev) closeProfileEditor(true); });
-applyProfile(); setTimeout(()=>{ const ls=$('loadScreen'); if(ls){ ls.style.opacity='0'; setTimeout(()=>ls.remove(),350); } },700);
+applyProfile(); setTimeout(()=>{ const ls=$('loadScreen'); if(ls){ ls.style.opacity='0'; setTimeout(()=>ls.remove(),350); } },1500);
 refreshOrnaments();
 if(!saveStats.profile) openProfileEditor();
 let menuReturnShop=false;
