@@ -2014,7 +2014,7 @@ function collide(x,z,feet){
   const f=feet||0;
   const list=(typeof inLobby!=='undefined'&&inLobby)?lobbyColliders:((typeof inRange!=='undefined'&&inRange)?rangeColliders:obstacles); // ロビーでは非表示マップに当たらない
   for(const o of list){ if(o.top!==undefined&&o.top<=f+.56) continue; // 上面近くまで来たら中に入って乗れる
-    const dx=x-o.x,dz=z-o.z; if(Math.abs(dx)<o.hx&&Math.abs(dz)<o.hz){ if(Math.abs(dx)/o.hx>Math.abs(dz)/o.hz) x=o.x+Math.sign(dx||1)*o.hx; else z=o.z+Math.sign(dz||1)*o.hz; } }
+    const dx=x-o.x,dz=z-o.z; if(Math.abs(dx)<o.hx&&Math.abs(dz)<o.hz){ const penX=o.hx-Math.abs(dx),penZ=o.hz-Math.abs(dz); if(penX<penZ) x=o.x+Math.sign(dx||1)*o.hx; else z=o.z+Math.sign(dz||1)*o.hz; } } // 長い壁でも近い面へ押し出す
   return {x:x,z:z};
 }
 
