@@ -1422,8 +1422,10 @@ function spawnFoe(extra){
   barBg.position.set(0,2.85,0); barBg.visible=false; g.add(barBg);
   const barFg=new THREE.Mesh(new THREE.PlaneGeometry(1.04,.09),new THREE.MeshBasicMaterial({color:0x22c55e,side:THREE.DoubleSide}));
   barFg.position.set(0,2.85,.01); barFg.visible=false; g.add(barFg);
-  const teamRing=new THREE.Mesh(new THREE.RingGeometry(.7,.96,28),new THREE.MeshBasicMaterial({color:0xef4444,side:THREE.DoubleSide,transparent:true,opacity:.9}));
-  teamRing.rotation.x=-Math.PI/2; teamRing.position.y=.09; g.add(teamRing);
+  const teamRing=new THREE.Mesh(new THREE.RingGeometry(.7,.96,28),new THREE.MeshBasicMaterial({color:0xef4444,side:THREE.DoubleSide,transparent:true,opacity:.95,depthTest:false}));
+  teamRing.rotation.x=-Math.PI/2; teamRing.position.y=.12; teamRing.renderOrder=6; g.add(teamRing);
+  if(teamSize>1){ const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),new THREE.MeshBasicMaterial({color:0xef4444,depthTest:false}));
+    marker.position.y=3.15; marker.renderOrder=7; g.add(marker); }
   scene.add(g);
   const spawned={g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:150,maxHp:150,stun:0,name:identity.name,
     speed:w.kind==='melee'?5.9:(w.id==='sniper'?4.6:5.2),shootCd:1.2+Math.random()*1.4,strafe:Math.random()<.5?1:-1,strafeT:0,
@@ -1446,8 +1448,10 @@ function startRound(countSec){
   window._allies=[]; for(let i=1;i<teamSize;i++){
     const a=new THREE.Group(); a.position.set((i%2?5:-5)*Math.ceil(i/2),0,15); scene.add(a);
     const parts=makeRobloxAvatar(a,{shirt:0x2563eb,pants:0x1e3a8a,skin:0xf5cd30,face:'smile',hair:'spiky',hairColor:0x111827});
-    const ring=new THREE.Mesh(new THREE.RingGeometry(.7,.96,28),new THREE.MeshBasicMaterial({color:0x38bdf8,side:THREE.DoubleSide,transparent:true,opacity:.95}));
-    ring.rotation.x=-Math.PI/2; ring.position.y=.09; a.add(ring);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.7,.96,28),new THREE.MeshBasicMaterial({color:0x38bdf8,side:THREE.DoubleSide,transparent:true,opacity:.95,depthTest:false}));
+    ring.rotation.x=-Math.PI/2; ring.position.y=.12; ring.renderOrder=6; a.add(ring);
+    const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),new THREE.MeshBasicMaterial({color:0x38bdf8,depthTest:false}));
+    marker.position.y=3.15; marker.renderOrder=7; a.add(marker);
     const wg2=new THREE.Group(); wg2.rotation.x=Math.PI/2; parts.armR.add(wg2);
     box(.13,.2,.72,0x1f2937,0,-.95,.3,wg2); box(.1,.1,.14,0x38bdf8,0,-.95,.63,wg2); box(.08,.2,.1,0x111827,0,-1.12,.25,wg2);
     parts.armR.rotation.x=-1.45;
@@ -2422,8 +2426,10 @@ function animate(){
       prevRight=rightHeld;
     }
     // モバイル版オートエイム：敵が照準近くにいたら吸い付く
-    if(matchMedia('(pointer:coarse)').matches&&roundPhase==='fight'&&foeRef&&enemies.length){
-      const tp=foeRef.g.position.clone(); tp.y+=1.35;
+    if(matchMedia('(pointer:coarse)').matches&&roundPhase==='fight'&&enemies.length){
+      let aimTarget=null,aimBest=1e9;
+      enemies.forEach(e=>{ if(e.hp>0){ const d=Math.hypot(e.g.position.x-player.pos.x,e.g.position.z-player.pos.z); if(d<aimBest){ aimBest=d; aimTarget=e; } } });
+      const tp=aimTarget?aimTarget.g.position.clone():new THREE.Vector3(); tp.y+=1.35;
       const dx=tp.x-player.pos.x, dy=tp.y-player.pos.y, dz=tp.z-player.pos.z;
       const dist=Math.hypot(dx,dz);
       if(dist>1&&dist<45){
