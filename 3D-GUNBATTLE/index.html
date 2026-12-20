@@ -907,9 +907,9 @@ const CATALOG={
   {id:'knife',name:'ナイフ',icon:'🔪',price:20,kind:'melee',dmg:40,rate:600,equip:.45,move:1.1,desc:'これは、装着0.45秒・移動+10%・ダメージ40・背後突き150です。'},
   {id:'katana',name:'カタナ',icon:'🗡️',price:45,kind:'melee',dmg:45,rate:700,equip:.65,move:1,desc:'これは、装着0.65秒・ダメージ45・右クリックで1秒反射（待ち4秒）です。'},
   {id:'sickle',name:'鎌',icon:'🌙',price:40,kind:'melee',dmg:35,rate:700,equip:1,move:1,desc:'これは、装着1秒・ダメージ35・攻撃0.70秒・右クリックで急ぎます（待ち4秒）。'},
-  {id:'racket',name:'ラケット',icon:'🏸',price:30,kind:'melee',dmg:35,rate:550,equip:.4,move:1.08,desc:'これは、黒いバドミントンラケットです。右クリックで打ち、左クリックはためて吹き飛ばします。'},
-  {id:'rubberarm',name:'ゴムの腕',icon:'🦾',price:565,kind:'melee',dmg:55,rate:800,equip:.6,move:1.05,desc:'これは、プライムです。右クリックで殴り、左クリックで腕を伸ばして殴ります。壁を掴むと、その場所へ移動することができます。'},
-  {id:'umbrella',name:'傘',icon:'☂️',price:35,kind:'melee',dmg:38,rate:600,equip:.5,move:1.02,desc:'これは、深い紫色の大人用の傘です。左クリック長押しで開いて弾をガードします。'}
+  {id:'racket',name:'ラケット',icon:'🏸',price:30,kind:'melee',dmg:35,rate:550,equip:.4,move:1.08,desc:'これは、黒いバドミントンラケットです。左クリックで打ち、右クリックはためて吹き飛ばします。'},
+  {id:'rubberarm',name:'ゴムの腕',icon:'🦾',price:565,kind:'melee',dmg:55,rate:800,equip:.6,move:1.05,desc:'これは、プライムです。左クリックで殴り、右クリックで腕を伸ばして殴ります。壁を掴むと、その場所へ移動することができます。'},
+  {id:'umbrella',name:'傘',icon:'☂️',price:35,kind:'melee',dmg:38,rate:600,equip:.5,move:1.02,desc:'これは、深い紫色の大人用の傘です。左クリックで振り回し、右クリック長押しで開いて弾をガードします。'}
  ],
  util:[
   {id:'grenade',name:'グレネード',icon:'💣',price:0,kind:'util',utilType:'grenade',charges:3,dmg:75,equip:.85,move:1,desc:'これは、装着0.85秒・爆発ダメージ75・爆破2秒です。'},
@@ -971,6 +971,7 @@ let gunBody,gunBarrel;
 function buildViewmodel(def){
   while(gunGroup.children.length) gunGroup.remove(gunGroup.children[0]);
   layoutViewmodel(); gunGroup.rotation.set(0,0,0);
+  window._umbrellaClosed=null; window._umbrellaOpen=null;
   if(!def) return;
   const id=def.id, G=gunGroup;
   const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?.5:r,metalness:m===undefined?.3:m});
@@ -1054,14 +1055,18 @@ function buildViewmodel(def){
       [-.09,-.03,.03,.09].forEach(dx=>sph(.052,0xeab308,dx,.13,-.58));
       torus(.13,.025,0xeab308,0,-.08,-.42,Math.PI/2,0,0);
     } else if(id==='racket'){
-      cylZ(.026,.52,0x111827,0,-.02,.02);
-      grip(0,-.08,.3,0x000000,.18);
-      const frame=torus(.31,.028,0x111827,0,.12,-.52); frame.scale.set(.82,1.18,1);
-      for(let i=-3;i<=3;i++){
-        const v=cylY(.006,.62,0xe5e7eb,i*.065,.12,-.52); v.material=glow(0xe5e7eb);
-        const h=part(new THREE.CylinderGeometry(.006,.006,.46,6),0xe5e7eb,0,.12+i*.085,-.52,0,0,Math.PI/2); h.material=glow(0xe5e7eb);
+      cylZ(.02,.62,0x111827,0,-.04,-.02); // 細く長いシャフト
+      const gripMesh=cylZ(.045,.34,0x0a0a0a,0,-.1,.34); gripMesh.rotation.x=Math.PI/2-.18;
+      [-.1,-.03,.04,.11].forEach(dz=>{ const tape=torus(.047,.007,0xf8fafc,0,-.1+dz*.18,.34+dz);
+        tape.rotation.x=.18; tape.material=glow(0xf8fafc); });
+      bx(.035,.07,.02,0xf8fafc,.03,-.02,.2,.18,0,.4); // 白いロゴ
+      const frame=torus(.3,.024,0x111827,0,.14,-.58); frame.scale.set(.8,1.22,1);
+      const frame2=torus(.285,.01,0x374151,0,.14,-.575); frame2.scale.set(.8,1.22,1);
+      for(let i=-6;i<=6;i++){
+        const v=cylY(.0035,.66,0xd1d5db,i*.035,.14,-.58); v.material=glow(0xd1d5db);
+        const h=part(new THREE.CylinderGeometry(.0035,.0035,.44,5),0xd1d5db,0,.14+i*.052,-.58,0,0,Math.PI/2); h.material=glow(0xd1d5db);
       }
-      bx(.05,.12,.05,0xdc2626,0,-.2,-.34,.35,0,0);
+      bx(.045,.14,.045,0x111827,0,-.24,-.36,.4,0,0); // ジョイント
     } else if(id==='sickle'){
       tubeBetween(new THREE.Vector3(.14,-.34,.28),new THREE.Vector3(-.08,.28,-.42),.045,0xb45309);
       const blade=torus(.34,.035,0x9aa7b8,-.2,.34,-.48,0,.25,2.45);
@@ -1069,13 +1074,32 @@ function buildViewmodel(def){
       const tip=coneZ(.06,.22,0xd7dde6,-.48,.08,-.48); tip.rotation.z=.8; tip.scale.set(.35,1,1);
       sph(.07,0x6b7280,-.08,.3,-.42);
     } else if(id==='umbrella'){
-      const canopy=coneZ(.17,.82,0x4c1d95,0,.05,-.34); canopy.scale.set(1,.82,1);
-      for(let i=0;i<6;i++){ const a=i/6*Math.PI*2;
-        tubeBetween(new THREE.Vector3(Math.cos(a)*.03,.05+Math.sin(a)*.03,.02),
-                    new THREE.Vector3(Math.cos(a)*.15,.05+Math.sin(a)*.12,-.62),.012,0x7c3aed); }
-      cylZ(.018,.42,0xd1d5db,0,0,.2);
-      const hook=torus(.11,.025,0xfacc15,-.08,-.08,.42,0,0,2.4);
-      cylY(.025,.2,0xfacc15,.02,.02,.42);
+      const closed=new THREE.Group(); G.add(closed);
+      const canopy=coneZ(.18,.86,0x4c1d95,0,.05,-.36); canopy.scale.set(1,.82,1);
+      G.remove(canopy); closed.add(canopy);
+      for(let i=0;i<8;i++){ const a=i/8*Math.PI*2;
+        const rib=tubeBetween(new THREE.Vector3(Math.cos(a)*.035,.05+Math.sin(a)*.03,.04),
+                    new THREE.Vector3(Math.cos(a)*.165,.05+Math.sin(a)*.135,-.66),.011,i%2?0x7c3aed:0x3b1470);
+        G.remove(rib); closed.add(rib); }
+      const tip=cylZ(.016,.18,0xe5e7eb,0,.05,-.84); G.remove(tip); closed.add(tip);
+      const shaft=cylZ(.018,.44,0xd1d5db,0,0,.22); G.remove(shaft); closed.add(shaft);
+      const hook=torus(.11,.026,0xfacc15,-.08,-.09,.44,0,0,2.4); G.remove(hook); closed.add(hook);
+      const hookStem=cylY(.026,.2,0xfacc15,.02,.01,.44); G.remove(hookStem); closed.add(hookStem);
+      // 開いた傘（画像3）：大きな深紫の円盤＋骨
+      const open=new THREE.Group(); open.visible=false; G.add(open);
+      const dome=part(new THREE.ConeGeometry(.78,.34,24,1,true),0x581c87,0,.02,-.62,-Math.PI/2,0,0,
+        new THREE.MeshStandardMaterial({color:0x581c87,side:THREE.DoubleSide,roughness:.62,metalness:.05}));
+      G.remove(dome); open.add(dome);
+      const domeTop=part(new THREE.ConeGeometry(.62,.26,24,1,true),0x4c1d95,0,.05,-.7,-Math.PI/2,0,0,
+        new THREE.MeshStandardMaterial({color:0x4c1d95,side:THREE.DoubleSide,roughness:.62,metalness:.05}));
+      G.remove(domeTop); open.add(domeTop);
+      for(let i=0;i<12;i++){ const a=i/12*Math.PI*2;
+        const rib=tubeBetween(new THREE.Vector3(0,.02,-.78),
+          new THREE.Vector3(Math.cos(a)*.76,.02+Math.sin(a)*.76,-.48),.009,0x2e1065);
+        G.remove(rib); open.add(rib); }
+      const openShaft=cylZ(.018,.7,0x111827,0,.02,-.25); G.remove(openShaft); open.add(openShaft);
+      const openHook=torus(.1,.024,0xfacc15,-.07,-.08,.16,0,0,2.4); G.remove(openHook); open.add(openHook);
+      window._umbrellaClosed=closed; window._umbrellaOpen=open;
     } else if(id==='bat'){
       tubeBetween(new THREE.Vector3(0,-.18,.3),new THREE.Vector3(0,.08,-.62),.075,0xb45309);
       sph(.1,0x92400e,0,.09,-.66,1,1,1.25);
@@ -2040,7 +2064,7 @@ function shoot(){ if(window._equipUntil&&performance.now()<window._equipUntil) r
   if(!playing||gameOver||reloading||(roundPhase!=='fight'&&roundPhase!=='range')) return;
   const now=performance.now(), w=curDef();
   if(!w) return;
-  if(w.kind==='melee'){ if(w.id==='racket'||w.id==='umbrella') return; meleeAttack(w,false,w.id==='rubberarm'); return; }
+  if(w.kind==='melee'){ meleeAttack(w,false,w.id==='rubberarm'&&touchFire); return; }
   if(w.kind==='util'){ useUtility(w); return; }
   if(now-lastShot<w.rate) return;
   if(ammo<=0){ startReload(); return; }
@@ -2448,7 +2472,7 @@ function checkWaveEnd(){ /* 1v1では使わない（旧WAVE用） */ }
 function hurtPlayer(dmg,source,attacker){
   if(gameOver||roundPhase!=='fight')return;
   if(window._invisUntil&&performance.now()<window._invisUntil&&source==='bullet') return;
-  if(curDef()&&curDef().id==='umbrella'&&(mouseDown||touchFire)&&source==='bullet'){ sHit(true); feed('☂️ 傘で弾をガードしました！'); return; }
+  if(curDef()&&curDef().id==='umbrella'&&rightHeld&&source==='bullet'){ sHit(true); feed('☂️ 傘で弾をガードしました！'); return; }
   if(katanaGuard&&source==='bullet'){ sHit(true); addParticles(camera.position.clone().add(new THREE.Vector3(0,-.1,-1)),0xfde68a,10);
     const target=(attacker&&attacker.hp>0)?attacker:foeRef;
     if(target&&target.hp>0){ const rd=Math.max(5,Math.round(dmg)); target.hp-=rd; sendOnlineDamage(rd); dmgPopup(rd,true);
@@ -2782,12 +2806,15 @@ function animate(){
           if(!window._sickleUntil||now>window._sickleUntil){ window._sickleUntil=now+4000;
             knockX+=-Math.sin(yaw)*13; knockZ+=-Math.cos(yaw)*13; beep(700,.15,'sine',.12,1400); feed('🌙 鎌で急ぎました！（待ち4秒）'); }
           else feed('🌙 鎌の急ぎは待ち時間中です'); }
-        if(cd.id==='rubberarm'&&rightHeld&&!prevRight) meleeAttack(cd,false,false);
-        if(cd.id==='racket'&&rightHeld&&!prevRight) meleeAttack(cd,false);
-        if(cd.id==='umbrella'&&rightHeld&&!prevRight) meleeAttack(cd,false);
-        if(cd.id==='racket'){ if(mouseDown||touchFire){ window._racketCharge=Math.min(1,(window._racketCharge||0)+dt/.45); gunGroup.rotation.x=.7*window._racketCharge; }
+        if(cd.id==='rubberarm'&&rightHeld&&!prevRight) meleeAttack(cd,false,true);
+        if(cd.id==='racket'){ if(rightHeld){ window._racketCharge=Math.min(1,(window._racketCharge||0)+dt/.45); gunGroup.rotation.x=.7*window._racketCharge; }
           else if(window._racketCharge>0){ const ch=window._racketCharge; window._racketCharge=0; gunGroup.rotation.x=0; if(ch>=.25) meleeAttack(cd,true); else meleeAttack(cd,false); } }
-        if(cd.id==='umbrella'&&(mouseDown||touchFire)){ gunGroup.rotation.x=-.35; gunGroup.position.x=.1; }
+        if(cd.id==='umbrella'){
+          const guarding=!!rightHeld;
+          if(window._umbrellaOpen) window._umbrellaOpen.visible=guarding;
+          if(window._umbrellaClosed) window._umbrellaClosed.visible=!guarding;
+          if(guarding){ gunGroup.rotation.x=-.12; gunGroup.position.x=vmBase().x*.35; }
+        }
         katanaGuard=false;
         if(cd.id==='katana'&&rightHeld){ const now=performance.now();
           if(!window._katanaUntil||now>window._katanaUntil+4000){ window._katanaUntil=now+1000; }
@@ -2845,7 +2872,7 @@ function animate(){
       }
     }
     // shooting auto
-    if((mouseDown||touchFire)&&!uiOpen()){ const cd=curDef(); if(cd&&(cd.id==='umbrella'||cd.id==='racket')){ /* 左長押し: 傘ガード/ラケットため */ } else if(cd&&cd.kind==='gun'&&cd.auto) shoot(); else { shoot(); mouseDown=false; touchFire=false; } }
+    if((mouseDown||touchFire)&&!uiOpen()){ const cd=curDef(); if(cd&&cd.kind==='gun'&&cd.auto) shoot(); else { shoot(); mouseDown=false; touchFire=false; } }
     updateFoe(dt); // 1v1の相手AI
     // utility projectiles (grenade / flash)
     for(let i=projectiles.length-1;i>=0;i--){ const p=projectiles[i]; p.fuse-=dt;
