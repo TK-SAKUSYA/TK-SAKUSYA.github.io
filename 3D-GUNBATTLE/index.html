@@ -971,7 +971,7 @@ let gunBody,gunBarrel;
 function buildViewmodel(def){
   while(gunGroup.children.length) gunGroup.remove(gunGroup.children[0]);
   layoutViewmodel(); gunGroup.rotation.set(0,0,0);
-  window._umbrellaClosed=null; window._umbrellaOpen=null;
+  window._umbrellaClosed=null; window._umbrellaOpen=null; gunGroup.visible=true;
   if(!def) return;
   const id=def.id, G=gunGroup;
   const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?.5:r,metalness:m===undefined?.3:m});
@@ -2032,9 +2032,11 @@ function rayBlockDist(origin,dir,maxDist){
     const hx=Math.max(.2,o.hx-.3), hz=Math.max(.2,o.hz-.3);
     slab(o.x-hx,0,o.z-hz,o.x+hx,o.top,o.z+hz);
   }
-  // 外壁4面（高さ5.35）
-  slab(-33,0,-32.6,33,5.35,-31.4); slab(-33,0,31.4,33,5.35,32.6);
-  slab(-32.6,0,-33,-31.4,5.35,33); slab(31.4,0,-33,32.6,5.35,33);
+  // 外壁4面（高さ5.35）※射撃場では見える壁だけに当たる（見えない壁を掴まない）
+  if(!(typeof inRange!=='undefined'&&inRange)){
+    slab(-33,0,-32.6,33,5.35,-31.4); slab(-33,0,31.4,33,5.35,32.6);
+    slab(-32.6,0,-33,-31.4,5.35,33); slab(31.4,0,-33,32.6,5.35,33);
+  }
   if(dir.y<-1e-6){ const t=-origin.y/dir.y; if(t>0.01&&t<best) best=t; } // 地面
   return best;
 }
@@ -2154,12 +2156,13 @@ function shoot(){ if(window._equipUntil&&performance.now()<window._equipUntil) r
 let rubberArms=[];
 function rubberHandPos(){
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  return camera.position.clone().addScaledVector(right,.32).add(new THREE.Vector3(0,-.28,0));
+  const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  return camera.position.clone().addScaledVector(right,.34).addScaledVector(fwd,.55).add(new THREE.Vector3(0,-.3,0));
 }
 function spawnRubberArm(to,grapple){
   const from=rubberHandPos();
   const group=new THREE.Group(); scene.add(group);
-  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,1,10),new THREE.MeshBasicMaterial({color:0xf5cd30}));
+  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.07,.085,1,12),new THREE.MeshBasicMaterial({color:0xf5cd30}));
   group.add(cyl);
   const fist=new THREE.Group(); group.add(fist);
   const fistMesh=new THREE.Mesh(new THREE.BoxGeometry(.36,.36,.4),new THREE.MeshBasicMaterial({color:0xf5cd30})); fist.add(fistMesh);
@@ -2170,6 +2173,7 @@ function spawnRubberArm(to,grapple){
   const arm={group:group,cyl:cyl,fist:fist,sleeve:sleeve,from:from,to:to.clone(),t:0,
     extendDur:Math.min(.3,.08+dist*.014),holdDur:grapple?999:.06,retractDur:.17,phase:'extend',grapple:!!grapple};
   rubberArms.push(arm);
+  if(curDef()&&curDef().id==='rubberarm') gunGroup.visible=false; // 持ってる腕と伸びる腕を重ねない
   window._rubberAnim={t:0,dur:arm.extendDur+arm.retractDur+.06};
   return arm;
 }
@@ -2199,7 +2203,9 @@ function updateRubberArms(dt){
     } else {
       const k=Math.min(1,arm.t/arm.retractDur), e=k*k;
       fistPos=arm.to.clone().lerp(from,e);
-      if(k>=1){ scene.remove(arm.group); rubberArms.splice(i,1); continue; }
+      if(k>=1){ scene.remove(arm.group); rubberArms.splice(i,1);
+        if(!rubberArms.length) gunGroup.visible=true;
+        continue; }
     }
     layoutRubberArm(arm,fistPos);
   }
@@ -2485,7 +2491,7 @@ function hurtPlayer(dmg,source,attacker){
 function clearWarpStone(){ if(window._warp){ if(window._warp.mesh)scene.remove(window._warp.mesh); window._warp.mesh=null; window._warp.cooldownUntil=0; window._warp.token++; } }
 function cleanupBattle(){
   clearWarpStone();
-  rubberArms.forEach(a=>scene.remove(a.group)); rubberArms=[]; window._grapple=null; window._rubberAnim=null;
+  rubberArms.forEach(a=>scene.remove(a.group)); rubberArms=[]; window._grapple=null; window._rubberAnim=null; gunGroup.visible=true;
   enemies.forEach(e=>scene.remove(e.g)); enemies=[];
   (window._allies||[]).forEach(a=>scene.remove(a.g||a)); window._allies=[];
   dyingFoes.forEach(e=>scene.remove(e.g)); dyingFoes=[];
@@ -3228,6 +3234,13 @@ function spawnRangeTargets(){
   rangeTargets=[]; rangeColliders=[]; rangeBins=[];
   // 白い壁＋赤い的がたくさんある広い射撃場
   box(56,9,.6,0xe5e7eb,0,4.5,-28,rangeGroup);
+  rangeColliders.push({x:0,z:-28,hx:28.35,hz:.65,top:9});
+  // 周りの壁（見える壁＝当たる壁。すり抜け防止）
+  box(.6,9,58,0xe5e7eb,-28,4.5,1,rangeGroup); box(.6,9,58,0xe5e7eb,28,4.5,1,rangeGroup);
+  box(56,9,.6,0xe5e7eb,0,4.5,30,rangeGroup);
+  box(.8,.5,58,0x38bdf8,-28,9.1,1,rangeGroup); box(.8,.5,58,0x38bdf8,28,9.1,1,rangeGroup);
+  box(56,.5,.8,0x38bdf8,0,9.1,30,rangeGroup); box(56,.5,.8,0x38bdf8,0,9.1,-28,rangeGroup);
+  rangeColliders.push({x:-28,z:1,hx:.65,hz:29.35,top:9},{x:28,z:1,hx:.65,hz:29.35,top:9},{x:0,z:30,hx:28.35,hz:.65,top:9});
   // 壁をたくさん（カバー＆足場）
   [[-14,10,8,3],[14,10,8,3],[-20,-2,3,10],[20,-2,3,10],[-8,-12,10,2.5],[8,-12,10,2.5],
    [0,-20,12,3],[-24,16,4,4],[24,16,4,4],[-6,2,3,3],[6,2,3,3],[0,-6,4,2]].forEach(([x,z,w,h])=>{
@@ -3250,6 +3263,7 @@ function spawnRangeTargets(){
   });
   // 退出ゲート（初期位置の後ろ）
   box(1,7,1,0x06b6d4,-4,3.5,29,rangeGroup); box(1,7,1,0x06b6d4,4,3.5,29,rangeGroup);
+  rangeColliders.push({x:-4,z:29,hx:.85,hz:.85,top:7},{x:4,z:29,hx:.85,hz:.85,top:7});
   box(9,1.1,1,0x111827,0,7.2,29,rangeGroup);
   box(7,.14,3,0xb91c1c,0,.07,29,rangeGroup);
   const exitSign=(()=>{ const cv=document.createElement('canvas'); cv.width=512; cv.height=128;
