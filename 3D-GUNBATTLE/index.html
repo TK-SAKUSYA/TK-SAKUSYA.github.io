@@ -1913,6 +1913,9 @@ function startRound(countSec){
   }
   (window._allies||[]).forEach(updateAllyBar);
   if(window._online&&window.applyRemoteSlots)window.applyRemoteSlots();
+  if(window._online&&(window._myPid%2===1)){ player.pos.set(0,1.7,-17); yaw=Math.PI;
+    enemies.forEach(e=>{ e.g.position.z*=-1; e.g.rotation.y+=Math.PI; });
+    (window._allies||[]).forEach(a=>{ a.g.position.z*=-1; a.g.rotation.y+=Math.PI; }); }
   if(teamSize>1) feed('👥 '+teamSize+'v'+teamSize+'！味方は青い輪、敵は赤い輪です。');
   roundPhase='count'; phaseT=countSec; roundTimeLeft=90; lastCountSec=Math.ceil(countSec);
   $('lobbyHud').style.display='none'; $('hud').style.display='block'; $('btnFire').style.display=''; $('btnReload').style.display=''; $('btnCrouch').style.display=''; $('btnSub').style.display=''; if(matchMedia('(pointer:coarse)').matches)$('mobile').style.display='block';
@@ -2700,7 +2703,7 @@ function hurtPlayer(dmg,source,attacker){
       feed('🗡️ 弾を跳ね返して'+rd+'ダメージ！');
       if(target.hp<=0) killEnemy(target,false); }
     return; } hp-=dmg; window._matchDamage=(window._matchDamage||0)+dmg; sHurt(); $('damageVignette').classList.add('hit'); setTimeout(()=>$('damageVignette').classList.remove('hit'),180);
-  if(hp<=0){ hp=0; if(window._online){ try{ if(onlineHost){ Object.values(guestConns).forEach(c=>{if(c.open)c.send({t:'dead',from:0});}); } else if(typeof conn!=='undefined'&&conn&&conn.open)conn.send({t:'dead'}); }catch(e){} } if(!(teamSize>1&&!window._online&&enterSpectate())) endRound('foe',false); } updateHUD();
+  if(hp<=0){ hp=0; if(window._online){ try{ if(onlineHost){ Object.values(guestConns).forEach(c=>{if(c.open)c.send({t:'dead',from:0});}); } else if(typeof conn!=='undefined'&&conn&&conn.open)conn.send({t:'dead'}); }catch(e){} } if(!(teamSize>1&&enterSpectate())) endRound('foe',false); } updateHUD();
 }
 function clearWarpStone(){ if(window._warp){ if(window._warp.mesh)scene.remove(window._warp.mesh); window._warp.mesh=null; window._warp.cooldownUntil=0; window._warp.token++; } }
 function cleanupBattle(){
@@ -4022,7 +4025,7 @@ function sendOnlineDamage(dmg,target){ try{
     else if(conn&&conn.open)conn.send(msg); }
 }catch(e){} }
 let matchSearching=false, matchTimeout=null, guestConns={}, myPid=0, onlineTeamSize=1;
-window._onlineMulti=false; window._remotePlayers=[];
+window._onlineMulti=false; window._remotePlayers=[]; window._myPid=0;
 function matchOverlay(html){ let el=document.getElementById('matchOverlay');
   if(!el){ el=document.createElement('div'); el.id='matchOverlay';
     el.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;background:rgba(8,10,16,.94);border:2px solid #38bdf8;border-radius:20px;padding:20px 28px;text-align:center;color:#fff;font-weight:900;font-size:20px;box-shadow:0 10px 40px rgba(0,0,0,.5)';
@@ -4046,7 +4049,7 @@ window.startOnlineMatch=function(n){
   feed('🌐 ロビーのプレイヤーとランダムマッチ中…（'+n+'v'+n+'）');
   matchOverlay('🌐 ランダムマッチ中…（'+n+'v'+n+'）<br><small style="font-size:14px">ロビーのプレイヤーを探しています</small>');
   const QUEUE_ID='BR3D-RANDOM-MATCH-V2-'+n;
-  peer=new Peer(QUEUE_ID); onlineHost=true; myPid=0;
+  peer=new Peer(QUEUE_ID); onlineHost=true; myPid=0; window._myPid=0;
   peer.on('open',()=>{ feed('🌐 相手を待っています…');
     matchTimeout=setTimeout(()=>{ if(!matchSearching||window._online)return;
       if(Object.keys(guestConns).length>0)hostStartMatch(); else matchFail(); },15000); });
@@ -4082,7 +4085,7 @@ function hostRelay(fromPid,d){ if(!d)return;
   } }
 function setupGuestConn(){
   conn.on('data',d=>{ if(!d)return;
-    if(d.t==='start'){ matchSearching=false; clearTimeout(matchTimeout); myPid=d.pid; beginOnlineGame(d.n,d.pid,d.total); }
+    if(d.t==='start'){ matchSearching=false; clearTimeout(matchTimeout); myPid=d.pid; window._myPid=d.pid; beginOnlineGame(d.n,d.pid,d.total); }
     else if(d.t==='state')applyRemoteState(d.from,d);
     else if(d.t==='dmg'){ if(d.to===myPid)hurtPlayer(d.dmg,'bullet'); }
     else if(d.t==='dead')applyRemoteDead(d.from);
@@ -4124,7 +4127,8 @@ function applyRemoteState(pid,d){ if(pid===undefined||pid===myPid)return; const 
   if(typeof d.hp==='number'){ e.hp=d.hp; if(e.barFg)updateAllyBar(e); }
   if(d.name&&enemies.includes(e))foeName=d.name; }
 function applyRemoteDead(pid){ const e=remoteEntity(pid); if(!e)return; e.hp=0;
-  if(enemies.includes(e))killEnemy(e,false,false); }
+  if(enemies.includes(e))killEnemy(e,false,false);
+  else { e.g.rotation.x=-1.45; e.g.position.y=.35; if(e.barFg)updateAllyBar(e); feed('💙 味方プレイヤーが倒されました！'); checkTeamWipe(); } }
 })();
 </script>
 </body>
