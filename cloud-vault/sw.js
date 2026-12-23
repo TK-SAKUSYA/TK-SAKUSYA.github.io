@@ -1,6 +1,6 @@
 /* 何でも保管庫 Service Worker 📦
    アプリの見た目だけキャッシュする。Driveのデータはキャッシュしない。 */
-const CACHE = "cloud-vault-v1";
+const CACHE = "cloud-vault-v2";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (e) => {

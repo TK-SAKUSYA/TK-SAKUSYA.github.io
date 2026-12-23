@@ -303,6 +303,7 @@
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 const FOLDER_NAME = "何でも保管庫";
 const LS_CLIENT_ID = "cloudVaultClientId";
+const DEFAULT_CLIENT_ID = "632432298094-g2ssg3u7j9p1g3gjddjct1d35p5j3cjt.apps.googleusercontent.com"; // 設定済み（2026-12-23）
 const CHUNK = 8 * 1024 * 1024; // 8MiB（256KBの倍数）
 
 let accessToken = null;
@@ -383,7 +384,7 @@ function fmtDate(iso) {
 
 /* ---------- 認証（Google Identity Services） ---------- */
 function getClientId() {
-  return (localStorage.getItem(LS_CLIENT_ID) || "").trim();
+  return (localStorage.getItem(LS_CLIENT_ID) || "").trim() || DEFAULT_CLIENT_ID;
 }
 function initTokenClient() {
   const cid = getClientId();
@@ -917,10 +918,11 @@ $("btnSaveClientId").addEventListener("click", () => {
 });
 $("btnClearClientId").addEventListener("click", () => {
   localStorage.removeItem(LS_CLIENT_ID);
-  $("clientIdInput").value = "";
+  $("clientIdInput").value = getClientId();
   tokenClient = null;
+  initTokenClient();
   updateAuthUI();
-  toast("🗑️ 消したで！");
+  toast("🗑️ 初期設定のクライアントIDに戻したで！");
 });
 $("btnPick").addEventListener("click", () => { if (requireLogin()) $("fileInput").click(); });
 $("fab").addEventListener("click", () => { if (requireLogin()) $("fileInput").click(); });
