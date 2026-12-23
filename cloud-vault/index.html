@@ -114,9 +114,12 @@
   .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;
     width:62px;height:62px;border-radius:50%;font-size:28px;background:var(--accent2);color:#fff;
     box-shadow:0 8px 24px rgba(255,138,61,.5)}
+  h1,header button{white-space:nowrap}
   @media(max-width:560px){
     h1{font-size:19px}.logo{font-size:28px}
     .grid{grid-template-columns:1fr}
+    .head-row{flex-wrap:wrap;gap:8px}
+    .spacer{display:none}
     header button{padding:9px 12px;font-size:13px}
     .tagline{display:none}
   }
