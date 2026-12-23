@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>何でも保管庫 ☁️📦</title>
+<meta name="description" content="メモも動画も大きいファイルも、ジャンル問わず何でも保管できるクラウド保管庫。保存先は自分のGoogleドライブ！">
+<meta name="theme-color" content="#6c4bd8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#f4f1ff;--card:#ffffff;--ink:#241d3a;--muted:#7a7396;
+    --accent:#6c4bd8;--accent2:#ff8a3d;--ok:#1fa971;--danger:#e5484d;
+    --line:#e4def7;--chip:#efeaff;--radius:18px;
+    --shadow:0 6px 24px rgba(80,55,180,.12);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#17132a;--card:#231d42;--ink:#f2efff;--muted:#a79fd0;
+      --line:#3a3168;--chip:#322a5e;--shadow:0 6px 24px rgba(0,0,0,.4)}
+  }
+  html,body{margin:0;padding:0}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);min-height:100vh}
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(120deg,var(--accent),#9a5de8 60%,var(--accent2));
+    color:#fff;padding:14px 16px calc(12px);box-shadow:var(--shadow)}
+  .head-row{display:flex;align-items:center;gap:10px;max-width:980px;margin:0 auto}
+  .logo{font-size:34px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+  h1{font-size:22px;margin:0;letter-spacing:.02em}
+  .tagline{font-size:12px;opacity:.92;margin-top:2px}
+  .spacer{flex:1}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:999px;
+    padding:10px 16px;font-size:14px;font-weight:700;transition:transform .08s,opacity .15s}
+  button:active{transform:scale(.96)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btn-white{background:#fff;color:var(--accent)}
+  .btn-ghost{background:rgba(255,255,255,.18);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+  .btn-main{background:var(--accent);color:#fff}
+  .btn-sub{background:var(--chip);color:var(--accent)}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-small{padding:7px 12px;font-size:13px}
+  main{max-width:980px;margin:0 auto;padding:16px 14px 110px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .muted{color:var(--muted);font-size:13px;line-height:1.6}
+  .quota-bar{height:14px;background:var(--chip);border-radius:999px;overflow:hidden;margin:8px 0 6px}
+  .quota-fill{height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .searchbox{flex:1 1 200px;display:flex;align-items:center;gap:6px;background:var(--card);
+    border:1.5px solid var(--line);border-radius:999px;padding:0 14px}
+  .searchbox input{flex:1;border:none;outline:none;background:transparent;color:var(--ink);
+    font-size:15px;padding:11px 0;font-family:inherit;min-width:0}
+  select{font-family:inherit;font-size:14px;font-weight:700;color:var(--accent);
+    background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:10px 12px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+  .chip{background:var(--chip);color:var(--accent);padding:7px 13px;font-size:13px}
+  .chip.on{background:var(--accent);color:#fff}
+  .chip.tagchip{background:transparent;border:1.5px dashed var(--accent)}
+  .chip.tagchip.on{background:var(--accent2);border-color:var(--accent2);color:#fff}
+  .dropzone{border:2.5px dashed var(--accent);border-radius:var(--radius);padding:22px 14px;
+    text-align:center;background:var(--card);margin-bottom:14px;transition:background .15s}
+  .dropzone.drag{background:var(--chip)}
+  .dropzone .big{font-size:38px}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column;gap:7px}
+  .item .top{display:flex;gap:10px;align-items:flex-start}
+  .item .icon{font-size:34px;line-height:1.1}
+  .item .name{font-weight:800;font-size:15px;word-break:break-all;line-height:1.35}
+  .item .meta{font-size:12px;color:var(--muted)}
+  .item .tags{display:flex;flex-wrap:wrap;gap:5px}
+  .tag{font-size:11px;background:var(--chip);color:var(--accent);
+    padding:3px 9px;border-radius:999px;font-weight:700}
+  .item .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+  .empty{text-align:center;padding:38px 16px;color:var(--muted)}
+  .empty .big{font-size:52px}
+  .upload-row{margin-bottom:10px}
+  .upload-row .u-name{font-size:13px;font-weight:700;word-break:break-all}
+  .pbar{height:11px;background:var(--chip);border-radius:999px;overflow:hidden;margin-top:5px}
+  .pfill{height:100%;width:0%;background:linear-gradient(90deg,var(--ok),#57d9a3);transition:width .2s}
+  .modal-bg{position:fixed;inset:0;background:rgba(20,12,45,.6);z-index:50;
+    display:none;align-items:flex-end;justify-content:center}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--card);color:var(--ink);width:100%;max-width:640px;max-height:92vh;
+    overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+  @media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:22px}}
+  .modal h2{margin:0 0 12px;font-size:19px}
+  .modal label{display:block;font-size:13px;font-weight:800;margin:14px 0 6px}
+  .modal input[type=text],.modal input[type=url],.modal textarea{
+    width:100%;font-family:inherit;font-size:15px;color:var(--ink);background:var(--bg);
+    border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+  .modal textarea{min-height:130px;resize:vertical;line-height:1.6}
+  .modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  .steps{font-size:14px;line-height:1.75;padding-left:22px;margin:8px 0}
+  .steps code{background:var(--chip);color:var(--accent);padding:1px 7px;border-radius:7px;
+    font-size:13px;word-break:break-all}
+  .preview-media{width:100%;max-height:62vh;border-radius:14px;background:#000}
+  img.preview-media{background:transparent;object-fit:contain}
+  .preview-text{white-space:pre-wrap;word-break:break-word;background:var(--bg);
+    border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px;line-height:1.7;
+    max-height:55vh;overflow-y:auto}
+  #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(80px);background:#241d3a;color:#fff;z-index:99;
+    padding:12px 20px;border-radius:999px;font-size:14px;font-weight:700;box-shadow:var(--shadow);
+    transition:transform .25s;max-width:92vw;text-align:center}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  .hidden{display:none!important}
+  .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;
+    width:62px;height:62px;border-radius:50%;font-size:28px;background:var(--accent2);color:#fff;
+    box-shadow:0 8px 24px rgba(255,138,61,.5)}
+  @media(max-width:560px){
+    h1{font-size:19px}.logo{font-size:28px}
+    .grid{grid-template-columns:1fr}
+    header button{padding:9px 12px;font-size:13px}
+    .tagline{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <div class="logo">📦</div>
+    <div>
+      <h1>何でも保管庫 ☁️</h1>
+      <div class="tagline">メモも動画も大きいファイルも、ジャンル問わず全部ここへ！🎬🖼️📝</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-ghost" id="btnSettings">⚙️ 設定</button>
+    <button class="btn-white" id="btnAuth">🔑 Googleでログイン</button>
+  </div>
+</header>
+
+<main>
+  <!-- 未設定ガイド -->
+  <section class="card" id="setupCard">
+    <h2>🚀 はじめの設定（最初だけ！）</h2>
+    <p class="muted">
+      この保管庫の倉庫は、<b>自分のGoogleドライブ（無料15GB）</b>やで！☁️📦 カード登録も課金もなし！🆓✨<br>
+      使うには最初に1回だけ、Googleの「クライアントID」って鍵を作って設定画面に貼る必要があるんや🔑
+      手順は設定画面に全部書いてあるから、ポチポチ進めるだけやで！👇
+    </p>
+    <div class="actions" style="justify-content:flex-start">
+      <button class="btn-main" onclick="openSettings()">⚙️ 設定を開いて手順を見る</button>
+    </div>
+  </section>
+
+  <!-- 容量 -->
+  <section class="card hidden" id="quotaCard">
+    <h2>☁️ ドライブの容量</h2>
+    <div class="quota-bar"><div class="quota-fill" id="quotaFill"></div></div>
+    <div class="muted" id="quotaText">読み込み中…⏳</div>
+  </section>
+
+  <!-- アップロード -->
+  <section class="dropzone" id="dropzone">
+    <div class="big">📥✨</div>
+    <div style="font-weight:800;font-size:16px">ここにファイルをドロップ！</div>
+    <div class="muted">動画🎬・画像🖼️・音声🎵・PDF📄・zip🗜️…何でもOK！大きいファイルも分割アップロードで安心💪</div>
+    <div class="actions">
+      <button class="btn-main" id="btnPick">📁 ファイルを選ぶ</button>
+      <button class="btn-sub" id="btnMemo">📝 メモを書く</button>
+      <button class="btn-sub" id="btnLink">🔗 リンクを保存</button>
+    </div>
+    <input type="file" id="fileInput" multiple class="hidden">
+  </section>
+
+  <!-- アップロード進捗 -->
+  <section class="card hidden" id="uploadCard">
+    <h2>⬆️ アップロード中…</h2>
+    <div id="uploadList"></div>
+  </section>
+
+  <!-- 検索・フィルタ -->
+  <div class="toolbar">
+    <div class="searchbox">🔍<input id="searchInput" type="text" placeholder="名前やタグで検索…"></div>
+    <select id="sortSelect" aria-label="並び替え">
+      <option value="new">🆕 新しい順</option>
+      <option value="old">🕰️ 古い順</option>
+      <option value="name">🔤 名前順</option>
+      <option value="size">🐘 大きい順</option>
+    </select>
+    <button class="btn-sub" id="btnReload">🔄 更新</button>
+  </div>
+  <div class="chips" id="kindChips"></div>
+  <div class="chips" id="tagChips"></div>
+
+  <!-- 一覧 -->
+  <div id="listArea">
+    <div class="empty card">
+      <div class="big">📦💤</div>
+      <p>まだ何も入ってないで！<br>ログインしたら、ドライブの中の「何でも保管庫」フォルダの中身がここに出るよ☁️✨</p>
+    </div>
+  </div>
+</main>
+
+<button class="fab" id="fab" title="ファイルを追加">＋</button>
+<div id="toast"></div>
+
+<!-- 設定モーダル -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h2>⚙️ 設定</h2>
+    <label for="clientIdInput">🔑 OAuthクライアントID</label>
+    <input type="text" id="clientIdInput" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off">
+    <p class="muted">この端末の中だけに保存されるよ📱 他の端末でも使う時は、その端末でも同じIDを貼ってね！</p>
+    <div class="row" style="justify-content:flex-start;margin-top:10px">
+      <button class="btn-main" id="btnSaveClientId">💾 保存する</button>
+      <button class="btn-sub" id="btnClearClientId">🗑️ 消す</button>
+    </div>
+
+    <h2 style="margin-top:26px">🛠️ クライアントIDの作り方（最初だけ！）</h2>
+    <ol class="steps">
+      <li>💻 PCのブラウザで <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> を開いて、自分のGoogleアカウントでログイン！</li>
+      <li>🏗️ 上のプロジェクト選択から「新しいプロジェクト」を作る（名前は <code>cloud-vault</code> とかでOK！）</li>
+      <li>🔌 左メニュー「APIとサービス」→「ライブラリ」で <b>Google Drive API</b> を探して「有効にする」！</li>
+      <li>🪪 「APIとサービス」→「OAuth同意画面」で、User Typeは「外部」を選んで、アプリ名（例：何でも保管庫）と自分のメールアドレスを入れて保存！
+        <br>※「テストユーザー」に自分のGoogleアカウントのメールアドレスを追加するのを忘れずに！📧 ここを忘れるとログインできないで⚠️</li>
+      <li>🔑 「APIとサービス」→「認証情報」→「認証情報を作成」→「OAuthクライアントID」→ アプリケーションの種類は「<b>ウェブアプリケーション</b>」！</li>
+      <li>🌐 「承認済みのJavaScript生成元」に <code>https://tk-sakusya.github.io</code> を追加して「作成」！</li>
+      <li>🎉 出てきたクライアントID（<code>〜.apps.googleusercontent.com</code>）をコピーして、上の欄に貼って保存！あとは「Googleでログイン」を押すだけやで！🔑✨</li>
+    </ol>
+    <p class="muted">
+      🔒 このアプリが触れるのは、<b>このアプリ自身が作ったファイルだけ</b>（drive.file権限）やで。
+      ドライブの他のファイルは見えへんし、触れへんから安心してな！😎✨<br>
+      📁 保管したものは、ドライブの中の「何でも保管庫」フォルダに入るよ。ドライブアプリから直接見ることもできるで！👀
+    </p>
+    <div class="row"><button class="btn-sub" data-close="settingsModal">閉じる</button></div>
+  </div>
+</div>
+
+<!-- メモモーダル -->
+<div class="modal-bg" id="memoModal">
+  <div class="modal">
+    <h2>📝 メモを保管する</h2>
+    <label for="memoTitle">タイトル</label>
+    <input type="text" id="memoTitle" placeholder="例：ラップの歌詞アイデア🎤">
+    <label for="memoBody">内容</label>
+    <textarea id="memoBody" placeholder="ここに何でも書いてな！✏️✨"></textarea>
+    <label for="memoTags">タグ（カンマ区切り）🏷️</label>
+    <input type="text" id="memoTags" placeholder="例：歌詞, アイデア">
+    <div class="row">
+      <button class="btn-sub" data-close="memoModal">やめる</button>
+      <button class="btn-main" id="btnSaveMemo">📦 保管する！</button>
+    </div>
+  </div>
+</div>
+
+<!-- リンクモーダル -->
+<div class="modal-bg" id="linkModal">
+  <div class="modal">
+    <h2>🔗 リンクを保管する</h2>
+    <label for="linkTitle">タイトル</label>
+    <input type="text" id="linkTitle" placeholder="例：お気に入りの動画🎬">
+    <label for="linkUrl">URL</label>
+    <input type="url" id="linkUrl" placeholder="https://...">
+    <label for="linkTags">タグ（カンマ区切り）🏷️</label>
+    <input type="text" id="linkTags" placeholder="例：動画, あとで見る">
+    <div class="row">
+      <button class="btn-sub" data-close="linkModal">やめる</button>
+      <button class="btn-main" id="btnSaveLink">📦 保管する！</button>
+    </div>
+  </div>
+</div>
+
+<!-- プレビューモーダル -->
+<div class="modal-bg" id="previewModal">
+  <div class="modal">
+    <h2 id="previewTitle">👀 プレビュー</h2>
+    <div id="previewBody"></div>
+    <div class="row" id="previewBtns"></div>
+  </div>
+</div>
+
+<!-- 名前変更・タグ編集モーダル -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h2>✏️ 名前とタグを直す</h2>
+    <label for="editName">名前</label>
+    <input type="text" id="editName">
+    <label for="editTags">タグ（カンマ区切り）🏷️</label>
+    <input type="text" id="editTags" placeholder="例：動画, ゲーム, 大事">
+    <div class="row">
+      <button class="btn-sub" data-close="editModal">やめる</button>
+      <button class="btn-main" id="btnSaveEdit">💾 保存する！</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===== 何でも保管庫 ☁️📦 =====
+   保存先は自分のGoogleドライブ。権限は drive.file のみ
+   （このアプリが作ったファイルだけ触れる） */
+const SCOPE = "https://www.googleapis.com/auth/drive.file";
+const FOLDER_NAME = "何でも保管庫";
+const LS_CLIENT_ID = "cloudVaultClientId";
+const CHUNK = 8 * 1024 * 1024; // 8MiB（256KBの倍数）
+
+let accessToken = null;
+let tokenClient = null;
+let folderId = null;
+let files = [];
+let kindFilter = "all";
+let tagFilter = null;
+let editingFile = null;
+let previewUrl = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+/* ---------- 種類判定 ---------- */
+function fileKind(f) {
+  const k = f.appProperties && f.appProperties.kind;
+  if (k === "memo" || k === "link") return k;
+  const m = f.mimeType || "";
+  if (m.startsWith("video/")) return "video";
+  if (m.startsWith("image/")) return "image";
+  if (m.startsWith("audio/")) return "audio";
+  if (f.name.endsWith(".url.txt")) return "link";
+  return "other";
+}
+const KIND_INFO = {
+  all:   ["🌈", "全部"],
+  video: ["🎬", "動画"],
+  image: ["🖼️", "画像"],
+  audio: ["🎵", "音声"],
+  memo:  ["📝", "メモ"],
+  link:  ["🔗", "リンク"],
+  other: ["📁", "その他"],
+};
+function kindIcon(f) {
+  const k = fileKind(f);
+  if (k !== "other") return KIND_INFO[k][0];
+  const n = f.name.toLowerCase();
+  if (n.endsWith(".pdf")) return "📄";
+  if (/\.(zip|rar|7z|tar|gz)$/.test(n)) return "🗜️";
+  if (/\.(js|ts|html|css|py|java|c|cpp|json|md|txt)$/.test(n)) return "💻";
+  if (/\.(doc|docx|xls|xlsx|ppt|pptx)$/.test(n)) return "📊";
+  return "📁";
+}
+function displayName(f) {
+  let n = f.name;
+  if (fileKind(f) === "link") n = n.replace(/\.url\.txt$/, "");
+  if (fileKind(f) === "memo") n = n.replace(/\.txt$/, "");
+  return n;
+}
+function fileTags(f) {
+  const t = f.appProperties && f.appProperties.tags;
+  return t ? t.split(",").map((s) => s.trim()).filter(Boolean) : [];
+}
+function fmtSize(bytes) {
+  const b = Number(bytes || 0);
+  if (!b) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
+  return (b / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + " " + units[i];
+}
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleDateString("ja-JP") + " " +
+    d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+}
+
+/* ---------- 認証（Google Identity Services） ---------- */
+function getClientId() {
+  return (localStorage.getItem(LS_CLIENT_ID) || "").trim();
+}
+function initTokenClient() {
+  const cid = getClientId();
+  if (!cid || !(window.google && google.accounts && google.accounts.oauth2)) return false;
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: cid,
+    scope: SCOPE,
+    callback: async (resp) => {
+      if (resp.error) {
+        toast("😱 ログインできへんかった…（" + resp.error + "）");
+        return;
+      }
+      accessToken = resp.access_token;
+      updateAuthUI();
+      toast("🎉 ログインできたで！保管庫を開くよ📦✨");
+      try {
+        await ensureFolder();
+        await Promise.all([loadFiles(), loadQuota()]);
+      } catch (e) {
+        console.error(e);
+        toast("😱 読み込みでエラー…もう1回更新してみてな🔄");
+      }
+    },
+    error_callback: (err) => {
+      console.error(err);
+      toast("😱 ログイン画面でエラー…クライアントIDを確認してみてな⚙️");
+    },
+  });
+  return true;
+}
+function login() {
+  if (!getClientId()) {
+    toast("⚙️ まず設定画面でクライアントIDを貼ってな！");
+    openSettings();
+    return;
+  }
+  if (!tokenClient && !initTokenClient()) {
+    toast("⏳ Googleの読み込み中…ちょっと待ってからもう1回押してな！");
+    return;
+  }
+  tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+}
+function logout() {
+  if (accessToken && window.google && google.accounts.oauth2) {
+    google.accounts.oauth2.revoke(accessToken, () => {});
+  }
+  accessToken = null;
+  folderId = null;
+  files = [];
+  updateAuthUI();
+  renderList();
+  toast("👋 ログアウトしたで！またな〜✨");
+}
+function updateAuthUI() {
+  const loggedIn = !!accessToken;
+  $("btnAuth").textContent = loggedIn ? "👋 ログアウト" : "🔑 Googleでログイン";
+  $("setupCard").classList.toggle("hidden", loggedIn || !!getClientId());
+  $("quotaCard").classList.toggle("hidden", !loggedIn);
+}
+function requireLogin() {
+  if (accessToken) return true;
+  toast("🔑 まずGoogleでログインしてな！");
+  login();
+  return false;
+}
+
+/* ---------- Drive API ---------- */
+async function driveFetch(path, options = {}) {
+  const res = await fetch("https://www.googleapis.com" + path, {
+    ...options,
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      ...(options.headers || {}),
+    },
+  });
+  if (res.status === 401) {
+    accessToken = null;
+    updateAuthUI();
+    toast("⏰ ログインの期限が切れたみたい…もう1回ログインしてな🔑");
+    throw new Error("unauthorized");
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error("Drive API " + res.status + ": " + text.slice(0, 200));
+  }
+  return res;
+}
+async function ensureFolder() {
+  if (folderId) return folderId;
+  const q = encodeURIComponent(
+    "name='" + FOLDER_NAME + "' and mimeType='application/vnd.google-apps.folder' and trashed=false"
+  );
+  const res = await driveFetch("/drive/v3/files?q=" + q + "&fields=files(id,name)&pageSize=10");
+  const data = await res.json();
+  if (data.files && data.files.length) {
+    folderId = data.files[0].id;
+    return folderId;
+  }
+  const created = await driveFetch("/drive/v3/files?fields=id", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: FOLDER_NAME,
+      mimeType: "application/vnd.google-apps.folder",
+    }),
+  });
+  folderId = (await created.json()).id;
+  toast("📁 ドライブに「何でも保管庫」フォルダを作ったで！✨");
+  return folderId;
+}
+async function loadFiles() {
+  await ensureFolder();
+  const q = encodeURIComponent("'" + folderId + "' in parents and trashed=false");
+  const fields = encodeURIComponent("files(id,name,mimeType,size,modifiedTime,appProperties)");
+  const res = await driveFetch(
+    "/drive/v3/files?q=" + q + "&fields=" + fields + "&pageSize=1000&orderBy=modifiedTime desc"
+  );
+  files = (await res.json()).files || [];
+  renderTagChips();
+  renderList();
+}
+async function loadQuota() {
+  try {
+    const res = await driveFetch("/drive/v3/about?fields=storageQuota,user(displayName)");
+    const data = await res.json();
+    const q = data.storageQuota || {};
+    const usage = Number(q.usage || 0);
+    const limit = Number(q.limit || 0);
+    if (limit > 0) {
+      const pct = Math.min(100, (usage / limit) * 100);
+      $("quotaFill").style.width = pct.toFixed(1) + "%";
+      $("quotaText").textContent =
+        "📦 " + fmtSize(usage) + " / " + fmtSize(limit) + " 使用中（" + pct.toFixed(1) +
+        "%）・あと " + fmtSize(Math.max(0, limit - usage)) + " 入るで！✨" +
+        (data.user && data.user.displayName ? "（" + data.user.displayName + " さんのドライブ）" : "");
+    } else {
+      $("quotaText").textContent = "📦 " + fmtSize(usage) + " 使用中やで！✨";
+    }
+  } catch (e) {
+    console.error(e);
+    $("quotaText").textContent = "容量を読み込めへんかった…😅";
+  }
+}
+
+/* ---------- アップロード（resumable・分割） ---------- */
+function xhrPut(url, blob, start, end, total, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Range", "bytes " + start + "-" + (end - 1) + "/" + total);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(start + e.loaded);
+    };
+    xhr.onload = () => {
+      if (xhr.status === 308 || xhr.status === 200 || xhr.status === 201) {
+        resolve(xhr);
+      } else {
+        reject(new Error("upload " + xhr.status));
+      }
+    };
+    xhr.onerror = () => reject(new Error("network error"));
+    xhr.send(blob.slice(start, end));
+  });
+}
+async function uploadBlob(blob, name, mimeType, appProperties, onProgress) {
+  await ensureFolder();
+  const metadata = { name, parents: [folderId], mimeType, appProperties };
+  const start = await driveFetch("/upload/drive/v3/files?uploadType=resumable&fields=id,name", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Upload-Content-Type": mimeType,
+      "X-Upload-Content-Length": String(blob.size),
+    },
+    body: JSON.stringify(metadata),
+  });
+  const sessionUrl = start.headers.get("Location");
+  if (!sessionUrl) throw new Error("アップロード開始に失敗");
+  const total = blob.size;
+  if (total === 0) {
+    await xhrPut(sessionUrl, blob, 0, 0, 0, onProgress).catch(async () => {
+      // 0バイトは空PUTで確定させる
+      await fetch(sessionUrl, { method: "PUT", headers: { "Content-Length": "0" } });
+    });
+    onProgress(0);
+    return;
+  }
+  let offset = 0;
+  while (offset < total) {
+    const end = Math.min(offset + CHUNK, total);
+    const xhr = await xhrPut(sessionUrl, blob, offset, end, total, onProgress);
+    if (xhr.status === 308) {
+      const range = xhr.getResponseHeader("Range");
+      const m = range && range.match(/bytes=0-(\d+)/);
+      offset = m ? Number(m[1]) + 1 : end;
+    } else {
+      offset = total;
+    }
+    onProgress(offset);
+  }
+}
+function addUploadRow(name) {
+  $("uploadCard").classList.remove("hidden");
+  const row = document.createElement("div");
+  row.className = "upload-row";
+  row.innerHTML = '<div class="u-name"></div><div class="pbar"><div class="pfill"></div></div>' +
+    '<div class="muted u-pct">0%</div>';
+  row.querySelector(".u-name").textContent = "⬆️ " + name;
+  $("uploadList").appendChild(row);
+  return {
+    set(pct, label) {
+      row.querySelector(".pfill").style.width = pct + "%";
+      row.querySelector(".u-pct").textContent = label || Math.floor(pct) + "%";
+    },
+    done(ok) {
+      this.set(100, ok ? "✅ 完了！" : "😱 失敗…");
+      setTimeout(() => {
+        row.remove();
+        if (!$("uploadList").children.length) $("uploadCard").classList.add("hidden");
+      }, ok ? 2500 : 6000);
+    },
+  };
+}
+async function uploadFiles(fileList) {
+  if (!requireLogin()) return;
+  const list = [...fileList];
+  if (!list.length) return;
+  for (const file of list) {
+    const row = addUploadRow(file.name);
+    try {
+      await uploadBlob(
+        file, file.name, file.type || "application/octet-stream",
+        { kind: "file", tags: "" },
+        (sent) => row.set(file.size ? (sent / file.size) * 100 : 100)
+      );
+      row.done(true);
+    } catch (e) {
+      console.error(e);
+      row.done(false);
+      toast("😱 「" + file.name + "」のアップロードに失敗…");
+    }
+  }
+  toast("🎉 保管完了！📦✨");
+  await Promise.all([loadFiles(), loadQuota()]);
+}
+async function saveTextItem(title, body, kind, tags) {
+  if (!requireLogin()) return false;
+  const safeTitle = (title || "無題").trim() || "無題";
+  const name = kind === "link" ? safeTitle + ".url.txt" : safeTitle + ".txt";
+  const blob = new Blob([body], { type: "text/plain;charset=utf-8" });
+  const row = addUploadRow(name);
+  try {
+    await uploadBlob(blob, name, "text/plain", { kind, tags: tags || "" },
+      (sent) => row.set(blob.size ? (sent / blob.size) * 100 : 100));
+    row.done(true);
+    toast(kind === "link" ? "🔗 リンクを保管したで！" : "📝 メモを保管したで！");
+    await Promise.all([loadFiles(), loadQuota()]);
+    return true;
+  } catch (e) {
+    console.error(e);
+    row.done(false);
+    toast("😱 保存に失敗…もう1回試してみてな");
+    return false;
+  }
+}
+
+/* ---------- 取得・プレビュー・ダウンロード ---------- */
+async function fetchBlob(f) {
+  const res = await driveFetch("/drive/v3/files/" + f.id + "?alt=media");
+  return res.blob();
+}
+async function downloadFile(f) {
+  if (!requireLogin()) return;
+  toast("⬇️ ダウンロード準備中…⏳");
+  try {
+    const blob = await fetchBlob(f);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = f.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast("✅ ダウンロードしたで！");
+  } catch (e) {
+    console.error(e);
+    toast("😱 ダウンロードに失敗…");
+  }
+}
+function closePreview() {
+  $("previewModal").classList.remove("show");
+  $("previewBody").innerHTML = "";
+  if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+}
+async function previewFile(f) {
+  if (!requireLogin()) return;
+  const kind = fileKind(f);
+  $("previewTitle").textContent = kindIcon(f) + " " + displayName(f);
+  $("previewBody").innerHTML = '<p class="muted">読み込み中…⏳</p>';
+  $("previewBtns").innerHTML = "";
+  $("previewModal").classList.add("show");
+  const addBtn = (label, cls, fn) => {
+    const b = document.createElement("button");
+    b.className = cls; b.textContent = label; b.onclick = fn;
+    $("previewBtns").appendChild(b);
+    return b;
+  };
+  addBtn("⬇️ ダウンロード", "btn-sub", () => downloadFile(f));
+  addBtn("閉じる", "btn-main", closePreview);
+  try {
+    const blob = await fetchBlob(f);
+    const body = $("previewBody");
+    body.innerHTML = "";
+    if (kind === "memo" || kind === "link") {
+      const text = await blob.text();
+      if (kind === "link") {
+        const lines = text.split("\n").map((s) => s.trim()).filter(Boolean);
+        const url = lines.find((s) => /^https?:\/\//.test(s)) || "";
+        const div = document.createElement("div");
+        div.className = "preview-text";
+        div.textContent = text;
+        body.appendChild(div);
+        if (url) {
+          const open = document.createElement("button");
+          open.className = "btn-main";
+          open.textContent = "🌐 リンクを開く！";
+          open.onclick = () => window.open(url, "_blank", "noopener");
+          $("previewBtns").prepend(open);
+        }
+      } else {
+        const div = document.createElement("div");
+        div.className = "preview-text";
+        div.textContent = text;
+        body.appendChild(div);
+      }
+    } else if (kind === "image" || kind === "video" || kind === "audio") {
+      previewUrl = URL.createObjectURL(blob);
+      const el = document.createElement(kind === "image" ? "img" : kind);
+      el.className = "preview-media";
+      el.src = previewUrl;
+      if (kind !== "image") { el.controls = true; el.playsInline = true; }
+      if (kind === "image") el.alt = displayName(f);
+      body.appendChild(el);
+    } else {
+      body.innerHTML = '<div class="empty"><div class="big">' + kindIcon(f) + "</div>" +
+        "<p>この種類はプレビューできへんけど、<br>ダウンロードしたら開けるで！⬇️✨</p></div>";
+    }
+  } catch (e) {
+    console.error(e);
+    $("previewBody").innerHTML = '<p class="muted">😱 読み込めへんかった…もう1回試してみてな</p>';
+  }
+}
+
+/* ---------- 名前変更・タグ・削除 ---------- */
+function openEdit(f) {
+  editingFile = f;
+  $("editName").value = f.name;
+  $("editTags").value = fileTags(f).join(", ");
+  $("editModal").classList.add("show");
+}
+async function saveEdit() {
+  if (!editingFile || !requireLogin()) return;
+  const name = $("editName").value.trim();
+  if (!name) { toast("✏️ 名前を入れてな！"); return; }
+  const tags = $("editTags").value.split(",").map((s) => s.trim()).filter(Boolean).join(",");
+  try {
+    await driveFetch("/drive/v3/files/" + editingFile.id + "?fields=id", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        appProperties: {
+          kind: (editingFile.appProperties && editingFile.appProperties.kind) || "file",
+          tags,
+        },
+      }),
+    });
+    $("editModal").classList.remove("show");
+    toast("💾 直したで！✨");
+    await loadFiles();
+  } catch (e) {
+    console.error(e);
+    toast("😱 保存に失敗…");
+  }
+}
+async function deleteFile(f) {
+  if (!requireLogin()) return;
+  if (!confirm("🗑️ 「" + displayName(f) + "」をゴミ箱に移す？\n（ドライブのゴミ箱から30日以内なら戻せるで！）")) return;
+  try {
+    await driveFetch("/drive/v3/files/" + f.id + "?fields=id", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ trashed: true }),
+    });
+    toast("🗑️ ゴミ箱に移したで！");
+    await Promise.all([loadFiles(), loadQuota()]);
+  } catch (e) {
+    console.error(e);
+    toast("😱 削除に失敗…");
+  }
+}
+
+/* ---------- 一覧表示 ---------- */
+function renderKindChips() {
+  const wrap = $("kindChips");
+  wrap.innerHTML = "";
+  for (const key of Object.keys(KIND_INFO)) {
+    const b = document.createElement("button");
+    b.className = "chip" + (kindFilter === key ? " on" : "");
+    b.textContent = KIND_INFO[key][0] + " " + KIND_INFO[key][1];
+    b.onclick = () => { kindFilter = key; renderKindChips(); renderList(); };
+    wrap.appendChild(b);
+  }
+}
+function renderTagChips() {
+  const wrap = $("tagChips");
+  wrap.innerHTML = "";
+  const all = [...new Set(files.flatMap(fileTags))].sort();
+  if (tagFilter && !all.includes(tagFilter)) tagFilter = null;
+  for (const tag of all) {
+    const b = document.createElement("button");
+    b.className = "chip tagchip" + (tagFilter === tag ? " on" : "");
+    b.textContent = "🏷️ " + tag;
+    b.onclick = () => {
+      tagFilter = tagFilter === tag ? null : tag;
+      renderTagChips(); renderList();
+    };
+    wrap.appendChild(b);
+  }
+}
+function visibleFiles() {
+  const kw = $("searchInput").value.trim().toLowerCase();
+  let list = files.filter((f) => {
+    if (kindFilter !== "all" && fileKind(f) !== kindFilter) return false;
+    if (tagFilter && !fileTags(f).includes(tagFilter)) return false;
+    if (kw) {
+      const hay = (f.name + " " + fileTags(f).join(" ")).toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+  const sort = $("sortSelect").value;
+  list.sort((a, b) => {
+    if (sort === "old") return new Date(a.modifiedTime) - new Date(b.modifiedTime);
+    if (sort === "name") return a.name.localeCompare(b.name, "ja");
+    if (sort === "size") return Number(b.size || 0) - Number(a.size || 0);
+    return new Date(b.modifiedTime) - new Date(a.modifiedTime);
+  });
+  return list;
+}
+function renderList() {
+  const area = $("listArea");
+  if (!accessToken) {
+    area.innerHTML =
+      '<div class="empty card"><div class="big">📦💤</div>' +
+      "<p>ログインしたら、ドライブの中の「何でも保管庫」フォルダの中身がここに出るよ☁️✨<br>" +
+      "メモ📝も動画🎬も大きいファイル📁も、全部ここに集まるで！</p></div>";
+    return;
+  }
+  const list = visibleFiles();
+  if (!list.length) {
+    area.innerHTML =
+      '<div class="empty card"><div class="big">🔍💨</div>' +
+      "<p>" + (files.length ? "見つからへんかった…検索やフィルタを変えてみてな！👀" :
+        "まだ何も入ってないで！上のボタンから何か保管してみよ📥✨") + "</p></div>";
+    return;
+  }
+  area.innerHTML = '<div class="muted" style="margin-bottom:8px">📦 ' + list.length +
+    " 件保管中やで！</div>";
+  const grid = document.createElement("div");
+  grid.className = "grid";
+  for (const f of list) {
+    const card = document.createElement("div");
+    card.className = "item";
+    const tags = fileTags(f);
+    card.innerHTML =
+      '<div class="top"><div class="icon">' + kindIcon(f) + "</div>" +
+      '<div><div class="name">' + esc(displayName(f)) + "</div>" +
+      '<div class="meta">' + KIND_INFO[fileKind(f)][1] + "・" + fmtSize(f.size) +
+      "<br>🕰️ " + esc(fmtDate(f.modifiedTime)) + "</div></div></div>" +
+      (tags.length
+        ? '<div class="tags">' + tags.map((t) => '<span class="tag">🏷️ ' + esc(t) + "</span>").join("") + "</div>"
+        : "") +
+      '<div class="btns"></div>';
+    const btns = card.querySelector(".btns");
+    const mk = (label, cls, fn) => {
+      const b = document.createElement("button");
+      b.className = "btn-small " + cls;
+      b.textContent = label;
+      b.onclick = fn;
+      btns.appendChild(b);
+    };
+    mk("👀 開く", "btn-main", () => previewFile(f));
+    mk("⬇️ DL", "btn-sub", () => downloadFile(f));
+    mk("✏️ 直す", "btn-sub", () => openEdit(f));
+    mk("🗑️", "btn-sub", () => deleteFile(f));
+    grid.appendChild(card);
+  }
+  area.appendChild(grid);
+}
+
+/* ---------- 設定・モーダル ---------- */
+function openSettings() {
+  $("clientIdInput").value = getClientId();
+  $("settingsModal").classList.add("show");
+}
+document.querySelectorAll("[data-close]").forEach((b) => {
+  b.addEventListener("click", () => $(b.dataset.close).classList.remove("show"));
+});
+document.querySelectorAll(".modal-bg").forEach((bg) => {
+  bg.addEventListener("click", (e) => {
+    if (e.target === bg) {
+      if (bg.id === "previewModal") closePreview();
+      else bg.classList.remove("show");
+    }
+  });
+});
+
+/* ---------- イベント ---------- */
+$("btnAuth").addEventListener("click", () => (accessToken ? logout() : login()));
+$("btnSettings").addEventListener("click", openSettings);
+$("btnSaveClientId").addEventListener("click", () => {
+  const v = $("clientIdInput").value.trim();
+  if (!v) { toast("🔑 クライアントIDを貼ってな！"); return; }
+  localStorage.setItem(LS_CLIENT_ID, v);
+  tokenClient = null;
+  initTokenClient();
+  updateAuthUI();
+  toast("💾 保存したで！あとはログインするだけ🔑✨");
+});
+$("btnClearClientId").addEventListener("click", () => {
+  localStorage.removeItem(LS_CLIENT_ID);
+  $("clientIdInput").value = "";
+  tokenClient = null;
+  updateAuthUI();
+  toast("🗑️ 消したで！");
+});
+$("btnPick").addEventListener("click", () => { if (requireLogin()) $("fileInput").click(); });
+$("fab").addEventListener("click", () => { if (requireLogin()) $("fileInput").click(); });
+$("fileInput").addEventListener("change", (e) => {
+  uploadFiles(e.target.files);
+  e.target.value = "";
+});
+$("btnMemo").addEventListener("click", () => {
+  if (requireLogin()) $("memoModal").classList.add("show");
+});
+$("btnLink").addEventListener("click", () => {
+  if (requireLogin()) $("linkModal").classList.add("show");
+});
+$("btnSaveMemo").addEventListener("click", async () => {
+  const ok = await saveTextItem(
+    $("memoTitle").value, $("memoBody").value, "memo",
+    $("memoTags").value.split(",").map((s) => s.trim()).filter(Boolean).join(",")
+  );
+  if (ok) {
+    $("memoModal").classList.remove("show");
+    $("memoTitle").value = $("memoBody").value = $("memoTags").value = "";
+  }
+});
+$("btnSaveLink").addEventListener("click", async () => {
+  const url = $("linkUrl").value.trim();
+  if (!/^https?:\/\//.test(url)) { toast("🔗 URLは https:// から始まるやつを入れてな！"); return; }
+  const title = $("linkTitle").value.trim() || url;
+  const ok = await saveTextItem(
+    title, title + "\n" + url + "\n", "link",
+    $("linkTags").value.split(",").map((s) => s.trim()).filter(Boolean).join(",")
+  );
+  if (ok) {
+    $("linkModal").classList.remove("show");
+    $("linkTitle").value = $("linkUrl").value = $("linkTags").value = "";
+  }
+});
+$("btnSaveEdit").addEventListener("click", saveEdit);
+$("btnReload").addEventListener("click", async () => {
+  if (!requireLogin()) return;
+  toast("🔄 更新中…");
+  try { await Promise.all([loadFiles(), loadQuota()]); toast("✅ 最新にしたで！"); }
+  catch (e) { console.error(e); toast("😱 更新に失敗…"); }
+});
+$("searchInput").addEventListener("input", renderList);
+$("sortSelect").addEventListener("change", renderList);
+
+const dz = $("dropzone");
+["dragenter", "dragover"].forEach((ev) =>
+  dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
+["dragleave", "drop"].forEach((ev) =>
+  dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
+dz.addEventListener("drop", (e) => uploadFiles(e.dataTransfer.files));
+
+/* ---------- 初期化 ---------- */
+renderKindChips();
+updateAuthUI();
+renderList();
+window.addEventListener("load", () => initTokenClient());
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
