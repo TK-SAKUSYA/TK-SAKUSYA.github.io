@@ -498,6 +498,14 @@ button,.navbtn,.smallbtn,.iconbtn,.primary,.toolbar select,.setting-row select{m
 @media(min-width:851px){.grid{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))!important;gap:4px}}
 .sidebar .navbtn{position:relative}
 .sidebar [data-page="notifications"] .notification-dot{left:36px;right:auto;top:9px}
+.search{position:relative}
+.search input[type=search]::-webkit-search-cancel-button,.search input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.gp-suggest{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px #0002;padding:8px;z-index:30;display:none}
+.gp-suggest.open{display:block}
+.gp-suggest button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;color:var(--text);font-size:14px}
+.gp-suggest button:hover{background:var(--tile)}
+.gp-suggest .gp-ic{width:20px;height:20px;color:var(--muted)}
+.gp-suggest small{color:var(--muted);margin-left:auto}
 </style>
 </head>
 <body>
@@ -720,9 +728,9 @@ function empty(icon,title,desc,button=''){return `<div class="empty"><div class=
 function thumb(x){if(isVideo(x)&&!settings.showVideoThumbs)return `<div class="placeholder">▶</div>`;if(isVideo(x)){const u=mediaUrl(x);return u?`<video muted preload="metadata" src="${u}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:'動画を読み込めません'}))"></video>`:`<div class="placeholder">動画を読み込めません</div>`}if(isImage(x)){const u=mediaUrl(x);return u?`<img loading="lazy" src="${u}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:'画像を読み込めません'}))">`:`<div class="placeholder">画像データがありません</div>`}return `<div class="placeholder document-thumb"><span>${documentIcon(x)}</span><small>${esc((x.name.split(".").pop()||"FILE").toUpperCase().slice(0,8))}</small></div>`}
 function card(x, removableAlbum=null){return `<article class="media-card" data-open="${esc(x.id)}" tabindex="0" role="button" aria-label="${esc(x.name)}">${thumb(x)}${isVideo(x)?'<span class="badge">▶ 動画</span>':''}<button class="fav ${x.favorite?'on':''}" data-fav="${esc(x.id)}" title="お気に入り" aria-label="お気に入り">${x.favorite?'♥':'♡'}</button><div class="card-name">${esc(x.name)}</div>${removableAlbum?`<button class="badge" style="top:auto;bottom:7px;left:7px;right:auto" data-remove-album="${esc(x.id)}" data-album="${esc(removableAlbum)}">アルバムから外す</button><button class="badge" style="top:7px;left:auto;right:7px" data-cover-album="${esc(x.id)}" data-album="${esc(removableAlbum)}">表紙に設定</button>`:''}</article>`}
 function grid(arr){return `<div class="grid" style="--tile-size:${settings.density==='compact'?'112px':settings.density==='large'?'190px':'132px'};--mobile-cols:${settings.density==='large'?2:settings.density==='compact'?4:3}">${arr.map(x=>card(x)).join('')}</div>`}
-function groupedGrid(arr){if(!arr.length)return empty('▧','写真はまだありません','写真や動画を追加すると、撮影日・ダウンロード日、取得できない場合はフォトに保存した日で分類します。','<button class="primary empty-add" data-action="add">＋ 写真・動画を追加</button><div class="empty-hint">JPG、PNG、GIF、MP4 などのファイルを選べます。</div>');const groups=new Map();arr.forEach(x=>{const embedded=!!(x.date||x.exifDate),fileStamp=x.fileDate||storedFileTimestamp(x),savedStamp=x.addedAt,d=embedded?(x.date||x.exifDate):fileStamp||savedStamp;const label=embedded||fileStamp?dateLabel(d):'フォトに保存した日：'+dateLabel(d);if(!groups.has(label))groups.set(label,{date:d,items:[]});groups.get(label).items.push(x)});return [...groups.entries()].sort((a,b)=>new Date(b[1].date||0)-new Date(a[1].date||0)).map(([label,g])=>`<div class="section-date">${esc(label)} <small>${g.items.length}件</small></div>${grid(g.items)}`).join('')}
+function groupedGrid(arr){if(!arr.length){const _q=$('#searchInput').value.trim();if(_q)return empty('▧','「'+esc(_q)+'」に一致する写真が見つかりません','別のキーワードで検索してみてください。ファイル名・場所・アルバム名・日付で検索できます。','<button class="primary empty-add" onclick="document.querySelector(\'#clearSearch\').click()">検索をクリア</button>');return empty('▧','写真はまだありません','写真や動画を追加すると、撮影日・ダウンロード日、取得できない場合はフォトに保存した日で分類します。','<button class="primary empty-add" data-action="add">＋ 写真・動画を追加</button><div class="empty-hint">JPG、PNG、GIF、MP4 などのファイルを選べます。</div>')}const groups=new Map();arr.forEach(x=>{const embedded=!!(x.date||x.exifDate),fileStamp=x.fileDate||storedFileTimestamp(x),savedStamp=x.addedAt,d=embedded?(x.date||x.exifDate):fileStamp||savedStamp;const label=embedded||fileStamp?dateLabel(d):'フォトに保存した日：'+dateLabel(d);if(!groups.has(label))groups.set(label,{date:d,items:[]});groups.get(label).items.push(x)});return [...groups.entries()].sort((a,b)=>new Date(b[1].date||0)-new Date(a[1].date||0)).map(([label,g])=>`<div class="section-date">${esc(label)} <small>${g.items.length}件</small></div>${grid(g.items)}`).join('')}
 function render(){applyTheme();setActiveNav();const q=$('#searchInput').value.trim();if(q&&page!=='albums'&&page!=='settings'&&page!=='trash'){} 
- if(page==='photos'){const arr=activeItems();main.innerHTML=heading('写真',`${arr.length} 件の写真・動画`,`<label class="sort-label">並べ替え<select id="sortSetting" aria-label="並べ替え"><option value="newest">新しい順</option><option value="oldest">古い順</option><option value="name">名前順</option></select></label>`)+groupedGrid(arr);}
+ if(page==='photos'){const arr=activeItems();main.innerHTML=heading(q?'「'+esc(q)+'」の検索結果':'写真',`${arr.length} 件の写真・動画`,`<label class="sort-label">並べ替え<select id="sortSetting" aria-label="並べ替え"><option value="newest">新しい順</option><option value="oldest">古い順</option><option value="name">名前順</option></select></label>`)+groupedGrid(arr);}
  else if(page==='favorites'){const arr=activeItems().filter(x=>x.favorite);main.innerHTML=heading('お気に入り',`${arr.length} 件`)+ (arr.length?grid(arr):empty('♡','お気に入りはまだありません','写真や動画の♡を押すと、ここに表示されます。'))}
  else if(page==='videos'){const arr=activeItems().filter(isVideo);main.innerHTML=heading('動画',`${arr.length} 件の動画`,`<button class="primary" data-action="add">＋ 動画を追加</button>`)+(arr.length?groupedGrid(arr):empty('▷','動画はまだありません','動画ファイルを追加すると、ここで再生できます。'))}
  else if(page==='trash'){const arr=items.filter(x=>inTrash(x)&&!isLocked(x)).sort((a,b)=>sortDate(b)-sortDate(a));main.innerHTML=heading('ゴミ箱',`${arr.length} 件。ゴミ箱内のファイルは通常の一覧に表示されません。`,arr.length?'<button class="smallbtn danger" data-action="empty-trash">ゴミ箱を空にする</button>':'')+(arr.length?`<div class="notice">ゴミ箱から復元するか、完全削除できます。完全削除したファイルは元に戻せません。</div><div class="grid">${arr.map(x=>`<article class="media-card" style="cursor:default">${thumb(x)}<div class="card-name" style="opacity:1">${esc(x.name)}</div><div style="position:absolute;inset:auto 5px 5px;display:flex;gap:4px"><button class="smallbtn" data-restore="${esc(x.id)}">復元</button><button class="smallbtn danger" data-purge="${esc(x.id)}">削除</button></div></article>`).join('')}</div>`:empty('♲','ゴミ箱は空です','削除した写真や動画はここに表示されます。'))}
@@ -1309,6 +1317,55 @@ function run(){swapStatic();swapDynamic(document);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
 var main=document.querySelector(".main")||document.body;
 new MutationObserver(function(){swapDynamic(document);}).observe(main,{childList:true,subtree:true});
+})();
+</script>
+
+
+<script>
+/* gp-search-v1: 検索候補 + 検索時は写真ページで結果表示 */
+(function(){
+"use strict";
+var input=document.getElementById("searchInput"); if(!input)return;
+var label=input.closest(".search"); if(!label)return;
+var panel=document.createElement("div"); panel.className="gp-suggest"; panel.setAttribute("role","listbox");
+label.appendChild(panel);
+var cats=[["動画","videos","movie"],["お気に入り","favorites","heart"],["アルバム","albums","folder"],["コレクション","collections","collections"],["ゴミ箱","trash","trash"]];
+var P={movie:"M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.89 2 2 2h16c1.1 0 2-.9 2-2V4h-4z",heart:"M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3z",folder:"M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",collections:"M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",trash:"M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",search:"M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"};
+function ic(n){return '<svg class="gp-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+P[n]+'"/></svg>';}
+function esc(t){return t.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function show(){
+  var q=input.value.trim();
+  var rows=cats.filter(function(c){return !q||c[0].indexOf(q)>=0;}).map(function(c){
+    return '<button type="button" data-gp-page="'+c[1]+'">'+ic(c[2])+"<span>"+c[0]+"</span><small>カテゴリ</small></button>";
+  });
+  if(q)rows.unshift('<button type="button" data-gp-search="1">'+ic("search")+"<span>「"+esc(q)+"」で検索</span></button>");
+  panel.innerHTML=rows.join("")||'<button type="button" disabled><span>候補はありません</span></button>';
+  panel.classList.add("open");
+}
+function hide(){panel.classList.remove("open");}
+input.addEventListener("focus",show);
+input.addEventListener("input",function(){
+  if(input.value.trim()){
+    var active=document.querySelector(".sidebar .navbtn.active,.mobile-nav .navbtn.active");
+    var page=active?active.dataset.page:"photos";
+    if(page!=="photos"&&page!=="albums"){
+      var btn=document.querySelector('.sidebar [data-page="photos"]')||document.querySelector('.mobile-nav [data-page="photos"]');
+      if(btn)btn.click();
+    }
+  }
+  show();
+});
+input.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key==="Escape"){hide();input.blur();}});
+document.addEventListener("click",function(e){if(!label.contains(e.target))hide();});
+panel.addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b)return;
+  if(b.dataset.gpPage){
+    input.value=""; document.getElementById("clearSearch").classList.add("hidden");
+    var nav=document.querySelector('.sidebar [data-page="'+b.dataset.gpPage+'"]')||document.querySelector('.mobile-nav [data-page="'+b.dataset.gpPage+'"]');
+    if(nav)nav.click();
+  }
+  hide();
+});
 })();
 </script>
 
