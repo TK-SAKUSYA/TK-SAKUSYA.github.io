@@ -9,7 +9,19 @@
     <link rel="icon" href="data:," />
     <title>学習ゲーム</title>
     
-  <link rel="stylesheet" crossorigin href="./assets/index-cz1f1rmy.css"><script type="module" crossorigin src="./assets/index-1htsbrgg.js"></script></head>
+  <script>
+(function(){var orig=window.fetch;var state={profile:null,progress:[],achievements:[],lessonReadCount:0};
+window.fetch=function(u,o){var url=String(u&&u.url||u);
+if(url.indexOf('actions')>=0){var body={};try{body=JSON.parse(o&&o.body||'{}')}catch(e){}
+var a=body.action||'';var res={ok:true};
+if(a==='getProfile')res=state;
+else if(a==='saveProfile'){state.profile={username:body.args.username,grade:body.args.grade,xp:0,equippedTitleKey:null}}
+else if(a==='deleteProfile'){state.profile=null}
+else if(a==='syncAchievements')res={achievements:[]};
+return Promise.resolve(new Response(JSON.stringify(res),{status:200,headers:{'Content-Type':'application/json'}}));}
+return orig.apply(this,arguments);};})();
+</script>
+<link rel="stylesheet" crossorigin href="./assets/index-cz1f1rmy.css"><script type="module" crossorigin src="./assets/index-1htsbrgg.js"></script></head>
   <body>
     <div
       data-generated-space-root=""
