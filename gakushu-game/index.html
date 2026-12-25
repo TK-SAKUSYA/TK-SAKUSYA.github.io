@@ -10,14 +10,28 @@
     <title>学習ゲーム</title>
     
   <script>
-(function(){var orig=window.fetch;var state={profile:null,progress:[],achievements:[],lessonReadCount:0};
+(function(){var orig=window.fetch;var KEY='gakushu-save-v1';
+var state;try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!state)state={profile:null,progress:[],achievements:[],lessonReadCount:0,lessons:[]};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 window.fetch=function(u,o){var url=String(u&&u.url||u);
 if(url.indexOf('actions')>=0){var body={};try{body=JSON.parse(o&&o.body||'{}')}catch(e){}
-var a=body.action||'';var res={ok:true};
-if(a==='getProfile')res=state;
-else if(a==='saveProfile'){state.profile={username:body.args.username,grade:body.args.grade,xp:0,equippedTitleKey:null}}
-else if(a==='deleteProfile'){state.profile=null}
-else if(a==='syncAchievements')res={achievements:[]};
+var a=body.action||'',args=body.args||{},res={ok:true};
+if(a==='getProfile')res={profile:state.profile,progress:state.progress,achievements:state.achievements,lessonReadCount:state.lessonReadCount};
+else if(a==='saveProfile'){state.profile={username:args.username,grade:args.grade,xp:(state.profile&&state.profile.xp)||0,equippedTitleKey:(state.profile&&state.profile.equippedTitleKey)||null};save()}
+else if(a==='deleteProfile'){state={profile:null,progress:[],achievements:[],lessonReadCount:0,lessons:[]};save()}
+else if(a==='setEquippedTitle'){if(state.profile)state.profile.equippedTitleKey=args.achievementKey;save()}
+else if(a==='recordLessonRead'){var k=args.categoryKey+'/'+args.grade;var gain=0;
+if(state.lessons.indexOf(k)<0){state.lessons.push(k);state.lessonReadCount=state.lessons.length;gain=10;if(state.profile)state.profile.xp+=gain;save()}
+res={ok:true,xpGained:gain,totalXp:state.profile?state.profile.xp:0,newAchievements:[]};}
+else if(a==='recordBattle'){var pr=null;
+for(var i=0;i<state.progress.length;i++)if(state.progress[i].categoryKey===args.categoryKey&&state.progress[i].stage===args.stage)pr=state.progress[i];
+if(!pr){pr={categoryKey:args.categoryKey,stage:args.stage,cleared:false,bestRank:null,plays:0};state.progress.push(pr)}
+pr.plays++;if(args.won)pr.cleared=true;
+var order={S:4,A:3,B:2,C:1};if(args.rank&&(!pr.bestRank||order[args.rank]>order[pr.bestRank]))pr.bestRank=args.rank;
+var gain2=args.won?30:10;if(state.profile)state.profile.xp+=gain2;save();
+res={ok:true,xpGained:gain2,totalXp:state.profile?state.profile.xp:0,newAchievements:[]};}
+else if(a==='syncAchievements')res={ok:true,newAchievements:[],totalXp:state.profile?state.profile.xp:0};
 return Promise.resolve(new Response(JSON.stringify({data:res}),{status:200,headers:{'Content-Type':'application/json'}}));}
 return orig.apply(this,arguments);};})();
 </script>
