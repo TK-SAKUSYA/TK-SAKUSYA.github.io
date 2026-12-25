@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="96" fill="#ffffff"/>
+<g transform="translate(256 256) scale(7.2) translate(-24 -24)">
+<path fill="#ea4335" d="M24 24V6a6 6 0 016 6c0 6.6-2.7 12-6 12z"/>
+<path fill="#fbbc04" d="M24 24h18a6 6 0 01-6 6c-6.6 0-12-2.7-12-6z"/>
+<path fill="#34a853" d="M24 24v18a6 6 0 01-6-6c0-6.6 2.7-12 6-12z"/>
+<path fill="#4285f4" d="M24 24H6a6 6 0 016-6c6.6 0 12 2.7 12 6z"/>
+</g>
+</svg>

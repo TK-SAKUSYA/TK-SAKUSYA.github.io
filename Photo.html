@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <title>フォト</title>
+<link rel="manifest" href="photo-manifest.webmanifest">
+<link rel="icon" href="photo-icon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="photo-icon.svg?v=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="フォト">
 <style>
 :root{color-scheme:light;--bg:#f7f8fc;--panel:#fff;--text:#202124;--muted:#6b7280;--line:#e5e7eb;--accent:#5267df;--accent-soft:#e9edff;--tile:#eef0f5;--danger:#c62828;--shadow:0 8px 30px #16204412}
 [data-theme="dark"]{color-scheme:dark;--bg:#15171b;--panel:#202329;--text:#f1f3f4;--muted:#a6abb5;--line:#373b44;--accent:#aab8ff;--accent-soft:#303858;--tile:#2a2e36;--danger:#ff8585;--shadow:0 8px 30px #0005}
@@ -1367,6 +1373,12 @@ panel.addEventListener("click",function(e){
   hide();
 });
 })();
+</script>
+
+
+<script>
+/* gp-pwa-v1 */
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('photo-sw.js',{scope:'./Photo.html'}).catch(e=>console.warn('SW register failed',e))});}
 </script>
 
 </body>
