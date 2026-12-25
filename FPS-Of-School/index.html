@@ -65,7 +65,9 @@ canvas.webgl{display:block}
 .wbtn{cursor:pointer;border:2px solid rgba(255,255,255,.5);background:rgba(10,18,36,.65);color:#fff;border-radius:10px;padding:6px 10px;font-weight:900;font-size:13px}
 .wbtn.sel{background:#ffd23f;color:#173a6e}
 #pausebtn{position:absolute;top:10px;left:10px;width:46px;height:46px;font-size:19px;pointer-events:auto;cursor:pointer;border-radius:12px;border:2px solid rgba(255,255,255,.55);background:rgba(10,18,36,.65);color:#fff;font-weight:900;z-index:7;display:none}
-@media(max-width:700px){#minimap{width:104px;height:70px}#topbar{font-size:16px;padding:5px 12px}#hpwrap{bottom:232px}#ammo{bottom:226px}}
+@media(max-width:700px){#minimap{width:104px;height:70px}#topbar{font-size:16px;padding:5px 12px}#hpwrap{bottom:232px}#ammo{bottom:292px}}
+#rotatehint{display:none;position:absolute;left:50%;top:15%;transform:translateX(-50%);background:rgba(10,18,36,.75);color:#ffd23f;font-weight:900;border-radius:999px;padding:7px 18px;font-size:15px;white-space:nowrap}
+@media(orientation:portrait){#rotatehint{display:block}}
 </style>
 </head>
 <body>
@@ -74,7 +76,7 @@ canvas.webgl{display:block}
   <div id="scope"></div><div id="cross"></div><div id="hitmark"></div><div id="dmgvin"></div>
   <div id="topbar"><span id="score">0 - 0</span><small id="subinfo"></small></div>
   <canvas id="minimap" width="300" height="200"></canvas>
-  <div id="msg"></div><div id="reloadtip">Rキー / 🔄ボタンでリロード！</div>
+  <div id="rotatehint">📱 横画面がおすすめ！</div><div id="msg"></div><div id="reloadtip">Rキー / 🔄ボタンでリロード！</div>
   <div id="hpwrap"><div id="hpnum">❤️ 150</div><div id="hpbarbg"><div id="hpbar"></div></div></div>
   <div id="ammo"><div id="wname">アサルト</div><div id="ammnum">30 <small>/ ∞</small></div></div>
 </div>
@@ -282,12 +284,26 @@ addBox(-25.15,2.4,6.2,0.12,0.12,5.6,mat(0xe66a2e),false).rotation.x=-0.72;
     const roof=new THREE.Mesh(new THREE.PlaneGeometry(r[2],r[3]),roofM);
     roof.rotation.x=-Math.PI/2;roof.position.set(r[0],4.42,r[1]);scene.add(roof);});
   const rail=mat(0x5b84b8);
-  function railBox(cx,cz,w,d){addBox(cx,4.95,cz,w,1.1,d,rail);addBox(cx,5.52,cz,w,0.1,d,mat(0xdfe9f5),false);}
+  function railBox(cx,cz,w,d){
+    colliders.push({x1:cx-w/2,x2:cx+w/2,z1:cz-d/2,z2:cz+d/2,y1:4.4,y2:5.5});
+    addBox(cx,5.48,cz,w,0.1,d,mat(0xdfe9f5),false);
+    addBox(cx,4.98,cz,w,0.07,d,rail,false);
+    const len=Math.max(w,d),n=Math.max(2,Math.round(len/2));
+    for(let i=0;i<=n;i++){const t=i/n-0.5;
+      addBox(cx+(w>d?t*w:0),4.95,cz+(d>=w?t*d:0),0.09,1.1,0.09,rail,false);}
+  }
   railBox(-19.8,-18.4,19.6,0.18);railBox(-10.1,-4.6,0.18,27.6);
   railBox(-17.6,9.1,14.8,0.18);railBox(-27.3,9.15,4.6,0.18);railBox(-29.5,-7.6,0.18,21.6);
   addBox(-14,4.95,-14,2.6,1.1,1.8,mat(0xc9d4e0));           // AC unit (cover)
   addBox(-24,4.97,-6,1.6,1.1,1.6,mat(0xc9d4e0));
   addSign("屋上☀️",-19.8,6.4,-18.2,0,5,"#b3541e","#ffffff");
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,2.4,18),mat(0xb9c9d9));
+  tank.position.set(-12.6,5.9,-15.8);scene.add(tank);
+  colliders.push({x1:-14.1,x2:-11.1,z1:-17.3,z2:-14.3,y1:4.4,y2:7.1});shootMeshes.push(tank);
+  addBox(-12.6,7.25,-15.8,3.3,0.3,3.3,mat(0x8fa5ba),false);
+  addBox(-16,4.85,5.5,2.6,0.12,0.7,mat(0x8a5a33));addBox(-16,4.62,5.5,2.4,0.45,0.6,mat(0xa06a3d));
+  for(let i=0;i<4;i++){addBox(-22+i*3.4,4.72,8.2,2.2,0.6,0.9,mat(0xb3541e));
+    addBox(-22+i*3.4,5.15,8.2,2.0,0.35,0.7,mat(0x37b24d),false);}
   const pole=addBox(-19.8,6.2,-17.6,0.1,3.6,0.1,mat(0x888888),false);
   const flag=addBox(-18.9,7.6,-17.6,1.7,0.9,0.05,mat(0xe63b3b),false);
   flag.name="flag";
@@ -679,7 +695,7 @@ function updateEnemy(e,dt){
     e.armR.rotation.x=-1.45-Math.sin(e.walkPh*0.7)*0.12;
     if(Math.random()<dt*0.06)SFX.groan();
     e.attackT-=dt;
-    if(dist<1.7&&player.pos.y<1&&e.attackT<=0){e.attackT=0.85;hurtPlayer(13);showMsg("🧟 ゾンビに噛まれた！",800);}
+    if(dist<1.7&&player.pos.y<1&&e.attackT<=0){e.attackT=1.0;hurtPlayer(10);showMsg("🧟 ゾンビに噛まれた！",800);}
   }else{
     e.shootT-=dt;
     if(sees&&dist<34&&e.shootT<=0){
@@ -706,10 +722,12 @@ function nextWave(){
   showMsg("🧟 WAVE "+wave+"　"+count+"体くるぞ！！",2200);
   SFX.bell();
   const sid=sessionId;
+  const far=ZSPAWNS.filter(s=>Math.hypot(s[0]-player.pos.x,s[1]-player.pos.z)>13);
+  const pool=far.length?far:ZSPAWNS;
   for(let i=0;i<count;i++){
-    const s=ZSPAWNS[(Math.random()*ZSPAWNS.length)|0];
+    const s=pool[(Math.random()*pool.length)|0];
     setTimeout(()=>{if(state==="playing"&&mode==="zombie"&&sid===sessionId)
-      spawnEnemy("zombie",s[0]+rand(-1,1),s[1]+rand(-0.5,0.5),70+wave*22,rand(1.9,2.5)+wave*0.12);},i*900);
+      spawnEnemy("zombie",s[0]+rand(-1,1),s[1]+rand(-0.5,0.5),55+wave*18,rand(1.55,2.05)+wave*0.1);},1200+i*1100);
   }
   updateHUD();
 }
@@ -957,7 +975,7 @@ updateHUD();
 const testMode=new URLSearchParams(location.search).get("test");
 if(testMode==="cp"||testMode==="zombie"){
   startGame(testMode);
-  if(new URLSearchParams(location.search).get("roof")){player.pos.set(-19,4.42,-4);player.yaw=-Math.PI/2;}
+  if(new URLSearchParams(location.search).get("roof")){player.pos.set(-21,4.42,-2);player.yaw=-2.25;player.pitch=-0.08;}
 }
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))
   navigator.serviceWorker.register("sw.js").catch(()=>{});
