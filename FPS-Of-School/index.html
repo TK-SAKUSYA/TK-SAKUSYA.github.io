@@ -1023,7 +1023,8 @@ function animate(){
  if(moving){
   const len=Math.hypot(mx,mz);mx/=len;mz/=len;
   const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
-  const wx=mx*cos-mz*sin, wz=-mx*sin-mz*cos;
+  /* カメラ前方向=(sin,cos)、画面右方向=(-cos,sin)。入力(mx=右+,mz=後+)をカメラ基準へ変換 */
+  const wx=-mx*cos-mz*sin, wz=mx*sin-mz*cos;
   pos.x+=wx*speed*dt;pos.z+=wz*speed*dt;
   const targetRot=Math.atan2(wx,wz);
   let diff=targetRot-player.g.rotation.y;
