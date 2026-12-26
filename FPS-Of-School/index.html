@@ -93,6 +93,34 @@ input[type=text]{background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.35
 #rouletteBox{text-align:center;padding:8px 0}
 #rouletteFace{font-size:64px;height:84px;display:flex;align-items:center;justify-content:center}
 .note{font-size:13px;color:#b9c2f2;font-weight:700}
+.optRow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.optBtn{background:linear-gradient(180deg,#3a4680,#252e59);border:2px solid rgba(255,255,255,.3);color:#fff;font-family:inherit;font-weight:900;font-size:14px;padding:10px 14px;border-radius:12px;cursor:pointer;min-height:44px}
+.optBtn:active{transform:scale(.95)}
+.optBtn.sel{border-color:#ffd83d;background:linear-gradient(180deg,#5a6bc0,#33407a);box-shadow:0 0 0 2px rgba(255,216,61,.45)}
+#playerPreview{display:flex;justify-content:center;padding:14px 0 6px;background:radial-gradient(circle at 50% 30%,rgba(255,216,61,.22),rgba(0,0,0,.25) 70%);border-radius:18px;border:2px solid rgba(255,255,255,.18);margin-bottom:6px}
+.pvChar{position:relative;width:150px;height:196px}
+.pvHead{position:absolute;left:32px;top:6px;width:86px;height:80px;border-radius:10px}
+.pvHair{position:absolute;left:28px;top:0;width:94px;height:30px;border-radius:12px 12px 4px 4px;z-index:3}
+.pvHair.long{height:104px;left:24px;width:102px;border-radius:14px 14px 8px 8px;z-index:1}
+.pvHair.mohawk{left:62px;width:26px;height:44px;top:-14px;border-radius:10px 10px 2px 2px}
+.pvHair.spiky{height:20px;top:8px;clip-path:polygon(0 100%,8% 0,20% 85%,34% 0,48% 85%,62% 0,76% 85%,90% 0,100% 100%)}
+.pvHair.cap{height:26px;border-radius:46px 46px 4px 4px}
+.pvBrim{position:absolute;left:20px;top:26px;width:110px;height:12px;border-radius:8px;z-index:4}
+.pvEye{position:absolute;top:40px;width:10px;height:20px;background:#1a1a1a;border-radius:4px;z-index:2}
+.pvEye.happy{height:7px;top:46px}
+.pvEye.sleepy{height:5px;top:48px;width:16px}
+.pvEye.winkR{height:5px;top:48px;width:16px}
+.pvMouth{position:absolute;left:23px;top:64px;width:40px;height:16px;border-bottom:6px solid #1a1a1a;border-radius:0 0 40px 40px;z-index:2}
+.pvMouth.open{width:26px;height:22px;left:30px;top:60px;background:#7d2a35;border:4px solid #1a1a1a;border-radius:6px 6px 16px 16px}
+.pvMouth.flat{height:0;border-bottom-width:6px;border-radius:0;top:70px}
+.pvMouth.cat{width:30px;left:28px;height:12px}
+.pvTorso{position:absolute;left:27px;top:90px;width:96px;height:64px;border-radius:8px;overflow:hidden}
+.pvStripe{position:absolute;left:0;width:100%;height:11px;background:rgba(255,255,255,.9)}
+.pvTie{position:absolute;left:39px;top:0;width:18px;height:52px;background:#c81e3a;clip-path:polygon(0 0,100% 0,78% 78%,50% 100%,22% 78%)}
+.pvStar{position:absolute;left:27px;top:12px;font-size:42px;color:#ffd83d;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.pvCheck{position:absolute;width:24px;height:16px;background:rgba(255,255,255,.75)}
+.pvArm{position:absolute;top:94px;width:26px;height:62px;border-radius:7px}
+.pvLeg{position:absolute;top:156px;width:38px;height:40px;border-radius:6px}
 /* ===== エモートメニュー ===== */
 #emoteMenu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;display:none;background:rgba(13,16,32,.92);border:3px solid rgba(255,255,255,.35);border-radius:22px;padding:16px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #emoteMenu h3{margin-bottom:11px;font-size:17px}
@@ -194,13 +222,15 @@ function defaultSave(){return{
  items:[],
  codeUsed:false,christmasClaimed:false,
  settings:{bgm:70,se:80},
- colors:{head:"#f5cd30",torso:"#2b6cb0",legs:"#2d3748",arms:"#f5cd30"}
+ colors:{head:"#f5cd30",torso:"#2b6cb0",legs:"#2d3748",arms:"#f5cd30"},
+ appearance:{hairStyle:"short",hairColor:"#5b3a1e",eyes:"normal",mouth:"smile",pattern:"plain"}
 };}
 let S;
 try{S=Object.assign(defaultSave(),JSON.parse(localStorage.getItem(SAVE_KEY)||"{}"));}
 catch(e){S=defaultSave();}
 S.settings=Object.assign({bgm:70,se:80},S.settings);
 S.colors=Object.assign(defaultSave().colors,S.colors);
+S.appearance=Object.assign(defaultSave().appearance,S.appearance);
 S.stats=Object.assign(defaultSave().stats,S.stats);
 S.boxes=Object.assign({wrap:0,charm:0,finisher:0},S.boxes);
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} updateHUD();}
@@ -270,8 +300,71 @@ $("panelWrap").addEventListener("pointerdown",e=>{if(e.target===$("panelWrap"))c
 
 function weaponById(id){for(const c in WEAPONS){const w=WEAPONS[c].items.find(x=>x.id===id);if(w)return w;}return null;}
 
+/* ================= プレイヤー編集 ================= */
+const COLOR_PALETTE=["#f5cd30","#ff8a5c","#ff5a6e","#5ee06e","#3ec6e0","#2b6cb0","#8b7bff","#2d3748","#f7fafc","#8b5a2b"];
+const HAIR_COLORS=["#1a1a1a","#5b3a1e","#8b5a2b","#d9a441","#f5cd30","#c81e3a","#ff8ad4","#3ec6e0","#5ee06e","#f7fafc"];
+const HAIR_STYLES=[["none","なし"],["short","短髪"],["spiky","ツンツン"],["long","ロング"],["mohawk","モヒカン"],["cap","帽子"]];
+const EYE_STYLES=[["normal","ふつう"],["happy","にっこり"],["wink","ウインク"],["sleepy","ねむい"]];
+const MOUTH_STYLES=[["smile","にっこり"],["open","あーん"],["flat","まっすぐ"],["cat","ねこ"]];
+const PATTERNS=[["plain","無地"],["stripe","ボーダー"],["tie","ネクタイ"],["star","星"],["check","チェック"]];
+function colorRowHTML(getVal,onclickFn,palette){
+ return `<div class="colorRow">`+(palette||COLOR_PALETTE).map(c=>
+  `<div class="swatch ${getVal===c?"sel":""}" style="background:${c}" onclick="${onclickFn}('${c}')"></div>`).join("")+`</div>`;
+}
+function optRowHTML(key,options){
+ return `<div class="optRow">`+options.map(([v,label])=>
+  `<button class="optBtn ${S.appearance[key]===v?"sel":""}" onclick="setAppearance('${key}','${v}')">${label}</button>`).join("")+`</div>`;
+}
+function playerPreviewHTML(){
+ const a=S.appearance,c=S.colors;
+ let hair="";
+ if(a.hairStyle!=="none"){
+  hair=`<div class="pvHair ${a.hairStyle}" style="background:${a.hairColor}"></div>`;
+  if(a.hairStyle==="cap")hair+=`<div class="pvBrim" style="background:${a.hairColor}"></div>`;
+ }
+ const eyeCls=a.eyes==="happy"?"happy":a.eyes==="sleepy"?"sleepy":"";
+ const eyeRCls=a.eyes==="wink"?"winkR":eyeCls;
+ let pattern="";
+ if(a.pattern==="stripe")pattern=[10,32].map(y=>`<div class="pvStripe" style="top:${y}px"></div>`).join("");
+ else if(a.pattern==="tie")pattern=`<div class="pvTie"></div>`;
+ else if(a.pattern==="star")pattern=`<div class="pvStar">★</div>`;
+ else if(a.pattern==="check")pattern=[0,1,2,3].map(i=>[0,1,2,3].map(j=>(i+j)%2?`<div class="pvCheck" style="left:${i*24}px;top:${j*16}px"></div>`:"").join("")).join("");
+ return `<div id="playerPreview"><div class="pvChar">
+  ${a.hairStyle==="long"?hair:""}
+  <div class="pvArm" style="left:0;background:${c.arms}"></div>
+  <div class="pvArm" style="right:0;background:${c.arms}"></div>
+  <div class="pvLeg" style="left:32px;background:${c.legs}"></div>
+  <div class="pvLeg" style="right:32px;background:${c.legs}"></div>
+  <div class="pvTorso" style="background:${c.torso}">${pattern}</div>
+  <div class="pvHead" style="background:${c.head}">
+   <div class="pvEye ${eyeCls}" style="left:22px"></div>
+   <div class="pvEye ${eyeRCls}" style="right:22px"></div>
+   <div class="pvMouth ${a.mouth}"></div>
+  </div>
+  ${a.hairStyle!=="long"?hair:""}
+ </div></div>
+ <p class="note" style="text-align:center">プレビューです。ロビーのキャラクターにも反映されます。</p>`;
+}
+function playerEditorHTML(){
+ let h=`<h3>🧍 プレイヤー編集</h3>`+playerPreviewHTML();
+ h+=`<p class="note">髪型を選択してください。</p>`+optRowHTML("hairStyle",HAIR_STYLES);
+ h+=`<p class="note">髪の色を選択してください。</p>`+colorRowHTML(S.appearance.hairColor,"setHairColor",HAIR_COLORS);
+ h+=`<p class="note">目の種類を選択してください。</p>`+optRowHTML("eyes",EYE_STYLES);
+ h+=`<p class="note">口の種類を選択してください。</p>`+optRowHTML("mouth",MOUTH_STYLES);
+ h+=`<p class="note">服の柄を選択してください。</p>`+optRowHTML("pattern",PATTERNS);
+ [["head","頭の色"],["torso","服の色"],["arms","腕の色"],["legs","脚の色"]].forEach(([part,label])=>{
+  h+=`<p class="note">${label}を選択してください。</p>`+
+   `<div class="colorRow">`+COLOR_PALETTE.map(c=>
+    `<div class="swatch ${S.colors[part]===c?"sel":""}" style="background:${c}" onclick="setColor('${part}','${c}')"></div>`).join("")+`</div>`;
+ });
+ return h;
+}
+
 function renderPanel(){
  const body=$("panelBody"),title=$("panelTitle");
+ const keepScroll=body.scrollTop;
+ const restoreScroll=()=>{body.scrollTop=keepScroll;};
+ setTimeout(restoreScroll,0);
  if(panelOpen==="weapons"){
   title.textContent="🔫 Weapons（武器）";
   let h=`<p class="note">マニーで武器を購入できます。所持マニー：💴 ${S.money}</p>`;
@@ -345,17 +438,14 @@ function renderPanel(){
   if(S.items.length){
    h+=`<h3>所持しているアイテム</h3>`+S.items.map(i=>`<div class="card"><div class="ci">${i.icon}</div><div class="ct"><b>${i.name}</b></div></div>`).join("");
   }
-  h+=`<h3>キャラクターの色を変更します</h3>`;
-  [["head","頭の色"],["torso","体の色"],["arms","腕の色"],["legs","脚の色"]].forEach(([part,label])=>{
-   h+=`<p class="note">${label}</p><div class="colorRow">`+
-    ["#f5cd30","#ff8a5c","#ff5a6e","#5ee06e","#3ec6e0","#2b6cb0","#8b7bff","#2d3748","#f7fafc","#8b5a2b"].map(c=>
-     `<div class="swatch ${S.colors[part]===c?"sel":""}" style="background:${c}" onclick="setColor('${part}','${c}')"></div>`).join("")+`</div>`;
-  });
+  h+=`<h3>🧍 プレイヤー編集</h3>
+   <p class="note">髪型・顔・服などを編集できます。Settings（設定）から開いてください。</p>
+   <button class="btn blue" style="width:100%" onclick="openPanel('settings')">Settingsでプレイヤーを編集します</button>`;
   body.innerHTML=h;
  }
  else if(panelOpen==="settings"){
   title.textContent="⚙️ Settings（設定）";
-  body.innerHTML=`
+  body.innerHTML=playerEditorHTML()+`
    <h3>BGMの音量</h3>
    <input type="range" min="0" max="100" value="${S.settings.bgm}" oninput="setVol('bgm',this.value)">
    <p class="note">現在、BGMは再生されません。</p>
@@ -457,7 +547,9 @@ function spinRoulette(){
    setTimeout(()=>{if(panelOpen==="backpack")renderPanel();},1600);}
  },110);
 }
-function setColor(part,c){S.colors[part]=c;save();applyColors();seClick();renderPanel();}
+function setColor(part,c){S.colors[part]=c;save();applyAppearance();seClick();renderPanel();}
+function setHairColor(c){S.appearance.hairColor=c;save();applyAppearance();seClick();renderPanel();}
+function setAppearance(key,v){S.appearance[key]=v;save();applyAppearance();seClick();renderPanel();}
 function setVol(k,v){S.settings[k]=+v;save();if(k==="se")seClick();}
 function redeemCode(){
  const v=($("codeInput").value||"").trim().toLowerCase();
@@ -471,7 +563,7 @@ function redeemCode(){
 }
 function resetGame(){
  if(!confirm("ゲームを初期化しますか？データが消えます。"))return;
- S=defaultSave();save();applyColors();seBad();
+ S=defaultSave();save();applyAppearance();seBad();
  toast("ゲームを初期化しました。");renderPanel();
 }
 function startMode(name){
@@ -649,21 +741,24 @@ for(const sx of[-1,1]){
 }
 
 /* ================= キャラ ================= */
-function makeCharacter(colors){
+function makeCharacter(colors,appearance){
+ const app=Object.assign({hairStyle:"short",hairColor:"#5b3a1e",eyes:"normal",mouth:"smile",pattern:"plain"},appearance||{});
  const g=new THREE.Group();
  const mats={
   head:new THREE.MeshLambertMaterial({color:colors.head}),
   torso:new THREE.MeshLambertMaterial({color:colors.torso}),
   arms:new THREE.MeshLambertMaterial({color:colors.arms}),
-  legs:new THREE.MeshLambertMaterial({color:colors.legs})
+  legs:new THREE.MeshLambertMaterial({color:colors.legs}),
+  hair:new THREE.MeshLambertMaterial({color:app.hairColor})
  };
  const torso=box(1.15,1.25,0.62,mats.torso,0,1.85,0,g);
  const head=box(1.05,1.0,0.95,mats.head,0,3.0,0,g);
- // 顔
- const eyeM=new THREE.MeshBasicMaterial({color:0x1a1a1a});
- box(0.13,0.26,0.05,eyeM,-0.24,3.12,0.49,g).castShadow=false;
- box(0.13,0.26,0.05,eyeM,0.24,3.12,0.49,g).castShadow=false;
- box(0.42,0.09,0.05,eyeM,0,2.78,0.49,g).castShadow=false;
+ const hairGroup=new THREE.Group();g.add(hairGroup);
+ const faceGroup=new THREE.Group();g.add(faceGroup);
+ const patternGroup=new THREE.Group();g.add(patternGroup);
+ buildHair(hairGroup,mats.hair,app.hairStyle);
+ buildFace(faceGroup,app.eyes,app.mouth);
+ buildPattern(patternGroup,app.pattern);
  function limb(w,h,d,mat,x,y){
   const pivot=new THREE.Group();pivot.position.set(x,y,0);g.add(pivot);
   const m=box(w,h,d,mat,0,-h/2+0.08,0,pivot);return pivot;
@@ -673,20 +768,111 @@ function makeCharacter(colors){
  const legL=limb(0.5,1.25,0.55,mats.legs,-0.3,1.25);
  const legR=limb(0.5,1.25,0.55,mats.legs,0.3,1.25);
  scene.add(g);
- return{g,mats,head,torso,armL,armR,legL,legR};
+ return{g,mats,head,torso,armL,armR,legL,legR,hairGroup,faceGroup,patternGroup};
 }
-const player=makeCharacter(S.colors);
+function clearGroup(gr){while(gr.children.length)gr.remove(gr.children[0]);}
+function buildHair(gr,mat,style){
+ clearGroup(gr);
+ if(style==="none")return;
+ if(style==="short"){
+  box(1.13,0.34,1.03,mat,0,3.52,0,gr);
+  box(1.13,0.62,0.22,mat,0,3.28,-0.42,gr);
+  box(0.2,0.55,0.95,mat,-0.5,3.3,0,gr);
+  box(0.2,0.55,0.95,mat,0.5,3.3,0,gr);
+ }else if(style==="spiky"){
+  box(1.1,0.24,1.0,mat,0,3.56,0,gr);
+  [[-0.36,-0.28],[-0.12,0.18],[0.14,-0.2],[0.38,0.24],[0,0.36],[-0.38,0.3],[0.4,-0.34]].forEach(([x,z])=>{
+   const cone=new THREE.Mesh(new THREE.ConeGeometry(0.19,0.62,6),mat);
+   cone.position.set(x,3.92,z);cone.rotation.z=-x*0.55;cone.rotation.x=z*0.55;
+   cone.castShadow=true;gr.add(cone);
+  });
+ }else if(style==="long"){
+  box(1.15,0.36,1.05,mat,0,3.54,0,gr);
+  box(1.15,1.85,0.24,mat,0,2.62,-0.44,gr);
+  box(0.24,1.7,0.9,mat,-0.52,2.7,0,gr);
+  box(0.24,1.7,0.9,mat,0.52,2.7,0,gr);
+ }else if(style==="mohawk"){
+  box(0.3,0.72,1.05,mat,0,3.82,0,gr);
+  box(0.34,0.3,0.4,mat,0,3.62,0.42,gr);
+ }else if(style==="cap"){
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(0.62,18,10,0,Math.PI*2,0,Math.PI/2),mat);
+  dome.position.set(0,3.48,0);dome.scale.set(0.95,0.72,0.88);dome.castShadow=true;gr.add(dome);
+  box(0.95,0.1,0.62,mat,0,3.5,0.72,gr);
+ }
+}
+function buildFace(gr,eyes,mouth){
+ clearGroup(gr);
+ const eyeM=new THREE.MeshBasicMaterial({color:0x1a1a1a});
+ function eye(x,kind){
+  if(kind==="happy"){
+   const a=box(0.2,0.07,0.05,eyeM,x-0.07,3.16,0.49,gr);a.rotation.z=0.55;a.castShadow=false;
+   const b=box(0.2,0.07,0.05,eyeM,x+0.07,3.16,0.49,gr);b.rotation.z=-0.55;b.castShadow=false;
+  }else if(kind==="sleepy"||kind==="wink"){
+   box(0.26,0.07,0.05,eyeM,x,3.1,0.49,gr).castShadow=false;
+  }else{
+   box(0.13,0.26,0.05,eyeM,x,3.12,0.49,gr).castShadow=false;
+  }
+ }
+ eye(-0.24,eyes);
+ eye(0.24,eyes==="wink"?"wink":eyes);
+ if(mouth==="open"){
+  box(0.3,0.34,0.05,new THREE.MeshBasicMaterial({color:0x7d2a35}),0,2.74,0.49,gr).castShadow=false;
+ }else if(mouth==="flat"){
+  box(0.42,0.08,0.05,eyeM,0,2.78,0.49,gr).castShadow=false;
+ }else if(mouth==="cat"){
+  const a=box(0.24,0.07,0.05,eyeM,-0.11,2.8,0.49,gr);a.rotation.z=-0.5;a.castShadow=false;
+  const b=box(0.24,0.07,0.05,eyeM,0.11,2.8,0.49,gr);b.rotation.z=0.5;b.castShadow=false;
+ }else{ // smile
+  box(0.34,0.08,0.05,eyeM,0,2.74,0.49,gr).castShadow=false;
+  const a=box(0.16,0.07,0.05,eyeM,-0.22,2.8,0.49,gr);a.rotation.z=0.6;a.castShadow=false;
+  const b=box(0.16,0.07,0.05,eyeM,0.22,2.8,0.49,gr);b.rotation.z=-0.6;b.castShadow=false;
+ }
+}
+function buildPattern(gr,pattern){
+ clearGroup(gr);
+ const white=new THREE.MeshBasicMaterial({color:0xffffff});
+ if(pattern==="stripe"){
+  [2.18,1.72].forEach(y=>{
+   box(1.17,0.2,0.04,white,0,y,0.32,gr).castShadow=false;
+   box(1.17,0.2,0.04,white,0,y,-0.32,gr).castShadow=false;
+  });
+ }else if(pattern==="tie"){
+  box(0.24,0.24,0.05,new THREE.MeshLambertMaterial({color:0xc81e3a}),0,2.36,0.33,gr).castShadow=false;
+  const tie=box(0.3,0.78,0.05,new THREE.MeshLambertMaterial({color:0xc81e3a}),0,1.92,0.33,gr);
+  tie.castShadow=false;
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(0.21,0.34,4),
+   new THREE.MeshLambertMaterial({color:0xc81e3a}));
+  tip.position.set(0,1.42,0.33);tip.rotation.x=Math.PI;tip.rotation.y=Math.PI/4;gr.add(tip);
+ }else if(pattern==="star"){
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(0.34),
+   new THREE.MeshBasicMaterial({color:0xffd83d}));
+  star.position.set(0,1.95,0.36);star.scale.set(1,1,0.28);gr.add(star);
+ }else if(pattern==="check"){
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2===0){
+   box(0.29,0.31,0.04,white,-0.435+i*0.29,1.38+j*0.31,0.32,gr).castShadow=false;
+  }
+ }
+}
+const player=makeCharacter(S.colors,S.appearance);
 player.g.position.set(0,0,18);player.g.rotation.y=Math.PI;
-function applyColors(){
+function applyAppearance(){
  player.mats.head.color.set(S.colors.head);
  player.mats.torso.color.set(S.colors.torso);
  player.mats.arms.color.set(S.colors.arms);
  player.mats.legs.color.set(S.colors.legs);
+ player.mats.hair.color.set(S.appearance.hairColor);
+ buildHair(player.hairGroup,player.mats.hair,S.appearance.hairStyle);
+ buildFace(player.faceGroup,S.appearance.eyes,S.appearance.mouth);
+ buildPattern(player.patternGroup,S.appearance.pattern);
 }
+const applyColors=applyAppearance;
 /* ロビーの他のプレイヤー（飾り） */
 const npcs=[];
 [["#ff8a5c","#c81e3a","#2d3748",-8,4],["#f5cd30","#1e7d46","#2b6cb0",9,10],["#3ec6e0","#8b7bff","#2d3748",13,-8]].forEach(([h,t,l,x,z],i)=>{
- const n=makeCharacter({head:h,torso:t,arms:h,legs:l});
+ const n=makeCharacter({head:h,torso:t,arms:h,legs:l},
+  [{hairStyle:"spiky",hairColor:"#1a1a1a",eyes:"happy",mouth:"open",pattern:"stripe"},
+   {hairStyle:"cap",hairColor:"#c81e3a",eyes:"normal",mouth:"smile",pattern:"star"},
+   {hairStyle:"long",hairColor:"#8b7bff",eyes:"wink",mouth:"cat",pattern:"tie"}][i]);
  n.g.position.set(x,0,z);n.g.rotation.y=Math.random()*6.28;
  npcs.push({c:n,phase:i*2.1,baseY:0});
 });
@@ -911,7 +1097,7 @@ addEventListener("resize",()=>{
 });
 
 /* ================= ロード ================= */
-updateHUD();applyColors();
+updateHUD();applyAppearance();
 let loadPct=0;
 const loadIv=setInterval(()=>{
  loadPct=Math.min(100,loadPct+16+Math.random()*22);
