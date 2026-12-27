@@ -1,4 +1,4 @@
-const CACHE = 'qa-online-v2';
+const CACHE = 'qa-online-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg?v=2'];
 
 self.addEventListener('install', (e) => {
