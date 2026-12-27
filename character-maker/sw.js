@@ -1,4 +1,4 @@
-const CACHE = 'character-maker-v3';
+const CACHE = 'character-maker-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg?v=2'];
 
 self.addEventListener('install', (e) => {
