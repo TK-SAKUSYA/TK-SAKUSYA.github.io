@@ -1,7 +1,7 @@
 {
   "name": "FPS Of School",
   "short_name": "FPS Of School",
-  "description": "学校を舞台にしたFPSゲーム。現在はロビーが遊べます。",
+  "description": "学校を舞台にしたFPSゲーム。ロビーとCP 1v1デュエルが遊べます。",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",

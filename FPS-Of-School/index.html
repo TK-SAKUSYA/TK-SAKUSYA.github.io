@@ -568,6 +568,7 @@ function resetGame(){
 }
 function startMode(name){
  seClick();
+ if(name==="CP 1v1"&&typeof Battle!=="undefined"){Battle.openLoadout();return;}
  $("modeMsg").textContent=`「${name}」のバトルはまだ実装されていません。もう少しお待ちください。`;
 }
 $("eventBanner").onclick=()=>{seClick();openPanel("pass");};
@@ -579,13 +580,13 @@ scene.fog=new THREE.Fog(0xdfe9f5,55,110);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,300);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
 $("game").appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8fa3c7,0.95));
 const sun=new THREE.DirectionalLight(0xffffff,0.75);
 sun.position.set(18,30,12);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;
 scene.add(sun);
 
@@ -896,6 +897,7 @@ addEventListener("keyup",e=>{
  if(e.code==="KeyT")showEmoteMenu(false);
 });
 function jump(){
+ if(typeof Battle!=="undefined"&&Battle.active){Battle.jump();return;}
  if(!started||panelOpen||!onGround)return;
  vy=10.5;onGround=false;seJump();
 }
@@ -907,16 +909,19 @@ renderer.domElement.addEventListener("pointerdown",e=>{
 });
 addEventListener("pointermove",e=>{
  if(!dragging)return;
- camYaw-=(e.clientX-lastPX)*0.005;
- camPitch=Math.max(0.05,Math.min(1.15,camPitch+(e.clientY-lastPY)*0.004));
+ if(typeof Battle!=="undefined"&&Battle.active)Battle.onDrag(e.clientX-lastPX,e.clientY-lastPY);
+ else{
+  camYaw-=(e.clientX-lastPX)*0.005;
+  camPitch=Math.max(0.05,Math.min(1.15,camPitch+(e.clientY-lastPY)*0.004));
+ }
  lastPX=e.clientX;lastPY=e.clientY;
 });
 addEventListener("pointerup",()=>dragging=false);
-addEventListener("wheel",e=>{camDist=Math.max(6,Math.min(17,camDist+e.deltaY*0.01));},{passive:true});
+addEventListener("wheel",e=>{if(typeof Battle!=="undefined"&&Battle.active){Battle.wheel(e.deltaY);return;}camDist=Math.max(6,Math.min(17,camDist+e.deltaY*0.01));},{passive:true});
 
 /* 施設ゾーン */
 let nearZone=null;
-function useZone(){if(nearZone&&started&&!panelOpen){seClick();openPanel(nearZone.panel);}}
+function useZone(){if(typeof Battle!=="undefined"&&Battle.active){Battle.interact();return;}if(nearZone&&started&&!panelOpen){seClick();openPanel(nearZone.panel);}}
 
 /* エモート */
 function showEmoteMenu(show){
@@ -961,7 +966,7 @@ if(isTouch){
   joy.x=dx;joy.y=dy;
   knob.style.transform=`translate(calc(-50% + ${dx*36}px),calc(-50% + ${dy*36}px))`;
  }
- base.addEventListener("pointerdown",e=>{joy.active=true;base.setPointerCapture(e.pointerId);joyMove(e);});
+ base.addEventListener("pointerdown",e=>{joy.active=true;try{base.setPointerCapture(e.pointerId);}catch(err){}joyMove(e);});
  base.addEventListener("pointermove",e=>{if(joy.active)joyMove(e);});
  const joyEnd=()=>{joy.active=false;joy.x=0;joy.y=0;knob.style.transform="translate(-50%,-50%)";};
  base.addEventListener("pointerup",joyEnd);base.addEventListener("pointercancel",joyEnd);
@@ -972,8 +977,11 @@ if(isTouch){
  },{passive:true});
  renderer.domElement.addEventListener("touchmove",e=>{
   for(const t of e.changedTouches)if(camTouch&&t.identifier===camTouch.id){
-   camYaw-=(t.clientX-camTouch.x)*0.007;
-   camPitch=Math.max(0.05,Math.min(1.15,camPitch+(t.clientY-camTouch.y)*0.005));
+   if(typeof Battle!=="undefined"&&Battle.active)Battle.onDrag((t.clientX-camTouch.x)*1.4,(t.clientY-camTouch.y)*1.25);
+   else{
+    camYaw-=(t.clientX-camTouch.x)*0.007;
+    camPitch=Math.max(0.05,Math.min(1.15,camPitch+(t.clientY-camTouch.y)*0.005));
+   }
    camTouch.x=t.clientX;camTouch.y=t.clientY;
   }
  },{passive:true});
@@ -1005,7 +1013,14 @@ function collide(pos){
 }
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+ const rawDt=Math.min(clock.getDelta(),0.25),t=clock.elapsedTime;
+ if(typeof Battle!=="undefined"&&Battle.active){
+  const steps=Math.max(1,Math.ceil(rawDt/0.033));
+  for(let i=0;i<steps;i++)Battle.update(rawDt/steps,t);
+  renderer.render(scene,camera);
+  return;
+ }
+ const dt=Math.min(rawDt,0.05);
  const pos=player.g.position;
  let mx=0,mz=0;
  if(started&&!panelOpen){
@@ -1120,5 +1135,6 @@ if("serviceWorker" in navigator){
  navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
+<script src="battle.js"></script>
 </body>
 </html>

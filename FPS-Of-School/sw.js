@@ -1,5 +1,5 @@
-const CACHE = "fps-of-school-v3";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "fps-of-school-v4";
+const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./battle.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
