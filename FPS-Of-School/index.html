@@ -54,6 +54,7 @@ canvas{display:block}
 .menuBtn .mi{font-size:30px;line-height:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
 .menuBtn .badge{position:absolute;top:-6px;right:-6px;background:#ff3355;color:#fff;font-size:12px;font-weight:900;min-width:22px;height:22px;border-radius:99px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;padding:0 5px}
 @media(max-width:560px){.menuBtn{width:15.2vw;height:15.2vw;max-width:66px;max-height:66px;font-size:10.5px}.menuBtn .mi{font-size:24px}#chatBar{display:none}#chatLog{top:112px}}
+@media(pointer:coarse){#chatBar{display:none}}
 /* ===== パネル ===== */
 #panelWrap{position:fixed;inset:0;z-index:40;background:rgba(5,7,16,.55);display:none;align-items:center;justify-content:center;padding:14px}
 #panel{background:linear-gradient(170deg,#232a4d,#151a33);border:3px solid rgba(255,255,255,.3);border-radius:24px;width:min(680px,96vw);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.65);overflow:hidden}
@@ -228,11 +229,35 @@ function defaultSave(){return{
 let S;
 try{S=Object.assign(defaultSave(),JSON.parse(localStorage.getItem(SAVE_KEY)||"{}"));}
 catch(e){S=defaultSave();}
-S.settings=Object.assign({bgm:70,se:80},S.settings);
-S.colors=Object.assign(defaultSave().colors,S.colors);
-S.appearance=Object.assign(defaultSave().appearance,S.appearance);
-S.stats=Object.assign(defaultSave().stats,S.stats);
-S.boxes=Object.assign({wrap:0,charm:0,finisher:0},S.boxes);
+(function sanitizeSave(){
+ const d=defaultSave();
+ const num=(v,fb)=>Number.isFinite(+v)?+v:fb;
+ const obj=v=>(v&&typeof v==="object"&&!Array.isArray(v))?v:{};
+ S.money=Math.max(0,Math.floor(num(S.money,0)));
+ S.level=Math.max(1,Math.floor(num(S.level,1)));
+ S.weaponsOwned=Array.isArray(S.weaponsOwned)?S.weaponsOwned.filter(id=>typeof id==="string"):[];
+ ["assault","pistol","fist","grenade"].forEach(id=>{if(!S.weaponsOwned.includes(id))S.weaponsOwned.push(id);});
+ S.equipped=Object.assign({},d.equipped,obj(S.equipped));
+ for(const cat in WEAPONS)if(!S.weaponsOwned.includes(S.equipped[cat]))S.equipped[cat]=d.equipped[cat];
+ S.emotesOwned=Array.isArray(S.emotesOwned)?S.emotesOwned.filter(id=>EMOTES.some(e=>e.id===id)):[];
+ if(!S.emotesOwned.includes("brush"))S.emotesOwned.push("brush");
+ if(!S.emotesOwned.includes(S.emoteEquipped))S.emoteEquipped="brush";
+ S.stats=Object.assign({},d.stats,obj(S.stats));
+ for(const k in S.stats)S.stats[k]=Math.max(0,Math.floor(num(S.stats[k],0)));
+ S.tasksClaimed=obj(S.tasksClaimed);
+ S.passClaimedMonth=typeof S.passClaimedMonth==="string"?S.passClaimedMonth:"";
+ S.goodieBags=Math.max(0,Math.floor(num(S.goodieBags,0)));
+ S.rouletteTickets=Math.max(0,Math.floor(num(S.rouletteTickets,0)));
+ S.boxes=Object.assign({wrap:0,charm:0,finisher:0},obj(S.boxes));
+ for(const k in S.boxes)S.boxes[k]=Math.max(0,Math.floor(num(S.boxes[k],0)));
+ S.items=Array.isArray(S.items)?S.items.filter(i=>i&&typeof i.name==="string"&&typeof i.icon==="string"):[];
+ S.codeUsed=!!S.codeUsed;S.christmasClaimed=!!S.christmasClaimed;
+ S.settings=Object.assign({bgm:70,se:80},obj(S.settings));
+ S.settings.bgm=Math.min(100,Math.max(0,num(S.settings.bgm,70)));
+ S.settings.se=Math.min(100,Math.max(0,num(S.settings.se,80)));
+ S.colors=Object.assign({},d.colors,obj(S.colors));
+ S.appearance=Object.assign({},d.appearance,obj(S.appearance));
+})();
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} updateHUD();}
 function isChristmas(){const d=new Date();return d.getMonth()===11&&d.getDate()<=31;}
 
@@ -407,7 +432,7 @@ function renderPanel(){
  }
  else if(panelOpen==="pass"){
   title.textContent="🎫 Pass（シーズンパス）";
-  const month=new Date().toISOString().slice(0,7);
+  const _now=new Date();const month=_now.getFullYear()+"-"+String(_now.getMonth()+1).padStart(2,"0");
   const claimed=S.passClaimedMonth===month;
   body.innerHTML=`
    <p class="note">シーズンパスは1ヶ月です。報酬を受け取ることができます。</p>
@@ -452,7 +477,7 @@ function renderPanel(){
    <h3>SEの音量</h3>
    <input type="range" min="0" max="100" value="${S.settings.se}" oninput="setVol('se',this.value)">
    <h3>コードを入力します</h3>
-   <div class="row"><input type="text" id="codeInput" placeholder="コードを入力してください"><button class="btn" onclick="redeemCode()">使用します</button></div>
+   <div class="row"><input type="text" id="codeInput" placeholder="コードを入力してください" onkeydown="if(event.key==='Enter')redeemCode()"><button class="btn" onclick="redeemCode()">使用します</button></div>
    <p class="note" id="codeMsg">${S.codeUsed?"コードは使用されました。":""}</p>
    <h3>ゲームを初期化します</h3>
    <button class="btn red" onclick="resetGame()">ゲームを初期化します</button>
@@ -478,20 +503,22 @@ function renderPanel(){
 
 /* ================= アクション ================= */
 function buyWeapon(id){
+ if(S.weaponsOwned.includes(id))return;
  const w=weaponById(id);
  if(S.money<w.price){seBad();toast("マニーが足りません。タスクを完了して集めてください。");return;}
  S.money-=w.price;S.weaponsOwned.push(id);
  for(const cat in WEAPONS)if(WEAPONS[cat].items.some(x=>x.id===id))S.equipped[cat]=id;
  save();seBuy();toast(`🎉 ${w.name} を購入しました！`);renderPanel();
 }
-function equipWeapon(cat,id){S.equipped[cat]=id;save();seClick();renderPanel();}
+function equipWeapon(cat,id){if(!S.weaponsOwned.includes(id))return;S.equipped[cat]=id;save();seClick();renderPanel();}
 function buyEmote(id){
+ if(S.emotesOwned.includes(id))return;
  const e=EMOTES.find(x=>x.id===id);
  if(S.money<e.price){seBad();toast("マニーが足りません。タスクを完了して集めてください。");return;}
  S.money-=e.price;S.emotesOwned.push(id);S.emoteEquipped=id;
  save();seBuy();toast(`🎉 ${e.name} を購入しました！`);renderPanel();
 }
-function equipEmote(id){S.emoteEquipped=id;save();seClick();renderPanel();}
+function equipEmote(id){if(!S.emotesOwned.includes(id))return;S.emoteEquipped=id;save();seClick();renderPanel();}
 function claimTask(id){
  const t=TASKS.find(x=>x.id===id);
  if(S.stats[t.key]<t.goal||S.tasksClaimed[id])return;
@@ -499,7 +526,7 @@ function claimTask(id){
  toast(`💴 ${t.reward}マニーを受け取りました！`);renderPanel();
 }
 function claimPass(){
- const month=new Date().toISOString().slice(0,7);
+ const _now=new Date();const month=_now.getFullYear()+"-"+String(_now.getMonth()+1).padStart(2,"0");
  if(S.passClaimedMonth===month)return;
  S.passClaimedMonth=month;S.goodieBags+=1;S.money+=3;save();seBuy();
  toast("🎁 グッディバッグと3マニーを受け取りました！");renderPanel();
@@ -525,7 +552,8 @@ function openBox(kind){
  toast(`${icon} ${name} を獲得しました！`);renderPanel();
 }
 function spinRoulette(){
- if(S.rouletteTickets<=0)return;
+ if(S.rouletteTickets<=0||spinRoulette._busy)return;
+ spinRoulette._busy=true;
  S.rouletteTickets--;save();
  const prizes=[
   {icon:"🎨",label:"ラップボックス",apply:()=>S.boxes.wrap++},
@@ -541,7 +569,7 @@ function spinRoulette(){
  const iv=setInterval(()=>{
   if(face)face.textContent=prizes[n%prizes.length].icon;
   se(500+n*30,0.05);n++;
-  if(n>16){clearInterval(iv);win.apply();save();seBuy();
+  if(n>16){clearInterval(iv);spinRoulette._busy=false;win.apply();save();seBuy();
    if(face)face.textContent=win.icon;
    if(msg)msg.textContent=`🎉 ${win.label} が当たりました！`;
    setTimeout(()=>{if(panelOpen==="backpack")renderPanel();},1600);}
@@ -563,7 +591,9 @@ function redeemCode(){
 }
 function resetGame(){
  if(!confirm("ゲームを初期化しますか？データが消えます。"))return;
- S=defaultSave();save();applyAppearance();seBad();
+ S=defaultSave();save();applyAppearance();
+ if(typeof Battle!=="undefined"&&Battle.state)Battle.state.loadout={main:"assault",sub:"pistol",melee:"fist",utility:"grenade"};
+ seBad();
  toast("ゲームを初期化しました。");renderPanel();
 }
 function startMode(name){
@@ -880,7 +910,7 @@ const npcs=[];
 
 /* ================= 操作 ================= */
 const keys={};
-let started=false,vy=0,onGround=true,crouching=false,sliding=0;
+let started=false,vy=0,onGround=true,crouching=false,sliding=0,slideUsed=false;
 let camYaw=Math.PI,camPitch=0.32,camDist=innerWidth<innerHeight?15.5:11;
 let walkPhase=0,emoteAnim=null,emoteTime=0;
 const isTouch=matchMedia("(pointer:coarse)").matches;
@@ -895,6 +925,11 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>{
  keys[e.code]=false;
  if(e.code==="KeyT")showEmoteMenu(false);
+});
+addEventListener("blur",()=>{
+ for(const k in keys)keys[k]=false;
+ joy.active=false;joy.x=0;joy.y=0;
+ if(typeof Battle!=="undefined"&&Battle.state){Battle.state.firing=false;Battle.state.ads=false;}
 });
 function jump(){
  if(typeof Battle!=="undefined"&&Battle.active){Battle.jump();return;}
@@ -1032,7 +1067,8 @@ function animate(){
  }
  const moving=Math.hypot(mx,mz)>0.12;
  crouching=!!keys.KeyC&&onGround;
- if(crouching&&moving&&sliding<=0)sliding=0.55;
+ if(!keys.KeyC)slideUsed=false;
+ if(crouching&&moving&&sliding<=0&&!slideUsed){sliding=0.55;slideUsed=true;}
  if(sliding>0)sliding-=dt;
  const speed=sliding>0?14:crouching?4.2:9.5; // 常にダッシュ速度
  if(moving){
