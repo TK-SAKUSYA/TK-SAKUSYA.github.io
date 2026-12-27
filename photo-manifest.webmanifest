@@ -1,1 +1,33 @@
-{"name":"フォト","short_name":"フォト","description":"写真・動画を保管・分類・検索できる写真ライブラリ","lang":"ja","id":"./Photo.html","start_url":"./Photo.html","scope":"./Photo.html","display":"standalone","orientation":"any","background_color":"#f8fafd","theme_color":"#f8fafd","icons":[{"src":"photo-icon.svg?v=1","sizes":"any","type":"image/svg+xml","purpose":"any"},{"src":"photo-icon.svg?v=1","sizes":"any","type":"image/svg+xml","purpose":"maskable"}]}
+{
+  "name": "フォト",
+  "short_name": "フォト",
+  "description": "写真・動画を保管・分類・検索できる写真ライブラリ",
+  "lang": "ja",
+  "id": "./Photo.html",
+  "start_url": "./Photo.html",
+  "scope": "./Photo.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafd",
+  "theme_color": "#f8fafd",
+  "icons": [
+    {
+      "src": "data:image/png;base64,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",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "photo-icon.svg?v=1",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "photo-icon.svg?v=1",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
