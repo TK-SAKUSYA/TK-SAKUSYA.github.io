@@ -1018,10 +1018,10 @@ function damagePlayer(amount,opts){
 function explode(pos,dmg,splash,fromPlayer,burn){
  burst(pos,0xff8a3d,26,9);burst(pos,0x555555,14,5);
  se(90,0.5,"sawtooth");B.shake=Math.max(B.shake,0.35);
- const targets=[
-  {pos:chestPos(PPOS()),apply:(d,o)=>damagePlayer(d,o)},
-  {pos:chestPos(B.cpChar.g.position),apply:(d,o)=>damageCP(d,o)}
- ];
+ // 自分の武器では自分にダメージを受けない（CPの自爆もなし）。相手にだけ効く
+ const targets=fromPlayer
+  ?[{pos:chestPos(B.cpChar.g.position),apply:(d,o)=>damageCP(d,o)}]
+  :[{pos:chestPos(PPOS()),apply:(d,o)=>damagePlayer(d,o)}];
  targets.forEach(t=>{
   const dist=t.pos.distanceTo(pos);
   if(dist<splash+1.2&&(dist<1.6||losClear(pos,t.pos))){ // 壁の向こうには効かない
