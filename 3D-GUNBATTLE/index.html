@@ -2165,7 +2165,8 @@ const BUNDLE_ANIM={
   ninja:{amp:.5,speed:13,runAmp:.7,idleAmp:.04,lean:.34,armSpread:.18,armBase:.85,jumpArm:1.2,bob:.03},
   zombie:{amp:.32,speed:5.5,idleAmp:.1,lean:.18,armSpread:.22,armBase:-1.4,jumpArm:1.5,bob:.025},
   hero:{amp:1.05,speed:9,idleAmp:.09,lean:-.1,armSpread:.34,armBase:-.12,jumpArm:2.95,bob:.1},
-  cat:{amp:.7,speed:11.5,idleAmp:.13,lean:.12,armSpread:.52,armBase:-.35,jumpArm:2.4,bob:.13}
+  cat:{amp:.7,speed:11.5,idleAmp:.13,lean:.12,armSpread:.52,armBase:-.35,jumpArm:2.4,bob:.13},
+  gear5:{amp:1.25,speed:12.5,runAmp:1.55,idleAmp:.3,lean:.02,armSpread:.75,armBase:-.2,jumpArm:3.05,bob:.2}
 };
 function bundleAnim(){ const id=saveStats&&saveStats.profile&&saveStats.profile.bundle;
   return BUNDLE_ANIM[id]||BUNDLE_ANIM.normal; }
