@@ -197,7 +197,7 @@ const START_MONEY = 100000;
 let S = null; // セーブ状態
 function newState(shopName, cornerId){
   return { v:1, shopName, money:START_MONEY, rep:50,
-    corners:[cornerId], shelfLv:{}, storeLv:0,
+    corners:[cornerId], shelfLv:{}, storeLv:0, counterLv:0,
     items:[], nextItemId:1,
     staff:{appraiser:0, stocker:0, clerk:0},
     stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0} };
@@ -205,7 +205,16 @@ function newState(shopName, cornerId){
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function loadSave(){
   try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
-    if(s && s.v===1 && Array.isArray(s.corners) && s.corners.length) return s;
+    if(s && s.v===1 && Array.isArray(s.corners) && s.corners.length){
+      // 旧セーブ互換: 後から増えた項目は初期値で補う
+      if(!Number.isFinite(s.counterLv)) s.counterLv=0;
+      if(!s.shelfLv) s.shelfLv={};
+      if(!s.staff) s.staff={appraiser:0,stocker:0,clerk:0};
+      if(!s.stats) s.stats={bought:0,sold:0,sales:0,profit:0,caught:0,escaped:0,claims:0,refused:0};
+      if(!Array.isArray(s.items)) s.items=[];
+      if(!Number.isFinite(s.nextItemId)) s.nextItemId=1;
+      return s;
+    }
   }catch(e){}
   return null;
 }
@@ -215,6 +224,8 @@ const cornerCost = () => 30000 * S.corners.length;             // 2つ目3万、
 const shelfCost = cid => 15000 * ((S.shelfLv[cid]||0)+1);     // 無限に買える
 const storeCost = () => 50000 * (S.storeLv+1);                // 無限に買える
 const staffCost = st => st.base * Math.max(1, S.staff[st.id]); // 雇用=base、強化はレベル比例
+const counterCount = () => 1 + (S.counterLv||0);               // 査定コーナーの数
+const counterCost = () => 40000 * counterCount();             // 2つ目4万、3つ目8万…無限に買える
 
 /* ---------- ブロックスのアバター（読み取り専用） ----------
    同一オリジン localStorage 'br3d-save' の stats.profile を読むだけ。
@@ -277,17 +288,31 @@ function box(parent,w,h,d,color,x,y,z,opts={}){
 }
 const ball=(p,r,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),
   new THREE.MeshStandardMaterial({color:c,roughness:.8,transparent:!!o?.transparent,opacity:o?.opacity??1}));
-  m.position.set(x,y,z); m.castShadow=true; p.add(m); return m;};
+  m.position.set(x,y,z); m.castShadow=!o?.noShadow; if(o?.sx||o?.sy||o?.sz)m.scale.set(o.sx||1,o.sy||1,o.sz||1); p.add(m); return m;};
 const cone=(p,r,h,c,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),
   new THREE.MeshStandardMaterial({color:c,roughness:.85}));
   m.position.set(x,y,z); if(o.rx)m.rotation.x=o.rx; if(o.rz)m.rotation.z=o.rz;
-  m.castShadow=true; p.add(m); return m;};
+  m.castShadow=!o.noShadow; p.add(m); return m;};
 const cyl=(p,r,h,c,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),
   new THREE.MeshStandardMaterial({color:c,roughness:.85,transparent:!!o.transparent,opacity:o.opacity??1,
   emissive:o.emissive||0,emissiveIntensity:o.emissiveIntensity||0}));
   m.position.set(x,y,z); if(o.rx)m.rotation.x=o.rx; if(o.rz)m.rotation.z=o.rz;
-  m.castShadow=true; p.add(m); return m;};
+  m.castShadow=!o.noShadow; p.add(m); return m;};
 
+const torus=(p,r,t,c,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,20),
+  new THREE.MeshStandardMaterial({color:c,roughness:.7}));
+  m.position.set(x,y,z); if(o.rx)m.rotation.x=o.rx; if(o.ry)m.rotation.y=o.ry; if(o.rz)m.rotation.z=o.rz;
+  m.castShadow=!o.noShadow; p.add(m); return m;};
+/* 2点を結ぶ棒（自転車フレーム・ラックのバーなど） */
+function tube(p,x1,y1,z1,x2,y2,z2,r,c){
+  const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2);
+  const len=a.distanceTo(b);
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,8),
+    new THREE.MeshStandardMaterial({color:c,roughness:.7}));
+  m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.sub(a).normalize());
+  m.castShadow=true; p.add(m); return m;
+}
 function textSprite(text, scale=1, bg='#052e16dd', fg='#ffffff'){
   const c=document.createElement('canvas'); c.width=512; c.height=128;
   const x=c.getContext('2d');
@@ -494,8 +519,22 @@ function animateWalk(p, moving, dt, speed=1){
 /* ================= お店 ================= */
 const CORNER_POS = CORNERS.map((c,i)=>({ x:-14 + (i%5)*7, z: i<5 ? -8.6 : -2.2 }));
 const ENTRANCE = {x:0, z:13.5};
-const COUNTER = {x:8.5, z:5.5};          // 査定カウンター（客はここに並ぶ）
-const QUEUE_SPOTS = [0,1,2,3].map(i=>({x:COUNTER.x, z:COUNTER.z+1.8+i*1.7}));
+const COUNTER = {x:8.5, z:5.5};          // 最初の査定カウンター
+/* 査定コーナーの位置。買うたびに店内にカウンターが増え、列が分散する。
+   見た目の置き場所は12か所まで用意し、それ以上は少しずらして重ねる（機能は無限）。 */
+const COUNTER_SPOTS = [
+  {x:8.5,z:5.5},{x:3,z:5.5},{x:-2.5,z:5.5},{x:-8,z:5.5},{x:-13.5,z:5.5},{x:14,z:5.5},
+  {x:11,z:1.4},{x:5.5,z:1.4},{x:0,z:1.4},{x:-5.5,z:1.4},{x:-11,z:1.4},{x:-15.5,z:1.4},
+];
+function counterPos(i){
+  const base=COUNTER_SPOTS[i%COUNTER_SPOTS.length];
+  const lap=Math.floor(i/COUNTER_SPOTS.length);
+  return {x:base.x+lap*.7, z:base.z-lap*.5};
+}
+const queueSpot=(counterIdx,queueIdx)=>{
+  const c=counterPos(counterIdx);
+  return {x:c.x, z:c.z+1.8+Math.min(queueIdx,3)*1.7};
+};
 let storeGroup=null, shelfGroups={}, itemMeshes={};
 const bounds = ()=>({ x:16.5+Math.min(S?S.storeLv:0,6)*.8, zMin:-11.2, zMax:11.2 });
 
@@ -537,13 +576,22 @@ function buildStore(){
   sign.material.depthTest=true;
   sign.position.set(0,5.9,D/2+.4); storeGroup.add(sign);
   box(storeGroup,W*.7,.35,.4,trimC,0,5.1,D/2+.2);
-  // 査定カウンター＆レジ
-  box(storeGroup,5,1.15,1.4,0x92400e,COUNTER.x,.58,COUNTER.z);
-  box(storeGroup,5.3,.16,1.7,0xf59e0b,COUNTER.x,1.22,COUNTER.z);
-  const cs=textSprite('査定コーナー',.8); cs.position.set(COUNTER.x,3.1,COUNTER.z);
-  storeGroup.add(cs);
-  box(storeGroup,.9,.8,.9,0x1f2937,COUNTER.x-1.6,1.7,COUNTER.z);
-  box(storeGroup,.7,.5,.1,0x4ade80,COUNTER.x-1.6,1.95,COUNTER.z-.46,{emissive:0x4ade80,emissiveIntensity:.5,noShadow:true});
+  // 査定カウンター＆レジ（拡張で増える）
+  const nCounters=S?counterCount():1;
+  for(let i=0;i<Math.min(nCounters,12);i++){
+    const c=counterPos(i);
+    box(storeGroup,5,1.15,1.4,0x92400e,c.x,.58,c.z);
+    box(storeGroup,5.3,.16,1.7,0xf59e0b,c.x,1.22,c.z);
+    box(storeGroup,5,.5,.12,0x15803d,c.x,.85,c.z+.72,{noShadow:true});
+    const cs=textSprite(i===0?'査定コーナー':'査定コーナー '+(i+1),.8);
+    cs.position.set(c.x,3.1,c.z); storeGroup.add(cs);
+    box(storeGroup,.9,.8,.9,0x1f2937,c.x-1.6,1.7,c.z);
+    box(storeGroup,.7,.5,.1,0x4ade80,c.x-1.6,1.95,c.z-.46,{emissive:0x4ade80,emissiveIntensity:.5,noShadow:true});
+    // カウンター上の小物（タブレット図鑑・はかり）
+    box(storeGroup,.85,.08,.6,0x111827,c.x+.9,1.36,c.z,{rx:-.35,noShadow:true});
+    box(storeGroup,.75,.05,.5,0xbae6fd,c.x+.9,1.39,c.z,{rx:-.35,emissive:0xbae6fd,emissiveIntensity:.35,noShadow:true});
+    box(storeGroup,.8,.14,.8,0xd1d5db,c.x+2,1.37,c.z,{noShadow:true});
+  }
   // 監視カメラ
   for(const [x,z] of [[-W/2+1,-D/2+1],[W/2-1,-D/2+1],[0,D/2-1]]){
     box(storeGroup,.35,.35,.7,0x111827,x,4.2,z);
@@ -571,42 +619,447 @@ function buildStore(){
   });
   refreshItemMeshes();
 }
+/* ================= コーナーの見た目 =================
+   ジャンルごとに棚の形・並ぶ小物・看板を変えて、一目で分かるようにする。
+   小物は影なし（noShadow）で描画負荷を抑える。 */
+const PALETTE=[0xef4444,0xf59e0b,0x22c55e,0x0ea5e9,0xa855f7,0xec4899,0x14b8a6,0xfacc15];
+const pal=i=>PALETTE[((i%PALETTE.length)+PALETTE.length)%PALETTE.length];
+function shelfFrame(g,ox,color,board=0xf3f4f6){
+  box(g,1.9,3.1,.22,color,ox,1.55,-.78);
+  for(let s=0;s<3;s++) box(g,2,.13,1.5,board,ox,.55+s*1.05,0);
+  box(g,.16,3.1,1.5,color,ox-.95,1.55,0);
+  box(g,.16,3.1,1.5,color,ox+.95,1.55,0);
+  box(g,2,.18,1.55,color,ox,3.18,0);
+}
+/* 背表紙・ソフトケース・ディスクケースの列 */
+function caseRow(g,ox,y,z,n,w,h,seed,lean=0){
+  for(let i=0;i<n;i++){
+    const x=ox-.78+i*(1.56/Math.max(1,n-1||1));
+    box(g,w,h*(0.88+((i*37+seed*13)%10)/55),.34,pal(i+seed),x,y+h/2,z,
+      {rz:i===n-1?lean:0,noShadow:true});
+  }
+}
+function guitarProp(g,x,y,z,color,scale=1,rz=.18){
+  const gg=new THREE.Group(); gg.position.set(x,y,z); gg.rotation.z=rz; gg.scale.setScalar(scale);
+  ball(gg,.34,color,0,.32,0,{sz:.32,noShadow:true});
+  ball(gg,.26,color,0,.72,0,{sz:.32,noShadow:true});
+  cyl(gg,.11,.06,0x1f2937,0,.62,.1,{rx:Math.PI/2,noShadow:true});
+  box(gg,.13,1.05,.09,0x92400e,0,1.35,0,{noShadow:true});
+  box(gg,.2,.3,.11,0x78350f,0,1.95,0,{noShadow:true});
+  g.add(gg); return gg;
+}
+function bikeProp(g,x,z,color,ry=0,scale=1){
+  const b=new THREE.Group(); b.position.set(x,0,z); b.rotation.y=ry; b.scale.setScalar(scale);
+  for(const wx of [-.62,.62]){
+    torus(b,.42,.055,0x1f2937,wx,.42,0,{noShadow:true});
+    cyl(b,.07,.09,0xd1d5db,wx,.42,0,{rx:Math.PI/2,noShadow:true});
+    for(let i=0;i<3;i++) tube(b,wx-.38,.42,0,wx+.38,.42,0,.02,0x9ca3af),
+      b.children[b.children.length-1].rotation.z=i*Math.PI/3;
+  }
+  tube(b,-.62,.42,0,-.12,1.02,0,.045,color);
+  tube(b,-.12,1.02,0,.42,.98,0,.045,color);
+  tube(b,.42,.98,0,.62,.42,0,.045,color);
+  tube(b,-.62,.42,0,.05,.45,0,.045,color);
+  tube(b,.05,.45,0,-.12,1.02,0,.045,color);
+  tube(b,.05,.45,0,.42,.98,0,.04,color);
+  box(b,.42,.1,.24,0x374151,-.18,1.1,0,{noShadow:true});           // サドル
+  tube(b,.42,.98,0,.5,1.22,0,.04,0x374151);
+  tube(b,.5,1.22,-.3,.5,1.22,.3,.035,0x374151);                    // ハンドル
+  cyl(b,.13,.07,0xd1d5db,.05,.45,.06,{rx:Math.PI/2,noShadow:true});// ペダル
+  g.add(b); return b;
+}
+function figureProp(g,x,y,z,color,seed=0){
+  box(g,.3,.42,.24,color,x,y+.21,z,{noShadow:true});
+  ball(g,.17,0xf1c27d,x,y+.58,z,{noShadow:true});
+  box(g,.36,.14,.36,pal(seed+3),x,y+.72,z,{noShadow:true});
+  box(g,.12,.34,.12,color,x-.24,y+.24,z,{rz:.25,noShadow:true});
+  box(g,.12,.34,.12,color,x+.24,y+.24,z,{rz:-.25,noShadow:true});
+  cyl(g,.24,.05,0x1f2937,x,y+.03,z,{noShadow:true});
+}
+function cornerUnit(corner,g,ox,u){
+  const c=corner.color;
+  switch(corner.id){
+    case 'game':{
+      shelfFrame(g,ox,0x312e81,0x1f2937);
+      box(g,1.9,.1,.08,0x22d3ee,ox,3.02,-.62,{emissive:0x22d3ee,emissiveIntensity:.9,noShadow:true});
+      caseRow(g,ox,.62,-.35,7,.17,.62,u*3);
+      caseRow(g,ox,1.67,-.35,7,.17,.62,u*3+2);
+      // ゲーム機＋コントローラー
+      box(g,.95,.22,.7,0x111827,ox-.35,2.83,-.1,{noShadow:true});
+      box(g,.8,.06,.1,0x22d3ee,ox-.35,2.95,.28,{emissive:0x22d3ee,emissiveIntensity:.8,noShadow:true});
+      box(g,.62,.18,.4,0x374151,ox+.55,2.81,.15,{noShadow:true});
+      ball(g,.09,0xef4444,ox+.38,2.94,.15,{noShadow:true});
+      ball(g,.09,0x0ea5e9,ox+.72,2.94,.15,{noShadow:true});
+      break;}
+    case 'gadget':{
+      shelfFrame(g,ox,0xe0f2fe,0xffffff);
+      box(g,1.9,.1,.08,0x0ea5e9,ox,3.02,-.62,{emissive:0x0ea5e9,emissiveIntensity:.7,noShadow:true});
+      for(let i=0;i<4;i++){ // スマホの列（画面が光る）
+        const x=ox-.66+i*.44;
+        box(g,.34,.68,.07,0x111827,x,.98,-.25,{rx:-.22,noShadow:true});
+        box(g,.28,.58,.03,pal(i+u),x,1.0,-.2,{rx:-.22,emissive:pal(i+u),emissiveIntensity:.45,noShadow:true});
+      }
+      for(let i=0;i<3;i++){ // タブレット
+        const x=ox-.55+i*.55;
+        box(g,.46,.62,.06,0x1f2937,x,2.02,-.3,{rx:-.2,noShadow:true});
+        box(g,.38,.52,.03,0xbae6fd,x,2.04,-.25,{rx:-.2,emissive:0xbae6fd,emissiveIntensity:.4,noShadow:true});
+      }
+      box(g,.5,.34,.4,0xffffff,ox-.5,2.9,0,{noShadow:true});      // イヤホンケース
+      ball(g,.11,0xffffff,ox-.62,3.14,0,{noShadow:true});
+      ball(g,.11,0xffffff,ox-.38,3.14,0,{noShadow:true});
+      torus(g,.2,.06,0x111827,ox+.5,2.95,0,{noShadow:true});     // スマートウォッチ
+      box(g,.24,.3,.08,0x0ea5e9,ox+.5,3.16,0,{emissive:0x0ea5e9,emissiveIntensity:.5,noShadow:true});
+      break;}
+    case 'hobby':{
+      shelfFrame(g,ox,0xfbcfe8,0xfff1f2);
+      figureProp(g,ox-.55,.62,-.2,pal(u),u);
+      figureProp(g,ox+.05,.62,-.25,pal(u+2),u+2);
+      // ぬいぐるみ
+      ball(g,.3,0xf9a8d4,ox+.62,.92,-.15,{noShadow:true});
+      ball(g,.13,0xf9a8d4,ox+.42,1.2,-.15,{noShadow:true});
+      ball(g,.13,0xf9a8d4,ox+.82,1.2,-.15,{noShadow:true});
+      ball(g,.07,0x1f2937,ox+.52,.98,.12,{noShadow:true});
+      ball(g,.07,0x1f2937,ox+.72,.98,.12,{noShadow:true});
+      figureProp(g,ox-.5,1.67,-.2,pal(u+4),u+4);
+      caseRow(g,ox+.35,1.67,-.4,4,.2,.55,u+5);                    // カード/プラモ箱
+      box(g,.85,.6,.6,pal(u+1),ox-.4,3.02,-.1,{noShadow:true});   // プラモデル箱
+      box(g,.7,.42,.05,0xffffff,ox-.4,3.04,.22,{noShadow:true});
+      ball(g,.26,0xfacc15,ox+.58,2.98,0,{noShadow:true});         // ボール型グッズ
+      break;}
+    case 'clothes':{
+      // ハンガーラック
+      for(const s of [-1,1]){
+        cyl(g,.05,2.9,0x9ca3af,ox+s*.88,1.45,-.2,{noShadow:true});
+        box(g,.5,.09,.9,0x6b7280,ox+s*.88,.05,-.2,{noShadow:true});
+      }
+      tube(g,ox-.88,2.85,-.2,ox+.88,2.85,-.2,.045,0xd1d5db);
+      box(g,1.9,.5,.22,c,ox,3.15,-.55,{noShadow:true});
+      for(let i=0;i<5;i++){ // 吊るした服
+        const x=ox-.68+i*.34, col=pal(i+u*2);
+        tube(g,x,2.85,-.2,x,2.62,-.2,.02,0x6b7280);
+        box(g,.3,.95,.14,col,x,2.12,-.2,{noShadow:true});
+        box(g,.14,.5,.13,col,x-.2,2.32,-.2,{rz:.5,noShadow:true});
+        box(g,.14,.5,.13,col,x+.2,2.32,-.2,{rz:-.5,noShadow:true});
+      }
+      for(let i=0;i<3;i++) // たたんだ服の山
+        box(g,.62,.16,.5,pal(i+u+3),ox-.45,.7+i*.17,.15,{noShadow:true});
+      for(const s of [-1,1]){ // スニーカー
+        box(g,.24,.16,.62,0xffffff,ox+.45+s*.17,.68,.1,{noShadow:true});
+        box(g,.25,.1,.3,pal(u+1),ox+.45+s*.17,.8,-.05,{noShadow:true});
+      }
+      box(g,.55,.7,.2,pal(u+6),ox+.55,1.35,.25,{noShadow:true});  // バッグ
+      torus(g,.2,.04,0x92400e,ox+.55,1.85,.25,{noShadow:true});
+      break;}
+    case 'books':{
+      shelfFrame(g,ox,0x92400e,0xb45309);
+      caseRow(g,ox,.62,-.4,10,.13,.78,u,0.16);
+      caseRow(g,ox,1.67,-.4,10,.13,.72,u+3,-0.14);
+      for(let i=0;i<4;i++) // 横積みの本
+        box(g,.72,.13,.52,pal(i+u+2),ox-.42,2.79+i*.14,-.15,{ry:(i%2?.07:-.07),noShadow:true});
+      box(g,.5,.68,.1,0xffffff,ox+.55,3.06,-.3,{rx:-.15,noShadow:true}); // 画集
+      box(g,.4,.55,.04,pal(u),ox+.55,3.07,-.24,{rx:-.15,noShadow:true});
+      break;}
+    case 'cd':{
+      shelfFrame(g,ox,0x164e63,0x0e7490);
+      caseRow(g,ox,.62,-.4,9,.14,.55,u);
+      caseRow(g,ox,1.67,-.4,9,.14,.55,u+4);
+      for(let i=0;i<3;i++){ // ディスク
+        const x=ox-.55+i*.55;
+        cyl(g,.27,.04,0xe5e7eb,x,3.0,-.3,{rx:Math.PI/2-.25,noShadow:true});
+        cyl(g,.09,.05,pal(i+u),x,3.0,-.27,{rx:Math.PI/2-.25,noShadow:true});
+      }
+      torus(g,.3,.07,0x111827,ox+.62,2.35,.35,{noShadow:true});   // ヘッドホン
+      cyl(g,.15,.12,0x374151,ox+.34,2.12,.35,{rz:Math.PI/2,noShadow:true});
+      cyl(g,.15,.12,0x374151,ox+.9,2.12,.35,{rz:Math.PI/2,noShadow:true});
+      break;}
+    case 'music':{
+      shelfFrame(g,ox,0x450a0a,0x7f1d1d);
+      guitarProp(g,ox-.55,.55,-.15,0xdc2626,1.05);
+      guitarProp(g,ox+.15,.55,-.35,0xf59e0b,.9,-.15);
+      // 電子キーボード
+      box(g,1.15,.16,.42,0x111827,ox+.35,1.85,.1,{noShadow:true});
+      for(let i=0;i<7;i++) box(g,.11,.05,.3,0xffffff,ox-.12+i*.16,1.95,.12,{noShadow:true});
+      for(const s of [-1,1]) tube(g,ox+.35+s*.45,1.77,.1,ox+.35+s*.6,1.1,.1,.03,0x374151);
+      // トランペット
+      tube(g,ox-.75,2.95,.1,ox-.1,2.95,.1,.05,0xfbbf24);
+      cone(g,.2,.42,0xfbbf24,ox+.12,2.95,.1,{rz:-Math.PI/2,noShadow:true});
+      for(let i=0;i<3;i++) cyl(g,.05,.16,0xf59e0b,ox-.55+i*.18,3.08,.1,{noShadow:true});
+      ball(g,.3,0xffffff,ox+.68,2.95,-.2,{sy:.75,noShadow:true}); // ドラム
+      cyl(g,.31,.3,0xdc2626,ox+.68,2.82,-.2,{noShadow:true});
+      break;}
+    case 'furniture':{
+      box(g,2,.14,1.7,0xd6c7b2,ox,.07,0,{noShadow:true});
+      if(u%3===0){
+        // 冷蔵庫＋洗濯機
+        box(g,.92,2.5,.85,0xe5e7eb,ox-.5,1.32,-.3);
+        box(g,.94,.06,.87,0x9ca3af,ox-.5,1.95,-.3,{noShadow:true});
+        box(g,.08,.8,.08,0x6b7280,ox-.12,1.55,.16,{noShadow:true});
+        box(g,.92,1.35,.85,0xf3f4f6,ox+.52,.75,-.3);
+        cyl(g,.34,.08,0x374151,ox+.52,.72,.16,{rx:Math.PI/2,noShadow:true});
+        cyl(g,.26,.09,0xbae6fd,ox+.52,.72,.17,{rx:Math.PI/2,transparent:true,opacity:.7,noShadow:true});
+        box(g,.7,.22,.05,0x111827,ox+.52,1.28,.14,{noShadow:true});
+        box(g,.8,.5,.6,0xffffff,ox+.52,1.72,-.3,{noShadow:true}); // 電子レンジ
+        box(g,.55,.36,.04,0x1f2937,ox+.42,1.72,.02,{noShadow:true});
+      }else if(u%3===1){
+        // ソファ＋ランプ
+        box(g,1.8,.55,.95,0x0ea5e9,ox,.55,-.2);
+        box(g,1.8,.95,.28,0x0284c7,ox,1.15,-.62);
+        box(g,.3,.75,.95,0x0284c7,ox-.78,.85,-.2);
+        box(g,.3,.75,.95,0x0284c7,ox+.78,.85,-.2);
+        box(g,.5,.5,.16,0xfacc15,ox-.35,1.0,-.42,{rz:.2,noShadow:true});
+        cyl(g,.05,1.7,0x374151,ox+.8,1.6,.55,{noShadow:true});
+        cone(g,.34,.45,0xfde68a,ox+.8,2.6,.55,{noShadow:true});
+      }else{
+        // テレビ＋机
+        box(g,1.7,1.05,.12,0x111827,ox,1.75,-.45);
+        box(g,1.55,.9,.04,0x38bdf8,ox,1.75,-.38,{emissive:0x38bdf8,emissiveIntensity:.55,noShadow:true});
+        box(g,.5,.5,.4,0x374151,ox,.95,-.45,{noShadow:true});
+        box(g,1.7,.12,.8,0xb45309,ox,.62,.35,{noShadow:true});
+        for(const sx of [-1,1])for(const sz of [-1,1])
+          box(g,.1,.6,.1,0x92400e,ox+sx*.75,.3,.35+sz*.3,{noShadow:true});
+      }
+      break;}
+    case 'sports':{
+      shelfFrame(g,ox,0x14532d,0x16a34a);
+      // ボールの山
+      ball(g,.3,0xf97316,ox-.55,.92,-.2,{noShadow:true});
+      ball(g,.3,0xffffff,ox+.05,.92,-.25,{noShadow:true});
+      ball(g,.28,0x22c55e,ox-.25,1.42,-.22,{noShadow:true});
+      ball(g,.26,0xfacc15,ox+.6,.88,-.2,{noShadow:true});
+      box(g,1.7,.5,.08,0xffffff,ox,1.35,.32,{transparent:true,opacity:.35,noShadow:true});
+      // ラケット2本
+      for(const [x,col,rz] of [[ox-.45,0xdc2626,.25],[ox+.3,0x2563eb,-.2]]){
+        torus(g,.34,.045,col,x,2.25,-.35,{rz,noShadow:true});
+        tube(g,x-Math.sin(rz)*.34,1.92,-.35,x-Math.sin(rz)*.75,1.55,-.35,.04,0x92400e);
+      }
+      // バット＋グローブ
+      tube(g,ox+.72,2.7,-.3,ox+.45,1.75,-.3,.07,0xd6a35c);
+      ball(g,.26,0x92400e,ox-.6,2.95,-.2,{sy:.8,noShadow:true});
+      box(g,.7,.45,.5,0x0ea5e9,ox+.35,2.95,-.25,{noShadow:true}); // クーラーボックス
+      break;}
+    case 'bike':{
+      box(g,2.1,.14,1.9,0xbfdbfe,ox,.07,0,{noShadow:true});
+      box(g,2,.45,.2,c,ox,3.0,-.7,{noShadow:true});
+      bikeProp(g,ox-.15,.15,pal(u),.12,1.15);
+      if(u>0) bikeProp(g,ox+.35,-.55,pal(u+3),-.08,.95);
+      ball(g,.3,0xef4444,ox-.72,2.55,-.5,{sy:.72,noShadow:true}); // ヘルメット
+      box(g,.62,.1,.62,0xffffff,ox-.72,2.42,-.5,{noShadow:true});
+      torus(g,.34,.06,0x1f2937,ox+.68,2.5,-.55,{noShadow:true});  // 予備タイヤ
+      break;}
+    default: shelfFrame(g,ox,c);
+  }
+}
 function buildShelf(corner, pos){
   const g=new THREE.Group(); g.position.set(pos.x,0,pos.z);
   const lv=S.shelfLv[corner.id]||0;
-  const units=1+Math.min(lv,3); // 棚拡張で棚ユニットが増える（見た目上限3）
-  for(let u=0;u<units;u++){
-    const ox=(u-(units-1)/2)*2.1;
-    box(g,1.9,3.1,.25,corner.color,ox,1.55,-.75);
-    for(let s=0;s<3;s++) box(g,2,.14,1.5,0xf3f4f6,ox,.55+s*1.05,0);
-    box(g,.16,3.1,1.5,corner.color,ox-.95,1.55,0);
-    box(g,.16,3.1,1.5,corner.color,ox+.95,1.55,0);
-  }
-  const sign=textSprite(corner.name+'コーナー'+(lv>0?' Lv'+(lv+1):''),.85);
-  sign.position.set(0,3.85,0); g.add(sign);
+  const units=1+Math.min(lv,2); // 棚拡張でユニットが増える（見た目上限3、横幅が区画に収まる）
+  // コーナーのカーペット（色で区画が分かる）
+  box(g,Math.max(2.6,units*2.15),.07,2.6,corner.color,0,.035,.35,{noShadow:true});
+  box(g,Math.max(2.6,units*2.15),.09,.28,0xffffff,0,.045,1.55,{noShadow:true});
+  for(let u=0;u<units;u++) cornerUnit(corner,g,(u-(units-1)/2)*2.1,u);
+  const sign=textSprite(corner.emoji+' '+corner.name+'コーナー'+(lv>0?' Lv'+(lv+1):''),.85);
+  sign.position.set(0,3.95,0); g.add(sign);
   storeGroup.add(g);
   shelfGroups[corner.id]=g;
 }
-/* 棚の商品を3D表示（最大12個まで見せる） */
+/* 棚に並ぶ商品そのものの見た目（ジャンル・商品名に合わせる） */
+function makeItemMesh(item){
+  const m=new THREE.Group();
+  const hue=pal(item.id);
+  const n=item.name;
+  switch(item.corner){
+    case 'game':
+      if(n.includes('コントローラー')){
+        box(m,.78,.24,.5,0x374151,0,0,0,{noShadow:true});
+        ball(m,.11,0xef4444,-.2,.16,0,{noShadow:true});
+        ball(m,.11,0x0ea5e9,.2,.16,0,{noShadow:true});
+      }else if(n.includes('キーボード')){
+        box(m,.95,.14,.42,0x111827,0,0,0,{noShadow:true});
+        for(let i=0;i<5;i++) box(m,.13,.06,.3,pal(i),-.34+i*.17,.1,0,{noShadow:true});
+      }else if(n.includes('携帯')){
+        box(m,.95,.55,.12,0x1f2937,0,0,0,{noShadow:true});
+        box(m,.55,.4,.04,0x38bdf8,0,0,.08,{emissive:0x38bdf8,emissiveIntensity:.5,noShadow:true});
+        ball(m,.07,0xef4444,.38,.12,.08,{noShadow:true});
+      }else if(n.includes('ゲーム機')){
+        box(m,.85,.3,.65,0x111827,0,0,0,{noShadow:true});
+        box(m,.7,.07,.1,0x22d3ee,0,.18,.3,{emissive:0x22d3ee,emissiveIntensity:.8,noShadow:true});
+      }else{ // ソフトケース
+        box(m,.55,.78,.14,hue,0,0,0,{noShadow:true});
+        box(m,.44,.6,.04,0xffffff,0,.02,.09,{noShadow:true});
+        box(m,.44,.2,.05,hue,0,.22,.1,{noShadow:true});
+      }
+      break;
+    case 'gadget':
+      if(n.includes('ノートパソコン')){
+        box(m,.9,.08,.62,0x9ca3af,0,-.25,.08,{noShadow:true});
+        box(m,.9,.62,.06,0x1f2937,0,.05,-.22,{rx:-.25,noShadow:true});
+        box(m,.78,.5,.03,0xbae6fd,0,.06,-.18,{rx:-.25,emissive:0xbae6fd,emissiveIntensity:.45,noShadow:true});
+      }else if(n.includes('イヤホン')){
+        box(m,.55,.45,.45,0xffffff,0,-.1,0,{noShadow:true});
+        ball(m,.13,0xffffff,-.14,.22,0,{noShadow:true});
+        ball(m,.13,0xffffff,.14,.22,0,{noShadow:true});
+      }else if(n.includes('ウォッチ')){
+        torus(m,.3,.08,0x111827,0,0,0,{noShadow:true});
+        box(m,.36,.44,.1,0x0ea5e9,0,.3,0,{emissive:0x0ea5e9,emissiveIntensity:.5,noShadow:true});
+      }else if(n.includes('カメラ')){
+        box(m,.85,.55,.45,0x1f2937,0,0,0,{noShadow:true});
+        cyl(m,.2,.3,0x374151,0,0,.35,{rx:Math.PI/2,noShadow:true});
+        cyl(m,.13,.32,0x38bdf8,0,0,.36,{rx:Math.PI/2,emissive:0x38bdf8,emissiveIntensity:.4,noShadow:true});
+      }else{ // スマホ/タブレット
+        const w=n.includes('タブレット')?.72:.5, h=n.includes('タブレット')?.85:.95;
+        box(m,w,h,.09,0x111827,0,0,0,{rx:-.15,noShadow:true});
+        box(m,w-.12,h-.14,.04,hue,0,.02,.06,{rx:-.15,emissive:hue,emissiveIntensity:.45,noShadow:true});
+      }
+      break;
+    case 'hobby':
+      if(n.includes('ぬいぐるみ')){
+        ball(m,.36,hue,0,-.05,0,{noShadow:true});
+        ball(m,.15,hue,-.26,.3,0,{noShadow:true});
+        ball(m,.15,hue,.26,.3,0,{noShadow:true});
+        ball(m,.07,0x1f2937,-.13,.02,.32,{noShadow:true});
+        ball(m,.07,0x1f2937,.13,.02,.32,{noShadow:true});
+      }else if(n.includes('ラジコン')){
+        box(m,.95,.28,.55,hue,0,-.08,0,{noShadow:true});
+        box(m,.5,.26,.48,0x1f2937,-.05,.18,0,{noShadow:true});
+        for(const sx of [-1,1])for(const sz of [-1,1])
+          cyl(m,.15,.1,0x111827,sx*.34,-.26,sz*.3,{rx:Math.PI/2,noShadow:true});
+      }else if(n.includes('カード')||n.includes('ボード')){
+        box(m,.7,.9,.12,hue,0,0,0,{rz:.08,noShadow:true});
+        box(m,.55,.72,.04,0xffffff,0,0,.08,{rz:.08,noShadow:true});
+        ball(m,.16,0xfacc15,0,.1,.12,{noShadow:true});
+      }else if(n.includes('プラモデル')){
+        box(m,.85,.65,.5,hue,0,0,0,{noShadow:true});
+        box(m,.7,.48,.04,0xffffff,0,0,.27,{noShadow:true});
+        figureProp(m,0,-.32,.3,0x374151,item.id);
+      }else figureProp(m,0,-.42,0,hue,item.id);
+      break;
+    case 'clothes':
+      if(n.includes('スニーカー')){
+        for(const s of [-1,1]){
+          box(m,.3,.2,.8,0xffffff,s*.2,-.2,0,{noShadow:true});
+          box(m,.32,.14,.4,hue,s*.2,-.04,-.12,{noShadow:true});
+        }
+      }else if(n.includes('バッグ')){
+        box(m,.7,.8,.28,hue,0,-.1,0,{noShadow:true});
+        torus(m,.24,.05,0x92400e,0,.48,0,{noShadow:true});
+      }else if(n.includes('帽子')){
+        ball(m,.4,hue,0,-.12,0,{sy:.62,noShadow:true});
+        cyl(m,.55,.06,hue,0,-.3,.1,{noShadow:true});
+      }else{ // 服（ハンガー付き）
+        tube(m,0,.62,0,0,.42,0,.025,0x6b7280);
+        box(m,.62,.85,.16,hue,0,-.05,0,{noShadow:true});
+        box(m,.2,.55,.15,hue,-.4,.08,0,{rz:.5,noShadow:true});
+        box(m,.2,.55,.15,hue,.4,.08,0,{rz:-.5,noShadow:true});
+      }
+      break;
+    case 'books':
+      for(let i=0;i<4;i++)
+        box(m,.78-i*.05,.15,.55,pal(item.id+i),0,-.32+i*.16,0,{ry:(i%2?.08:-.08),noShadow:true});
+      box(m,.6,.1,.45,0xffffff,0,.36,0,{noShadow:true});
+      break;
+    case 'cd':
+      if(n.includes('レコード')){
+        cyl(m,.48,.05,0x111827,0,0,0,{rx:Math.PI/2-.2,noShadow:true});
+        cyl(m,.17,.06,hue,0,.02,.03,{rx:Math.PI/2-.2,noShadow:true});
+      }else{
+        box(m,.68,.68,.1,hue,0,0,0,{noShadow:true});
+        cyl(m,.26,.04,0xe5e7eb,0,0,.08,{rx:Math.PI/2,noShadow:true});
+        cyl(m,.09,.05,hue,0,0,.09,{rx:Math.PI/2,noShadow:true});
+      }
+      break;
+    case 'music':
+      if(n.includes('キーボード')){
+        box(m,1.0,.16,.42,0x111827,0,-.1,0,{noShadow:true});
+        for(let i=0;i<6;i++) box(m,.12,.05,.3,0xffffff,-.4+i*.16,0,.02,{noShadow:true});
+      }else if(n.includes('トランペット')){
+        tube(m,-.5,.05,0,.25,.05,0,.06,0xfbbf24);
+        cone(m,.24,.45,0xfbbf24,.48,.05,0,{rz:-Math.PI/2,noShadow:true});
+        for(let i=0;i<3;i++) cyl(m,.06,.2,0xf59e0b,-.3+i*.2,.2,0,{noShadow:true});
+      }else if(n.includes('ドラム')){
+        cyl(m,.45,.42,0xdc2626,0,-.15,0,{noShadow:true});
+        cyl(m,.46,.06,0xffffff,0,.09,0,{noShadow:true});
+        tube(m,-.5,.45,.2,.1,.18,0,.03,0xd6a35c);
+        tube(m,.5,.45,.2,-.1,.18,0,.03,0xd6a35c);
+      }else if(n.includes('バイオリン')){
+        ball(m,.34,0xb45309,0,-.2,0,{sz:.4,noShadow:true});
+        ball(m,.25,0xb45309,0,.18,0,{sz:.4,noShadow:true});
+        box(m,.11,.8,.08,0x78350f,0,.75,0,{rz:.15,noShadow:true});
+      }else guitarProp(m,0,-.55,0,hue,.62,.12); // ギター/ウクレレ
+      break;
+    case 'furniture':
+      if(n.includes('冷蔵庫')){
+        box(m,.7,1.05,.62,0xe5e7eb,0,0,0,{noShadow:true});
+        box(m,.72,.05,.64,0x9ca3af,0,.25,0,{noShadow:true});
+        box(m,.07,.5,.07,0x6b7280,.28,.05,.34,{noShadow:true});
+      }else if(n.includes('洗濯機')){
+        box(m,.75,.85,.65,0xf3f4f6,0,-.05,0,{noShadow:true});
+        cyl(m,.27,.07,0x374151,0,-.1,.34,{rx:Math.PI/2,noShadow:true});
+        cyl(m,.2,.08,0xbae6fd,0,-.1,.35,{rx:Math.PI/2,transparent:true,opacity:.7,noShadow:true});
+      }else if(n.includes('ソファ')){
+        box(m,1.0,.4,.6,hue,0,-.2,0,{noShadow:true});
+        box(m,1.0,.6,.2,hue,0,.18,-.24,{noShadow:true});
+        box(m,.2,.55,.6,hue,-.45,0,0,{noShadow:true});
+        box(m,.2,.55,.6,hue,.45,0,0,{noShadow:true});
+      }else if(n.includes('テレビ')){
+        box(m,1.0,.62,.09,0x111827,0,.08,0,{noShadow:true});
+        box(m,.9,.52,.04,0x38bdf8,0,.08,.06,{emissive:0x38bdf8,emissiveIntensity:.55,noShadow:true});
+        box(m,.4,.12,.3,0x374151,0,-.32,0,{noShadow:true});
+      }else if(n.includes('電子レンジ')){
+        box(m,.85,.55,.6,0xffffff,0,0,0,{noShadow:true});
+        box(m,.55,.4,.04,0x1f2937,-.1,0,.32,{noShadow:true});
+      }else{ // 机
+        box(m,.95,.1,.6,0xb45309,0,.22,0,{noShadow:true});
+        for(const sx of [-1,1])for(const sz of [-1,1])
+          box(m,.09,.55,.09,0x92400e,sx*.4,-.08,sz*.22,{noShadow:true});
+      }
+      break;
+    case 'sports':
+      if(n.includes('ボール')){
+        ball(m,.42,0xffffff,0,0,0,{noShadow:true});
+        ball(m,.16,0x111827,0,.18,.36,{noShadow:true});
+        ball(m,.14,0x111827,-.32,-.15,.25,{noShadow:true});
+        ball(m,.14,0x111827,.32,-.15,.25,{noShadow:true});
+      }else if(n.includes('ラケット')){
+        torus(m,.4,.05,hue,0,.22,0,{noShadow:true});
+        for(let i=-1;i<=1;i++) tube(m,i*.2,-.12,0,i*.2,.56,0,.015,0xd1d5db);
+        tube(m,0,-.18,0,0,-.62,0,.05,0x92400e);
+      }else if(n.includes('スノーボード')){
+        box(m,.42,1.15,.08,hue,0,0,0,{rz:.18,noShadow:true});
+        box(m,.3,.14,.12,0x111827,-.08,.15,.08,{rz:.18,noShadow:true});
+        box(m,.3,.14,.12,0x111827,.08,-.3,.08,{rz:.18,noShadow:true});
+      }else if(n.includes('テント')){
+        cone(m,.62,.85,hue,0,-.05,0,{noShadow:true});
+        box(m,.34,.45,.06,0x1f2937,0,-.22,.5,{noShadow:true});
+      }else if(n.includes('グローブ')){
+        ball(m,.42,0x92400e,0,0,0,{sy:.85,sz:.6,noShadow:true});
+        for(let i=0;i<3;i++) box(m,.16,.4,.14,0xb45309,-.24+i*.24,.42,0,{rz:(i-1)*.2,noShadow:true});
+      }else ball(m,.4,hue,0,0,0,{noShadow:true});
+      break;
+    case 'bike':
+      bikeProp(m,0,0,hue,.1,.72);
+      m.children[0].position.y=-.45;
+      break;
+    default:
+      box(m,.72,.62,.72,hue,0,0,0,{noShadow:true});
+  }
+  return m;
+}
+/* 棚の商品を3D表示（1コーナー最大12個まで見せる） */
 function refreshItemMeshes(){
   for(const id in itemMeshes){ const m=itemMeshes[id]; m.parent?.remove(m); }
   itemMeshes={};
   if(!S) return;
   for(const cid of S.corners){
     const g=shelfGroups[cid]; if(!g) continue;
-    const corner=cornerById(cid);
+    const units=1+Math.min(S.shelfLv[cid]||0,2);
     shelfItems(cid).slice(0,12).forEach((item,i)=>{
-      const lv=Math.min(S.shelfLv[cid]||0,3), units=1+lv;
       const perUnit=4, u=Math.min(units-1, Math.floor(i/perUnit));
       const ox=(u-(units-1)/2)*2.1;
-      const slot=i%perUnit, sx=ox-.48+(slot%2)*.96, sy=.95+Math.floor(slot/2)*1.05;
-      const m=new THREE.Group();
-      const hue=[0xef4444,0xf59e0b,0x22c55e,0x0ea5e9,0xa855f7,0xec4899][item.id%6];
-      box(m,.72,.62,.72,hue,0,0,0);
-      box(m,.76,.14,.76,0xffffff,0,.36,0);
+      const slot=i%perUnit, sx=ox-.48+(slot%2)*.96, sy=1.02+Math.floor(slot/2)*1.05;
+      const m=makeItemMesh(item);
       const tag=textSprite(yen(item.sellPrice||0),.38,'#ffffffee','#b91c1c');
-      tag.position.set(0,.78,.2); m.add(tag);
-      m.position.set(sx,sy,0);
+      tag.position.set(0,.82,.25); m.add(tag);
+      m.position.set(sx,sy,.32);
       g.add(m); itemMeshes[item.id]=m;
     });
   }
@@ -697,11 +1150,16 @@ function spawnNPC(kind, tag){
   npcs.push(npc);
   return npc;
 }
-function npcBubble(npc,text,color='#ffffff'){
-  if(npc.bubble) npc.person.group.remove(npc.bubble);
-  npc.bubble=textSprite(text,.85,'#fffffff0','#1f2937');
-  npc.bubble.position.y=4.7; npc.person.group.add(npc.bubble);
-  npc.bubbleT=2.6;
+function personBubble(person,text,dur=2.6,scale=.72){
+  if(person._bubble) person.group.remove(person._bubble);
+  const b=textSprite(text,scale,'#fffffff0','#1f2937');
+  b.position.y=4.55; person.group.add(b);
+  person._bubble=b; person._bubbleT=dur;
+  return b;
+}
+function npcBubble(npc,text,dur=2.6){
+  npc.bubble=personBubble(npc.person,text,dur);
+  npc.bubbleT=dur;
 }
 function moveNPC(npc,dt){
   const p=npc.person.group.position;
@@ -723,6 +1181,21 @@ function removeNPC(npc){
 }
 const sellersWaiting=()=>npcs.filter(n=>n.kind==='seller'&&n.state==='queue');
 const sellersInLine=()=>npcs.filter(n=>n.kind==='seller'&&(n.state==='queue'||n.state==='toQueue'));
+const queueOf=ci=>sellersInLine().filter(n=>n.data.counter===ci);
+/* 一番短い列の査定コーナーを選ぶ */
+function shortestCounter(){
+  let best=0,bestN=Infinity;
+  for(let i=0;i<counterCount();i++){ const n=queueOf(i).length;
+    if(n<bestN){bestN=n;best=i;} }
+  return best;
+}
+/* 列の先頭（査定できる人）かどうか */
+const isQueueFront=npc=>queueOf(npc.data.counter)[0]===npc;
+/* カウンター追加時などに列を均等に振り直す（交渉中の人は除く） */
+function rebalanceQueues(){
+  const line=sellersInLine().filter(n=>n!==negTarget&&!n.data.staffTalk);
+  line.forEach((n,i)=>{ n.data.counter=i%counterCount(); });
+}
 
 /* ---- 売りに来たお客様 ---- */
 function makeItemOffer(){
@@ -733,19 +1206,19 @@ function makeItemOffer(){
   return {corner:cid, name, emoji:corner.emoji, stars, market};
 }
 function spawnSeller(forceType){
-  if(sellersInLine().length>=4) return null;
+  if(sellersInLine().length>=4*counterCount()) return null;
   const type=forceType||(Math.random()<.18?'vip':Math.random()<.3?'regular':'normal');
   const item=makeItemOffer();
   if(type==='vip') item.market=round100(item.market*1.3);
   const tag=type==='vip'?'👑 VIP':type==='regular'?'常連':null;
   const npc=spawnNPC('seller',tag);
-  npc.data={type,item,patience:type==='vip'?2:3,waited:0,
+  npc.data={type,item,patience:type==='vip'?2:3,waited:0,counter:shortestCounter(),
     hope:round100(item.market*(type==='vip'?rnd(.95,1.2):rnd(.8,1.05))),
     threshold:round100(item.market*(type==='vip'?rnd(.7,.9):type==='regular'?rnd(.45,.62):rnd(.52,.75)))};
   // 持ち込み商品の箱
   box(npc.person.group,.62,.62,.62,cornerById(item.corner).color,0,1.15,-.62);
   npc.state='toQueue';
-  npc.target={...QUEUE_SPOTS[Math.min(sellersInLine().length-1,3)]};
+  npc.target=queueSpot(npc.data.counter,queueOf(npc.data.counter).length-1);
   return npc;
 }
 /* ---- 買いに来たお客様 ---- */
@@ -786,19 +1259,39 @@ function spawnClaimer(amount){
   return npc;
 }
 
+/* ---- 警察官（捕まった万引き犯を連れて行く） ---- */
+function spawnPolice(thiefNpc){
+  const person=makePerson(null,{skin:0xf1c27d,shirt:0x1e3a8a,pants:0x172554});
+  person.group.position.set(ENTRANCE.x,0,ENTRANCE.z+2.5);
+  // 警察帽
+  box(person.group,.92,.26,.92,0x1e3a8a,0,3.1,0);
+  box(person.group,.8,.08,.5,0x172554,0,2.98,-.6);
+  ball(person.group,.1,0xfbbf24,0,3.1,-.48,{noShadow:true});
+  box(person.group,.5,.34,.06,0xffffff,0,1.72,-.34,{noShadow:true}); // 胸の白帯
+  const t=textSprite('警察',.55); t.position.y=3.85; person.group.add(t);
+  scene.add(person.group);
+  const npc={kind:'police',person,tag:'警察',state:'toThief',
+    target:{...thiefNpc.person.group.position},speed:3.6,wait:0,
+    data:{thief:thiefNpc},bubble:null,bubbleT:0};
+  npcs.push(npc);
+  return npc;
+}
+
 function updateNPCs(dt){
-  // 査定の列を詰める
-  sellersInLine().forEach((n,i)=>{ n.target={...QUEUE_SPOTS[Math.min(i,3)]}; });
+  // 査定の列を詰める（コーナーごとに分散）
+  for(let ci=0;ci<counterCount();ci++)
+    queueOf(ci).forEach((n,i)=>{ if(n!==negTarget) n.target=queueSpot(ci,i); });
   for(const npc of [...npcs]){
-    if(npc.bubbleT>0){ npc.bubbleT-=dt;
-      if(npc.bubbleT<=0&&npc.bubble){npc.person.group.remove(npc.bubble);npc.bubble=null;} }
+    if(npc.person._bubbleT>0){ npc.person._bubbleT-=dt;
+      if(npc.person._bubbleT<=0&&npc.person._bubble){
+        npc.person.group.remove(npc.person._bubble); npc.person._bubble=null; npc.bubble=null; } }
     const arrived=moveNPC(npc,dt);
     switch(npc.kind){
       case 'seller': {
         if(npc.state==='toQueue'&&arrived){ npc.state='queue'; }
         else if(npc.state==='queue'){
           npc.data.waited+=dt;
-          if(npc.data.waited>75&&negTarget!==npc){
+          if(npc.data.waited>75&&negTarget!==npc&&!npc.data.staffTalk){
             npcBubble(npc,'⏰ 待ちきれません！');
             changeRep(-1); npc.state='leave'; npc.target={...ENTRANCE};
             toast('お客様が待ちきれずに帰ってしまいました…');
@@ -834,6 +1327,33 @@ function updateNPCs(dt){
             d.phase='escape'; npc.state='escape'; npc.target={x:ENTRANCE.x,z:ENTRANCE.z+3};
           }
         }
+        else if(d.phase==='caught'){
+          // 捕まった後: その場で謝罪→補償金→警察が来て連れて行く
+          d.timer-=dt;
+          if(d.step===0&&d.timer<=0){
+            d.step=1; d.timer=1.7;
+            if(d.comp>0){
+              S.money+=d.comp; save(); updateTopbar();
+              floater(npc.person.group.position,'+'+yen(d.comp));
+              npcBubble(npc,'補償金'+yen(d.comp)+'払います…',2.2);
+              toast('万引き犯が補償金'+yen(d.comp)+'を払いました');
+            }else npcBubble(npc,'もうしません…',2.2);
+          }
+          else if(d.step===1&&d.timer<=0){
+            d.step=2;
+            npcBubble(npc,'警察を呼ばないで…',2.4);
+            spawnPolice(npc);
+            toast('警察官が来ました');
+          }
+        }
+        else if(d.phase==='escorted'){
+          // 警察官の後ろについて退場する
+          const pol=d.police;
+          if(pol&&npcs.includes(pol)){
+            const pp=pol.person.group.position;
+            npc.target={x:pp.x,z:pp.z+1.35};
+          }
+        }
         else if(d.phase==='escape'&&arrived){
           const item=S.items.find(i=>i.id===d.itemId);
           if(item&&item.stolen){
@@ -842,6 +1362,36 @@ function updateNPCs(dt){
             toast('「'+item.name+'」を持ち逃げされました…');
           }
           hideAlert(); thief=null; removeNPC(npc);
+        }
+        break; }
+      case 'police': {
+        const t=npc.data.thief;
+        if(npc.state==='toThief'){
+          if(t&&npcs.includes(t)){
+            const tp=t.person.group.position;
+            npc.target={x:tp.x+.9,z:tp.z+.4};
+          }
+          if(arrived){
+            npc.state='escort';
+            npcBubble(npc,'警察です。連れて行きます',2.6);
+            if(t&&npcs.includes(t)){
+              npcBubble(t,'はい…',2.4);
+              t.data.phase='escorted'; t.data.police=npc; t.state='escorted';
+              t.speed=npc.speed;
+            }
+            npc.wait=1.1; // 一言かけてから歩き出す
+          }
+        }
+        else if(npc.state==='escort'){
+          if(npc.wait>0){ npc.wait-=dt; npc.target={...npc.person.group.position}; }
+          else{
+            npc.target={x:ENTRANCE.x,z:ENTRANCE.z+3};
+            if(arrived){
+              if(t&&npcs.includes(t)) removeNPC(t);
+              removeNPC(npc);
+              toast('万引き犯は警察に連れて行かれました');
+            }
+          }
         }
         break; }
       case 'claimer': {
@@ -911,7 +1461,8 @@ function hideAlert(){ $('alert').style.display='none'; }
 let negTarget=null;
 function starText(n){ return '★'.repeat(n)+'☆'.repeat(5-n); }
 function openNegotiation(){
-  const npc=sellersWaiting()[0];
+  const cands=sellersWaiting().filter(n=>!n.data.staffTalk);
+  const npc=cands.find(n=>isQueueFront(n))||cands[0];
   if(!npc){ toast('まだ売りに来たお客様はいません'); return; }
   negTarget=npc;
   const {item}=npc.data;
@@ -985,19 +1536,21 @@ $('catchBtn').addEventListener('click',()=>{
   if(!thief||thief.data.phase!=='escape') return;
   const item=S.items.find(i=>i.id===thief.data.itemId);
   const successP=.85+(S.staff.clerk>0?.05*S.staff.clerk:0);
-  if(Math.random()<successP){
+  if(Math.random()<Math.min(1,successP)){
+    let comp=0;
     if(item&&item.stolen){
-      item.stolen=false; item.onShelf=true;
-      const comp=round100((item.sellPrice||item.market)*.5);
-      S.money+=comp; S.stats.caught++; changeRep(2);
-      save(); refreshItemMeshes(); updateTopbar();
-      floater(thief.person.group.position,'+'+yen(comp));
-      toast('万引き犯を捕まえました！補償金'+yen(comp));
+      item.stolen=false; item.onShelf=true;   // 商品は棚に戻る
+      comp=round100((item.sellPrice||item.market)*.5);
+      refreshItemMeshes();
     }
-    npcBubble(thief,'😱 捕まった…');
-    thief.state='leave'; thief.target={...ENTRANCE}; thief.data.phase='caught';
-    const t=thief; thief=null;
-    setTimeout(()=>{ if(npcs.includes(t)) removeNPC(t); },6000);
+    S.stats.caught++; changeRep(2); save(); updateTopbar();
+    // その場で止まって謝罪→補償金→警察官が連れて行く（updateNPCsで進行）
+    thief.state='caught'; thief.data.phase='caught';
+    thief.data.step=0; thief.data.timer=1.9; thief.data.comp=comp;
+    thief.target={...thief.person.group.position};
+    npcBubble(thief,'😱 捕まった…ごめんなさい！',2.4);
+    toast('万引き犯を捕まえました！');
+    thief=null;
     hideAlert();
   }else{
     toast('取り逃がしました！もう一度押してください！');
@@ -1105,6 +1658,11 @@ function renderManage(){
           '<button class="buyBtn" data-corner="'+c.id+'" '+(S.money<cost?'disabled':'')+'>コーナーを開く</button>');
       }
     }
+    const cc=counterCost();
+    html+=rowHTML('🔍 査定コーナー追加（今は'+counterCount()+'か所）',
+      '査定カウンターが増えて、売りに来たお客様の列が分散します。同時に複数人を査定できます。',
+      '<span class="price">'+yen(cc)+'</span>'+
+      '<button class="buyBtn" data-counterup="1" '+(S.money<cc?'disabled':'')+'>査定コーナーを増やす</button>');
     const sc=storeCost();
     html+=rowHTML('店舗拡張 Lv'+S.storeLv,
       'お店が大きくなり、お客様が来る速さが上がります。',
@@ -1122,6 +1680,12 @@ function renderManage(){
       S.money-=cost; S.shelfLv[cid]=(S.shelfLv[cid]||0)+1;
       save(); buildStore(); updateTopbar(); renderManage();
       toast('棚が拡張されました！容量は'+shelfCap(cid)+'個です');
+    }));
+    body.querySelectorAll('[data-counterup]').forEach(b=>b.addEventListener('click',()=>{
+      const cost=counterCost(); if(S.money<cost) return;
+      S.money-=cost; S.counterLv=(S.counterLv||0)+1;
+      save(); buildStore(); rebalanceQueues(); updateTopbar(); renderManage();
+      toast('査定コーナーが'+counterCount()+'か所になりました！列が分散します');
     }));
     body.querySelectorAll('[data-storeup]').forEach(b=>b.addEventListener('click',()=>{
       const cost=storeCost(); if(S.money<cost) return;
@@ -1161,6 +1725,7 @@ function renderManage(){
       '<div class="statBox"><div class="v">'+yen(st.profit)+'</div><div class="k">利益の合計</div></div>'+
       '<div class="statBox"><div class="v">'+S.corners.length+'／10</div><div class="k">解放したコーナー</div></div>'+
       '<div class="statBox"><div class="v">Lv'+S.storeLv+'</div><div class="k">店舗拡張</div></div>'+
+      '<div class="statBox"><div class="v">'+counterCount()+'か所</div><div class="k">査定コーナー</div></div>'+
       '<div class="statBox"><div class="v">'+st.caught+'回</div><div class="k">捕まえた万引き犯</div></div>'+
       '<div class="statBox"><div class="v">'+st.claims+'回</div><div class="k">対応したクレーム</div></div>'+
       '</div>'+
@@ -1193,37 +1758,120 @@ function refreshStaffNPCs(){
   }
 }
 
-/* ================= スタッフの自動仕事 ================= */
-let staffTimer=0;
-function staffWork(dt){
-  staffTimer-=dt; if(staffTimer>0) return;
-  staffTimer=2;
-  // 査定スタッフ：列の先頭と自動交渉
-  if(S.staff.appraiser>0 && !negTarget){
-    const npc=sellersWaiting()[0];
-    if(npc && Math.random()<.35+.15*S.staff.appraiser){
-      const {item}=npc.data;
-      const rate=Math.max(.5,.62-.02*(S.staff.appraiser-1));
-      const offer=round100(item.market*rate);
-      if(offer<=S.money && offer>=npc.data.threshold){
-        S.money-=offer;
-        S.items.push({id:S.nextItemId++,corner:item.corner,name:item.name,emoji:item.emoji,
-          stars:item.stars,market:item.market,buyPrice:offer,sellPrice:null,onShelf:false});
-        S.stats.bought++; save(); updateTopbar();
-        npcBubble(npc,'😊 成立です！');
-        npc.state='leave'; npc.target={...ENTRANCE};
-        toast('査定スタッフが「'+item.name+'」を'+yen(offer)+'で買い取りました');
-      }else if(offer> S.money){
-        toast('査定スタッフ：お金が足りません');
-      }else{
-        npc.data.patience--;
-        if(npc.data.patience<=0){
-          npcBubble(npc,'😤 もう結構です！');
-          npc.state='leave'; npc.target={...ENTRANCE};
-        }
-      }
+/* ================= スタッフの自動仕事 =================
+   査定スタッフは客と吹き出しで会話しながら交渉する（提示→反応→成立/決裂）。
+   店長が別の列で交渉している間も、スタッフは自分の列で並行して査定できる。 */
+let staffTimer=0, staffTalk=null;
+const staffTalkLog=[]; // テスト・確認用に会話を記録（画面には出ない）
+function staffSay(text,dur=2.2){
+  const st=staffNPCs.appraiser;
+  if(st) personBubble(st.person,text,dur,.72);
+  staffTalkLog.push('スタッフ: '+text);
+}
+function customerSay(npc,text,dur=2.2){
+  npcBubble(npc,text,dur);
+  staffTalkLog.push('客: '+text);
+}
+function endStaffTalk(){
+  if(staffTalk) staffTalk.npc.data.staffTalk=false;
+  staffTalk=null;
+}
+function startStaffTalk(npc){
+  const {item}=npc.data;
+  const rate=Math.max(.5,.62-.02*(S.staff.appraiser-1));
+  staffTalk={npc, step:0, timer:.1, offer:round100(item.market*rate), raised:false};
+  npc.data.staffTalk=true;
+  staffSay('いらっしゃいませ！査定しますね');
+}
+function staffTalkStep(){
+  const t=staffTalk, npc=t.npc, {item}=npc.data;
+  const interval=Math.max(.75,1.45-.15*(S.staff.appraiser-1));
+  t.timer=interval;
+  if(t.step===0){
+    t.step=1;
+    if(t.offer>S.money){
+      staffSay('すみません、お金が足りません…');
+      customerSay(npc,'😞 そうですか…');
+      toast('査定スタッフ：お金が足りません');
+      t.step=99; t.timer=1.2; return;
+    }
+    staffSay(item.name+'ですね。'+yen(t.offer)+'でどうですか？');
+  }
+  else if(t.step===1){
+    if(t.offer>=npc.data.threshold){
+      customerSay(npc,'😊 それでお願いします！');
+      t.step=2;
+    }else if(!t.raised && npc.data.patience>1){
+      customerSay(npc,'🤔 もう少し高く…'+yen(npc.data.hope)+'くらい');
+      t.step=3;
+    }else{
+      npc.data.patience--;
+      customerSay(npc,'😤 その価格では売れません！');
+      t.step=4;
     }
   }
+  else if(t.step===3){
+    // スタッフが少し値上げして再提示
+    t.raised=true;
+    t.offer=Math.min(round100(item.market*.85),
+      round100(Math.max(t.offer*1.15,(t.offer+npc.data.threshold)/2)));
+    if(t.offer>S.money){
+      staffSay('これ以上は出せません…');
+      customerSay(npc,'😞 残念です…');
+      npc.data.patience--;
+      t.step=4; return;
+    }
+    staffSay('では、'+yen(t.offer)+'でどうですか？');
+    t.step=1;
+  }
+  else if(t.step===2){
+    // 成立
+    S.money-=t.offer;
+    S.items.push({id:S.nextItemId++,corner:item.corner,name:item.name,emoji:item.emoji,
+      stars:item.stars,market:item.market,buyPrice:t.offer,sellPrice:null,onShelf:false});
+    S.stats.bought++; save(); updateTopbar();
+    staffSay('ありがとうございます！');
+    floater(npc.person.group.position,'-'+yen(t.offer),'#fca5a5');
+    toast('査定スタッフが「'+item.name+'」を'+yen(t.offer)+'で買い取りました');
+    npc.state='leave'; npc.target={...ENTRANCE};
+    endStaffTalk();
+  }
+  else if(t.step===4){
+    if(npc.data.patience<=0){
+      staffSay('申し訳ありません…');
+      changeRep(-1); S.stats.refused++; save(); updateTopbar();
+      npc.state='leave'; npc.target={...ENTRANCE};
+    }else{
+      staffSay('また考え直してくださいね');
+    }
+    endStaffTalk();
+  }
+  else if(t.step===99){ endStaffTalk(); }
+}
+function updateStaffTalk(dt){
+  // スタッフ自身の吹き出しの寿命
+  const st=staffNPCs.appraiser;
+  if(st&&st.person._bubbleT>0){ st.person._bubbleT-=dt;
+    if(st.person._bubbleT<=0&&st.person._bubble){
+      st.person.group.remove(st.person._bubble); st.person._bubble=null; } }
+  if(staffTalk){
+    if(!npcs.includes(staffTalk.npc)||staffTalk.npc.state==='leave'){ endStaffTalk(); return; }
+    staffTalk.timer-=dt;
+    if(staffTalk.timer<=0) staffTalkStep();
+    return;
+  }
+  if(S.staff.appraiser<=0) return;
+  staffTimer-=dt; if(staffTimer>0) return;
+  staffTimer=.8;
+  // スタッフは最初の査定コーナー（列0）の先頭を担当する
+  const front=queueOf(0)[0];
+  const npc=(front&&front.state==='queue'&&front!==negTarget)?front:null;
+  if(npc) startStaffTalk(npc);
+}
+function staffWork(dt){
+  updateStaffTalk(dt);
+  staffTimer2-=dt; if(staffTimer2>0) return;
+  staffTimer2=2;
   // 品出しスタッフ：値付けして棚へ
   if(S.staff.stocker>0){
     const item=S.items.find(i=>!i.onShelf&&!i.stolen&&shelfItems(i.corner).length<shelfCap(i.corner));
@@ -1234,6 +1882,7 @@ function staffWork(dt){
     }
   }
 }
+let staffTimer2=0;
 
 /* ================= お客様の来店タイマー ================= */
 let sellerTimer=2, buyerTimer=5, thiefTimer=rnd(45,80);
@@ -1313,9 +1962,13 @@ if('serviceWorker' in navigator){
 window.RST={
   get state(){return S;}, get started(){return started;},
   get npcs(){return npcs;}, get profile(){return PROFILE;},
-  spawnSeller, spawnBuyer, spawnThief, spawnClaimer,
-  openNegotiation, renderManage,
+  spawnSeller, spawnBuyer, spawnThief, spawnClaimer, spawnPolice,
+  openNegotiation, renderManage, buildStore, refreshItemMeshes,
+  get staffTalk(){return staffTalk;}, get staffTalkLog(){return staffTalkLog;},
+  get counterCount(){return S?counterCount():1;}, get counterCost(){return S?counterCost():0;},
   setMoney(n){ if(S){S.money=n; save(); updateTopbar();} },
+  debugView(x,z,yaw,pitch,dist){ player.group.position.set(x,0,z);
+    if(yaw!=null)camYaw=yaw; if(pitch!=null)camPitch=pitch; if(dist!=null)camDist=dist; },
   giveItem(corner,price){ if(!S)return null;
     const c=cornerById(corner||S.corners[0]);
     const item={id:S.nextItemId++,corner:c.id,name:c.items[0][0],emoji:c.emoji,stars:3,
