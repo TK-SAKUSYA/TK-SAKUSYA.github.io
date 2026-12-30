@@ -2158,6 +2158,19 @@ function makeRobloxAvatar(g,o){
   if(o.headphones){ box(.1,.34,.34,0x111827,-.38,2.16,0,g); box(.1,.34,.34,0x111827,.38,2.16,0,g); box(.7,.09,.12,0x111827,0,2.54,0,g); }
   return {head:head,torso:torso,armL:armL,armR:armR,legL:legL,legR:legR};
 }
+/* ブロライプロフィールのアニメ「バンドル」を本体の動きにも反映する（振り幅・速さ・前傾・腕の開き） */
+const BUNDLE_ANIM={
+  normal:{amp:.85,speed:10,idleAmp:.06,lean:0,armSpread:.08,armBase:0,jumpArm:2.7,bob:.07},
+  robot:{amp:.55,speed:7,idleAmp:.02,lean:0,armSpread:.3,armBase:-.85,jumpArm:1.7,bob:.015},
+  ninja:{amp:.5,speed:13,runAmp:.7,idleAmp:.04,lean:.34,armSpread:.18,armBase:.85,jumpArm:1.2,bob:.03},
+  zombie:{amp:.32,speed:5.5,idleAmp:.1,lean:.18,armSpread:.22,armBase:-1.4,jumpArm:1.5,bob:.025},
+  hero:{amp:1.05,speed:9,idleAmp:.09,lean:-.1,armSpread:.34,armBase:-.12,jumpArm:2.95,bob:.1},
+  cat:{amp:.7,speed:11.5,idleAmp:.13,lean:.12,armSpread:.52,armBase:-.35,jumpArm:2.4,bob:.13}
+};
+function bundleAnim(){ const id=saveStats&&saveStats.profile&&saveStats.profile.bundle;
+  return BUNDLE_ANIM[id]||BUNDLE_ANIM.normal; }
+window._bundleAnim=bundleAnim;
+let _landT=0,_wasGround=true;
 let npcStyleIdx=0;
 const NPC_STYLES=[
   {hair:'cap',capColor:0xdc2626,pants:0x1e3a5f,accent:0xffffff,face:'smile'},
@@ -4195,16 +4208,26 @@ function animate(){
       playerAvatar.scale.setScalar(.86); if(isCrouching&&!isSliding)playerAvatar.scale.y=.86*.78;
       const mv=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.active);
       const parts2=playerAvatar.userData.parts, tt=performance.now()/1000;
-      if(parts2){ const sw=mv?Math.sin(tt*10)*.85:Math.sin(tt*1.8)*.06; playerAvatar.position.y+=mv?Math.abs(Math.sin(tt*10))*.07:Math.sin(tt*1.8)*.015;
+      if(parts2){ const ba=bundleAnim(), runL=(keys['ShiftLeft']||keys['ShiftRight']);
+        const sw=mv?Math.sin(tt*ba.speed*(runL?1.45:1))*ba.amp*(runL?1.25:1):Math.sin(tt*1.8)*ba.idleAmp;
+        playerAvatar.position.y+=mv?Math.abs(Math.sin(tt*ba.speed*(runL?1.45:1)))*ba.bob:Math.sin(tt*1.8)*.015;
+        if(player.onGround&&!_wasGround)_landT=.32; _wasGround=!!player.onGround;
+        if(_landT>0)_landT-=dt;
         if(isSliding){ // 足を前に投げ出して後ろへ倒れるスライド姿勢
           parts2.armL.rotation.set(.85,0,.35); parts2.armR.rotation.set(.85,0,-.35);
           parts2.legL.rotation.set(-1.25,0,.08); parts2.legR.rotation.set(-1.1,0,-.08);
+        } else if(_landT>0&&player.onGround){ const le=Math.sin(Math.min(1,(.32-_landT)/.32)*Math.PI); // 着地
+          parts2.armL.rotation.set(ba.armBase+.75*le,0,ba.armSpread+.4*le);
+          parts2.armR.rotation.set(ba.armBase+.75*le,0,-ba.armSpread-.4*le);
+          parts2.legL.rotation.set(-1.0*le,0,.14*le); parts2.legR.rotation.set(-1.0*le,0,-.14*le);
+          playerAvatar.position.y-=.26*le;
         } else {
-          if(!player.onGround){ parts2.armL.rotation.set(2.7,0,.55); parts2.armR.rotation.set(2.7,0,-.55); parts2.legL.rotation.set(-.75,0,.1); parts2.legR.rotation.set(.55,0,-.1); }
-          else { parts2.armL.rotation.set(sw,0,.08);
-          parts2.armR.rotation.set(-sw,0,-.08);
+          if(!player.onGround){ parts2.armL.rotation.set(ba.jumpArm,0,ba.armSpread+.45); parts2.armR.rotation.set(ba.jumpArm,0,-ba.armSpread-.45); parts2.legL.rotation.set(-.75,0,.1); parts2.legR.rotation.set(.55,0,-.1); }
+          else { parts2.armL.rotation.set(ba.armBase+sw,0,ba.armSpread);
+          parts2.armR.rotation.set(ba.armBase-sw,0,-ba.armSpread);
           parts2.legL.rotation.set(-sw,0,0); parts2.legR.rotation.set(sw,0,0); }
         }
+        playerAvatar.rotation.x=(isSliding?-.85:(mv?ba.lean*(runL?1.5:1):ba.lean*.35));
         if(parts2.head) parts2.head.rotation.set(0,0,0); }
       const back2=4.3;
       const side2=.55;
@@ -4346,8 +4369,8 @@ function animate(){
         playerAvatar.scale.setScalar(.86); if(isCrouching&&!isSliding)playerAvatar.scale.y=.86*.78;
         const parts3=playerAvatar.userData.parts, tt3=performance.now()/1000;
         const mv3=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.active);
-        if(parts3){ const sw3=mv3?Math.sin(tt3*9)*.65:0;
-          parts3.armL.rotation.set(sw3,0,.06); parts3.armR.rotation.set(-.35-sw3*.5,0,-.06);
+        if(parts3){ const ba3=bundleAnim(); const sw3=mv3?Math.sin(tt3*ba3.speed)*ba3.amp*.8:Math.sin(tt3*1.8)*ba3.idleAmp;
+          parts3.armL.rotation.set(ba3.armBase+sw3,0,ba3.armSpread); parts3.armR.rotation.set(-.35-sw3*.5,0,-ba3.armSpread);
           parts3.legL.rotation.set(-sw3,0,0); parts3.legR.rotation.set(sw3,0,0);
           if(parts3.head)parts3.head.rotation.set(0,0,0); }
         const back3=4.3;
