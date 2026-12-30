@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ブロックス</title>
-<meta name="description" content="ブロックスは、ブロライなどのゲームが集まるプラットフォーム。マニーで有料ゲームが買える。">
+<meta name="description" content="ブロックスは、ブロライなどのゲームが集まるプラットフォーム。ゲームは全部無料で遊べる。">
 <meta name="theme-color" content="#23272c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -49,6 +49,8 @@ h2.sec:first-child{margin-top:4px}
 .gcard:active{transform:scale(.98)}
 .thumb{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative;overflow:hidden}
 .thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 20%,rgba(255,255,255,.35),transparent 55%)}
+.thumb img.thumb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sheet .thumb img.thumb-img{object-fit:contain}
 .thumb .badge{position:absolute;top:8px;left:8px;z-index:2;background:rgba(35,39,44,.85);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px}
 .thumb .badge.owned{background:#00b46e}
 .gcard .meta{padding:10px 12px 12px}
@@ -189,7 +191,7 @@ nav.bottom button{position:relative}
     </div>
     <div class="card">
       <h3>🎟️ コード交換</h3>
-      <p>コードを入力するとマニーがもらえるよ。マニーはコード交換でだけ増えて、有料ゲームを買うのに使える。同じコードは1回だけ使えるよ。</p>
+      <p>コードを入力するとマニーがもらえるよ。マニーはコード交換でだけ増えるよ。ゲームは全部無料だから、今は貯めておく用だよ。同じコードは1回だけ使えるよ。</p>
       <div class="code-row">
         <input id="codeInput" type="text" placeholder="コードを入力" autocomplete="off" autocapitalize="characters">
         <button id="codeBtn">交換</button>
@@ -202,7 +204,7 @@ nav.bottom button{position:relative}
     </div>
     <div class="card">
       <h3>💴 マニーの使いみち</h3>
-      <p>有料ゲームの購入に使えるよ。アバターの見た目は「アバター」タブで変えられるよ。</p>
+      <p>ゲームは全部無料で遊べるよ🎮 マニーは将来の有料コンテンツ用に貯めておけるよ。アバターの見た目は「アバター」タブで変えられるよ。</p>
       <button class="big-btn buy" id="goShopFromMoney">🛍️ ショップへ行く</button>
     </div>
   </section>
@@ -210,7 +212,7 @@ nav.bottom button{position:relative}
   <!-- ===== ショップ ===== -->
   <section class="page" id="page-shop">
     <h2 class="sec">🛍️ ショップ</h2>
-    <p style="color:#8a939c;font-weight:700;margin:0 2px 12px">未購入の有料ゲームだけが並ぶよ。買うとここから消えて、ホームから遊べるようになる🎮</p>
+    <p style="color:#8a939c;font-weight:700;margin:0 2px 12px">有料ゲームが並ぶ場所だよ。でも今は…</p>
     <div class="grid" id="shopGames"></div>
   </section>
 
@@ -240,19 +242,6 @@ nav.bottom button{position:relative}
   </div>
 </div>
 
-<!-- 購入確認 -->
-<div class="overlay" id="confirmOverlay" style="align-items:center">
-  <div class="confirm-box">
-    <div class="em" id="confirmEmoji">🎮</div>
-    <h3 id="confirmTitle">購入する？</h3>
-    <p id="confirmText"></p>
-    <div class="row">
-      <button class="cancel" id="confirmCancel">やめる</button>
-      <button class="ok" id="confirmOk"><span class="bill">マニー</span><span id="confirmPrice">0</span></button>
-    </div>
-  </div>
-</div>
-
 <!-- 同期の確認 -->
 <div class="overlay" id="syncConfirmOverlay" style="align-items:center">
   <div class="confirm-box">
@@ -271,11 +260,11 @@ nav.bottom button{position:relative}
 "use strict";
 /* ================= データ ================= */
 const GAMES=[
- {id:"burorai",name:"ブロライ",emoji:"🔫",genre:"対戦シューター",price:0,url:"https://tk-sakusya.github.io/3D-GUNBATTLE/",bg:"linear-gradient(150deg,#23272c,#4a5568)",desc:"BLOCK RIVALS 3D。武器を選んで1対1やチーム戦で撃ち合う対戦シューター。ロビー、武器屋、射撃場、マッチ場があるよ。",rec:true},
- {id:"blockcraft",name:"ブロッククラフト",emoji:"⛏️",genre:"サンドボックス",price:300,url:"https://tk-sakusya.github.io/minecraft.html",bg:"linear-gradient(150deg,#5aa83c,#2e6b1e)",desc:"ブロックを掘って、置いて、自由に建築できるマイクラ風サンドボックス。自分の世界を作ろう。",rec:true},
- {id:"write-survive",name:"書いて生き残れ！",emoji:"✍️",genre:"サバイバル",price:200,url:"https://tk-sakusya.github.io/write-survive/",bg:"linear-gradient(150deg,#7b4bb7,#43256e)",desc:"書いた言葉が力になる3Dサバイバル。言葉を書いて生き残れ！",rec:false},
- {id:"luffy",name:"ルフィアクションゲーム",emoji:"👊",genre:"アクション",price:250,url:"https://tk-sakusya.github.io/Luffy-Action-Game/",bg:"linear-gradient(150deg,#e2231a,#8f130d)",desc:"ゴムゴムの技で海兵をなぎ倒すアクションゲーム。ギアセカンドでJET化して戦え！",rec:true},
- {id:"fps-school",name:"FPS Of School",emoji:"🏫",genre:"対戦シューター",price:300,url:"https://tk-sakusya.github.io/FPS-Of-School/",bg:"linear-gradient(150deg,#0074bd,#003d66)",desc:"学校が舞台のFPS。教室や体育館、校庭のある校舎でデュエル対戦ができるよ。",rec:true},
+ {id:"burorai",name:"ブロライ",emoji:"🔫",img:"../3D-GUNBATTLE/icon-192.png",genre:"対戦シューター",price:0,url:"https://tk-sakusya.github.io/3D-GUNBATTLE/",bg:"linear-gradient(150deg,#23272c,#4a5568)",desc:"BLOCK RIVALS 3D。武器を選んで1対1やチーム戦で撃ち合う対戦シューター。ロビー、武器屋、射撃場、マッチ場があるよ。",rec:true},
+ {id:"blockcraft",name:"ブロッククラフト",emoji:"⛏️",genre:"サンドボックス",price:0,url:"https://tk-sakusya.github.io/minecraft.html",bg:"linear-gradient(150deg,#5aa83c,#2e6b1e)",desc:"ブロックを掘って、置いて、自由に建築できるマイクラ風サンドボックス。自分の世界を作ろう。",rec:true},
+ {id:"write-survive",name:"書いて生き残れ！",emoji:"✍️",genre:"サバイバル",price:0,url:"https://tk-sakusya.github.io/write-survive/",bg:"linear-gradient(150deg,#7b4bb7,#43256e)",desc:"書いた言葉が力になる3Dサバイバル。言葉を書いて生き残れ！",rec:false},
+ {id:"luffy",name:"ルフィアクションゲーム",emoji:"👊",genre:"アクション",price:0,url:"https://tk-sakusya.github.io/Luffy-Action-Game/",bg:"linear-gradient(150deg,#e2231a,#8f130d)",desc:"ゴムゴムの技で海兵をなぎ倒すアクションゲーム。ギアセカンドでJET化して戦え！",rec:true},
+ {id:"fps-school",name:"FPS Of School",emoji:"🏫",genre:"対戦シューター",price:0,url:"https://tk-sakusya.github.io/FPS-Of-School/",bg:"linear-gradient(150deg,#0074bd,#003d66)",desc:"学校が舞台のFPS。教室や体育館、校庭のある校舎でデュエル対戦ができるよ。",rec:true},
  {id:"typing",name:"タイピングゲーム",emoji:"⌨️",genre:"タイピング",price:0,url:"https://tk-sakusya.github.io/typing-game/",bg:"linear-gradient(150deg,#f2a007,#b96e00)",desc:"ローマ字タイピングゲーム。どの式のローマ字でも打てるよ。速く正確に打ってスコアを伸ばそう。",rec:false},
  {id:"gakushu",name:"学習ゲーム",emoji:"📚",genre:"学習",price:0,url:"https://tk-sakusya.github.io/gakushu-game/",bg:"linear-gradient(150deg,#00a2a8,#005f63)",desc:"勉強しながら遊べる学習ゲーム。XPをためてクリアを目指そう。",rec:false}
 ];
@@ -285,20 +274,28 @@ function legacyItemRefund(s){
   if(!s||!Array.isArray(s.ownedItems))return 0;
   return [...new Set(s.ownedItems)].reduce((sum,id)=>sum+(LEGACY_ITEM_PRICES[id]||0),0);
 }
+/* 無料化した旧有料ゲームの価格表。購入済み端末への返金計算にだけ使う */
+const LEGACY_GAME_PRICES={"blockcraft":300,"write-survive":200,"luffy":250,"fps-school":300};
+function legacyGameRefund(s){
+  if(!s||s.gamesRefunded||!Array.isArray(s.ownedGames))return 0;
+  return [...new Set(s.ownedGames)].reduce((sum,id)=>sum+(LEGACY_GAME_PRICES[id]||0),0);
+}
 const CODES={"BLOXSTART":2000,"MANEYGET":1000,"BLOX2026":1000};
 const PROFILE_URL="https://tk-sakusya.github.io/burorai-profile/";
 
 /* ================= 状態 ================= */
 const LS_KEY="blox-v1";
-let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false};
-let pendingRefund=0;
+let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false};
+let pendingRefund=0,pendingRefundLabel="";
 try{
   const raw=localStorage.getItem(LS_KEY);
   if(raw){
     const s=JSON.parse(raw);
-    pendingRefund=legacyItemRefund(s);
+    const itemRefund=legacyItemRefund(s),gameRefund=legacyGameRefund(s);
+    pendingRefund=itemRefund+gameRefund;
+    pendingRefundLabel=[itemRefund>0?"アバターアイテム":"",gameRefund>0?"有料ゲーム":""].filter(Boolean).join("と");
     state=sanitizeBlox(s);
-    if(pendingRefund>0||s.ownedItems||s.equipped){
+    if(pendingRefund>0||s.ownedItems||s.equipped||(Array.isArray(s.ownedGames)&&s.ownedGames.length)){
       /* 旧アイテムデータを整理して保存（同期初期化前なので直接書く） */
       try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
     }
@@ -316,7 +313,8 @@ function toast(text){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
 }
 function gameById(id){return GAMES.find(g=>g.id===id);}
-function ownsGame(g){return g.price===0||state.ownedGames.includes(g.id);}
+function ownsGame(g){return true;} /* 全ゲーム無料 */
+function thumbInner(g){return g.img?'<img class="thumb-img" src="'+g.img+'" alt="'+g.name+'のアイコン">':'<span>'+g.emoji+'</span>';}
 
 /* ================= 描画 ================= */
 function renderMoney(){
@@ -324,11 +322,10 @@ function renderMoney(){
   $("walletAmt").textContent=fmt(state.money);
 }
 function gameCard(g){
-  const owned=ownsGame(g);
-  const badge=owned?(g.price===0?'<span class="badge">無料</span>':'<span class="badge owned">購入済み</span>'):'';
-  const price=owned?'<span class="price-tag free">▶ すぐ遊べる</span>':'<span class="price-tag">💴 '+fmt(g.price)+' マニー</span>';
+  const badge='<span class="badge">無料</span>';
+  const price='<span class="price-tag free">▶ すぐ遊べる</span>';
   return '<button class="gcard" data-game="'+g.id+'">'
-    +'<div class="thumb" style="background:'+g.bg+'">'+badge+'<span>'+g.emoji+'</span></div>'
+    +'<div class="thumb" style="background:'+g.bg+'">'+badge+thumbInner(g)+'</div>'
     +'<div class="meta"><div class="name">'+g.name+'</div>'
     +'<div class="sub"><span>'+g.genre+'</span></div>'
     +'<div class="sub">'+price+'</div></div></button>';
@@ -359,74 +356,28 @@ function bindGameCards(){
   });
 }
 function renderShopGames(){
-  /* ショップの有料ゲーム欄: 未購入の有料ゲームだけ並べる */
-  const list=GAMES.filter(g=>g.price>0&&!state.ownedGames.includes(g.id));
-  $("shopGames").innerHTML=list.length?list.map(g=>{
-    const btn=state.money<g.price
-      ?'<button class="ibtn poor" data-shopgame="'+g.id+'"><span class="bill">マニー</span>'+fmt(g.price)+'（足りない）</button>'
-      :'<button class="ibtn" data-shopgame="'+g.id+'"><span class="bill">マニー</span>'+fmt(g.price)+'</button>';
-    return '<div class="icard"><div class="gthumb" style="background:'+g.bg+'"><span>'+g.emoji+'</span></div>'
-      +'<div class="iname">'+g.name+'</div><div class="icat">'+g.genre+'</div>'+btn+'</div>';
-  }).join(""):'<div class="empty-msg" style="grid-column:1/-1">🎉 有料ゲームは全部購入済みだよ！<br>ホームからすぐ遊べるよ🎮</div>';
-  document.querySelectorAll("[data-shopgame]").forEach(el=>{
-    el.onclick=()=>buyGame(gameById(el.getAttribute("data-shopgame")));
-  });
+  /* 全ゲーム無料化。有料ゲームが無いので、全部無料の案内を出す */
+  $("shopGames").innerHTML='<div class="empty-msg" style="grid-column:1/-1;font-size:17px;line-height:1.8">🎉 ゲームは全部無料だよ！<br>買わなくても、ホームからすぐ遊べるよ🎮<br><button class="big-btn play" id="shopGoHome" style="max-width:320px;margin:14px auto 4px">🏠 ホームへ行く</button></div>';
+  const b=$("shopGoHome");if(b)b.onclick=()=>showPage("home");
 }
 function renderShop(){renderShopGames();}
 function renderAll(){renderMoney();renderGames();renderShop();}
-
-/* ================= 購入 ================= */
-let confirmAction=null;
-function openConfirm(emoji,title,text,price,action){
-  $("confirmEmoji").textContent=emoji;
-  $("confirmTitle").textContent=title;
-  $("confirmText").textContent=text;
-  $("confirmPrice").textContent=fmt(price);
-  confirmAction=action;
-  $("confirmOverlay").classList.add("open");
-}
-function closeConfirm(){$("confirmOverlay").classList.remove("open");confirmAction=null;}
-$("confirmCancel").onclick=closeConfirm;
-$("confirmOk").onclick=()=>{const a=confirmAction;closeConfirm();if(a)a();};
-function insufficient(price){
-  toast("💴 マニーが足りない！（あと"+fmt(price-state.money)+"マニー）コード交換で増やそう🎟️");
-}
-function buyGame(g,after){
-  if(!g||ownsGame(g))return;
-  if(state.money<g.price){insufficient(g.price);return;}
-  openConfirm(g.emoji,g.name+"を買う？",fmt(g.price)+"マニーで「"+g.name+"」を購入するよ。買ったらすぐ遊べる！",g.price,()=>{
-    if(state.money<g.price){insufficient(g.price);return;}
-    if(state.ownedGames.includes(g.id))return;
-    state.money-=g.price;
-    state.ownedGames.push(g.id);
-    save();renderAll();
-    toast("🎉 "+g.name+"を買った！残り"+fmt(state.money)+"マニー");
-    if(after)after();
-  });
-}
 
 /* ================= ゲーム詳細 ================= */
 let detailGame=null;
 function openDetail(id){
   const g=gameById(id);if(!g)return;
   detailGame=g;
-  const owned=ownsGame(g);
-  let btn;
-  if(owned)btn='<a class="big-btn play" id="playBtn" href="'+g.url+'" target="_blank" rel="noopener">▶ プレイ</a>';
-  else btn='<button class="big-btn buy" id="buyGameBtn"><span class="bill">マニー</span>'+fmt(g.price)+' マニーで購入</button>'
-    +'<div class="note">購入するとこのゲームが遊べるようになるよ。<br>マニーはコード交換で増やせる🎟️</div>';
+  const btn='<a class="big-btn play" id="playBtn" href="'+g.url+'" target="_blank" rel="noopener">▶ プレイ</a>';
   $("detailContent").innerHTML=
-    '<div class="thumb" style="background:'+g.bg+'"><span>'+g.emoji+'</span></div>'
-    +'<div class="body"><h3>'+g.name+'</h3><div class="genre">'+g.genre+(g.price===0?" ・ 無料":" ・ 💴 "+fmt(g.price)+" マニー")+'</div>'
+    '<div class="thumb" style="background:'+g.bg+'">'+thumbInner(g)+'</div>'
+    +'<div class="body"><h3>'+g.name+'</h3><div class="genre">'+g.genre+' ・ 無料</div>'
     +'<p class="desc">'+g.desc+'</p>'+btn+'</div>';
   $("detailOverlay").classList.add("open");
-  const buy=$("buyGameBtn");
-  if(buy)buy.onclick=()=>buyGame(g,()=>openDetail(g.id));
 }
 function closeDetail(){$("detailOverlay").classList.remove("open");detailGame=null;}
 $("detailClose").onclick=closeDetail;
 $("detailOverlay").addEventListener("click",e=>{if(e.target===$("detailOverlay"))closeDetail();});
-$("confirmOverlay").addEventListener("click",e=>{if(e.target===$("confirmOverlay"))closeConfirm();});
 
 /* ================= コード交換 ================= */
 function redeemCode(){
@@ -476,13 +427,14 @@ window.addEventListener("message",e=>{
   }
 });
 
-function showRefundNotice(amount){
+function showRefundNotice(amount,label){
+  const what=label||"購入";
   const n=$("refundNotice"),t=$("refundNoticeText");
   if(n&&t){
-    t.textContent="アバターアイテムがなくなったので、購入に使った "+fmt(amount)+" マニーを返金したよ💴 残高に戻っているよ。";
+    t.textContent=what+"が無料／削除になったので、購入に使った "+fmt(amount)+" マニーを返金したよ💴 残高に戻っているよ。";
     n.style.display="";
   }
-  toast("💴 アバターアイテム分 "+fmt(amount)+" マニーを返金したよ！");
+  toast("💴 "+what+"分 "+fmt(amount)+" マニーを返金したよ！");
 }
 
 /* ================= アカウント同期 =================
@@ -507,10 +459,15 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function lsRemove(k){try{localStorage.removeItem(k);}catch(e){}}
 function escHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function sanitizeBlox(s){
-  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false};
+  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false};
   if(!s||typeof s!=="object")return b;
   b.money=Math.max(0,Math.floor(Number(s.money)||0));
-  if(Array.isArray(s.ownedGames))b.ownedGames=[...new Set(s.ownedGames.filter(id=>{const g=gameById(id);return g&&g.price>0;}))];
+  /* 全ゲーム無料化。購入済みだった分のマニーは1回だけ返金し、ownedGamesは整理する。
+     gamesRefundedフラグで再読み込み・同期マージの二重返金を防ぐ */
+  const gameRefund=legacyGameRefund(s);
+  if(gameRefund>0)b.money+=gameRefund;
+  b.gamesRefunded=!!s.gamesRefunded||gameRefund>0;
+  b.ownedGames=[];
   if(Array.isArray(s.usedCodes))b.usedCodes=[...new Set(s.usedCodes.filter(c=>c in CODES))];
   if(typeof s.username==="string"&&s.username)b.username=s.username.slice(0,40);
   /* 旧アバターアイテムは削除済み。購入に使ったマニーは1回だけ返金する。
@@ -521,20 +478,20 @@ function sanitizeBlox(s){
   return b;
 }
 function derivedMoney(b){
-  /* マニーはコード交換でだけ増え、購入でだけ減るので残高は内訳から計算できる。
-     両端末で同時に買っても二重に使えないよう、競合マージ時はこれで残高を決める。 */
+  /* マニーはコード交換でだけ増える（ゲームは全部無料・旧購入分は返金済み）ので、
+     残高はコード交換の合計で決まる。競合マージ時も二重返金・二重使用にならない。 */
   let m=0;
   b.usedCodes.forEach(c=>{m+=CODES[c]||0;});
-  b.ownedGames.forEach(id=>{const g=gameById(id);if(g)m-=g.price;});
   return Math.max(0,m);
 }
 function mergeBlox(remoteB,localB,localNewer){
   const r=sanitizeBlox(remoteB),l=sanitizeBlox(localB);
   const merged={
     money:0,
-    ownedGames:[...new Set([...r.ownedGames,...l.ownedGames])],
+    ownedGames:[],
     usedCodes:[...new Set([...r.usedCodes,...l.usedCodes])],
     itemsRefunded:r.itemsRefunded||l.itemsRefunded,
+    gamesRefunded:r.gamesRefunded||l.gamesRefunded,
     username:(localNewer?l:r).username
   };
   merged.money=derivedMoney(merged);
@@ -574,10 +531,11 @@ function reloadProfileFrame(){
 }
 function applySnap(snap,fromLink){
   syncApplying=true;
-  const refund=legacyItemRefund(snap.blox);
-  const alreadyRefunded=state.itemsRefunded;
+  const itemRefund=legacyItemRefund(snap.blox),gameRefund=legacyGameRefund(snap.blox);
+  const refund=itemRefund+gameRefund;
+  const label=[itemRefund>0?"アバターアイテム":"",gameRefund>0?"有料ゲーム":""].filter(Boolean).join("と");
   state=sanitizeBlox(snap.blox);
-  if(refund>0&&!alreadyRefunded)showRefundNotice(refund);
+  if(refund>0)showRefundNotice(refund,label);
   try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
   if(snap.profileId)lsSet(PROFILE_ID_KEY,snap.profileId);
   if(snap.profileJoined)lsSet(PROFILE_JOINED_KEY,String(snap.profileJoined));
@@ -636,7 +594,7 @@ function renderSync(){
   const body=$("syncBody");if(!body)return;
   if(syncMeta.code){
     body.innerHTML=
-      "<p>✅ 同期中だよ。マニー・購入・プロフィールが他の端末と自動で同期されるよ📱💻</p>"
+      "<p>✅ 同期中だよ。マニー・プロフィールが他の端末と自動で同期されるよ📱💻</p>"
       +'<div class="sync-code">'+groupCode(syncMeta.code)+"</div>"
       +'<div class="sync-warn">⚠️ このコードはアカウントの鍵と同じ！！知っている人はこのアカウントに入れるから、知らない人に教えないでね🛡️</div>'
       +'<div class="sync-row"><button class="primary" id="syncCopy">コードをコピー📋</button>'
@@ -650,7 +608,7 @@ function renderSync(){
     $("syncNow").onclick=()=>pullSync(true);
     $("syncUnlink").onclick=()=>{
       openSyncConfirm("同期を解除する？",
-        "この端末の同期を解除するよ。マニーや購入はこの端末に残るけど、他の端末とは同期されなくなるよ。",
+        "この端末の同期を解除するよ。マニーはこの端末に残るけど、他の端末とは同期されなくなるよ。",
         "解除する",()=>{
           syncMeta={code:"",ts:0,profileId:"",dirty:false,dirtyTs:0};
           saveSyncMeta();syncLastMsg="";renderSync();
@@ -659,7 +617,7 @@ function renderSync(){
     };
   }else{
     body.innerHTML=
-      "<p>同期コードを作ると、スマホとPCなど別の端末でも同じマニー・購入・プロフィール（フレンド含む）が使えるよ📱💻</p>"
+      "<p>同期コードを作ると、スマホとPCなど別の端末でも同じマニー・プロフィール（フレンド含む）が使えるよ📱💻</p>"
       +'<div class="sync-row"><button class="primary" id="syncCreate">同期コードを作る🔄</button></div>'
       +'<p style="margin-top:14px">すでにコードがある端末はこっち👇</p>'
       +'<div class="code-row"><input id="syncInput" type="text" placeholder="同期コードを入力" autocomplete="off" autocapitalize="characters">'
@@ -736,9 +694,9 @@ async function linkSync(raw){
   let profName="";
   try{profName=(snap.br3d&&snap.br3d.stats&&snap.br3d.stats.profile&&snap.br3d.stats.profile.name)||"";}catch(e){}
   openSyncConfirm("このアカウントで同期する？",
-    "同期先のアカウント: マニー "+fmt(b.money)+"／購入済みゲーム "+b.ownedGames.length+"個"
+    "同期先のアカウント: マニー "+fmt(b.money)
     +(profName?"／プロフィール「"+profName+"」":"")
-    +"。⚠️ この端末のマニー・購入・プロフィールは、同期先の内容に上書きされるよ。元には戻せないよ。",
+    +"。⚠️ この端末のマニー・プロフィールは、同期先の内容に上書きされるよ。元には戻せないよ。",
     "上書きして同期する",()=>{
       syncMeta.code=code;
       syncMeta.profileId=snap.profileId||"";
@@ -847,7 +805,7 @@ showPage("home");
 renderAll();
 renderSync();
 if(pendingRefund>0){
-  showRefundNotice(pendingRefund);
+  showRefundNotice(pendingRefund,pendingRefundLabel);
   if(syncMeta.code){syncMeta.dirty=true;syncMeta.dirtyTs=Date.now();saveSyncMeta();queueSyncPush();}
 }
 if(syncMeta.code)pullSync(false);
