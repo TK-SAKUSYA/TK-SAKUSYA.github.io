@@ -163,6 +163,24 @@ main:has(#screenEdit.active){max-width:1180px}
 .animStates .opt{padding:8px 13px}
 .reactRow{display:flex;justify-content:center;margin:2px 0 4px}
 .reactRow .btn{padding:8px 18px;font-size:14px}
+.itemCard .slotBadge{position:absolute;top:6px;right:6px;min-width:24px;height:24px;padding:0 5px;border-radius:999px;
+  background:var(--ink);color:#fff;font-size:13px;font-weight:1000;display:flex;
+  align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.reactCardWrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.equipBtn{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 4px;
+  font:inherit;font-size:13px;font-weight:900;cursor:pointer;color:var(--ink)}
+.equipBtn.on{background:#e9f9ef;border-color:var(--green);color:var(--green)}
+.equipBtn:active{transform:scale(.97)}
+.reactCounter{font-size:16px;font-weight:1000;margin:0 0 4px}
+.reactCounter .full{color:var(--red)}
+.reactMsg{font-size:14px;font-weight:900;color:var(--red);margin:0 0 10px;min-height:0}
+.reactPicker{display:none;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;
+  max-width:420px;margin:8px auto 4px}
+.reactPicker.open{display:grid}
+.reactPickBtn{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 2px;
+  font:inherit;font-size:12px;font-weight:800;cursor:pointer;color:var(--ink)}
+.reactPickBtn .e{display:block;font-size:24px;margin-bottom:2px}
+.reactPickBtn:active{transform:scale(.95);border-color:var(--green)}
 @media(min-width:900px){
   .editLayout{display:grid;grid-template-columns:1fr 430px;gap:22px;align-items:start}
   .editMain{order:1;min-width:0}
@@ -296,6 +314,25 @@ const REACTIONS=[
   ['dab','ダブ','💃'],['crouch','しゃがみ','🧎'],['sit','おすわり','🪑'],
   ['hero','ヒーロー着地','🦸'],['normal','ノーマル','🧍']
 ];
+const MAX_REACTIONS=8;
+function reactionDef(id){return REACTIONS.find(r=>r[0]===id)||null;}
+/* 装備中リアクションのリスト（最大8・重複なし・実在するものだけ）。
+   reactions配列があればそれを正とし、無ければ旧single reaction/poseから1個に移行する。 */
+function reactionList(av){
+  if(!av||typeof av!=='object')return[];
+  const out=[];
+  const push=id=>{if(reactionDef(id)&&out.indexOf(id)<0&&out.length<MAX_REACTIONS)out.push(id);};
+  if(Array.isArray(av.reactions)){av.reactions.forEach(push);return out;}
+  push(av.reaction||av.pose);
+  return out;
+}
+/* reactions / 旧reaction / 旧pose をそろえる（旧クライアント向けに先頭を書き戻す） */
+function syncReactionFields(pf){
+  pf.reactions=reactionList(pf);
+  pf.reaction=pf.reactions[0]||'';
+  pf.pose=pf.reactions[0]||'normal';
+  return pf;
+}
 /* バンドル：待機/歩く/走る/ジャンプ/着地/泳ぐにそのつど適用されるアニメーションのセット。
    amp=振り幅 speed=速さ lean=前傾 armBase=腕の基本角度 armSpread=腕の開き bob=上下動
    idleAmp/idleSpeed=待機の呼吸 sway=体の揺れ step=カクカク度(0で滑らか) jumpArm=ジャンプ時の腕 */
@@ -313,7 +350,7 @@ const ANIM_STATES=[['idle','待機','🧍'],['walk','歩く','🚶'],['run','走
 function bundleParams(id){const b=BUNDLES.find(x=>x[0]===id)||BUNDLES[0];return b[3];}
 const HAIR_EMOJI={spiky:'🦔',messy:'🌀',cap:'🧢',flat:'💇',mohawk:'🎸',long:'👩',bun:'🍡',afro:'🪩',twintail:'🎀',ponytail:'🐴',buzz:'🧑‍🦲',none:'🥚'};
 function bgCss(id){const b=BACKGROUNDS.find(x=>x[0]===id)||BACKGROUNDS[0];return b[3];}
-function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'normal',bundle:'normal',reaction:'banzai',body:'normal',outfit:'plain'};}
+function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'banzai',bundle:'normal',reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function hexCss(c){const n=(typeof c==='number'&&isFinite(c))?(c&0xffffff):0x888888;return '#'+n.toString(16).padStart(6,'0');}
 function num(v){return (typeof v==='number'&&isFinite(v)&&v>0)?Math.floor(v):0;}
@@ -1747,8 +1784,16 @@ function mountAvatar(slotName,av,name){
   slot.renderer.setSize(w,h,false);
   slot.camera.aspect=w/h;slot.camera.updateProjectionMatrix();
   slot.av=Object.assign(defaultAvatar(),av||{});
-  slot.reactionId=(av&&av.reaction)||(av&&av.pose)||'banzai';
-  if(slotName==='me'||slotName==='person')slot.onTap=()=>playReaction(slotName);
+  slot.reactionIds=reactionList(av);
+  slot.reactionId=slot.reactionIds[0]||'banzai';
+  const rKey=slot.reactionIds.join(',');
+  if(slot.reactKey!==rKey){slot.reactKey=rKey;slot.reactCycle=0;}
+  if(slotName==='me'||slotName==='person')slot.onTap=()=>{
+    const ids=slot.reactionIds||[];
+    if(!ids.length)return;
+    playReaction(slotName,ids[(slot.reactCycle||0)%ids.length]);
+    slot.reactCycle=(slot.reactCycle||0)+1;
+  };
   if(slot.key!==key){
     clearSteam(slot);slot.tintApplied=0;
     if(slot.group){slot.scene.remove(slot.group);disposeGroup(slot.group);}
@@ -1822,9 +1867,16 @@ function profileHTML(p,slot){
   // p: {name,message,avatar,stats,history,online}
   const s=statsSummary(p.stats);
   const hist=(Array.isArray(p.history)?p.history.slice():[]).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const rIds=reactionList(p.avatar);
+  const picker=rIds.length
+    ?'<div class="reactPicker" data-react-picker="'+(slot||'me')+'">'+rIds.map((id,i)=>{
+        const d=reactionDef(id);
+        return '<button type="button" class="reactPickBtn" data-react-pick="'+id+'"><span class="e">'+d[2]+'</span>'+(i+1)+'. '+esc(d[1])+'</button>';
+      }).join('')+'</div>'
+    :'';
   return '<div class="avatarWrap">'+bgSceneHTML(p.avatar&&p.avatar.background)+'<div class="avatar3d" data-slot="'+(slot||'me')+'"></div></div>'+
-    '<p class="avatarHint">↔ ドラッグで回せるよ🌀 タップでリアクション🙌</p>'+
-    '<div class="reactRow"><button type="button" class="btn btn-gray" data-reaction="'+(slot||'me')+'">🙌 リアクション</button></div>'+
+    '<p class="avatarHint">↔ ドラッグで回せるよ🌀 タップで装備中のリアクションを順番に再生🙌</p>'+
+    '<div class="reactRow"><button type="button" class="btn btn-gray" data-reaction="'+(slot||'me')+'"'+(rIds.length?'':' disabled')+'>🙌 リアクション'+(rIds.length?'（'+rIds.length+'）':'なし')+'</button></div>'+picker+
     '<div class="pname">'+esc(p.name||'YOU')+(p.online?' <span title="オンライン">🟢</span>':'')+'</div>'+
     '<p class="pmsg">'+(p.message?esc(p.message):'<span class="note">ひとことはまだないよ💬</span>')+'</p>'+
     '<div class="statGrid">'+
@@ -1840,6 +1892,7 @@ function profileHTML(p,slot){
 
 /* ---------- ゲームアップデート情報（ここに足すだけで通知に出る） ---------- */
 const UPDATE_NEWS=[
+  {date:'2026-12-30',title:'🙌 リアクションが8個まで装備できるようになった！',body:'編集画面のアニメ→リアクションで、エモートを8個まで装備できるよ🙌 プロフィールの「リアクション」ボタンで選んで再生、アバターをタップすると順番に出るよ👆'},
   {date:'2026-12-30',title:'🧑 ボディ・服装・髪・背景が大リニューアル！',body:'ボディはロボット🤖スケルトン💀スライム🟢など体のタイプが選べるようになったよ！服装はパーカー・よろい・着物・サッカーなどのコーデ👕髪は立体的になって、背景はオーラ🔥やさくら🌸のシーンになったよ✨'},
   {date:'2026-12-30',title:'☁️ バンドル「ギア5」とリアクション「ギア2」「インム王」追加！',body:'ギア5はニカみたいにぴょんぴょん跳ねる動きだよ☁️ ギア2は蒸気を噴くエモート💨 インム王は両手を頭の後ろに組んで揺れるよ👑'},
   {date:'2026-12-30',title:'🎬 アニメ追加！バンドルとリアクション',body:'編集画面の「アニメ」タブで、待機・歩く・走る・ジャンプ・着地・泳ぐの動きセット「バンドル」と、エモート「リアクション」が選べるようになったよ🙌 プロフィールのアバターをタップするとリアクションする！'},
@@ -1925,7 +1978,9 @@ function myLocal(){
   const rawPf=(st.profile&&typeof st.profile==='object')?st.profile:{};
   const pf=Object.assign(defaultAvatar(),rawPf);
   if(!Array.isArray(pf.accessories))pf.accessories=pf.headphones?['headphones']:[];
-  if(!rawPf.reaction)pf.reaction=rawPf.pose||'banzai'; /* 旧ポーズ→リアクション移行 */
+  pf.reactions=reactionList(rawPf); /* 旧single reaction/pose→リスト移行 */
+  if(!pf.reactions.length&&!Array.isArray(rawPf.reactions))pf.reactions=['banzai'];
+  syncReactionFields(pf);
   if(!rawPf.bundle)pf.bundle='normal';
   return{save:save,stats:st,profile:pf,
     history:Array.isArray(st.history)?st.history:[]};
@@ -1950,7 +2005,7 @@ function mySnap(){
   return{name:m.profile.name||'YOU',message:m.profile.message||'',
     avatar:{skin:m.profile.skin,shirt:m.profile.shirt,pants:m.profile.pants,hair:m.profile.hair,
       hairColor:m.profile.hairColor,face:m.profile.face,headphones:!!m.profile.headphones,
-      accessories:m.profile.accessories||[],background:m.profile.background||'plain',body:m.profile.body||'normal',outfit:m.profile.outfit||'plain',pose:m.profile.reaction||m.profile.pose||'banzai',bundle:m.profile.bundle||'normal',reaction:m.profile.reaction||m.profile.pose||'banzai'},
+      accessories:m.profile.accessories||[],background:m.profile.background||'plain',body:m.profile.body||'normal',outfit:m.profile.outfit||'plain',pose:m.profile.reactions[0]||'normal',bundle:m.profile.bundle||'normal',reaction:m.profile.reactions[0]||'',reactions:m.profile.reactions.slice()},
     stats:{wins:num(m.stats.wins),losses:num(m.stats.losses),kills:num(m.stats.kills),battles:num(m.stats.battles)},
     history:m.history,joinedAt:ident.joinedAt};
 }
@@ -2012,6 +2067,14 @@ function personRowHTML(id){
 function bindPersonRows(root){
   root.querySelectorAll('[data-person]').forEach(b=>b.addEventListener('click',()=>openPerson(b.dataset.person)));
 }
+function bindReactionPicker(root,slotName){
+  if(!root)return;
+  const btn=root.querySelector('[data-reaction]');
+  const picker=root.querySelector('[data-react-picker]');
+  if(btn&&picker)btn.addEventListener('click',()=>picker.classList.toggle('open'));
+  if(picker)picker.querySelectorAll('[data-react-pick]').forEach(b=>
+    b.addEventListener('click',()=>{playReaction(slotName,b.dataset.reactPick);picker.classList.remove('open');}));
+}
 function render(){
   const ident=ensureIdentity(),me=mySnap();
   $('myProfileCard').innerHTML=profileHTML({name:me.name,message:me.message,avatar:me.avatar,
@@ -2019,8 +2082,7 @@ function render(){
     '<div class="rowBtns"><button class="btn btn-blue" id="openEdit">✏️ プロフィールを編集</button></div>';
   $('openEdit').addEventListener('click',openEdit);
   mountAvatar('me',me.avatar,me.name);
-  const rb=$('myProfileCard').querySelector('[data-reaction]');
-  if(rb)rb.addEventListener('click',()=>playReaction('me'));
+  bindReactionPicker($('myProfileCard'),'me');
   // 申請
   const reqs=incomingRequests(fold,ident.id);
   if($('screenNotify').classList.contains('active'))lsSet(NOTIFY_SEEN_KEY,String(Date.now()));
@@ -2102,8 +2164,7 @@ function renderPerson(){
   $('personCard').innerHTML=profileHTML({name:s.name,message:s.message,avatar:s.avatar,
     stats:s.stats,history:s.history,online:isOnline(fold,personId,Date.now())},'person')+friendActionHTML(personId);
   mountAvatar('person',s.avatar,s.name);
-  const prb=$('personCard').querySelector('[data-reaction]');
-  if(prb)prb.addEventListener('click',()=>playReaction('person'));
+  bindReactionPicker($('personCard'),'person');
   $('personCard').querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',async()=>{
     b.disabled=true;
     if(b.dataset.act==='invite'){
@@ -2119,7 +2180,7 @@ function renderPerson(){
 function openPerson(id){personId=id;showScreen('Person');renderPerson();}
 
 /* 編集（Robloxアバターエディタ風：タブ＋アイテムカード） */
-let draft=null,editTab='all',animSub='bundle',editAnimState='idle';
+let draft=null,editTab='all',animSub='bundle',editAnimState='idle',reactMsg='';
 const EDIT_TABS=[['all','すべて'],['body','ボディ'],['hair','髪'],['face','顔'],['clothes','服装'],
   ['acc','アクセサリ'],['bg','背景'],['anim','アニメ'],['profile','プロフィール']];
 function openEdit(){
@@ -2127,11 +2188,11 @@ function openEdit(){
   draft=JSON.parse(JSON.stringify(m.profile));
   if(!Array.isArray(draft.accessories))draft.accessories=[];
   if(!draft.background)draft.background='plain';
-  if(!draft.reaction)draft.reaction=draft.pose||'banzai';
+  syncReactionFields(draft);
   if(!draft.bundle)draft.bundle='normal';
   if(!draft.body)draft.body='normal';
   if(!draft.outfit)draft.outfit='plain';
-  editAnimState='idle';
+  editAnimState='idle';reactMsg='';
   $('editName').value=draft.name==='YOU'?'':(draft.name||'');
   $('editMsg').value=draft.message||'';
   editTab='all';
@@ -2143,7 +2204,8 @@ function itemCard(o){
   const b=document.createElement('button');b.type='button';
   b.className='itemCard'+(o.sel?' sel':'');
   b.setAttribute('aria-pressed',o.sel?'true':'false');
-  b.innerHTML='<span class="thumb">'+o.thumbHTML+'<span class="check">✓</span></span>'+
+  b.innerHTML='<span class="thumb">'+o.thumbHTML+'<span class="check">✓</span>'+
+    (o.badge?'<span class="slotBadge">'+esc(o.badge)+'</span>':'')+'</span>'+
     '<span class="nm">'+esc(o.name)+'</span><span class="sub2">'+esc(o.sub||'')+'</span>';
   b.addEventListener('click',o.onTap);
   return b;
@@ -2255,14 +2317,46 @@ function renderEdit(){
       })));
       wrap.appendChild(grid);
     }else{
+      const equipped=reactionList(draft);
+      const counter=document.createElement('p');counter.className='reactCounter';
+      counter.innerHTML='🙌 装備中 <span'+(equipped.length>=MAX_REACTIONS?' class="full"':'')+'>'+equipped.length+'/'+MAX_REACTIONS+'</span>';
+      wrap.appendChild(counter);
       const note=document.createElement('p');note.className='note';
-      note.textContent='リアクションはエモートだよ🙌 カードをタップするとその場で再生される！プロフィールでアバターをタップしても出るよ👆';
+      note.textContent='リアクションはエモートだよ🙌 カードをタップすると再生、下のボタンで8個まで装備できる！プロフィールではボタンで選んだり、アバタータップで順番に出せるよ👆';
       wrap.appendChild(note);
+      if(reactMsg){
+        const msg=document.createElement('p');msg.className='reactMsg';
+        msg.setAttribute('aria-live','polite');msg.textContent=reactMsg;
+        wrap.appendChild(msg);
+      }
       const grid=document.createElement('div');grid.className='itemGrid';
-      REACTIONS.forEach(rc=>grid.appendChild(itemCard({
-        thumbHTML:rc[2],name:rc[1],sub:'リアクション',sel:draft.reaction===rc[0],
-        onTap:()=>{draft.reaction=rc[0];renderEdit();playReaction('edit',rc[0]);}
-      })));
+      REACTIONS.forEach(rc=>{
+        const idx=equipped.indexOf(rc[0]),on=idx>=0;
+        const cell=document.createElement('div');cell.className='reactCardWrap';
+        cell.appendChild(itemCard({
+          thumbHTML:rc[2],name:rc[1],sub:on?'装備中（'+(idx+1)+'番）':'リアクション',
+          sel:on,badge:on?String(idx+1):null,
+          onTap:()=>{playReaction('edit',rc[0]);}
+        }));
+        const eb=document.createElement('button');eb.type='button';
+        eb.className='equipBtn'+(on?' on':'');
+        eb.dataset.equipReaction=rc[0];
+        eb.setAttribute('aria-pressed',on?'true':'false');
+        eb.textContent=on?'✅ 装備中・外す':'＋ 装備する';
+        eb.addEventListener('click',()=>{
+          const list=reactionList(draft),i=list.indexOf(rc[0]);
+          if(i>=0){list.splice(i,1);reactMsg='';}
+          else if(list.length>=MAX_REACTIONS){
+            reactMsg='⚠️ 8個までだよ！どれか外してから装備してね🙌';
+            renderEdit();return;
+          }
+          else{list.push(rc[0]);reactMsg='';}
+          draft.reactions=list;syncReactionFields(draft);
+          renderEdit();playReaction('edit',rc[0]);
+        });
+        cell.appendChild(eb);
+        grid.appendChild(cell);
+      });
       wrap.appendChild(grid);
     }
     rows.appendChild(wrap);
@@ -2272,7 +2366,7 @@ async function saveEdit(){
   draft.name=$('editName').value.trim()||'YOU';
   draft.message=$('editMsg').value;
   draft.headphones=draft.accessories.indexOf('headphones')>=0;
-  draft.pose=draft.reaction||'banzai';
+  syncReactionFields(draft);
   writeProfile(draft);
   showScreen('Home');render();
   try{await publishProfile(true);syncOk=true;}catch(e){syncOk=false;}
@@ -2309,7 +2403,7 @@ function init(){
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
 const __bp={avatarSVG,statsSummary,fmtDate,historyLine,profileHTML,foldEvents,relationOf,
-  incomingRequests,friendIds,searchProfiles,isOnline,defaultAvatar,ACCESSORIES,HAIRS,FACES,buildAvatar3D,mountAvatar,avatarSlots,incomingInvites,notifyBadgeCount,UPDATE_NEWS,newsTs,BACKGROUNDS,REACTIONS,BUNDLES,ANIM_STATES,bundleParams,playReaction,applyAnim,bgCss,BODIES,OUTFITS,outfitDef,bgSceneSVG,bgSceneHTML,bodyThumbSVG,hairThumbSVG,outfitThumb,drawOutfitTop,drawOutfitLegs};
+  incomingRequests,friendIds,searchProfiles,isOnline,defaultAvatar,ACCESSORIES,HAIRS,FACES,buildAvatar3D,mountAvatar,avatarSlots,incomingInvites,notifyBadgeCount,UPDATE_NEWS,newsTs,BACKGROUNDS,REACTIONS,BUNDLES,ANIM_STATES,bundleParams,playReaction,applyAnim,bgCss,BODIES,OUTFITS,outfitDef,bgSceneSVG,bgSceneHTML,reactionList,syncReactionFields,MAX_REACTIONS,bodyThumbSVG,hairThumbSVG,outfitThumb,drawOutfitTop,drawOutfitLegs};
 if(typeof window!=='undefined')window.__bp=__bp;
 if(typeof module!=='undefined'&&module.exports)module.exports=__bp;
 if(typeof document!=='undefined'&&document.getElementById('screenHome'))init();
