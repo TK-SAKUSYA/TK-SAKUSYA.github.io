@@ -17,6 +17,10 @@ button{font-family:inherit}
 .lobby-card{width:min(560px,100%);max-height:96dvh;overflow-y:auto;padding:24px;text-align:center}
 .logo{font-size:clamp(34px,8vw,60px);font-weight:1000;letter-spacing:.04em;line-height:1.12;text-shadow:0 5px 0 #26364d}
 .sub{color:#b8c8da;margin:10px 0 16px;line-height:1.6}
+#avatarChip{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 6px;padding:8px 16px 8px 8px;width:max-content;max-width:100%;border:1px solid #7ee7ff55;border-radius:16px;background:#ffffff0d;text-align:left}
+#avatarCanvas{width:54px;height:54px;border-radius:12px;background:#8fc8e8}
+#avatarName{font-weight:1000;font-size:17px;word-break:break-all}
+.avatar-sub{font-size:12px;color:#a9c6da;margin-top:2px}
 .update-banner{display:inline-block;margin:0 auto 12px;padding:6px 13px;border:1px solid #76dcff88;border-radius:999px;background:#12334caa;color:#9ceaff;font-size:12px;font-weight:900;letter-spacing:.12em}
 .select-label{font-weight:900;margin:14px 0 7px;text-align:left;font-size:14px;color:#cfe2f2}
 .map-list{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
@@ -114,6 +118,7 @@ body.playing:not(.writing) #mobile{display:block}
   <div class="logo">書いて<br>生き残れ！</div>
   <div class="update-banner">UPDATE 03 · LET'S WRITE</div>
   <div class="sub">書いた言葉が、キミの力になる。<br>最後の1人になるまで生き残れ！</div>
+  <div id="avatarChip" style="display:none"><canvas id="avatarCanvas" width="96" height="96"></canvas><div><div id="avatarName">YOU</div><div class="avatar-sub">このアバターで参加するよ！</div></div></div>
   <div class="select-label">🗺️ マップを選択</div>
   <div class="map-list">
     <button class="map-btn active" data-map="arena">🏟️ アリーナ</button>
@@ -315,6 +320,35 @@ function saveSettings() {
 try { localStorage.setItem('ws_settings', JSON.stringify({ map: selectedMap, bots: botCount, diff: difficulty}));} catch (e) {}
 }
 const mapNames = { arena: '🏟️ アリーナ', grass: '🌿 草原', city: '🏙️ シティ'};
+
+/* ---------- ブロライのアバター（読み取り専用） ----------
+   同一オリジン localStorage 'br3d-save' の stats.profile を読むだけ。
+   壊れたJSON・プロフィール無しの端末では null を返して従来の見た目になる。
+   'br3d-save' を削除・上書きすることは絶対にしない。 */
+function loadAvatarProfile() {
+  try {
+    const raw = localStorage.getItem('br3d-save');
+    if (!raw) return null;
+    const p = JSON.parse(raw)?.stats?.profile;
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+    const col = (v, d) => Number.isFinite(v) ? (Math.floor(v) & 0xffffff) : d;
+    const pick = (v, list, d) => list.includes(v) ? v : d;
+    return {
+      name: (typeof p.name === 'string' && p.name.trim()) ? p.name.trim().slice(0, 24) : 'YOU',
+      message: typeof p.message === 'string' ? p.message : '',
+      skin: col(p.skin, 0xf5cd30), shirt: col(p.shirt, 0x2563eb), pants: col(p.pants, 0x1e3a5f),
+      hair: pick(p.hair, ['spiky','messy','cap','flat','mohawk','long','bun','afro','twintail','ponytail','buzz','none'], 'spiky'),
+      hairColor: col(p.hairColor, 0x111827),
+      face: pick(p.face, ['smile','angry','cool','wink','surprised','cat','sleepy'], 'smile'),
+      headphones: p.headphones === true,
+      accessories: Array.isArray(p.accessories) ? p.accessories.filter(a => typeof a === 'string') : [],
+      background: typeof p.background === 'string' ? p.background : '',
+      body: pick(p.body, ['normal','macho','slim','chibi','robot','skeleton','zombie','golem','slime','alien'], 'normal'),
+      outfit: pick(p.outfit, ['plain','hoodie','jacket','suit','armor','kimono','soccer','camo','stripe','pirate','ninja','school','hero'], 'plain')
+    };
+  } catch (e) { return null; }
+}
+const PROFILE = loadAvatarProfile();
 const BOT_WORDS = ['ドラゴン','巨大な岩','炎の魔法','石の壁','回復アイテム','氷のゴーレム','ロボット','風の精霊','光の球体','守護獣',
 '炎の剣','鉄の盾','雷の槍','回復薬','ロケット','氷の剣','バリア','翼','闇の騎士','水の精霊',
 '爆弾','鋼の鎧','ジェットブーツ','聖なる杖','隕石','雪だるま','海賊船','忍者','魔法の絨毯','黄金のハンマー',
@@ -395,7 +429,12 @@ const c = document.createElement('canvas'); c.width = 384; c.height = 96;
 const x = c.getContext('2d');
 x.fillStyle = '#07111ddd'; x.beginPath(); x.roundRect(8, 8, 368, 80, 22); x.fill();
 x.strokeStyle = p.isBot? '#ffc46a': '#79e4ff'; x.lineWidth = 6; x.stroke();
-x.font = 'bold 42px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+x.textAlign = 'center'; x.textBaseline = 'middle';
+let fontSize = 42;
+x.font = 'bold ' + fontSize + 'px system-ui';
+while (fontSize > 18 && ((x.measureText(p.name) || {}).width || 0) > 336) {
+  fontSize -= 2; x.font = 'bold ' + fontSize + 'px system-ui';
+}
 x.fillStyle = '#ffffff'; x.fillText(p.name, 192, 49);
 const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
 const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false}));
@@ -502,22 +541,390 @@ function buildMap(type) {
   }
 }
 
-/* ---------- キャラクター ---------- */
-function makeAvatar(name, color, isBot = false) {
+/* ---------- キャラクター ----------
+   自分キャラはブロライのアバター（PROFILE）を反映する。BOTと
+   プロフィール無しの端末は従来通りの見た目。正面は -z 方向。 */
+function part(parent, geo, color, x, y, z, opts = {}) {
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color, roughness: .85, transparent: !!opts.transparent, opacity: opts.opacity ?? 1,
+    emissive: opts.emissive || 0x000000, emissiveIntensity: opts.emissiveIntensity || 0 }));
+  m.position.set(x, y, z);
+  if (opts.rx) m.rotation.x = opts.rx;
+  if (opts.ry) m.rotation.y = opts.ry;
+  if (opts.rz) m.rotation.z = opts.rz;
+  if (opts.sx || opts.sy || opts.sz) m.scale.set(opts.sx || 1, opts.sy || 1, opts.sz || 1);
+  m.castShadow = !opts.noShadow; m.receiveShadow = true;
+  parent.add(m); return m;
+}
+const cone = (parent, r, h, color, x, y, z, opts) =>
+  part(parent, new THREE.ConeGeometry(r, h, 8), color, x, y, z, opts);
+const ball = (parent, r, color, x, y, z, opts) =>
+  part(parent, new THREE.SphereGeometry(r, 14, 10), color, x, y, z, opts);
+const cyl = (parent, r, h, color, x, y, z, opts) =>
+  part(parent, new THREE.CylinderGeometry(r, r, h, 14), color, x, y, z, opts);
+
+/* 髪型（頭の中心 y=2.55・一辺 .85） */
+function addHair(m, prof) {
+  const c = prof.hairColor, top = 3.0;
+  switch (prof.hair) {
+    case 'none': break;
+    case 'buzz':
+      box(m, .88, .1, .88, c, 0, top, 0); break;
+    case 'flat':
+      box(m, .9, .18, .9, c, 0, top + .02, 0);
+      box(m, .9, .5, .12, c, 0, 2.78, .42); break;
+    case 'spiky':
+      box(m, .88, .16, .88, c, 0, top, 0);
+      for (const [x, z, rz, rx] of [[-.3,-.15,.5,-.3],[0,-.28,0,-.45],[.3,-.15,-.5,-.3],[-.18,.22,.3,.35],[.18,.22,-.3,.35],[0,.05,0,0]])
+        cone(m, .17, .55, c, x, top + .3, z, { rz, rx });
+      break;
+    case 'messy':
+      box(m, .94, .3, .94, c, 0, top + .05, 0, null, { rz: .07 });
+      box(m, .2, .55, .2, c, -.46, 2.72, -.25, null, { rz: .35 });
+      box(m, .2, .45, .2, c, .46, 2.78, -.2, null, { rz: -.3 });
+      box(m, .22, .5, .2, c, -.15, 2.85, -.45, null, { rx: -.3 });
+      box(m, .9, .55, .14, c, 0, 2.72, .44); break;
+    case 'cap': // 髪型としてのキャップ
+      box(m, .92, .3, .92, c, 0, top + .06, 0);
+      box(m, .8, .09, .55, c, 0, 2.92, -.62);
+      ball(m, .09, 0xffffff, 0, top + .24, 0); break;
+    case 'mohawk':
+      for (let i = 0; i < 5; i++)
+        box(m, .16, .62 - Math.abs(i - 2) * .09, .24, c, 0, top + .28 - Math.abs(i - 2) * .04, -.36 + i * .18);
+      break;
+    case 'long':
+      box(m, .92, .22, .92, c, 0, top + .03, 0);
+      box(m, .92, 1.7, .16, c, 0, 2.15, .44);
+      box(m, .16, 1.15, .7, c, -.46, 2.45, 0);
+      box(m, .16, 1.15, .7, c, .46, 2.45, 0); break;
+    case 'bun':
+      box(m, .9, .2, .9, c, 0, top + .02, 0);
+      ball(m, .3, c, 0, top + .32, .28); break;
+    case 'afro':
+      ball(m, .68, c, 0, top + .28, 0, { sy: .88 });
+      ball(m, .45, c, -.45, top + .05, .1);
+      ball(m, .45, c, .45, top + .05, .1);
+      ball(m, .42, c, 0, top + .1, .42); break;
+    case 'twintail':
+      box(m, .9, .22, .9, c, 0, top + .03, 0);
+      box(m, .28, 1.25, .3, c, -.62, 2.35, .05, null, { rz: .18 });
+      box(m, .28, 1.25, .3, c, .62, 2.35, .05, null, { rz: -.18 });
+      ball(m, .13, 0xf472b6, -.52, 3.02, 0);
+      ball(m, .13, 0xf472b6, .52, 3.02, 0); break;
+    case 'ponytail':
+      box(m, .9, .2, .9, c, 0, top + .02, 0);
+      box(m, .3, 1.3, .32, c, 0, 2.45, .58, null, { rx: .22 });
+      ball(m, .12, 0x38bdf8, 0, 3.08, .42); break;
+  }
+}
+
+/* 顔（正面 z=-.44 あたり） */
+function addFace(m, prof) {
+  const eye = 0x202b3b, z = -.445;
+  const dot = (x, y, w = .15, h = .17) => box(m, w, h, .05, eye, x, y, z, null, { noShadow: true });
+  const line = (x, y, w, rz = 0) => box(m, w, .06, .05, eye, x, y, z, null, { rz, noShadow: true });
+  const mouth = (y = 2.32) => { line(0, y, .24); line(-.14, y + .04, .1, .6); line(.14, y + .04, .1, -.6); };
+  switch (prof.face) {
+    case 'angry':
+      line(-.19, 2.78, .26, -.55); line(.19, 2.78, .26, .55);
+      dot(-.19, 2.6); dot(.19, 2.6);
+      line(0, 2.3, .24); line(-.14, 2.26, .1, -.6); line(.14, 2.26, .1, .6); break;
+    case 'cool':
+      line(-.19, 2.74, .26, -.25); line(.19, 2.74, .26, .25);
+      dot(-.19, 2.6, .16, .1); dot(.19, 2.6, .16, .1);
+      line(.05, 2.32, .3, -.22); break; // ニヤリ
+    case 'wink':
+      dot(-.19, 2.62); line(.19, 2.62, .2);
+      mouth(); break;
+    case 'surprised':
+      box(m, .2, .24, .05, 0xffffff, -.19, 2.62, z, null, { noShadow: true });
+      box(m, .2, .24, .05, 0xffffff, .19, 2.62, z, null, { noShadow: true });
+      dot(-.19, 2.62, .09, .12); dot(.19, 2.62, .09, .12);
+      box(m, .16, .2, .05, 0x7f1d1d, 0, 2.3, z, null, { noShadow: true }); break;
+    case 'cat':
+      line(-.19, 2.64, .2, .45); line(.19, 2.64, .2, -.45);
+      line(-.08, 2.34, .14, -.5); line(.08, 2.34, .14, .5); // ω口
+      for (const s of [-1, 1]) for (let i = 0; i < 2; i++)
+        line(s * .34, 2.44 - i * .11, .2, s * (i ? -.18 : .18)); // ヒゲ
+      break;
+    case 'sleepy':
+      line(-.19, 2.62, .2, .15); line(.19, 2.62, .2, -.15);
+      box(m, .12, .12, .05, 0x7f1d1d, 0, 2.3, z, null, { noShadow: true }); break;
+    default: // smile
+      dot(-.19, 2.62); dot(.19, 2.62);
+      mouth();
+  }
+}
+
+/* コーデの飾り（胴体: 中心 y=1.45・幅1.15・奥行き.62、正面 z=-.31） */
+function addOutfit(m, prof) {
+  const f = -.335, white = 0xffffff, gold = 0xf59e0b;
+  switch (prof.outfit) {
+    case 'hoodie':
+      box(m, .8, .55, .3, prof.shirt, 0, 2.25, .42);            // フード
+      box(m, .62, .34, .06, prof.shirt, 0, 1.05, f - .01);      // ポケット
+      box(m, .06, .4, .05, white, -.14, 1.85, f, null, { noShadow: true });
+      box(m, .06, .4, .05, white, .14, 1.85, f, null, { noShadow: true }); break;
+    case 'jacket':
+      box(m, .09, 1.3, .05, 0x1f2937, 0, 1.45, f, null, { noShadow: true }); // ジッパー
+      box(m, .9, .22, .7, prof.shirt, 0, 2.16, 0);              // 襟
+      box(m, .3, .3, .05, white, -.32, 1.75, f, null, { noShadow: true }); break;
+    case 'suit':
+      box(m, .44, 1.3, .05, white, 0, 1.45, f, null, { noShadow: true });
+      box(m, .16, .85, .06, 0xdc2626, 0, 1.62, f - .015, null, { noShadow: true }); // ネクタイ
+      box(m, .3, .7, .05, prof.shirt, -.36, 1.78, f, null, { rz: .25, noShadow: true });
+      box(m, .3, .7, .05, prof.shirt, .36, 1.78, f, null, { rz: -.25, noShadow: true }); break;
+    case 'armor': {
+      const steel = 0xb6c2cf;
+      box(m, 1.24, .95, .72, steel, 0, 1.68, 0);
+      box(m, .5, .34, .5, steel, -.82, 2.08, 0);                // 肩当て
+      box(m, .5, .34, .5, steel, .82, 2.08, 0);
+      box(m, .34, .34, .08, gold, 0, 1.72, -.4, null, { rz: Math.PI / 4, emissive: gold, emissiveIntensity: .3 });
+      box(m, 1.2, .22, .68, 0x795331, 0, .92, 0); break; }      // ベルト
+    case 'kimono':
+      box(m, .18, 1.05, .05, white, -.2, 1.72, f, null, { rz: .5, noShadow: true });
+      box(m, .18, 1.05, .05, white, .2, 1.72, f, null, { rz: -.5, noShadow: true });
+      box(m, 1.22, .36, .7, gold, 0, 1.12, 0);                  // 帯
+      box(m, .4, .4, .2, gold, 0, 1.12, .44); break;            // 帯結び
+    case 'soccer':
+      box(m, 1.17, .3, .64, white, 0, 1.72, 0);
+      box(m, .3, .42, .05, white, 0, 1.22, f, null, { noShadow: true }); // 背番号風
+      box(m, 1.17, .16, .64, white, 0, .88, 0); break;
+    case 'camo': {
+      const cols = [0x4d7c0f, 0x795331, 0x365314, 0xa16207];
+      const spots = [[-.32,1.9],[.28,1.62],[-.1,1.25],[.38,1.05],[-.4,1.35],[.05,2.0]];
+      spots.forEach(([x, y], i) =>
+        box(m, .34, .24, .05, cols[i % 4], x, y, f, null, { rz: i * .7, noShadow: true }));
+      break; }
+    case 'stripe':
+      for (let i = 0; i < 3; i++) box(m, 1.17, .2, .64, white, 0, 1.95 - i * .42, 0);
+      break;
+    case 'pirate':
+      box(m, 1.2, .3, .68, 0x795331, 0, 1.0, 0);
+      box(m, .34, .34, .08, gold, 0, 1.0, -.38, null, { emissive: gold, emissiveIntensity: .25 });
+      box(m, .5, .8, .05, white, 0, 1.78, f, null, { noShadow: true }); // 胸のフリル風
+      box(m, 1.17, .18, .64, gold, 0, 2.06, 0); break;
+    case 'ninja':
+      box(m, .9, .34, .9, 0x1f2937, 0, 2.3, 0);                 // 口元マスク
+      box(m, 1.2, .24, .68, 0xdc2626, 0, 1.05, 0);              // 帯
+      box(m, .14, .7, .05, 0x9ca3af, -.25, 1.7, f, null, { rz: .6, noShadow: true }); break;
+    case 'school':
+      box(m, .85, .24, .68, white, 0, 2.14, 0);                 // 襟
+      box(m, .2, .55, .06, 0xdc2626, 0, 1.82, f, null, { noShadow: true }); // リボン/タイ
+      box(m, .34, .2, .06, 0xdc2626, 0, 2.02, f - .01, null, { noShadow: true }); break;
+    case 'hero':
+      box(m, .44, .44, .08, gold, 0, 1.78, -.37, null, { rz: Math.PI / 4, emissive: gold, emissiveIntensity: .45 }); // エンブレム
+      box(m, 1.2, .24, .68, gold, 0, .95, 0);                   // ベルト
+      box(m, 1.05, 1.55, .09, 0xdc2626, 0, 1.35, .48, null, { rx: .1 }); break; // マント
+    default: break; // plain
+  }
+}
+
+/* アクセサリー（armL/armR は肩が原点・手は y≈-1.0） */
+function addAccessories(m, prof, armL, armR) {
+  const gold = 0xfbbf24;
+  const lift = prof.hair === 'afro' ? .58 : 0; // アフロに頭アクセサリーが埋まらないよう持ち上げる
+  const set = new Set(prof.accessories);
+  if (prof.headphones) set.add('headphones');
+  for (const a of set) {
+    switch (a) {
+      case 'cap':
+        box(m, .94, .3, .94, prof.shirt, 0, 3.08 + lift, 0);
+        box(m, .82, .09, .58, prof.shirt, 0, 2.94 + lift, -.66);
+        ball(m, .09, 0xffffff, 0, 3.27 + lift, 0); break;
+      case 'crown':
+        cyl(m, .42, .26, gold, 0, 3.32 + lift, 0, { emissive: gold, emissiveIntensity: .25 });
+        for (let i = 0; i < 6; i++) {
+          const t = i * Math.PI / 3;
+          cone(m, .11, .34, gold, Math.cos(t) * .36, 3.6 + lift, Math.sin(t) * .36,
+            { emissive: gold, emissiveIntensity: .25 });
+        }
+        ball(m, .1, 0xef4444, 0, 3.32 + lift, -.42, { emissive: 0xef4444, emissiveIntensity: .5 }); break;
+      case 'halo':
+        cyl(m, .44, .07, 0xfde68a, 0, 3.62 + lift, 0,
+          { rx: .16, transparent: true, opacity: .9, emissive: 0xfde68a, emissiveIntensity: .8, noShadow: true });
+        cyl(m, .3, .09, 0xffffff, 0, 3.62 + lift, 0,
+          { rx: .16, transparent: true, opacity: .35, emissive: 0xffffff, emissiveIntensity: .6, noShadow: true }); break;
+      case 'catEars':
+        for (const s of [-1, 1]) {
+          cone(m, .2, .42, prof.hairColor, s * .3, 3.18 + lift, 0, { rz: -s * .18 });
+          cone(m, .1, .24, 0xf9a8d4, s * .3, 3.14 + lift, -.1, { rz: -s * .18 });
+        } break;
+      case 'bunnyEars':
+        for (const s of [-1, 1]) {
+          box(m, .2, .85, .1, 0xffffff, s * .24, 3.45 + lift, 0, null, { rz: -s * .14 });
+          box(m, .1, .6, .05, 0xf9a8d4, s * .24, 3.45 + lift, -.06, null, { rz: -s * .14, noShadow: true });
+        } break;
+      case 'glasses': case 'sunglasses': {
+        const dark = a === 'sunglasses';
+        for (const s of [-1, 1]) {
+          box(m, .34, .3, .05, 0x111827, s * .21, 2.62, -.46, null, { noShadow: true });
+          if (!dark) box(m, .26, .22, .06, 0xbae6fd, s * .21, 2.62, -.465,
+            null, { transparent: true, opacity: .45, noShadow: true });
+          box(m, .05, .05, .5, 0x111827, s * .44, 2.72, -.2, null, { noShadow: true });
+        }
+        box(m, .14, .06, .05, 0x111827, 0, 2.68, -.46, null, { noShadow: true }); break; }
+      case 'eyepatch':
+        cyl(m, .17, .06, 0x111827, -.2, 2.62, -.45, { rx: Math.PI / 2 });
+        box(m, .07, 1.0, .05, 0x111827, -.05, 2.72, -.44, null, { rz: .85, noShadow: true }); break;
+      case 'headphones':
+        box(m, .98, .14, .3, 0x1f2937, 0, 3.12, 0);
+        box(m, .14, .5, .3, 0x1f2937, -.48, 2.88, 0);
+        box(m, .14, .5, .3, 0x1f2937, .48, 2.88, 0);
+        cyl(m, .24, .16, 0x374151, -.52, 2.58, 0, { rz: Math.PI / 2 });
+        cyl(m, .24, .16, 0x374151, .52, 2.58, 0, { rz: Math.PI / 2 });
+        cyl(m, .13, .18, 0x38bdf8, -.53, 2.58, 0, { rz: Math.PI / 2, emissive: 0x38bdf8, emissiveIntensity: .4 });
+        cyl(m, .13, .18, 0x38bdf8, .53, 2.58, 0, { rz: Math.PI / 2, emissive: 0x38bdf8, emissiveIntensity: .4 }); break;
+      case 'scarfRed': case 'scarfBlue': {
+        const c = a === 'scarfRed' ? 0xdc2626 : 0x2563eb;
+        cyl(m, .52, .34, c, 0, 2.18, 0);
+        box(m, .34, .85, .1, c, .24, 1.72, -.4, null, { rz: .08 });
+        box(m, .34, .14, .1, 0xffffff, .24, 1.38, -.41, null, { rz: .08, noShadow: true }); break; }
+      case 'wingsAngel': case 'wingsDevil': {
+        const angel = a === 'wingsAngel';
+        const c = angel ? 0xf8fafc : 0x7f1d3a;
+        for (const s of [-1, 1]) {
+          box(m, 1.25, .5, .1, c, s * .95, 2.05, .42, null, { rz: s * .5, ry: -s * .25 });
+          box(m, 1.05, .42, .1, c, s * .9, 1.68, .46, null, { rz: s * .28, ry: -s * .25 });
+          box(m, .8, .36, .1, c, s * .78, 1.34, .48, null, { rz: s * .1, ry: -s * .25 });
+          if (!angel) cone(m, .14, .5, c, s * 1.55, 2.42, .42, { rz: -s * .9 });
+        } break; }
+      case 'capeRed': case 'capeBlack':
+        box(m, 1.1, 1.7, .09, a === 'capeRed' ? 0xb91c1c : 0x1f2937, 0, 1.3, .5, null, { rx: .12 });
+        box(m, .9, .2, .3, gold, 0, 2.14, .3); break;
+      case 'tail':
+        box(m, .16, .16, .7, prof.hairColor, 0, .95, .6, null, { rx: -.5 });
+        box(m, .15, .6, .15, prof.hairColor, 0, 1.25, .92, null, { rx: .25 });
+        cone(m, .16, .4, prof.hairColor, 0, 1.68, .98, { rx: .2 }); break;
+      case 'backpack':
+        box(m, .85, 1.05, .45, 0x0ea5e9, 0, 1.5, .56);
+        box(m, .85, .4, .5, 0x0369a1, 0, 1.92, .56);
+        box(m, .55, .5, .1, 0xfacc15, 0, 1.32, .82);
+        box(m, .14, .9, .06, 0x0369a1, -.34, 1.62, -.34, null, { noShadow: true });
+        box(m, .14, .9, .06, 0x0369a1, .34, 1.62, -.34, null, { noShadow: true }); break;
+      case 'bow':
+        cone(m, .2, .42, 0xf472b6, .34, 3.14 + lift, -.18, { rz: Math.PI / 2 + .35 });
+        cone(m, .2, .42, 0xf472b6, .66, 3.14 + lift, -.18, { rz: -Math.PI / 2 - .35 });
+        ball(m, .11, 0xec4899, .5, 3.14 + lift, -.2); break;
+      case 'flower': {
+        for (let i = 0; i < 5; i++) {
+          const t = i * Math.PI * 2 / 5;
+          ball(m, .11, 0xf9a8d4, -.48 + Math.cos(t) * .16, 3.06 + lift + Math.sin(t) * .16, -.3);
+        }
+        ball(m, .1, 0xfacc15, -.48, 3.06 + lift, -.36); break; }
+      case 'star':
+        box(m, .34, .34, .1, gold, .52, 3.3 + lift, -.1,
+          null, { rz: Math.PI / 4, emissive: gold, emissiveIntensity: .55, noShadow: true });
+        box(m, .34, .34, .1, gold, .52, 3.3 + lift, -.1,
+          null, { emissive: gold, emissiveIntensity: .55, noShadow: true }); break;
+      case 'sword': { // 右手に持つ（腕の振りに付いていく）
+        const sw = new THREE.Group();
+        sw.position.set(0, -1.02, 0); sw.rotation.z = -.35;
+        box(sw, .13, 1.25, .3, 0xe5e7eb, 0, .78, 0, null, { emissive: 0xe5e7eb, emissiveIntensity: .15 });
+        cone(sw, .16, .34, 0xe5e7eb, 0, 1.56, 0, { sz: 1.6 });
+        box(sw, .5, .12, .42, gold, 0, .12, 0);
+        box(sw, .15, .4, .18, 0x795331, 0, -.14, 0);
+        armR.add(sw); break; }
+      case 'shield': { // 左腕に付ける
+        const sh = new THREE.Group();
+        sh.position.set(-.3, -.72, 0); sh.rotation.y = -.25;
+        box(sh, .12, 1.05, .85, 0x64748b, 0, 0, 0);
+        box(sh, .14, .8, .6, 0x94a3b8, -.02, 0, 0);
+        box(sh, .08, .36, .36, gold, -.1, .08, 0, null, { rx: Math.PI / 4, emissive: gold, emissiveIntensity: .3 });
+        armL.add(sh); break; }
+      default: break; // 知らないアクセサリーは無視
+    }
+  }
+}
+
+/* ボディタイプの体格・質感 */
+const BODY_SCALE = {
+  normal: [1, 1, 1], macho: [1.28, 1.04, 1.18], slim: [.8, 1.06, .85], chibi: [1.12, .76, 1.12],
+  robot: [1.06, 1, 1.06], skeleton: [.88, 1.02, .88], zombie: [1, .97, 1],
+  golem: [1.34, 1.14, 1.3], slime: [1.14, .84, 1.14], alien: [.88, 1.1, .9]
+};
+function bodyPalette(prof) {
+  // ボディタイプらしい色に寄せる（normal系はプロフィールの色そのまま）
+  const pal = { skin: prof.skin, shirt: prof.shirt, pants: prof.pants, alpha: 1 };
+  switch (prof.body) {
+    case 'robot': pal.skin = 0xc7d2e0; break;
+    case 'skeleton': pal.skin = 0xf5f0e6; pal.shirt = 0x2b2b33; break;
+    case 'zombie': pal.skin = 0x8fbf6f; break;
+    case 'golem': pal.skin = 0x9aa0a8; pal.shirt = 0x6b7280; break;
+    case 'slime': pal.shirt = prof.skin; pal.alpha = .72; break;
+    case 'alien': pal.skin = 0x7ee787; break;
+  }
+  return pal;
+}
+function addBodyExtras(m, prof, head) {
+  switch (prof.body) {
+    case 'robot':
+      box(m, .5, .5, .06, 0x164e63, 0, 1.62, -.34, null, { emissive: 0x22d3ee, emissiveIntensity: .7, noShadow: true });
+      cyl(m, .05, .4, 0x9ca3af, 0, 3.2, 0);
+      ball(m, .11, 0xef4444, 0, 3.46, 0, { emissive: 0xef4444, emissiveIntensity: .7 });
+      cyl(m, .16, .12, 0x9ca3af, -.48, 2.55, 0, { rz: Math.PI / 2 });
+      cyl(m, .16, .12, 0x9ca3af, .48, 2.55, 0, { rz: Math.PI / 2 }); break;
+    case 'skeleton':
+      for (let i = 0; i < 3; i++)
+        box(m, .8, .13, .06, 0xf5f0e6, 0, 1.92 - i * .32, -.34, null, { noShadow: true }); // あばら
+      box(m, .14, 1.1, .06, 0xf5f0e6, 0, 1.55, -.34, null, { noShadow: true }); break;
+    case 'zombie':
+      box(m, .36, .3, .05, 0x4d7c0f, -.3, 1.7, -.34, null, { rz: .4, noShadow: true });
+      box(m, .3, .26, .05, 0x365314, .32, 1.2, -.34, null, { rz: -.3, noShadow: true });
+      box(m, .2, .2, .05, 0x8fbf6f, .3, 2.78, -.44, null, { noShadow: true }); break;
+    case 'golem':
+      box(m, .7, .16, .7, 0x4d7c0f, -.08, 3.02, .05);           // 頭の苔
+      box(m, .08, .7, .05, 0x374151, -.28, 1.6, -.34, null, { rz: .3, noShadow: true }); // ひび
+      box(m, .08, .5, .05, 0x374151, .3, 1.35, -.34, null, { rz: -.5, noShadow: true });
+      ball(m, .13, 0x22d3ee, 0, 1.78, -.36, { emissive: 0x22d3ee, emissiveIntensity: .8 }); break;
+    case 'slime':
+      ball(m, .34, prof.skin, 0, 3.08, 0, { sy: .62, transparent: true, opacity: .8 }); break;
+    case 'alien':
+      head.scale.set(1, 1.28, 1);                               // 縦長の頭
+      ball(m, .17, 0x111827, -.2, 2.66, -.4, { sy: 1.5, sz: .45, rz: .35 }); // 大きい目
+      ball(m, .17, 0x111827, .2, 2.66, -.4, { sy: 1.5, sz: .45, rz: -.35 }); break;
+    case 'chibi':
+      head.scale.set(1.2, 1.2, 1.2); break;
+    default: break;
+  }
+}
+
+function makeAvatar(name, color, isBot = false, prof = null) {
   const g = new THREE.Group();
-  const bodyTex = makePatternTexture('#d8e9f4', '#ffffff38', 'grid');
-  box(g, 1.15, 1.35, .62, color, 0, 1.45, 0, bodyTex);
-  box(g, .85, .85, .85, 0xffd7ad, 0, 2.55, 0, makePatternTexture('#e9b88d', '#fff0d7', 'grid'));
-  box(g, .16, .13, .06, 0x202b3b, -.19, 2.6, -.44);
-  box(g, .16, .13, .06, 0x202b3b, .19, 2.6, -.44);
-  const armL = box(g, .35, 1.15, .38, color, -.78, 1.48, 0);
-  const armR = box(g, .35, 1.15, .38, color, .78, 1.48, 0);
-  const legL = box(g, .42, .85, .48, 0x27364a, -.3, .43, 0);
-  const legR = box(g, .42, .85, .48, 0x27364a, .3, .43, 0);
+  const m = new THREE.Group(); // 体格スケール用（しゃがみの group.scale.y と分ける）
+  g.add(m);
+  const pal = prof ? bodyPalette(prof)
+    : { skin: 0xffd7ad, shirt: color, pants: 0x27364a, alpha: 1 };
+  const bodyTex = prof ? null : makePatternTexture('#d8e9f4', '#ffffff38', 'grid');
+  const headTex = prof ? null : makePatternTexture('#e9b88d', '#fff0d7', 'grid');
+  const see = pal.alpha < 1 ? { transparent: true, opacity: pal.alpha } : {};
+  box(m, 1.15, 1.35, .62, pal.shirt, 0, 1.45, 0, bodyTex, see);
+  const head = box(m, .85, .85, .85, pal.skin, 0, 2.55, 0, headTex, see);
+  if (prof) { addFace(m, prof); addOutfit(m, prof); }
+  else {
+    box(m, .16, .13, .06, 0x202b3b, -.19, 2.6, -.44);
+    box(m, .16, .13, .06, 0x202b3b, .19, 2.6, -.44);
+  }
+  const armL = box(m, .35, 1.15, .38, pal.shirt, -.78, 1.48, 0, null, see);
+  const armR = box(m, .35, 1.15, .38, pal.shirt, .78, 1.48, 0, null, see);
+  const legL = box(m, .42, .85, .48, pal.pants, -.3, .43, 0);
+  const legR = box(m, .42, .85, .48, pal.pants, .3, .43, 0);
   armL.geometry.translate(0, -.45, 0); armL.position.y = 1.93;
   armR.geometry.translate(0, -.45, 0); armR.position.y = 1.93;
   legL.geometry.translate(0, -.35, 0); legL.position.y = .78;
   legR.geometry.translate(0, -.35, 0); legR.position.y = .78;
+  if (prof) {
+    // 手（肌色）と靴
+    box(armL, .37, .3, .4, pal.skin, 0, -.92, 0, null, see);
+    box(armR, .37, .3, .4, pal.skin, 0, -.92, 0, null, see);
+    box(legL, .44, .18, .6, 0x1f2937, 0, -.68, -.05);
+    box(legR, .44, .18, .6, 0x1f2937, 0, -.68, -.05);
+    addBodyExtras(m, prof, head);
+    addHair(m, prof);
+    addAccessories(m, prof, armL, armR);
+    const [sx, sy, sz] = BODY_SCALE[prof.body] || BODY_SCALE.normal;
+    m.scale.set(sx, sy, sz);
+  }
   const p = { name, group: g, hp: 100, alive: true, isBot,
     id: Math.random().toString(36).slice(2), speed: 7.2, vy: 0, onGround: true,
     attackCd: 0, invuln: 0, color, armL, armR, legL, legR, walkPhase: 0, swing: 0,
@@ -530,7 +937,9 @@ function makeAvatar(name, color, isBot = false) {
 }
 function addPlayers() {
   const total = botCount + 1;
-  const human = makeAvatar('YOU', 0x28a9e8, false);
+  const human = PROFILE
+    ? makeAvatar(PROFILE.name, PROFILE.shirt, false, PROFILE)
+    : makeAvatar('YOU', 0x28a9e8, false);
   players.push(human);
   for (let i = 0; i < botCount; i++) {
     const b = makeAvatar('BOT-' + String(i + 1).padStart(2, '0'),
@@ -698,7 +1107,7 @@ if (source.owner && source.owner!== target) source.owner.kills++;
 // 持ち主が倒れたら召喚・装備も消える
 for (const s of [...summons]) if (s.owner === target) removeSummon(s);
 if (target === players[0]) {
-showNotice('💥 YOU OUT!', 2200);
+showNotice('💥 ' + target.name + ' OUT!', 2200);
 spectating = true;
 spectateTarget = nearestAliveTo(target);
 setTimeout(() => { if (running &&!finalShown) showResult(false);}, 900);
@@ -884,7 +1293,7 @@ function fmtTime(sec) {
 function showResult(win, winner = null) {
   const me = players[0];
   const rank = win ? 1 : (me.placement ?? alive().length + 1);
-  $('endTitle').textContent = win ? '🏆 YOU WIN!' : '💥 YOU OUT!';
+  $('endTitle').textContent = win ? '🏆 ' + me.name + ' WIN!' : '💥 ' + me.name + ' OUT!';
   let text;
   if (win) text = '最後まで生き残った！言葉の力の勝利だ！🎉';
   else if (winner) text = '優勝は ' + winner.name + '！' +
@@ -1254,8 +1663,120 @@ function resetStick() { activeTouch = null; nub.style.transform = ''; stickVecto
 stick.addEventListener('pointerup', resetStick);
 stick.addEventListener('pointercancel', resetStick);
 
+/* ---------- ロビーのアバタープレビュー（ブロック風2D） ---------- */
+function drawLobbyAvatar() {
+  if (!PROFILE) return; // プロフィール無しは従来通り（何も出さない）
+  const chip = $('avatarChip');
+  if (!chip) return;
+  chip.style.display = 'flex';
+  $('avatarName').textContent = PROFILE.name;
+  const x = $('avatarCanvas').getContext('2d');
+  if (!x) return;
+  const css = n => '#' + (n & 0xffffff).toString(16).padStart(6, '0');
+  const pal = bodyPalette(PROFILE);
+  const acc = new Set(PROFILE.accessories);
+  if (PROFILE.headphones) acc.add('headphones');
+  const rect = (px, py, w, h, c) => { x.fillStyle = css(c); x.fillRect(px, py, w, h); };
+  const circ = (px, py, r, c) => { x.fillStyle = css(c); x.beginPath(); x.arc(px, py, r, 0, 6.29); x.fill(); };
+  x.clearRect(0, 0, 96, 96);
+  // 翼・マント（体の後ろ）
+  if (acc.has('wingsAngel') || acc.has('wingsDevil')) {
+    const c = acc.has('wingsAngel') ? 0xf8fafc : 0x7f1d3a;
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++)
+      rect(48 + s * (14 + i * 3) - (s < 0 ? 20 - i * 4 : 0), 34 + i * 9, 20 - i * 4, 8, c);
+  }
+  if (acc.has('capeRed') || acc.has('capeBlack') || PROFILE.outfit === 'hero')
+    rect(30, 36, 36, 52, acc.has('capeBlack') ? 0x1f2937 : 0xb91c1c);
+  if (acc.has('backpack')) rect(62, 40, 12, 30, 0x0ea5e9);
+  // 脚・靴・胴・腕・手
+  rect(36, 70, 10, 18, pal.pants); rect(50, 70, 10, 18, pal.pants);
+  rect(35, 86, 12, 5, 0x1f2937); rect(49, 86, 12, 5, 0x1f2937);
+  rect(34, 40, 28, 32, pal.shirt);
+  rect(25, 41, 9, 26, pal.shirt); rect(62, 41, 9, 26, pal.shirt);
+  rect(25, 64, 9, 8, pal.skin); rect(62, 64, 9, 8, pal.skin);
+  if (PROFILE.outfit === 'hero') { // エンブレム＋ベルト
+    x.save(); x.translate(48, 50); x.rotate(Math.PI / 4); rect(-6, -6, 12, 12, 0xf59e0b); x.restore();
+    rect(34, 66, 28, 5, 0xf59e0b);
+  }
+  if (acc.has('scarfRed') || acc.has('scarfBlue')) {
+    const c = acc.has('scarfRed') ? 0xdc2626 : 0x2563eb;
+    rect(36, 36, 24, 8, c); rect(52, 42, 8, 20, c);
+  }
+  if (acc.has('sword')) { rect(70, 30, 5, 34, 0xe5e7eb); rect(65, 62, 15, 4, 0xfbbf24); rect(71, 66, 4, 10, 0x795331); }
+  if (acc.has('shield')) { rect(12, 46, 16, 28, 0x94a3b8); rect(17, 54, 6, 6, 0xfbbf24); }
+  // 頭
+  rect(36, 14, 24, 24, pal.skin);
+  // 髪（簡易）
+  const hc = PROFILE.hairColor;
+  switch (PROFILE.hair) {
+    case 'afro': circ(48, 13, 17, hc); circ(33, 19, 10, hc); circ(63, 19, 10, hc); break;
+    case 'spiky':
+      for (let i = 0; i < 5; i++) {
+        x.fillStyle = css(hc); x.beginPath();
+        x.moveTo(35 + i * 6, 16); x.lineTo(38 + i * 6, 3 + Math.abs(i - 2) * 3); x.lineTo(41 + i * 6, 16); x.fill();
+      }
+      rect(35, 13, 26, 5, hc); break;
+    case 'long': rect(34, 10, 28, 8, hc); rect(32, 14, 7, 34, hc); rect(57, 14, 7, 34, hc); break;
+    case 'twintail': rect(35, 10, 26, 7, hc); rect(27, 14, 8, 32, hc); rect(61, 14, 8, 32, hc);
+      circ(31, 13, 4, 0xf472b6); circ(65, 13, 4, 0xf472b6); break;
+    case 'ponytail': rect(35, 10, 26, 7, hc); rect(60, 12, 8, 30, hc); break;
+    case 'bun': rect(35, 11, 26, 6, hc); circ(48, 7, 7, hc); break;
+    case 'mohawk': rect(44, 2, 8, 14, hc); break;
+    case 'cap': rect(34, 9, 28, 9, hc); rect(30, 16, 36, 4, hc); break;
+    case 'messy': rect(33, 9, 30, 9, hc); rect(33, 16, 6, 10, hc); rect(58, 16, 5, 8, hc); break;
+    case 'flat': case 'buzz': rect(35, 11, 26, 6, hc); break;
+    default: break; // none
+  }
+  // 顔
+  if (acc.has('sunglasses')) { rect(37, 23, 22, 7, 0x111827); }
+  else if (acc.has('glasses')) {
+    x.strokeStyle = '#111827'; x.lineWidth = 2;
+    x.strokeRect(38, 22, 8, 8); x.strokeRect(50, 22, 8, 8);
+    rect(42, 25, 3, 3, 0x202b3b); rect(53, 25, 3, 3, 0x202b3b);
+  } else if (PROFILE.face === 'sleepy' || PROFILE.face === 'cat') {
+    rect(39, 26, 6, 2, 0x202b3b); rect(51, 26, 6, 2, 0x202b3b);
+  } else if (PROFILE.face === 'wink') {
+    rect(41, 24, 4, 5, 0x202b3b); rect(51, 26, 6, 2, 0x202b3b);
+  } else {
+    rect(41, 24, 4, 5, 0x202b3b); rect(52, 24, 4, 5, 0x202b3b);
+  }
+  if (acc.has('eyepatch')) circ(43, 26, 5, 0x111827);
+  if (PROFILE.face === 'surprised' || PROFILE.face === 'sleepy') circ(48, 34, 3, 0x7f1d1d);
+  else if (PROFILE.face === 'angry') rect(43, 34, 10, 2, 0x202b3b);
+  else { x.strokeStyle = '#202b3b'; x.lineWidth = 2; x.beginPath(); x.arc(48, 31, 5, .3, 2.84); x.stroke(); }
+  // 頭アクセサリー
+  if (acc.has('crown')) {
+    rect(38, 4, 20, 7, 0xfbbf24);
+    for (let i = 0; i < 4; i++) {
+      x.fillStyle = css(0xfbbf24); x.beginPath();
+      x.moveTo(38 + i * 6, 5); x.lineTo(41 + i * 6, -2); x.lineTo(44 + i * 6, 5); x.fill();
+    }
+    circ(48, 8, 3, 0xef4444);
+  }
+  if (acc.has('halo')) { x.strokeStyle = '#fde68a'; x.lineWidth = 3; x.beginPath(); x.ellipse(48, 5, 13, 4, 0, 0, 6.29); x.stroke(); }
+  if (acc.has('catEars')) for (const s of [-1, 1]) {
+    x.fillStyle = css(hc); x.beginPath();
+    x.moveTo(48 + s * 6, 13); x.lineTo(48 + s * 12, 2); x.lineTo(48 + s * 15, 14); x.fill();
+  }
+  if (acc.has('bunnyEars')) for (const s of [-1, 1]) {
+    rect(48 + s * 9 - 3, 0, 6, 16, 0xffffff); rect(48 + s * 9 - 1, 3, 3, 10, 0xf9a8d4);
+  }
+  if (acc.has('cap')) { rect(34, 9, 28, 9, PROFILE.shirt); rect(30, 16, 36, 4, PROFILE.shirt); }
+  if (acc.has('headphones')) {
+    rect(33, 10, 30, 5, 0x1f2937);
+    circ(34, 26, 6, 0x374151); circ(62, 26, 6, 0x374151);
+    circ(34, 26, 3, 0x38bdf8); circ(62, 26, 3, 0x38bdf8);
+  }
+  if (acc.has('bow')) { circ(60, 12, 5, 0xf472b6); circ(70, 12, 5, 0xf472b6); circ(65, 12, 3, 0xec4899); }
+  if (acc.has('flower')) { circ(33, 13, 5, 0xf9a8d4); circ(33, 13, 2.5, 0xfacc15); }
+  if (acc.has('star')) {
+    x.save(); x.translate(66, 8); x.rotate(Math.PI / 4); rect(-5, -5, 10, 10, 0xfbbf24); x.restore();
+  }
+}
+
 /* ---------- 初期表示 ---------- */
 applyCameraFraming(true);
+drawLobbyAvatar();
 buildMap(selectedMap);
 camera.position.set(0, 10, 26);
 camera.lookAt(0, 0, 0);
@@ -1270,6 +1791,7 @@ if (location.search.includes('test')) {
     get writerId() { return writerId; },
     get usedWords() { return usedWords; },
     get running() { return running; },
+    get profile() { return PROFILE; },
     get camera() { return camera; },
     get cameraDistance() { return cameraDistance; },
     get roundClock() { return roundClock; },
