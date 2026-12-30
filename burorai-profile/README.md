@@ -18,3 +18,4 @@ Firebase Realtime Database 追記専用イベントログ方式（0円）。
 ブロックス（https://tk-sakusya.github.io/blox/ ）のアバター／フレンドタブにも
 `?embed=blox&view=avatar|friends` で埋め込み統合されている（アカウント・データ共通）。
 単体URLは従来通り使える。
+UI文言はブロックスに合わせて翻訳した日本語風（「フレンドのリクエスト」「受け入れる」等）。

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ブロライプロフィール</title>
-<meta name="description" content="BLOCK RIVALS 3D（ブロライ）連動プロフィールアプリ。アバター編集・フレンド・戦績・対戦履歴。">
+<meta name="description" content="BLOCK RIVALS 3D（ブロライ）のためのプロフィールです。あなたのアバターを編集して、フレンドとつながり、あなたの戦績と対戦の履歴を確認することができます。">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -131,7 +131,7 @@ input[type=text]:focus,textarea:focus{outline:none;border-color:var(--blue)}
 .rowBtns .btn{flex:1}
 .topBack{margin-bottom:12px}
 footer{text-align:center;color:var(--sub);font-size:12px;padding:20px}
-@media(max-width:420px){.statGrid b{font-size:15px}.avatarWrap .avatar3d>svg{width:160px;height:192px}.avatar3d{width:210px;height:252px}}
+@media(max-width:420px){.btn-game{font-size:13px;padding:9px 8px}.statGrid b{font-size:15px}.avatarWrap .avatar3d>svg{width:160px;height:192px}.avatar3d{width:210px;height:252px}}
 /* ===== 編集画面：Robloxアバターエディタ風 ===== */
 main:has(#screenEdit.active){max-width:1180px}
 #screenEdit .editCard{background:#fff}
@@ -209,56 +209,56 @@ html.embed-blox[data-view="friends"] #myProfileCard{display:none!important}
 <header>
   <div class="logo"><span class="b">B</span><span class="r">R</span></div>
   <div class="headSearch">
-    <input type="text" id="searchInput" placeholder="名前で検索" autocomplete="off" aria-label="ユーザーネーム検索">
-    <button class="btn btn-blue" id="searchBtn" aria-label="検索">🔍</button>
+    <input type="text" id="searchInput" placeholder="ユーザーを検索する" autocomplete="off" aria-label="ユーザーを検索する">
+    <button class="btn btn-blue" id="searchBtn" aria-label="検索する">🔍</button>
   </div>
-  <button class="btn btn-notify" id="notifyBtn" aria-label="通知">🔔<span class="badge" id="headBadge" style="display:none">0</span></button>
-  <a class="btn btn-red btn-game" href="../3D-GUNBATTLE/">🎮 ブロライへ</a>
+  <button class="btn btn-notify" id="notifyBtn" aria-label="あなたの通知">🔔<span class="badge" id="headBadge" style="display:none">0</span></button>
+  <a class="btn btn-red btn-game" href="../3D-GUNBATTLE/">🎮 ブロライをプレイする</a>
 </header>
 <main>
-  <div class="syncErr" id="syncErr">⚠️ オンライン同期に失敗してるみたい💦 自分のプロフィール編集はできるよ。通信を確認してね🙏</div>
+  <div class="syncErr" id="syncErr">⚠️ オンライン同期に失敗しました💦 あなたのプロフィールは編集することができます。あなたの接続を確認してください🙏</div>
 
   <!-- ホーム（1画面スクロール） -->
   <div class="screen active" id="screenHome">
     <section class="card" id="searchCard" style="display:none">
-      <h2>🔍 検索結果</h2>
+      <h2>🔍 検索の結果</h2>
       <div id="searchResults"></div>
     </section>
     <section class="card" id="myProfileCard"></section>
     <section class="card" id="reqCard">
-      <h2>📩 フレンド申請 <span class="badge" id="reqBadge" style="display:none">0</span></h2>
-      <div id="reqList"><p class="empty">申請はまだないよ📭</p></div>
+      <h2>📩 フレンドのリクエスト <span class="badge" id="reqBadge" style="display:none">0</span></h2>
+      <div id="reqList"><p class="empty">あなたにはまだリクエストがありません📭</p></div>
     </section>
     <section class="card" id="friendCard">
-      <h2>👥 フレンド一覧</h2>
-      <div id="friendList"><p class="empty">フレンドはまだいないよ👥 検索して申請してみよう！</p></div>
+      <h2>👥 あなたのフレンド</h2>
+      <div id="friendList"><p class="empty">あなたにはまだフレンドがいません👥 ユーザーを検索して、フレンドのリクエストを送信してください！</p></div>
     </section>
   </div>
 
   <!-- 編集画面（別画面） -->
   <div class="screen" id="screenEdit">
-    <button class="btn btn-gray topBack" id="editBack">← もどる</button>
+    <button class="btn btn-gray topBack" id="editBack">← 戻る</button>
     <section class="card editCard">
-      <h2>✏️ アバター編集</h2>
+      <h2>✏️ あなたのアバターを編集する</h2>
       <div class="editLayout">
         <div class="editPreview">
           <div class="avatarWrap" id="editPreviewWrap"><div class="bgScene" id="editBgScene" aria-hidden="true"></div><div class="avatar3d" data-slot="edit"></div></div>
-          <p class="avatarHint">↔ ドラッグでアバターを回せるよ🌀</p>
+          <p class="avatarHint">↔ ドラッグしてアバターを回転させることができます🌀</p>
         </div>
         <div class="editMain">
-          <nav class="editTabs" id="editTabs" aria-label="編集カテゴリ"></nav>
+          <nav class="editTabs" id="editTabs" aria-label="編集のカテゴリ"></nav>
           <div id="profileFields" style="display:none">
-            <div class="editLabel">🏷️ ユーザーネーム（何文字でもOK）</div>
-            <input type="text" id="editName" placeholder="ユーザーネーム" autocomplete="off">
-            <div class="editLabel">💬 ひとことメッセージ（何文字でもOK）</div>
-            <textarea id="editMsg" rows="3" placeholder="ひとことメッセージ"></textarea>
+            <div class="editLabel">🏷️ あなたのユーザーネーム（文字数に制限はありません）</div>
+            <input type="text" id="editName" placeholder="あなたのユーザーネームを入力してください" autocomplete="off">
+            <div class="editLabel">💬 あなたのメッセージ（文字数に制限はありません）</div>
+            <textarea id="editMsg" rows="3" placeholder="あなたのメッセージを入力してください"></textarea>
           </div>
           <div id="editRows"></div>
           <div class="rowBtns editSaveRow">
-            <button class="btn btn-gray" id="editCancel">キャンセル</button>
-            <button class="btn btn-green" id="editSave">✅ 保存する</button>
+            <button class="btn btn-gray" id="editCancel">キャンセルする</button>
+            <button class="btn btn-green" id="editSave">✅ 変更を保存する</button>
           </div>
-          <p class="note">保存するとブロライ本体にも全部反映されるよ🎮✨ ボディ・コーデ・アクセサリーはロビーの姿に、背景はオーラ演出に、装備したリアクションはエモートメニューに出るよ👑</p>
+          <p class="note">変更を保存すると、すべてがブロライにも反映されます🎮✨ あなたのボディ、服装、アクセサリはロビーでのあなたの姿になり、背景はオーラの演出になり、装備したリアクションはエモートメニューに表示されます👑</p>
         </div>
       </div>
     </section>
@@ -266,19 +266,19 @@ html.embed-blox[data-view="friends"] #myProfileCard{display:none!important}
 
   <!-- 通知（別画面） -->
   <div class="screen" id="screenNotify">
-    <button class="btn btn-gray topBack" id="notifyBack">← もどる</button>
+    <button class="btn btn-gray topBack" id="notifyBack">← 戻る</button>
     <section class="card">
-      <h2>🔔 通知</h2>
+      <h2>🔔 あなたの通知</h2>
       <div id="notifyList"></div>
     </section>
   </div>
 
   <!-- 人のプロフィール（別画面） -->
   <div class="screen" id="screenPerson">
-    <button class="btn btn-gray topBack" id="personBack">← もどる</button>
+    <button class="btn btn-gray topBack" id="personBack">← 戻る</button>
     <section class="card" id="personCard"></section>
   </div>
-  <footer>ブロライプロフィール 👤 BLOCK RIVALS 3D 連動アプリ🎮</footer>
+  <footer>あなたのプロフィール 👤 BLOCK RIVALS 3D のためのアプリです🎮</footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 <script>
@@ -1777,7 +1777,7 @@ function createSlot(name){
   slot.renderer.setClearColor(0x000000,0);
   slot.canvas=slot.renderer.domElement;
   slot.canvas.className='avatar3dCanvas';
-  slot.canvas.setAttribute('aria-label','3Dアバター（ドラッグで回せる）');
+  slot.canvas.setAttribute('aria-label','3Dアバター（ドラッグして回転させることができます）');
   slot.scene=new THREE.Scene();
   slot.camera=new THREE.PerspectiveCamera(34,240/288,.1,50);
   slot.camera.position.set(0,1.72,5.4);
@@ -1902,9 +1902,9 @@ function fmtDate(ts){
   return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes());
 }
 function historyLine(h){
-  const r=h.result==='win'?'<span class="win">🏆 勝ち</span>':(h.result==='draw'?'<span class="draw">🤝 引き分け</span>':'<span class="lose">💀 負け</span>');
+  const r=h.result==='win'?'<span class="win">🏆 勝利</span>':(h.result==='draw'?'<span class="draw">🤝 引き分け</span>':'<span class="lose">💀 敗北</span>');
   return '<li><span class="sub">'+esc(fmtDate(h.ts))+'</span><b>'+esc(h.mode||'1v1')+'</b><span>'+esc(h.map||'')+'</span>'+r+
-    (h.score?'<b>'+esc(h.score)+'</b>':'')+'<span class="sub">キル'+num(h.kills)+'</span></li>';
+    (h.score?'<b>'+esc(h.score)+'</b>':'')+'<span class="sub">キル: '+num(h.kills)+'</span></li>';
 }
 function profileHTML(p,slot){
   // p: {name,message,avatar,stats,history,online}
@@ -1918,33 +1918,33 @@ function profileHTML(p,slot){
       }).join('')+'</div>'
     :'';
   return '<div class="avatarWrap">'+bgSceneHTML(p.avatar&&p.avatar.background)+'<div class="avatar3d" data-slot="'+(slot||'me')+'"></div></div>'+
-    '<p class="avatarHint">↔ ドラッグで回せるよ🌀 タップで装備中のリアクションを順番に再生🙌</p>'+
-    '<div class="reactRow"><button type="button" class="btn btn-gray" data-reaction="'+(slot||'me')+'"'+(rIds.length?'':' disabled')+'>🙌 リアクション'+(rIds.length?'（'+rIds.length+'）':'なし')+'</button></div>'+picker+
-    '<div class="pname">'+esc(p.name||'YOU')+(p.online?' <span title="オンライン">🟢</span>':'')+'</div>'+
-    '<p class="pmsg">'+(p.message?esc(p.message):'<span class="note">ひとことはまだないよ💬</span>')+'</p>'+
+    '<p class="avatarHint">↔ ドラッグして回転させることができます🌀 タップすると、装備しているリアクションが順番に再生されます🙌</p>'+
+    '<div class="reactRow"><button type="button" class="btn btn-gray" data-reaction="'+(slot||'me')+'"'+(rIds.length?'':' disabled')+'>🙌 リアクション'+(rIds.length?'（'+rIds.length+'）':'（ありません）')+'</button></div>'+picker+
+    '<div class="pname">'+esc(p.name||'YOU')+(p.online?' <span title="オンラインです">🟢</span>':'')+'</div>'+
+    '<p class="pmsg">'+(p.message?esc(p.message):'<span class="note">メッセージはまだありません💬</span>')+'</p>'+
     '<div class="statGrid">'+
     '<div><b>⭐'+s.lv+'</b><span>Lv</span></div>'+
-    '<div><b>'+s.wins+'勝'+s.losses+'敗</b><span>勝敗</span></div>'+
+    '<div><b>'+s.wins+' 勝利 / '+s.losses+' 敗北</b><span>勝利と敗北</span></div>'+
     '<div><b>'+s.winRate+'%</b><span>勝率</span></div>'+
     '<div><b>'+s.kills+'</b><span>キル</span></div>'+
-    '<div><b>'+s.battles+'</b><span>試合数</span></div></div>'+
-    '<h2 style="font-size:16px">🕘 対戦履歴（'+hist.length+'件）</h2>'+
+    '<div><b>'+s.battles+'</b><span>プレイした試合</span></div></div>'+
+    '<h2 style="font-size:16px">🕘 対戦の履歴（'+hist.length+' 件）</h2>'+
     (hist.length?'<ul class="hist">'+hist.map(historyLine).join('')+'</ul>'
-      :'<p class="empty">まだ対戦履歴がないよ🎮 ブロライで試合するとここに残るよ！</p>');
+      :'<p class="empty">あなたにはまだ対戦の履歴がありません🎮 ブロライで試合をプレイすると、ここに記録されます！</p>');
 }
 
 /* ---------- ゲームアップデート情報（ここに足すだけで通知に出る） ---------- */
 const UPDATE_NEWS=[
-  {date:'2026-12-30',title:'🎮 プロフィールの見た目がブロライ本体に全部反映されるようになった！',body:'ボディ🤖・コーデ👕・髪・顔・アクセサリー👑がロビーの姿にそのまま出るようになったよ！背景はオーラ演出🔥になって、装備したリアクションはブロライのエモートメニュー（Tキー／🕺ボタン）から出せるよ🙌 オンラインの相手にも見えるよ👀'},
-  {date:'2026-12-30',title:'🙌 リアクションが8個まで装備できるようになった！',body:'編集画面のアニメ→リアクションで、エモートを8個まで装備できるよ🙌 プロフィールの「リアクション」ボタンで選んで再生、アバターをタップすると順番に出るよ👆'},
-  {date:'2026-12-30',title:'🧑 ボディ・服装・髪・背景が大リニューアル！',body:'ボディはロボット🤖スケルトン💀スライム🟢など体のタイプが選べるようになったよ！服装はパーカー・よろい・着物・サッカーなどのコーデ👕髪は立体的になって、背景はオーラ🔥やさくら🌸のシーンになったよ✨'},
-  {date:'2026-12-30',title:'☁️ バンドル「ギア5」とリアクション「ギア2」「インム王」追加！',body:'ギア5はニカみたいにぴょんぴょん跳ねる動きだよ☁️ ギア2は蒸気を噴くエモート💨 インム王は両手を頭の後ろに組んで揺れるよ👑'},
-  {date:'2026-12-30',title:'🎬 アニメ追加！バンドルとリアクション',body:'編集画面の「アニメ」タブで、待機・歩く・走る・ジャンプ・着地・泳ぐの動きセット「バンドル」と、エモート「リアクション」が選べるようになったよ🙌 プロフィールのアバターをタップするとリアクションする！'},
-  {date:'2026-12-30',title:'✏️ アバター編集画面がRoblox風にリニューアル！',body:'カテゴリタブ＋アイテムカードの画面になったよ🎨 背景🌈とアニメ🙌も選べるようになった！'},
-  {date:'2026-12-30',title:'👤 ブロライプロフィールに3Dアバターと通知が追加！',body:'アバターがゲームと同じ3Dになって、ドラッグで回せるようになったよ🌀 通知ボタン🔔も追加！'},
-  {date:'2026-12-29',title:'🏫 ブロライに新マップ「学校」追加！',body:'3階建て＋屋上の学校マップが登場🎮 Roblox風アニメーションも追加されたよ✨'},
-  {date:'2026-12-29',title:'👤 ブロライプロフィール公開！',body:'フレンド・名前検索・戦績・対戦履歴が見れる連動アプリが公開されたよ🎉'},
-  {date:'2026-12-25',title:'🎄 ブロライ大型更新！',body:'新武器ドリル・マルチミサイル・ジョウロ・道路用ブラシと、新モードが追加されたよ🔥'}
+  {date:'2026-12-30',title:'🎮 あなたのプロフィールの見た目が、ブロライにすべて反映されるようになりました！',body:'あなたのボディ🤖、服装👕、髪、顔、アクセサリ👑が、ロビーでのあなたの姿にそのまま表示されるようになりました！背景はオーラの演出🔥になり、装備したリアクションはブロライのエモートメニュー（Tキー／🕺ボタン）から使用することができます🙌 オンラインの相手にも表示されます👀'},
+  {date:'2026-12-30',title:'🙌 リアクションを最大で8個まで装備できるようになりました！',body:'編集画面のアニメーション→リアクションで、エモートを最大で8個まで装備することができます🙌 プロフィールの「リアクション」ボタンで選択して再生することができ、アバターをタップすると順番に再生されます👆'},
+  {date:'2026-12-30',title:'🧑 ボディ、服装、髪、背景が大きくリニューアルされました！',body:'ボディでは、ロボット🤖、スケルトン💀、スライム🟢などの体のタイプを選択できるようになりました！服装には、パーカー、よろい、着物、サッカーなどのコーディネートがあります👕 髪は立体的になり、背景はオーラ🔥やさくら🌸のシーンになりました✨'},
+  {date:'2026-12-30',title:'☁️ バンドル「ギア5」とリアクション「ギア2」「インム王」が追加されました！',body:'ギア5は、ニカのように跳ねる動きです☁️ ギア2は蒸気を噴き出すエモートです💨 インム王は、両手を頭の後ろに組んで揺れる動きです👑'},
+  {date:'2026-12-30',title:'🎬 アニメーションが追加されました！バンドルとリアクション',body:'編集画面の「アニメ」タブで、待機、歩く、走る、ジャンプ、着地、泳ぐの動きのセットである「バンドル」と、エモートである「リアクション」を選択できるようになりました🙌 プロフィールのアバターをタップすると、リアクションが再生されます！'},
+  {date:'2026-12-30',title:'✏️ アバター編集画面がRobloxのスタイルにリニューアルされました！',body:'カテゴリのタブとアイテムのカードがある画面になりました🎨 背景🌈とアニメーション🙌も選択できるようになりました！'},
+  {date:'2026-12-30',title:'👤 あなたのプロフィールに3Dアバターと通知が追加されました！',body:'アバターがゲームと同じ3Dになり、ドラッグして回転させることができるようになりました🌀 通知のボタン🔔も追加されました！'},
+  {date:'2026-12-29',title:'🏫 ブロライに新しいマップ「学校」が追加されました！',body:'3階建てと屋上がある学校のマップが登場しました🎮 Robloxのスタイルのアニメーションも追加されました✨'},
+  {date:'2026-12-29',title:'👤 あなたのプロフィールが公開されました！',body:'フレンド、ユーザーの検索、戦績、対戦の履歴を確認することができるアプリが公開されました🎉'},
+  {date:'2026-12-25',title:'🎄 ブロライの大きなアップデート！',body:'新しい武器であるドリル、マルチミサイル、ジョウロ、道路用ブラシと、新しいモードが追加されました🔥'}
 ];
 function newsTs(n){const t=new Date(n.date+'T12:00:00+09:00').getTime();return isNaN(t)?0:t;}
 
@@ -2105,7 +2105,7 @@ function personRowHTML(id){
   const on=isOnline(fold,id,Date.now());
   return '<button type="button" class="personRow" data-person="'+esc(id)+'">'+
     '<span class="miniAv">'+bgSceneHTML(s.avatar&&s.avatar.background)+avatarSVG(s.avatar,s.name)+'<span class="dot'+(on?' on':'')+'"></span></span>'+
-    '<span class="grow"><span class="nm">'+esc(s.name||'YOU')+'</span>'+(on?' <span class="note">🟢オンライン</span>':'')+
+    '<span class="grow"><span class="nm">'+esc(s.name||'YOU')+'</span>'+(on?' <span class="note">🟢 オンラインです</span>':'')+
     '<br><span class="ms">'+esc(s.message||'')+'</span></span><span>›</span></button>';
 }
 function bindPersonRows(root){
@@ -2123,7 +2123,7 @@ function render(){
   const ident=ensureIdentity(),me=mySnap();
   $('myProfileCard').innerHTML=profileHTML({name:me.name,message:me.message,avatar:me.avatar,
     stats:me.stats,history:me.history,online:true},'me')+
-    '<div class="rowBtns"><button class="btn btn-blue" id="openEdit">✏️ プロフィールを編集</button></div>';
+    '<div class="rowBtns"><button class="btn btn-blue" id="openEdit">✏️ あなたのプロフィールを編集する</button></div>';
   $('openEdit').addEventListener('click',openEdit);
   mountAvatar('me',me.avatar,me.name);
   bindReactionPicker($('myProfileCard'),'me');
@@ -2132,13 +2132,13 @@ function render(){
   if($('screenNotify').classList.contains('active'))lsSet(NOTIFY_SEEN_KEY,String(Date.now()));
   updateBadge(reqs.length);
   $('reqList').innerHTML=reqs.length?reqs.map(p=>personRowHTML(p.from)).join('')
-    :'<p class="empty">申請はまだないよ📭</p>';
+    :'<p class="empty">あなたにはまだリクエストがありません📭</p>';
   bindPersonRows($('reqList'));
   // フレンド
   const fids=friendIds(fold,ident.id)
     .sort((a,b)=>(isOnline(fold,b,Date.now())?1:0)-(isOnline(fold,a,Date.now())?1:0));
   $('friendList').innerHTML=fids.length?fids.map(personRowHTML).join('')
-    :'<p class="empty">フレンドはまだいないよ👥 検索して申請してみよう！</p>';
+    :'<p class="empty">あなたにはまだフレンドがいません👥 ユーザーを検索して、フレンドのリクエストを送信してください！</p>';
   bindPersonRows($('friendList'));
   renderSearch();
   $('syncErr').style.display=syncOk?'none':'block';
@@ -2151,7 +2151,7 @@ function renderSearch(){
   if(!searchQuery){$('searchResults').innerHTML='';return;}
   const hits=searchProfiles(fold,searchQuery,ident.id);
   $('searchResults').innerHTML=hits.length?hits.map(h=>personRowHTML(h.id)).join('')
-    :'<p class="empty">「'+esc(searchQuery)+'」は見つからなかったよ🔍💦</p>';
+    :'<p class="empty">「'+esc(searchQuery)+'」の検索結果は見つかりませんでした🔍💦</p>';
   bindPersonRows($('searchResults'));
 }
 const NOTIFY_SEEN_KEY='burorai-profile-notify-seen';
@@ -2173,17 +2173,17 @@ function renderNotify(){
     const tm='<span class="tm">'+esc(fmtDate(it.ts))+'</span>';
     if(it.kind==='news')return '<div class="notifyItem"><div class="ic">📢</div><div class="grow">'+
       '<div class="tt">'+esc(it.news.title)+'</div><div class="bd">'+esc(it.news.body)+'</div></div>'+tm+'</div>';
-    const s=snapOf(it.from),nm=s?(s.name||'YOU'):'だれか';
+    const s=snapOf(it.from),nm=s?(s.name||'YOU'):'誰か';
     const thumb='<span class="miniAv">'+(s?avatarSVG(s.avatar,s.name):'')+'</span>';
     if(it.kind==='invite')return '<div class="notifyItem">'+thumb+'<div class="grow">'+
-      '<div class="tt">🎮 '+esc(nm)+' からゲームへの招待！</div>'+
-      '<div class="bd">ブロライで一緒に遊ぼうって誘われてるよ🔥</div>'+
-      '<div class="rowBtns"><a class="btn btn-red" href="../3D-GUNBATTLE/"'+(EMBED_BLOX?' target="_blank" rel="noopener"':'')+'>🎮 ブロライへ</a></div></div>'+tm+'</div>';
+      '<div class="tt">🎮 '+esc(nm)+' はあなたをゲームに招待しました！</div>'+
+      '<div class="bd">あなたはブロライで一緒にプレイするよう招待されています🔥</div>'+
+      '<div class="rowBtns"><a class="btn btn-red" href="../3D-GUNBATTLE/"'+(EMBED_BLOX?' target="_blank" rel="noopener"':'')+'>🎮 ブロライをプレイする</a></div></div>'+tm+'</div>';
     return '<div class="notifyItem">'+thumb+'<div class="grow">'+
-      '<div class="tt">📩 '+esc(nm)+' からフレンド申請</div>'+
-      '<div class="rowBtns"><button class="btn btn-green" data-req-act="accept" data-req-id="'+esc(it.from)+'">✅ 承認する</button>'+
-      '<button class="btn btn-gray" data-req-act="reject" data-req-id="'+esc(it.from)+'">🙅 拒否する</button></div></div>'+tm+'</div>';
-  }).join(''):'<p class="empty">通知はまだないよ🔔</p>';
+      '<div class="tt">📩 '+esc(nm)+' はあなたにフレンドのリクエストを送信しました</div>'+
+      '<div class="rowBtns"><button class="btn btn-green" data-req-act="accept" data-req-id="'+esc(it.from)+'">✅ 受け入れる</button>'+
+      '<button class="btn btn-gray" data-req-act="reject" data-req-id="'+esc(it.from)+'">🙅 断る</button></div></div>'+tm+'</div>';
+  }).join(''):'<p class="empty">あなたにはまだ通知がありません🔔</p>';
   $('notifyList').querySelectorAll('[data-req-act]').forEach(b=>b.addEventListener('click',async()=>{
     b.disabled=true;
     try{await postEvent(b.dataset.reqAct,{to:b.dataset.reqId});await poll();}
@@ -2198,14 +2198,14 @@ function openNotify(){
 }
 function friendActionHTML(id){
   const ident=ensureIdentity(),rel=relationOf(fold,ident.id,id);
-  if(rel==='friends')return '<div class="rowBtns"><button class="btn btn-red" data-act="invite">🎮 ゲームに招待する</button><button class="btn btn-gray" data-act="unfriend">👋 フレンドをやめる</button></div>';
-  if(rel==='outgoing')return '<div class="rowBtns"><button class="btn btn-gray" disabled>📩 申請中…（相手の承認待ち）</button></div>';
-  if(rel==='incoming')return '<div class="rowBtns"><button class="btn btn-green" data-act="accept">✅ 承認する</button><button class="btn btn-gray" data-act="reject">🙅 拒否する</button></div>';
-  return '<div class="rowBtns"><button class="btn btn-blue" data-act="request">📩 フレンド申請する</button></div>';
+  if(rel==='friends')return '<div class="rowBtns"><button class="btn btn-red" data-act="invite">🎮 ゲームに招待する</button><button class="btn btn-gray" data-act="unfriend">👋 フレンドを解除する</button></div>';
+  if(rel==='outgoing')return '<div class="rowBtns"><button class="btn btn-gray" disabled>📩 リクエストは保留中です…（相手が受け入れるのを待っています）</button></div>';
+  if(rel==='incoming')return '<div class="rowBtns"><button class="btn btn-green" data-act="accept">✅ 受け入れる</button><button class="btn btn-gray" data-act="reject">🙅 断る</button></div>';
+  return '<div class="rowBtns"><button class="btn btn-blue" data-act="request">📩 フレンドのリクエストを送信する</button></div>';
 }
 function renderPerson(){
   const s=snapOf(personId);
-  if(!s){$('personCard').innerHTML='<p class="empty">プロフィールが見つからないよ💦</p>';return;}
+  if(!s){$('personCard').innerHTML='<p class="empty">このプロフィールは見つかりませんでした💦</p>';return;}
   $('personCard').innerHTML=profileHTML({name:s.name,message:s.message,avatar:s.avatar,
     stats:s.stats,history:s.history,online:isOnline(fold,personId,Date.now())},'person')+friendActionHTML(personId);
   mountAvatar('person',s.avatar,s.name);
@@ -2213,8 +2213,8 @@ function renderPerson(){
   $('personCard').querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',async()=>{
     b.disabled=true;
     if(b.dataset.act==='invite'){
-      try{await postEvent('invite',{to:personId});b.textContent='✅ 招待を送った！';}
-      catch(e){syncOk=false;b.textContent='💦 送れなかった…';render();}
+      try{await postEvent('invite',{to:personId});b.textContent='✅ 招待が送信されました！';}
+      catch(e){syncOk=false;b.textContent='💦 招待を送信できませんでした…';render();}
       setTimeout(()=>{if(document.body.contains(b)){b.disabled=false;b.textContent='🎮 ゲームに招待する';}},3000);
       return;
     }
@@ -2284,41 +2284,41 @@ function renderEdit(){
   }));
   const show=tab=>editTab==='all'||editTab===tab;
   if(show('body')){
-    section('🧑 ボディ（体のタイプ）',BODIES.map(b=>itemCard({
+    section('🧑 ボディのタイプを選択する',BODIES.map(b=>itemCard({
       thumbHTML:bodyThumbSVG(b[0],hexCss(draft.skin)),name:b[2]+' '+b[1],sub:'ボディ',
       sel:(draft.body||'normal')===b[0],
       onTap:()=>{draft.body=b[0];renderEdit();}
     })));
-    section('🎨 肌の色',colorCards('skin',SKIN_COLORS,'肌の色'));
+    section('🎨 あなたの肌の色を選択する',colorCards('skin',SKIN_COLORS,'肌の色'));
   }
   if(show('hair')){
-    section('💇 髪型',HAIRS.map(h=>itemCard({
+    section('💇 あなたの髪型を選択する',HAIRS.map(h=>itemCard({
       thumbHTML:hairThumbSVG(h[0],hexCss(draft.hairColor)),name:h[1],sub:'髪型',sel:draft.hair===h[0],
       onTap:()=>{draft.hair=h[0];renderEdit();}
     })));
-    section('🎨 髪の色',colorCards('hairColor',PART_COLORS,'髪の色'));
+    section('🎨 あなたの髪の色を選択する',colorCards('hairColor',PART_COLORS,'髪の色'));
   }
-  if(show('face'))section('😊 顔',FACES.map(f=>{
+  if(show('face'))section('😊 あなたの顔を選択する',FACES.map(f=>{
     const parts=f[1].split(' ');
     return itemCard({thumbHTML:parts[0],name:parts.slice(1).join(' ')||f[1],sub:'顔',
       sel:draft.face===f[0],onTap:()=>{draft.face=f[0];renderEdit();}});
   }));
   if(show('clothes')){
-    section('👕 服装（コーデ）',OUTFITS.map(o=>itemCard({
+    section('👕 服装のコーディネートを選択する',OUTFITS.map(o=>itemCard({
       thumbHTML:'<img class="thumbImg" alt="" src="'+outfitThumb(o.id,o.id==='plain'?hexCss(draft.shirt):null,o.id==='plain'?hexCss(draft.pants):null)+'">',
       name:o.emoji+' '+o.name,sub:'服装',sel:(draft.outfit||'plain')===o.id,
       onTap:()=>{draft.outfit=o.id;
         if(o.id!=='plain'){draft.shirt=o.shirt;draft.pants=o.pants;}
         renderEdit();}
     })));
-    section('🎨 ベーシックの服の色（選ぶとベーシックになるよ）',
+    section('🎨 ベーシックなシャツの色（選択するとベーシックになります）',
       colorCards('shirt',PART_COLORS,'服の色',()=>{draft.outfit='plain';}));
-    section('🎨 ベーシックのズボンの色',
+    section('🎨 ベーシックなズボンの色を選択する',
       colorCards('pants',PART_COLORS,'ズボンの色',()=>{draft.outfit='plain';}));
   }
-  if(show('acc'))section('👑 アクセサリ（何個でも付けられるよ！）',ACCESSORIES.map(a=>{
+  if(show('acc'))section('👑 アクセサリ（好きなだけ装備することができます！）',ACCESSORIES.map(a=>{
     const on=draft.accessories.indexOf(a[0])>=0;
-    return itemCard({thumbHTML:a[2],name:a[1],sub:on?'装備中':'アクセサリ',sel:on,
+    return itemCard({thumbHTML:a[2],name:a[1],sub:on?'装備しています':'アクセサリ',sel:on,
       onTap:()=>{
         const i=draft.accessories.indexOf(a[0]);
         if(i>=0)draft.accessories.splice(i,1);else draft.accessories.push(a[0]);
@@ -2326,14 +2326,14 @@ function renderEdit(){
         renderEdit();
       }});
   }));
-  if(show('bg'))section('🌈 背景',BACKGROUNDS.map(b=>itemCard({
+  if(show('bg'))section('🌈 あなたの背景を選択する',BACKGROUNDS.map(b=>itemCard({
     thumbHTML:'<span class="bgThumb">'+bgSceneSVG(b[0])+'</span>',
     name:b[2]+' '+b[1],sub:'背景',sel:draft.background===b[0],
     onTap:()=>{draft.background=b[0];renderEdit();}
   })));
   if(show('anim')){
     const wrap=document.createElement('div');wrap.className='editSection';
-    wrap.innerHTML='<h3>🎬 アニメ</h3>';
+    wrap.innerHTML='<h3>🎬 あなたのアニメーションを選択する</h3>';
     const tog=document.createElement('div');tog.className='animToggle';
     [['bundle','🎞️ バンドル'],['reaction','🙌 リアクション']].forEach(sb=>{
       const b=document.createElement('button');b.type='button';
@@ -2344,7 +2344,7 @@ function renderEdit(){
     wrap.appendChild(tog);
     if(animSub==='bundle'){
       const note=document.createElement('p');note.className='note';
-      note.textContent='バンドルは待機・歩く・走る・ジャンプ・着地・泳ぐの動きセットだよ🎞️ 下のボタンで動きをためせる！';
+      note.textContent='バンドルは、待機、歩く、走る、ジャンプ、着地、泳ぐの動きのセットです🎞️ 下のボタンを使用して、動きを試すことができます！';
       wrap.appendChild(note);
       const states=document.createElement('div');states.className='animStates';
       ANIM_STATES.forEach(st=>{
@@ -2364,10 +2364,10 @@ function renderEdit(){
     }else{
       const equipped=reactionList(draft);
       const counter=document.createElement('p');counter.className='reactCounter';
-      counter.innerHTML='🙌 装備中 <span'+(equipped.length>=MAX_REACTIONS?' class="full"':'')+'>'+equipped.length+'/'+MAX_REACTIONS+'</span>';
+      counter.innerHTML='🙌 装備しています <span'+(equipped.length>=MAX_REACTIONS?' class="full"':'')+'>'+equipped.length+'/'+MAX_REACTIONS+'</span>';
       wrap.appendChild(counter);
       const note=document.createElement('p');note.className='note';
-      note.textContent='リアクションはエモートだよ🙌 カードをタップすると再生、下のボタンで8個まで装備できる！プロフィールではボタンで選んだり、アバタータップで順番に出せるよ👆';
+      note.textContent='リアクションはエモートです🙌 カードをタップすると再生され、下のボタンで最大8個まで装備することができます！プロフィールではボタンで選択したり、アバターをタップして順番に再生したりすることができます👆';
       wrap.appendChild(note);
       if(reactMsg){
         const msg=document.createElement('p');msg.className='reactMsg';
@@ -2379,7 +2379,7 @@ function renderEdit(){
         const idx=equipped.indexOf(rc[0]),on=idx>=0;
         const cell=document.createElement('div');cell.className='reactCardWrap';
         cell.appendChild(itemCard({
-          thumbHTML:rc[2],name:rc[1],sub:on?'装備中（'+(idx+1)+'番）':'リアクション',
+          thumbHTML:rc[2],name:rc[1],sub:on?'装備しています（'+(idx+1)+'番目）':'リアクション',
           sel:on,badge:on?String(idx+1):null,
           onTap:()=>{playReaction('edit',rc[0]);}
         }));
@@ -2387,12 +2387,12 @@ function renderEdit(){
         eb.className='equipBtn'+(on?' on':'');
         eb.dataset.equipReaction=rc[0];
         eb.setAttribute('aria-pressed',on?'true':'false');
-        eb.textContent=on?'✅ 装備中・外す':'＋ 装備する';
+        eb.textContent=on?'✅ 装備しています・取り外す':'＋ 装備する';
         eb.addEventListener('click',()=>{
           const list=reactionList(draft),i=list.indexOf(rc[0]);
           if(i>=0){list.splice(i,1);reactMsg='';}
           else if(list.length>=MAX_REACTIONS){
-            reactMsg='⚠️ 8個までだよ！どれか外してから装備してね🙌';
+            reactMsg='⚠️ 最大で8個までです！どれかを取り外してから、もう一度装備してください🙌';
             renderEdit();return;
           }
           else{list.push(rc[0]);reactMsg='';}
