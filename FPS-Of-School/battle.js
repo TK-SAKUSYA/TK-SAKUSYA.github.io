@@ -64,7 +64,9 @@ css.textContent=`
 .vsSide.right{flex-direction:row-reverse}
 .vsIcon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:21px;flex:none;border:2px solid rgba(255,255,255,.5)}
 .vsScore{font-size:27px;font-weight:900;line-height:1}
-.vsHpWrap{flex:1}
+.vsHpWrap{flex:1;min-width:0}
+.vsName{font-size:12px;font-weight:900;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px}
+.vsSide.right .vsName{text-align:right}
 .vsHpBar{height:9px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden}
 .vsHp{height:100%;background:linear-gradient(90deg,#5ee06e,#b6ff5e);border-radius:99px;transition:width .15s}
 .vsHp.low{background:linear-gradient(90deg,#ff5a6e,#ffb03a)}
@@ -134,9 +136,9 @@ ui.id="battleUI";
 ui.innerHTML=`
  <div id="dmgVin"></div><div id="blindVin"></div>
  <div id="vsCard">
-  <div class="vsSide"><div class="vsIcon" id="vsIconP">🧍</div><div class="vsHpWrap"><div class="vsHpBar"><div class="vsHp" id="vsHpP"></div></div></div><div class="vsScore" id="vsScoreP">0</div></div>
+  <div class="vsSide"><div class="vsIcon" id="vsIconP">🧍</div><div class="vsHpWrap"><div class="vsName" id="vsNameP">あなた</div><div class="vsHpBar"><div class="vsHp" id="vsHpP"></div></div></div><div class="vsScore" id="vsScoreP">0</div></div>
   <div id="vsTimer">1:30</div>
-  <div class="vsSide right"><div class="vsIcon" id="vsIconC">🤖</div><div class="vsHpWrap"><div class="vsHpBar"><div class="vsHp" id="vsHpC"></div></div></div><div class="vsScore" id="vsScoreC">0</div></div>
+  <div class="vsSide right"><div class="vsIcon" id="vsIconC">🤖</div><div class="vsHpWrap"><div class="vsName" id="vsNameC"></div><div class="vsHpBar"><div class="vsHp" id="vsHpC"></div></div></div><div class="vsScore" id="vsScoreC">0</div></div>
  </div>
  <canvas id="minimap" width="236" height="236"></canvas>
  <div id="crosshair"></div><div id="hitmark"></div>
@@ -1376,7 +1378,7 @@ function buildViewModel(){
  else if(id==="pistol"||id==="revolver"){add(0.11,0.17,0.55,dark,0,0.02,-0.2);add(0.1,0.34,0.15,wood,0,-0.22,0.02,0.3);
   if(id==="revolver"){const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.14,12),SM.metal);
    cyl.rotation.z=Math.PI/2;cyl.position.set(0,0.02,-0.12);viewModel.add(cyl);}}
- else if(id==="fist"){add(0.24,0.24,0.28,new THREE.MeshLambertMaterial({color:S.colors.arms}),0,-0.05,-0.25);}
+ else if(id==="fist"){add(0.24,0.24,0.28,new THREE.MeshLambertMaterial({color:AVATAR?AVATAR.skin:S.colors.arms}),0,-0.05,-0.25);}
  else if(id==="knife"){add(0.07,0.09,0.3,wood,0,-0.05,-0.05);add(0.03,0.16,0.52,SM.metal,0,0.02,-0.45);}
  else if(id==="grenade"||id==="smoke"){const s=new THREE.Mesh(new THREE.SphereGeometry(0.19,14,12),
    new THREE.MeshLambertMaterial({color:id==="grenade"?0x3f5a36:0xb9c2d4}));
@@ -1398,6 +1400,12 @@ function buildViewModel(){
   t.position.set(0,0,-0.4);t.rotation.x=0.5;viewModel.add(t);}
  else if(id==="desk"){add(0.85,0.08,0.58,SM.deskTop,0,-0.12,-0.55);add(0.7,0.5,0.45,SM.metal,0,-0.42,-0.55);}
  else if(id==="chair"){add(0.52,0.07,0.48,SM.chair,0,-0.18,-0.55);add(0.52,0.55,0.07,SM.chair,0,0.12,-0.78);}
+ /* アバター適用時：一人称の手（肌色）＋袖（服の色）。拳は拳自体が手なので袖だけ付ける */
+ if(AVATAR){
+  const sleeveColor=AVATAR.outfit==="armor"?0xb6c2d4:AVATAR.outfit==="ninja"?0x1f2937:AVATAR.shirt;
+  add(0.28,0.28,0.6,new THREE.MeshLambertMaterial({color:sleeveColor}),0.2,-0.37,0.16,-0.5,-0.38);
+  if(id!=="fist")add(0.24,0.24,0.28,new THREE.MeshLambertMaterial({color:AVATAR.skin}),0.03,-0.17,-0.04);
+ }
 }
 
 /* ---------- HUD ---------- */
@@ -1463,6 +1471,8 @@ function renderLoadout(){
  let h=`<h2 style="font-size:26px;margin-bottom:4px">⚔️ デュエル（CP 1v1）</h2>
   <p class="note">5点マッチです。1ラウンドは1分30秒、HPは150です。
   あなたは1年A組（4階）、相手は3年1組（2階）から開始します。</p>
+  ${AVATAR?`<div class="card"><div class="ci" style="background:${avatarCss(AVATAR.shirt)}">🧍</div><div class="ct">
+   <b>${escapeHtml(AVATAR.name)}</b><span>${escapeHtml(AVATAR.message||"ブロライプロフィールのアバターで参加します。")}</span></div></div>`:""}
   <div class="card"><div class="ci">${B.cp.icon}</div><div class="ct">
    <b>相手：${B.cp.name}</b><span>${CP_TYPES[B.cp.type].label}</span></div></div>
   <h3>武器を選択してください（所持している武器のみ）</h3>`;
@@ -1539,13 +1549,17 @@ function startMatch(){
  document.body.classList.add("battleOn");
  $b("battleUI").style.display="block";
  $b("vsIconP").textContent="🧍";
- $b("vsIconP").style.background=S.colors.torso;
+ $b("vsIconP").style.background=AVATAR?avatarCss(AVATAR.shirt):S.colors.torso;
+ $b("vsNameP").textContent=AVATAR?AVATAR.name:"あなた";
+ $b("vsNameP").title=AVATAR?AVATAR.name:"";
  $b("vsIconC").textContent=B.cp.icon;
+ $b("vsNameC").textContent=B.cp.name;
+ $b("vsNameC").title=B.cp.name;
  $b("btnFire").style.display=isTouch?"block":"none";
  $b("btnSwap").style.display=isTouch?"block":"none";
  resetRound();
  B.phase="countdown";B.countdown=3.2;
- showBanner("VS",B.cp.icon+" "+B.cp.name+"（"+CP_TYPES[B.cp.type].label+"）");
+ showBanner("VS",(AVATAR?AVATAR.name+" vs ":"")+B.cp.icon+" "+B.cp.name+"（"+CP_TYPES[B.cp.type].label+"）");
  seOpen();
 }
 function killCP(){
@@ -1580,7 +1594,7 @@ function finishMatch(){
  panel.innerHTML=`
   <div style="font-size:54px">${win?"🏆":"💀"}</div>
   <h2 style="font-size:34px">${win?"勝利しました！":"敗北しました…"}</h2>
-  <p style="font-size:22px;font-weight:900;margin:8px 0">${B.scoreP} - ${B.scoreC}</p>
+  <p style="font-size:22px;font-weight:900;margin:8px 0">${escapeHtml(AVATAR?AVATAR.name:"あなた")} ${B.scoreP} - ${B.scoreC} ${escapeHtml(B.cp.name)}</p>
   <p class="note">相手：${B.cp.icon} ${B.cp.name}（${CP_TYPES[B.cp.type].label}）<br>
   デュエル勝利数：${S.stats.duelsWon}　エリミネーション：${S.stats.eliminations}　レベル：${S.level}</p>
   <div class="row" style="margin-top:16px">
