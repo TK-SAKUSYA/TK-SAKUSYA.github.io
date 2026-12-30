@@ -710,7 +710,20 @@ function bodyThumbSVG(id,skinCss){
       if(id==='zombie')head+='<path d="M60 12 L68 20 M68 12 L60 20" stroke="#3f6212" stroke-width="2.6"/>';
     }
     torso=R(50-conf.tw/2,ty,conf.tw,th,conf.shirt,7);
-    if(id==='macho')torso+=C(38,ty+13,11,shadeCss('#dc2626',.18))+C(62,ty+13,11,shadeCss('#dc2626',.18));
+    if(id==='macho'){
+      const lt=shadeCss('#dc2626',.22),dk=shadeCss('#dc2626',-.38);
+      torso+='<ellipse cx="22" cy="'+(ty+6)+'" rx="10" ry="8" fill="'+conf.skin+'"/>'+
+        '<ellipse cx="78" cy="'+(ty+6)+'" rx="10" ry="8" fill="'+conf.skin+'"/>'+
+        '<path d="M9 '+(ty+16)+' Q14 '+(ty+10)+' 21 '+(ty+15)+' M91 '+(ty+16)+' Q86 '+(ty+10)+' 79 '+(ty+15)+'" stroke="'+shadeCss('#f5cd30',-.3)+'" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+        '<polygon points="27,'+(ty+4)+' 48,'+(ty+4)+' 48,'+(ty+13)+' 30,'+(ty+16)+'" fill="'+lt+'"/>'+
+        '<polygon points="73,'+(ty+4)+' 52,'+(ty+4)+' 52,'+(ty+13)+' 70,'+(ty+16)+'" fill="'+lt+'"/>'+
+        '<path d="M30 '+(ty+16)+' L48 '+(ty+13)+' M70 '+(ty+16)+' L52 '+(ty+13)+'" stroke="'+dk+'" stroke-width="2.6" stroke-linecap="round"/>'+
+        '<path d="M50 '+(ty+4)+' L50 '+(ty+33)+'" stroke="'+dk+'" stroke-width="2.6"/>'+
+        [20,26,32].map(dy=>'<path d="M38 '+(ty+dy)+' L62 '+(ty+dy)+'" stroke="'+dk+'" stroke-width="2.4"/>').join('')+
+        '<path d="M38 '+(ty+17)+' L38 '+(ty+34)+' M62 '+(ty+17)+' L62 '+(ty+34)+'" stroke="'+dk+'" stroke-width="2.2"/>'+
+        '<polygon points="25,'+(ty+18)+' 33,'+(ty+34)+' 25,'+(ty+36)+'" fill="rgba(0,0,0,.18)"/>'+
+        '<polygon points="75,'+(ty+18)+' 67,'+(ty+34)+' 75,'+(ty+36)+'" fill="rgba(0,0,0,.18)"/>';
+    }
     if(id==='golem')torso+='<path d="M30 '+(ty+6)+' L44 '+(ty+18)+' L36 '+(ty+30)+' M70 '+(ty+4)+' L58 '+(ty+20)+'" stroke="#4b5563" stroke-width="2.6" fill="none"/>'+C(70,ty+8,7,'#65a30d','.8');
     if(id==='zombie')torso+=R(58,ty+16,13,11,'#a8a29e',2);
     arms=R(50-conf.tw/2-conf.aw-2,ty+2,conf.aw,th-2,conf.skin,5)+
@@ -936,6 +949,15 @@ function avatarSVG(av,name){
     body+='<path d="M62 154 Q62 94 100 94 Q138 94 138 154 Q100 166 62 154Z" fill="#22c55e" opacity=".78"/><circle cx="100" cy="126" r="15" fill="#fde68a"/>';
   }else{
     body+='<rect x="'+(100-tw2/2)+'" y="94" width="'+tw2+'" height="60" rx="6" fill="'+torsoC+'"/>';
+    if(bodyId==='macho'&&outfitId==='plain'){
+      const lt=shadeCss(torsoC,.22),dk=shadeCss(torsoC,-.38);
+      body+='<polygon points="60,98 97,98 97,112 64,117" fill="'+lt+'"/>'+
+        '<polygon points="140,98 103,98 103,112 136,117" fill="'+lt+'"/>'+
+        '<path d="M64 117 L97 112 M136 117 L103 112" stroke="'+dk+'" stroke-width="4" stroke-linecap="round"/>'+
+        '<path d="M100 98 L100 150" stroke="'+dk+'" stroke-width="4"/>'+
+        [126,138,150].map(y=>'<path d="M78 '+y+' L122 '+y+'" stroke="'+dk+'" stroke-width="3.6"/>').join('')+
+        '<path d="M78 120 L78 150 M122 120 L122 150" stroke="'+dk+'" stroke-width="3.4"/>';
+    }
   }
   if(outfitId==='suit'||outfitId==='school')body+='<path d="M84 94 L116 94 L100 134Z" fill="#f8fafc"/><path d="M95 96 L105 96 L103 132 L100 140 L97 132Z" fill="'+(outfitId==='suit'?'#b91c1c':'#2563eb')+'"/>';
   else if(outfitId==='hoodie')body+='<path d="M88 96 L94 122 M112 96 L106 122" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/><rect x="76" y="128" width="48" height="24" rx="6" fill="rgba(0,0,0,.22)"/>';
@@ -1373,8 +1395,15 @@ function buildAvatar3D(av,name){
       legGroups.forEach(l=>l.scale.set(1.32,1,1.32));
       hg.scale.setScalar(1.05);
       const pec=outfitId==='plain'?shirt:outfitDef(outfitId).shirt;
-      [-.32,.32].forEach(x=>{const s=SPH(.27,shadeN(pec,1.1),x,1.64,.27);s.scale.set(1.25,.62,.3);});
-      B(.05,.34,.03,shadeN(pec,.7),0,1.3,.34);
+      /* 大胸筋：丸い膨らみではなく、角のある台形プレート＋中央の溝＋腹筋ラインで筋肉に見せる */
+      [-1,1].forEach(s=>{
+        B(.58,.3,.07,shadeN(pec,1.12),s*.31,1.63,.325,{rz:-s*.07});
+        B(.58,.05,.03,shadeN(pec,.62),s*.31,1.465,.345,{rz:-s*.07});
+        const d=SPH(.21,skin,s*.9,1.76,0);d.scale.set(1,.8,1);
+      });
+      B(.045,.72,.03,shadeN(pec,.6),0,1.42,.35);
+      [1.34,1.2,1.06].forEach(y=>B(.52,.04,.03,shadeN(pec,.62),0,y,.345));
+      [-.27,.27].forEach(x=>B(.04,.42,.03,shadeN(pec,.68),x,1.2,.345));
       B(.9,.18,.4,skin,0,1.86,-.08);
     }else if(bodyId==='slim'){
       torsoMesh.scale.set(.76,1.07,.78);if(beltMesh)beltMesh.scale.set(.76,1,.78);
