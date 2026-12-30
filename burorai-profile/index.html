@@ -122,6 +122,12 @@ main:has(#screenEdit.active){max-width:1180px}
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .itemCard .sub2{display:block;font-size:12px;color:var(--sub)}
 .editSaveRow{position:sticky;bottom:0;background:#fff;padding:12px 0 4px;z-index:5}
+.animToggle{display:flex;gap:8px;margin:4px 0 14px}
+.animToggle .opt{flex:1;padding:12px 8px;font-size:16px;border-radius:12px}
+.animStates{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.animStates .opt{padding:8px 13px}
+.reactRow{display:flex;justify-content:center;margin:2px 0 4px}
+.reactRow .btn{padding:8px 18px;font-size:14px}
 @media(min-width:900px){
   .editLayout{display:grid;grid-template-columns:1fr 430px;gap:22px;align-items:start}
   .editMain{order:1;min-width:0}
@@ -186,7 +192,7 @@ main:has(#screenEdit.active){max-width:1180px}
             <button class="btn btn-gray" id="editCancel">キャンセル</button>
             <button class="btn btn-green" id="editSave">✅ 保存する</button>
           </div>
-          <p class="note">保存するとブロライ本体の名前・見た目にも反映されるよ🎮✨ アクセサリー・背景・ポーズはプロフィール側で見えるよ👑</p>
+          <p class="note">保存するとブロライ本体の名前・見た目にも反映されるよ🎮✨ アクセサリー・背景・アニメはプロフィール側で見えるよ👑</p>
         </div>
       </div>
     </section>
@@ -249,14 +255,29 @@ const BACKGROUNDS=[
   ['dark','ダーク','⬛','linear-gradient(180deg,#3f454d 0%,#14171b 100%)'],
   ['white','まっ白','⬜','linear-gradient(180deg,#ffffff,#eef1f4)']
 ];
-const POSES=[
-  ['normal','ノーマル','🧍'],['banzai','バンザイ','🙌'],['peace','ピース','✌️'],
-  ['jump','ジャンプ','🦘'],['dab','ダブ','💃'],['crouch','しゃがみ','🧎'],
-  ['sit','おすわり','🪑'],['hero','ヒーロー着地','🦸']
+const REACTIONS=[
+  ['banzai','バンザイ','🙌'],['peace','ピース','✌️'],['wave','手を振る','👋'],
+  ['clap','拍手','👏'],['takel','Lを取る','🤙'],['jump','ジャンプ','🦘'],
+  ['dab','ダブ','💃'],['crouch','しゃがみ','🧎'],['sit','おすわり','🪑'],
+  ['hero','ヒーロー着地','🦸'],['normal','ノーマル','🧍']
 ];
+/* バンドル：待機/歩く/走る/ジャンプ/着地/泳ぐにそのつど適用されるアニメーションのセット。
+   amp=振り幅 speed=速さ lean=前傾 armBase=腕の基本角度 armSpread=腕の開き bob=上下動
+   idleAmp/idleSpeed=待機の呼吸 sway=体の揺れ step=カクカク度(0で滑らか) jumpArm=ジャンプ時の腕 */
+const BUNDLES=[
+  ['normal','ノーマル','🧍',{amp:.85,speed:7,runAmp:1.1,runSpeed:11,lean:.06,armBase:0,armSpread:.08,bob:.07,idleAmp:.07,idleSpeed:1.8,sway:.01,step:0,jumpArm:2.6}],
+  ['robot','ロボット','🤖',{amp:.6,speed:5.2,runAmp:.8,runSpeed:8,lean:0,armBase:-.85,armSpread:.3,bob:.015,idleAmp:.02,idleSpeed:1.2,sway:0,step:3,jumpArm:1.7}],
+  ['ninja','ニンジャ','🥷',{amp:.55,speed:9.5,runAmp:.75,runSpeed:14,lean:.38,armBase:.85,armSpread:.18,bob:.03,idleAmp:.04,idleSpeed:2.4,sway:.02,step:0,jumpArm:1.2}],
+  ['zombie','ゾンビ','🧟',{amp:.34,speed:3.6,runAmp:.5,runSpeed:6,lean:.2,armBase:-1.4,armSpread:.22,bob:.025,idleAmp:.1,idleSpeed:1.1,sway:.07,step:0,jumpArm:1.5}],
+  ['hero','ヒーロー','🦸',{amp:1.05,speed:6.4,runAmp:1.3,runSpeed:10,lean:-.1,armBase:-.12,armSpread:.34,bob:.1,idleAmp:.09,idleSpeed:1.6,sway:.015,step:0,jumpArm:2.95}],
+  ['cat','ねこ','🐱',{amp:.7,speed:8.6,runAmp:.95,runSpeed:12.5,lean:.14,armBase:-.35,armSpread:.52,bob:.13,idleAmp:.13,idleSpeed:2.8,sway:.06,step:0,jumpArm:2.4}]
+];
+const ANIM_STATES=[['idle','待機','🧍'],['walk','歩く','🚶'],['run','走る','🏃'],
+  ['jump','ジャンプ','🦘'],['land','着地','🛬'],['swim','泳ぐ','🏊']];
+function bundleParams(id){const b=BUNDLES.find(x=>x[0]===id)||BUNDLES[0];return b[3];}
 const HAIR_EMOJI={spiky:'🦔',cap:'🧢',flat:'💇',mohawk:'🎸',long:'👩',bun:'🍡',afro:'🪩',twintail:'🎀',none:'🥚'};
 function bgCss(id){const b=BACKGROUNDS.find(x=>x[0]===id)||BACKGROUNDS[0];return b[3];}
-function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'normal'};}
+function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'normal',bundle:'normal',reaction:'banzai'};}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function hexCss(c){const n=(typeof c==='number'&&isFinite(c))?(c&0xffffff):0x888888;return '#'+n.toString(16).padStart(6,'0');}
 function num(v){return (typeof v==='number'&&isFinite(v)&&v>0)?Math.floor(v):0;}
@@ -398,7 +419,7 @@ function buildAvatar3D(av,name){
   if(hair==='long'){B(.78,1.15,.16,hairC,0,1.95,-.36);}
   if(hair==='twintail'){B(.24,.95,.3,hairC,-.46,1.95,-.05);B(.24,.95,.3,hairC,.46,1.95,-.05);}
 
-  /* 脚（ゲームと同じ寸法、ポーズ用に股関節ピボット） */
+  /* 脚（ゲームと同じ寸法、アニメ用に股関節ピボット） */
   const legGroups=[-.21,.21].map(x=>{
     const lg=new THREE.Group();lg.position.set(x,.82,0);g.add(lg);
     B(.38,.82,.42,face==='cube'?0x5b3a29:pants,0,-.41,0,{parent:lg});
@@ -437,7 +458,7 @@ function buildAvatar3D(av,name){
     B(.3,.3,.05,0xfacc15,0,1.42,.29,{rz:Math.PI/4});
     B(.3,.3,.05,0xfacc15,0,1.42,.29);
   }
-  /* 腕（ゲームと同じ：袖＋白い腕、特殊は黒＋黄色い手。ポーズ用に肩ピボット） */
+  /* 腕（ゲームと同じ：袖＋白い腕、特殊は黒＋黄色い手。アニメ用に肩ピボット） */
   const armGroups=[-.71,.71].map(x=>{
     const ag=new THREE.Group();ag.position.set(x,1.78,0);g.add(ag);
     B(.38,.36,.42,face==='cube'?0x0b0d12:shirt,0,-.18,0,{parent:ag});
@@ -577,24 +598,107 @@ function buildAvatar3D(av,name){
     TOR(.34,.13,sc,0,1.86,0,{rx:Math.PI/2});
     B(.2,.44,.07,sd,acc.has('scarfRed')?.24:-.24,1.58,.3,{rz:acc.has('scarfRed')?-.08:.08});
   }
-  /* ポーズ（腕・脚の回転。armL/armR は肩、legL/legR は股関節が軸） */
-  const POSE_DEF={
-    normal:{armL:[-.06,0],armR:[.06,0],legL:[0,0],legR:[0,0],y:0},
-    banzai:{armL:[-2.85,0],armR:[2.85,0],legL:[.08,0],legR:[-.08,0],y:.04},
-    peace:{armL:[-.1,0],armR:[2.7,0],legL:[.05,0],legR:[-.05,0],y:0},
-    jump:{armL:[-2.45,0],armR:[2.45,0],legL:[.38,0],legR:[-.38,0],y:.22},
-    dab:{armL:[-2.15,-.3],armR:[.95,-.5],legL:[.12,0],legR:[-.12,0],y:0},
-    crouch:{armL:[-.35,-.5],armR:[.35,-.5],legL:[0,-1.05],legR:[0,-1.05],y:-.34},
-    sit:{armL:[-.3,-.35],armR:[.3,-.35],legL:[0,-1.5],legR:[0,-1.5],y:-.5},
-    hero:{armL:[-2.35,.25],armR:[.85,-.2],legL:[.3,-.25],legR:[-.15,-1.25],y:-.16}
-  };
-  const pd=POSE_DEF[av.pose]||POSE_DEF.normal;
-  armGroups[0].rotation.z=pd.armL[0];armGroups[0].rotation.x=pd.armL[1];
-  armGroups[1].rotation.z=pd.armR[0];armGroups[1].rotation.x=pd.armR[1];
-  legGroups[0].rotation.z=pd.legL[0];legGroups[0].rotation.x=pd.legL[1];
-  legGroups[1].rotation.z=pd.legR[0];legGroups[1].rotation.x=pd.legR[1];
-  g.position.y=pd.y;
+  /* アニメ用リグ（腕・脚・頭。アニメーションは applyAnim が毎フレーム付ける） */
+  g.userData.parts={armL:armGroups[0],armR:armGroups[1],legL:legGroups[0],legR:legGroups[1],head:head};
   return g;
+}
+
+/* ---------- アニメーション（バンドル＋リアクション） ---------- */
+const REACTION_DEF={
+  normal:{armL:[-.06,0],armR:[.06,0],legL:[0,0],legR:[0,0],y:0,bounce:.05},
+  banzai:{armL:[-2.85,0],armR:[2.85,0],legL:[.08,0],legR:[-.08,0],y:.04,bounce:.14},
+  peace:{armL:[-.1,0],armR:[2.7,0],legL:[.05,0],legR:[-.05,0],y:0,bounce:.06},
+  wave:{armL:[-.1,0],armR:[2.75,0],legL:[.04,0],legR:[-.04,0],y:0,bounce:.04,wave:true},
+  clap:{armL:[-.35,-1.25],armR:[.35,-1.25],legL:[.04,0],legR:[-.04,0],y:0,bounce:.05,clap:true},
+  takel:{armL:[-.15,-.4],armR:[2.55,-.9],legL:[.14,0],legR:[-.14,0],y:0,bounce:.1},
+  jump:{armL:[-2.45,0],armR:[2.45,0],legL:[.38,0],legR:[-.38,0],y:.22,bounce:.1},
+  dab:{armL:[-2.15,-.3],armR:[.95,-.5],legL:[.12,0],legR:[-.12,0],y:0,bounce:.05},
+  crouch:{armL:[-.35,-.5],armR:[.35,-.5],legL:[0,-1.05],legR:[0,-1.05],y:-.34,bounce:0},
+  sit:{armL:[-.3,-.35],armR:[.3,-.35],legL:[0,-1.5],legR:[0,-1.5],y:-.5,bounce:0},
+  hero:{armL:[-2.35,.25],armR:[.85,-.2],legL:[.3,-.25],legR:[-.15,-1.25],y:-.16,bounce:0}
+};
+function playReaction(slotName,id){
+  const slot=avatarSlots[slotName];
+  if(!slot||!slot.renderer)return false;
+  slot.reaction={id:id||slot.reactionId||'banzai',start:performance.now()};
+  startAvatarLoop();
+  return true;
+}
+function applyAnim(slot,now){
+  const g=slot.group;if(!g||!g.userData.parts)return;
+  const P=g.userData.parts,av=slot.av||{};
+  const bp=bundleParams(av.bundle);
+  const t=now/1000;
+  let aLz=-bp.armSpread,aLx=bp.armBase,aRz=bp.armSpread,aRx=bp.armBase;
+  let lLz=.03,lLx=0,lRz=-.03,lRx=0,y=0,pitch=0,roll=0,headZ=0,zOff=0;
+  const q=ph=>bp.step?Math.floor(ph*bp.step)/bp.step:ph;
+  const react=slot.reaction;
+  if(react&&now-react.start<1900){
+    const pr=(now-react.start)/1900,env=Math.sin(Math.min(1,pr)*Math.PI);
+    const d=REACTION_DEF[react.id]||REACTION_DEF.banzai;
+    const mix=(base,target)=>base+(target-base)*env;
+    aLz=mix(aLz,d.armL[0]);aLx=mix(aLx,d.armL[1]);
+    aRz=mix(aRz,d.armR[0]);aRx=mix(aRx,d.armR[1]);
+    lLz=mix(lLz,d.legL[0]);lLx=mix(lLx,d.legL[1]);
+    lRz=mix(lRz,d.legR[0]);lRx=mix(lRx,d.legR[1]);
+    y=d.y*env+Math.abs(Math.sin(t*7))*(d.bounce||0)*env;
+    if(d.wave)aRz+=Math.sin(t*11)*.45*env;
+    if(d.clap){const c=Math.sin(t*13)*.3*env;aLz+=c;aRz-=c;}
+    roll=Math.sin(t*3.2)*.04*env;
+  }else{
+    if(react)slot.reaction=null;
+    const st=slot.state||'idle';
+    if(st==='walk'||st==='run'){
+      const run=st==='run';
+      const ph=q(t*(run?bp.runSpeed:bp.speed));
+      const sw=Math.sin(ph)*(run?bp.runAmp:bp.amp);
+      aLx=bp.armBase+sw;aRx=bp.armBase-sw;
+      lLx=-sw;lRx=sw;
+      y=Math.abs(Math.cos(ph))*bp.bob*(run?1.5:1);
+      pitch=bp.lean*(run?1.5:1);
+      roll=Math.sin(ph)*.045;
+      headZ=Math.sin(ph)*.04;
+    }else if(st==='jump'){
+      const ph=(t%1.15)/1.15,air=Math.sin(ph*Math.PI);
+      y=air*.6;
+      aLz=-(bp.armSpread+bp.jumpArm*air);aRz=bp.armSpread+bp.jumpArm*air;
+      aLx=bp.armBase*(1-air);aRx=bp.armBase*(1-air);
+      lLz=.1+.3*air;lRz=-.1-.3*air;lLx=-.25*air;lRx=.35*air;
+      pitch=bp.lean*.5*air;
+    }else if(st==='land'){
+      const ph=(t%1.5)/1.5;
+      const crouch=ph<.3?ph/.3:(ph<.55?1:Math.max(0,1-(ph-.55)/.45));
+      const e=crouch*crouch*(3-2*crouch);
+      y=-.34*e;
+      lLx=-1.05*e;lRx=-1.05*e;lLz=.16*e;lRz=-.16*e;
+      aLx=bp.armBase+.75*e;aRx=bp.armBase+.75*e;
+      aLz=-(bp.armSpread+.4*e);aRz=bp.armSpread+.4*e;
+      pitch=.32*e+bp.lean*.3;
+    }else if(st==='swim'){
+      const ph=q(t*(bp.speed*.85));
+      pitch=.95+Math.sin(ph)*.08;
+      y=.1+Math.sin(ph*2)*.05;zOff=-1.15;
+      aLx=-ph;aRx=-ph+Math.PI;
+      aLz=-bp.armSpread-.15;aRz=bp.armSpread+.15;
+      lLx=Math.sin(ph*2)*.55;lRx=-Math.sin(ph*2)*.55;
+      roll=Math.sin(ph)*.12;
+    }else{ /* 待機 */
+      const ph=q(t*bp.idleSpeed);
+      const br=Math.sin(ph);
+      aLx=bp.armBase+br*bp.idleAmp;aRx=bp.armBase-br*bp.idleAmp;
+      aLz=-(bp.armSpread+br*.03);aRz=bp.armSpread+br*.03;
+      y=br*.02+bp.bob*.12;
+      pitch=bp.lean*.35;
+      roll=Math.sin(ph*.7)*bp.sway;
+      headZ=Math.sin(ph*.55)*bp.sway*1.4;
+    }
+  }
+  P.armL.rotation.set(aLx,0,aLz);P.armR.rotation.set(aRx,0,aRz);
+  P.legL.rotation.set(lLx,0,lLz);P.legR.rotation.set(lRx,0,lRz);
+  if(P.head)P.head.rotation.set(0,0,headZ);
+  g.position.y=y;g.position.z=zOff;g.rotation.x=pitch;g.rotation.z=roll;
+  slot.lastPose={armLx:aLx,armLz:aLz,armRx:aRx,armRz:aRz,legLx:lLx,legRx:lRx,y:y,pitch:pitch,roll:roll,
+    state:slot.reaction?'reaction':(slot.state||'idle'),bundle:av.bundle||'normal'};
 }
 
 /* 3Dステージ管理：スロットごとにレンダラーを保持し、再描画でDOMが作り直されても
@@ -628,16 +732,19 @@ function createSlot(name){
     new THREE.MeshBasicMaterial({color:0x0f172a,transparent:true,opacity:.14}));
   ground.rotation.x=-Math.PI/2;ground.position.y=.01;slot.scene.add(ground);
   slot.group=null;
-  let lastX=0;
+  let lastX=0,downX=0,downY=0,downT=0;
   slot.canvas.addEventListener('pointerdown',e=>{
-    slot.dragging=true;lastX=e.clientX;
+    slot.dragging=true;lastX=e.clientX;downX=e.clientX;downY=e.clientY;downT=performance.now();
     try{slot.canvas.setPointerCapture(e.pointerId);}catch(err){}
   });
   slot.canvas.addEventListener('pointermove',e=>{
     if(!slot.dragging)return;
     slot.angle+=(e.clientX-lastX)*.012;lastX=e.clientX;
   });
-  const endDrag=()=>{if(slot.dragging){slot.dragging=false;slot.lastDrag=performance.now();}};
+  const endDrag=e=>{
+    if(slot.dragging){slot.dragging=false;slot.lastDrag=performance.now();}
+    if(e&&slot.onTap&&Math.hypot(e.clientX-downX,e.clientY-downY)<7&&performance.now()-downT<450)slot.onTap();
+  };
   slot.canvas.addEventListener('pointerup',endDrag);
   slot.canvas.addEventListener('pointercancel',endDrag);
   return slot;
@@ -660,6 +767,9 @@ function mountAvatar(slotName,av,name){
   const w=holder.clientWidth||240,h=holder.clientHeight||288;
   slot.renderer.setSize(w,h,false);
   slot.camera.aspect=w/h;slot.camera.updateProjectionMatrix();
+  slot.av=Object.assign(defaultAvatar(),av||{});
+  slot.reactionId=(av&&av.reaction)||(av&&av.pose)||'banzai';
+  if(slotName==='me'||slotName==='person')slot.onTap=()=>playReaction(slotName);
   if(slot.key!==key){
     if(slot.group){slot.scene.remove(slot.group);disposeGroup(slot.group);}
     slot.group=buildAvatar3D(av,name);
@@ -700,6 +810,7 @@ function startAvatarLoop(){
         if(s.canvas.offsetParent===null)return; /* 非表示画面は描かない */
         if(!s.dragging&&now-s.lastDrag>1400)s.angle+=dt*.55;
         s.group.rotation.y=s.angle;
+        applyAnim(s,now);
         s.renderer.render(s.scene,s.camera);
       });
     }
@@ -732,7 +843,8 @@ function profileHTML(p,slot){
   const s=statsSummary(p.stats);
   const hist=(Array.isArray(p.history)?p.history.slice():[]).sort((a,b)=>(b.ts||0)-(a.ts||0));
   return '<div class="avatarWrap" style="background:'+bgCss(p.avatar&&p.avatar.background)+'"><div class="avatar3d" data-slot="'+(slot||'me')+'"></div></div>'+
-    '<p class="avatarHint">↔ ドラッグでアバターを回せるよ🌀</p>'+
+    '<p class="avatarHint">↔ ドラッグで回せるよ🌀 タップでリアクション🙌</p>'+
+    '<div class="reactRow"><button type="button" class="btn btn-gray" data-reaction="'+(slot||'me')+'">🙌 リアクション</button></div>'+
     '<div class="pname">'+esc(p.name||'YOU')+(p.online?' <span title="オンライン">🟢</span>':'')+'</div>'+
     '<p class="pmsg">'+(p.message?esc(p.message):'<span class="note">ひとことはまだないよ💬</span>')+'</p>'+
     '<div class="statGrid">'+
@@ -748,7 +860,8 @@ function profileHTML(p,slot){
 
 /* ---------- ゲームアップデート情報（ここに足すだけで通知に出る） ---------- */
 const UPDATE_NEWS=[
-  {date:'2026-12-30',title:'✏️ アバター編集画面がRoblox風にリニューアル！',body:'カテゴリタブ＋アイテムカードの画面になったよ🎨 背景🌈とポーズ🙌も選べるようになった！'},
+  {date:'2026-12-30',title:'🎬 アニメ追加！バンドルとリアクション',body:'編集画面の「アニメ」タブで、待機・歩く・走る・ジャンプ・着地・泳ぐの動きセット「バンドル」と、エモート「リアクション」が選べるようになったよ🙌 プロフィールのアバターをタップするとリアクションする！'},
+  {date:'2026-12-30',title:'✏️ アバター編集画面がRoblox風にリニューアル！',body:'カテゴリタブ＋アイテムカードの画面になったよ🎨 背景🌈とアニメ🙌も選べるようになった！'},
   {date:'2026-12-30',title:'👤 ブロライプロフィールに3Dアバターと通知が追加！',body:'アバターがゲームと同じ3Dになって、ドラッグで回せるようになったよ🌀 通知ボタン🔔も追加！'},
   {date:'2026-12-29',title:'🏫 ブロライに新マップ「学校」追加！',body:'3階建て＋屋上の学校マップが登場🎮 Roblox風アニメーションも追加されたよ✨'},
   {date:'2026-12-29',title:'👤 ブロライプロフィール公開！',body:'フレンド・名前検索・戦績・対戦履歴が見れる連動アプリが公開されたよ🎉'},
@@ -827,8 +940,11 @@ function loadSave(){
 function myLocal(){
   const save=loadSave();
   const st=(save&&save.stats&&typeof save.stats==='object')?save.stats:{};
-  const pf=Object.assign(defaultAvatar(),(st.profile&&typeof st.profile==='object')?st.profile:{});
+  const rawPf=(st.profile&&typeof st.profile==='object')?st.profile:{};
+  const pf=Object.assign(defaultAvatar(),rawPf);
   if(!Array.isArray(pf.accessories))pf.accessories=pf.headphones?['headphones']:[];
+  if(!rawPf.reaction)pf.reaction=rawPf.pose||'banzai'; /* 旧ポーズ→リアクション移行 */
+  if(!rawPf.bundle)pf.bundle='normal';
   return{save:save,stats:st,profile:pf,
     history:Array.isArray(st.history)?st.history:[]};
 }
@@ -852,7 +968,7 @@ function mySnap(){
   return{name:m.profile.name||'YOU',message:m.profile.message||'',
     avatar:{skin:m.profile.skin,shirt:m.profile.shirt,pants:m.profile.pants,hair:m.profile.hair,
       hairColor:m.profile.hairColor,face:m.profile.face,headphones:!!m.profile.headphones,
-      accessories:m.profile.accessories||[],background:m.profile.background||'plain',pose:m.profile.pose||'normal'},
+      accessories:m.profile.accessories||[],background:m.profile.background||'plain',pose:m.profile.reaction||m.profile.pose||'banzai',bundle:m.profile.bundle||'normal',reaction:m.profile.reaction||m.profile.pose||'banzai'},
     stats:{wins:num(m.stats.wins),losses:num(m.stats.losses),kills:num(m.stats.kills),battles:num(m.stats.battles)},
     history:m.history,joinedAt:ident.joinedAt};
 }
@@ -921,6 +1037,8 @@ function render(){
     '<div class="rowBtns"><button class="btn btn-blue" id="openEdit">✏️ プロフィールを編集</button></div>';
   $('openEdit').addEventListener('click',openEdit);
   mountAvatar('me',me.avatar,me.name);
+  const rb=$('myProfileCard').querySelector('[data-reaction]');
+  if(rb)rb.addEventListener('click',()=>playReaction('me'));
   // 申請
   const reqs=incomingRequests(fold,ident.id);
   if($('screenNotify').classList.contains('active'))lsSet(NOTIFY_SEEN_KEY,String(Date.now()));
@@ -1002,6 +1120,8 @@ function renderPerson(){
   $('personCard').innerHTML=profileHTML({name:s.name,message:s.message,avatar:s.avatar,
     stats:s.stats,history:s.history,online:isOnline(fold,personId,Date.now())},'person')+friendActionHTML(personId);
   mountAvatar('person',s.avatar,s.name);
+  const prb=$('personCard').querySelector('[data-reaction]');
+  if(prb)prb.addEventListener('click',()=>playReaction('person'));
   $('personCard').querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',async()=>{
     b.disabled=true;
     if(b.dataset.act==='invite'){
@@ -1017,15 +1137,17 @@ function renderPerson(){
 function openPerson(id){personId=id;showScreen('Person');renderPerson();}
 
 /* 編集（Robloxアバターエディタ風：タブ＋アイテムカード） */
-let draft=null,editTab='all';
+let draft=null,editTab='all',animSub='bundle',editAnimState='idle';
 const EDIT_TABS=[['all','すべて'],['body','ボディ'],['hair','髪'],['face','顔'],['clothes','服装'],
-  ['acc','アクセサリ'],['bg','背景'],['pose','ポーズ'],['profile','プロフィール']];
+  ['acc','アクセサリ'],['bg','背景'],['anim','アニメ'],['profile','プロフィール']];
 function openEdit(){
   const m=myLocal();
   draft=JSON.parse(JSON.stringify(m.profile));
   if(!Array.isArray(draft.accessories))draft.accessories=[];
   if(!draft.background)draft.background='plain';
-  if(!draft.pose)draft.pose='normal';
+  if(!draft.reaction)draft.reaction=draft.pose||'banzai';
+  if(!draft.bundle)draft.bundle='normal';
+  editAnimState='idle';
   $('editName').value=draft.name==='YOU'?'':(draft.name||'');
   $('editMsg').value=draft.message||'';
   editTab='all';
@@ -1045,6 +1167,7 @@ function itemCard(o){
 function renderEdit(){
   $('editPreviewWrap').style.background=bgCss(draft.background);
   mountAvatar('edit',draft,$('editName').value.trim()||draft.name);
+  if(avatarSlots.edit)avatarSlots.edit.state=editAnimState;
   const tabs=$('editTabs');tabs.innerHTML='';
   EDIT_TABS.forEach(t=>{
     const b=document.createElement('button');b.type='button';
@@ -1101,15 +1224,55 @@ function renderEdit(){
     name:b[1],sub:'背景',sel:draft.background===b[0],
     onTap:()=>{draft.background=b[0];renderEdit();}
   })));
-  if(show('pose'))section('🙌 ポーズ',POSES.map(pz=>itemCard({
-    thumbHTML:pz[2],name:pz[1],sub:'ポーズ',sel:draft.pose===pz[0],
-    onTap:()=>{draft.pose=pz[0];renderEdit();}
-  })));
+  if(show('anim')){
+    const wrap=document.createElement('div');wrap.className='editSection';
+    wrap.innerHTML='<h3>🎬 アニメ</h3>';
+    const tog=document.createElement('div');tog.className='animToggle';
+    [['bundle','🎞️ バンドル'],['reaction','🙌 リアクション']].forEach(sb=>{
+      const b=document.createElement('button');b.type='button';
+      b.className='opt'+(animSub===sb[0]?' sel':'');b.textContent=sb[1];b.dataset.animSub=sb[0];
+      b.addEventListener('click',()=>{animSub=sb[0];renderEdit();});
+      tog.appendChild(b);
+    });
+    wrap.appendChild(tog);
+    if(animSub==='bundle'){
+      const note=document.createElement('p');note.className='note';
+      note.textContent='バンドルは待機・歩く・走る・ジャンプ・着地・泳ぐの動きセットだよ🎞️ 下のボタンで動きをためせる！';
+      wrap.appendChild(note);
+      const states=document.createElement('div');states.className='animStates';
+      ANIM_STATES.forEach(st=>{
+        const b=document.createElement('button');b.type='button';
+        b.className='opt'+(editAnimState===st[0]?' sel':'');
+        b.textContent=st[2]+' '+st[1];b.dataset.animState=st[0];
+        b.addEventListener('click',()=>{editAnimState=st[0];renderEdit();});
+        states.appendChild(b);
+      });
+      wrap.appendChild(states);
+      const grid=document.createElement('div');grid.className='itemGrid';
+      BUNDLES.forEach(bd=>grid.appendChild(itemCard({
+        thumbHTML:bd[2],name:bd[1],sub:'バンドル',sel:draft.bundle===bd[0],
+        onTap:()=>{draft.bundle=bd[0];renderEdit();}
+      })));
+      wrap.appendChild(grid);
+    }else{
+      const note=document.createElement('p');note.className='note';
+      note.textContent='リアクションはエモートだよ🙌 カードをタップするとその場で再生される！プロフィールでアバターをタップしても出るよ👆';
+      wrap.appendChild(note);
+      const grid=document.createElement('div');grid.className='itemGrid';
+      REACTIONS.forEach(rc=>grid.appendChild(itemCard({
+        thumbHTML:rc[2],name:rc[1],sub:'リアクション',sel:draft.reaction===rc[0],
+        onTap:()=>{draft.reaction=rc[0];renderEdit();playReaction('edit',rc[0]);}
+      })));
+      wrap.appendChild(grid);
+    }
+    rows.appendChild(wrap);
+  }
 }
 async function saveEdit(){
   draft.name=$('editName').value.trim()||'YOU';
   draft.message=$('editMsg').value;
   draft.headphones=draft.accessories.indexOf('headphones')>=0;
+  draft.pose=draft.reaction||'banzai';
   writeProfile(draft);
   showScreen('Home');render();
   try{await publishProfile(true);syncOk=true;}catch(e){syncOk=false;}
@@ -1146,7 +1309,7 @@ function init(){
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
 const __bp={avatarSVG,statsSummary,fmtDate,historyLine,profileHTML,foldEvents,relationOf,
-  incomingRequests,friendIds,searchProfiles,isOnline,defaultAvatar,ACCESSORIES,HAIRS,FACES,buildAvatar3D,mountAvatar,avatarSlots,incomingInvites,notifyBadgeCount,UPDATE_NEWS,newsTs,BACKGROUNDS,POSES,bgCss};
+  incomingRequests,friendIds,searchProfiles,isOnline,defaultAvatar,ACCESSORIES,HAIRS,FACES,buildAvatar3D,mountAvatar,avatarSlots,incomingInvites,notifyBadgeCount,UPDATE_NEWS,newsTs,BACKGROUNDS,REACTIONS,BUNDLES,ANIM_STATES,bundleParams,playReaction,applyAnim,bgCss};
 if(typeof window!=='undefined')window.__bp=__bp;
 if(typeof module!=='undefined'&&module.exports)module.exports=__bp;
 if(typeof document!=='undefined'&&document.getElementById('screenHome'))init();
