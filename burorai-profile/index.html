@@ -12,6 +12,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ブロプロ">
+<script>/* ブロックス埋め込みモード（?embed=blox&view=avatar|friends） */
+(function(){try{var q=new URLSearchParams(location.search);
+if(q.get('embed')==='blox'){document.documentElement.classList.add('embed-blox');
+document.documentElement.dataset.view=(q.get('view')==='friends')?'friends':'avatar';}}catch(e){}})();
+</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--red:#e2231a;--blue:#2563eb;--green:#16a34a;--ink:#191b1e;--sub:#606a75;--line:#dfe3e8;--bg:#f2f4f5;--card:#fff}
@@ -190,6 +195,14 @@ main:has(#screenEdit.active){max-width:1180px}
   .editTabs{top:57px}
   .itemGrid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
 }
+/* ===== ブロックス埋め込み ===== */
+html.embed-blox header .logo,html.embed-blox header .btn-game,html.embed-blox footer{display:none}
+html.embed-blox main{padding:12px 12px 24px}
+html.embed-blox[data-view="avatar"] .headSearch{display:none}
+html.embed-blox[data-view="avatar"] header{justify-content:flex-end}
+html.embed-blox[data-view="avatar"] #searchCard,html.embed-blox[data-view="avatar"] #reqCard,
+html.embed-blox[data-view="avatar"] #friendCard{display:none!important}
+html.embed-blox[data-view="friends"] #myProfileCard{display:none!important}
 </style>
 </head>
 <body>
@@ -212,11 +225,11 @@ main:has(#screenEdit.active){max-width:1180px}
       <div id="searchResults"></div>
     </section>
     <section class="card" id="myProfileCard"></section>
-    <section class="card">
+    <section class="card" id="reqCard">
       <h2>📩 フレンド申請 <span class="badge" id="reqBadge" style="display:none">0</span></h2>
       <div id="reqList"><p class="empty">申請はまだないよ📭</p></div>
     </section>
-    <section class="card">
+    <section class="card" id="friendCard">
       <h2>👥 フレンド一覧</h2>
       <div id="friendList"><p class="empty">フレンドはまだいないよ👥 検索して申請してみよう！</p></div>
     </section>
@@ -276,6 +289,7 @@ main:has(#screenEdit.active){max-width:1180px}
    Firebase RTDB の追記専用イベントログ方式。 */
 const DB='https://centi-83e4b-default-rtdb.firebaseio.com';
 const ROOM='BURORAIPROFILE';
+const EMBED_BLOX=document.documentElement.classList.contains('embed-blox');
 const SAVE_KEY='br3d-save';
 const ID_KEY='burorai-profile-id';
 const JOINED_KEY='burorai-profile-joined';
@@ -2146,6 +2160,7 @@ function updateBadge(reqCount){
   const lastSeen=parseInt(lsGet(NOTIFY_SEEN_KEY)||'0',10)||0;
   const n=notifyBadgeCount(fold,ident.id,lastSeen);
   const hb=$('headBadge');hb.style.display=n?'inline-flex':'none';hb.textContent=n;
+  if(EMBED_BLOX){try{window.parent.postMessage({type:'blox-profile-badge',count:n},location.origin);}catch(e){}}
   if(typeof reqCount==='number'){const rb=$('reqBadge');rb.style.display=reqCount?'inline-flex':'none';rb.textContent=reqCount;}
 }
 function renderNotify(){
@@ -2163,7 +2178,7 @@ function renderNotify(){
     if(it.kind==='invite')return '<div class="notifyItem">'+thumb+'<div class="grow">'+
       '<div class="tt">🎮 '+esc(nm)+' からゲームへの招待！</div>'+
       '<div class="bd">ブロライで一緒に遊ぼうって誘われてるよ🔥</div>'+
-      '<div class="rowBtns"><a class="btn btn-red" href="../3D-GUNBATTLE/">🎮 ブロライへ</a></div></div>'+tm+'</div>';
+      '<div class="rowBtns"><a class="btn btn-red" href="../3D-GUNBATTLE/"'+(EMBED_BLOX?' target="_blank" rel="noopener"':'')+'>🎮 ブロライへ</a></div></div>'+tm+'</div>';
     return '<div class="notifyItem">'+thumb+'<div class="grow">'+
       '<div class="tt">📩 '+esc(nm)+' からフレンド申請</div>'+
       '<div class="rowBtns"><button class="btn btn-green" data-req-act="accept" data-req-id="'+esc(it.from)+'">✅ 承認する</button>'+
@@ -2410,8 +2425,16 @@ async function poll(){
   }catch(e){syncOk=false;}
   render();
 }
+function setEmbedView(view){
+  document.documentElement.dataset.view=(view==='friends')?'friends':'avatar';
+  showScreen('Home');render();
+}
 function init(){
   ensureIdentity();
+  if(EMBED_BLOX)window.addEventListener('message',e=>{
+    if(e.origin!==location.origin)return;
+    if(e.data&&e.data.type==='blox-profile-view')setEmbedView(e.data.view);
+  });
   render();
   $('searchBtn').addEventListener('click',()=>{searchQuery=$('searchInput').value.trim();renderSearch();});
   $('searchInput').addEventListener('input',e=>{searchQuery=e.target.value.trim();

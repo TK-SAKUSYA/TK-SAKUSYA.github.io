@@ -15,3 +15,6 @@ BLOCK RIVALS 3D（ブロライ）連動のプロフィールアプリ。
 ブロライ本体と同じオリジンで動き、セーブ（localStorage `br3d-save`）を共有するので、
 名前・見た目の編集はゲーム側にも反映される。オンライン同期は無料の
 Firebase Realtime Database 追記専用イベントログ方式（0円）。
+ブロックス（https://tk-sakusya.github.io/blox/ ）のアバター／フレンドタブにも
+`?embed=blox&view=avatar|friends` で埋め込み統合されている（アカウント・データ共通）。
+単体URLは従来通り使える。
