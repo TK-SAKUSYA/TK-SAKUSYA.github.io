@@ -6694,19 +6694,6 @@ $('pfDone').addEventListener('click',()=>{ pfDraft.name=($('pfName').value.trim(
   saveStats.profile=pfDraft; saveGame(); applyProfile(); feed('🧑 ようこそ、'+pfDraft.name+' さん。'); beep(988,.15,'sine',.14); closeProfileEditor(false); });
 $('pfCancel').addEventListener('click',()=>closeProfileEditor(true));
 document.addEventListener('keydown',e=>{ if(e.code==='Escape'&&!$('profileScreen').classList.contains('hidden')&&pfPrev) closeProfileEditor(true); });
-// ブロックスのアバターを適用（同じオリジンの blox-v1 を読む）
-try{ const bx=JSON.parse(localStorage.getItem('blox-v1')||'null');
-  if(bx){ const pf=Object.assign(defaultProfile(),saveStats.profile||{});
-    if(bx.username&&bx.username!=='プレイヤー'&&(!saveStats.profile||!saveStats.profile.name||saveStats.profile.name==='YOU'))pf.name=bx.username;
-    const eq=bx.equipped||{}; const acc=new Set(pf.accessories||[]);
-    const map={crown:'crown',scarf:'scarfRed',wings:'wingsAngel',glasses:'sunglasses',helmet:'helmet'};
-    if(eq.hat==='cap')pf.hair='cap'; else if(eq.hat&&map[eq.hat])acc.add(map[eq.hat]);
-    (eq.acc||[]).forEach(a=>{ if(map[a])acc.add(map[a]); });
-    pf.accessories=[...acc];
-    if(eq.outfit)pf.outfit=eq.outfit;
-    saveStats.profile=pf; saveGame();
-  }
-}catch(e){}
 applyProfile(); setTimeout(()=>{ const ls=$('loadScreen'); if(ls){ ls.style.opacity='0'; setTimeout(()=>ls.remove(),350); } },1500);
 refreshOrnaments();
 if(!saveStats.profile) openProfileEditor();
