@@ -20,6 +20,21 @@ header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid 
 .logo{font-size:26px;font-weight:1000;letter-spacing:-2px;line-height:1}
 .logo .b{color:var(--red)}.logo .r{color:var(--blue)}
 header h1{font-size:18px;margin:0;flex:1}
+.headSearch{flex:1;min-width:0;display:flex;gap:6px}
+.headSearch input{min-width:0;padding:9px 10px;font-size:15px}
+.headSearch .btn{padding:9px 10px;white-space:nowrap}
+.btn-notify{position:relative;background:#e8ebee;color:var(--ink);padding:9px 12px;font-size:17px;line-height:1}
+.btn-notify .badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;font-size:12px;padding:0 5px}
+.btn-game{padding:9px 12px;white-space:nowrap}
+.notifyItem{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--line)}
+.notifyItem:first-of-type{border-top:0}
+.notifyItem .ic{font-size:26px;flex:none;width:52px;text-align:center}
+.notifyItem .grow{flex:1;min-width:0}
+.notifyItem .tt{font-weight:900;word-break:break-all;overflow-wrap:anywhere}
+.notifyItem .bd{color:var(--sub);font-size:13px;word-break:break-all;overflow-wrap:anywhere}
+.notifyItem .tm{color:var(--sub);font-size:12px;white-space:nowrap}
+.notifyItem .rowBtns{margin-top:8px}
+.notifyItem .rowBtns .btn{flex:none;padding:8px 14px;font-size:14px}
 .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:900;font-size:15px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
 .btn:active{transform:scale(.97)}
 .btn-red{background:var(--red);color:#fff}.btn-blue{background:var(--blue);color:#fff}
@@ -82,22 +97,21 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:20px}
 <body>
 <header>
   <div class="logo"><span class="b">B</span><span class="r">R</span></div>
-  <h1>ブロライプロフィール</h1>
-  <span class="badge" id="headBadge" style="display:none">0</span>
-  <a class="btn btn-red" href="../3D-GUNBATTLE/">🎮 ブロライへ</a>
+  <div class="headSearch">
+    <input type="text" id="searchInput" placeholder="名前で検索" autocomplete="off" aria-label="ユーザーネーム検索">
+    <button class="btn btn-blue" id="searchBtn" aria-label="検索">🔍</button>
+  </div>
+  <button class="btn btn-notify" id="notifyBtn" aria-label="通知">🔔<span class="badge" id="headBadge" style="display:none">0</span></button>
+  <a class="btn btn-red btn-game" href="../3D-GUNBATTLE/">🎮 ブロライへ</a>
 </header>
 <main>
   <div class="syncErr" id="syncErr">⚠️ オンライン同期に失敗してるみたい💦 自分のプロフィール編集はできるよ。通信を確認してね🙏</div>
 
   <!-- ホーム（1画面スクロール） -->
   <div class="screen active" id="screenHome">
-    <section class="card">
-      <h2>🔍 ユーザーネーム検索</h2>
-      <div class="searchRow">
-        <input type="text" id="searchInput" placeholder="名前を入力（途中まででもOK）" autocomplete="off">
-        <button class="btn btn-blue" id="searchBtn">検索</button>
-      </div>
-      <div id="searchResults"><p class="empty">名前を入れて検索してね🔍</p></div>
+    <section class="card" id="searchCard" style="display:none">
+      <h2>🔍 検索結果</h2>
+      <div id="searchResults"></div>
     </section>
     <section class="card" id="myProfileCard"></section>
     <section class="card">
@@ -127,6 +141,15 @@ footer{text-align:center;color:var(--sub);font-size:12px;padding:20px}
         <button class="btn btn-green" id="editSave">✅ 保存する</button>
       </div>
       <p class="note">保存するとブロライ本体の名前・見た目にも反映されるよ🎮✨ アクセサリーはプロフィール側で見えるよ👑</p>
+    </section>
+  </div>
+
+  <!-- 通知（別画面） -->
+  <div class="screen" id="screenNotify">
+    <button class="btn btn-gray topBack" id="notifyBack">← もどる</button>
+    <section class="card">
+      <h2>🔔 通知</h2>
+      <div id="notifyList"></div>
     </section>
   </div>
 
@@ -633,10 +656,19 @@ function profileHTML(p,slot){
       :'<p class="empty">まだ対戦履歴がないよ🎮 ブロライで試合するとここに残るよ！</p>');
 }
 
+/* ---------- ゲームアップデート情報（ここに足すだけで通知に出る） ---------- */
+const UPDATE_NEWS=[
+  {date:'2026-12-30',title:'👤 ブロライプロフィールに3Dアバターと通知が追加！',body:'アバターがゲームと同じ3Dになって、ドラッグで回せるようになったよ🌀 通知ボタン🔔も追加！'},
+  {date:'2026-12-29',title:'🏫 ブロライに新マップ「学校」追加！',body:'3階建て＋屋上の学校マップが登場🎮 Roblox風アニメーションも追加されたよ✨'},
+  {date:'2026-12-29',title:'👤 ブロライプロフィール公開！',body:'フレンド・名前検索・戦績・対戦履歴が見れる連動アプリが公開されたよ🎉'},
+  {date:'2026-12-25',title:'🎄 ブロライ大型更新！',body:'新武器ドリル・マルチミサイル・ジョウロ・道路用ブラシと、新モードが追加されたよ🔥'}
+];
+function newsTs(n){const t=new Date(n.date+'T12:00:00+09:00').getTime();return isNaN(t)?0:t;}
+
 /* ---------- イベント畳み込み（純粋関数） ---------- */
 function pairKey(a,b){return a<b?a+'|'+b:b+'|'+a;}
 function foldEvents(room){
-  const profiles={},pairs={},presence={};
+  const profiles={},pairs={},presence={},invites=[];
   const seen=(room&&room.seen)||{};
   const evs=Object.keys(seen).map(k=>({key:k,ev:seen[k]})).filter(x=>x.ev&&typeof x.ev==='object');
   evs.sort((a,b)=>((a.ev.ts||0)-(b.ev.ts||0))||(a.key<b.key?-1:1));
@@ -648,11 +680,13 @@ function foldEvents(room){
       }catch(e){}
     }else if(ev.kind==='hb'){
       if(!presence[ev.from]||ev.ts>presence[ev.from])presence[ev.from]=ev.ts||0;
+    }else if(ev.kind==='invite'&&ev.to&&ev.to!==ev.from){
+      invites.push({from:ev.from,to:ev.to,ts:ev.ts||0,key:key});
     }else if(['request','accept','reject','unfriend'].indexOf(ev.kind)>=0&&ev.to&&ev.to!==ev.from){
       pairs[pairKey(ev.from,ev.to)]={kind:ev.kind,from:ev.from,to:ev.to,ts:ev.ts||0,key:key};
     }
   }
-  return{profiles:profiles,pairs:pairs,presence:presence};
+  return{profiles:profiles,pairs:pairs,presence:presence,invites:invites};
 }
 function relationOf(fold,meId,otherId){
   const p=fold.pairs[pairKey(meId,otherId)];
@@ -665,6 +699,14 @@ function incomingRequests(fold,meId){
   return Object.keys(fold.pairs).map(k=>fold.pairs[k])
     .filter(p=>p.kind==='request'&&p.to===meId)
     .sort((a,b)=>a.ts-b.ts);
+}
+function incomingInvites(fold,meId){
+  return (fold.invites||[]).filter(i=>i.to===meId&&i.from!==meId)
+    .sort((a,b)=>b.ts-a.ts);
+}
+function notifyBadgeCount(fold,meId,lastSeen){
+  const unseen=incomingInvites(fold,meId).filter(i=>i.ts>(lastSeen||0)).length;
+  return incomingRequests(fold,meId).length+unseen;
 }
 function friendIds(fold,meId){
   const out=[];
@@ -757,11 +799,11 @@ async function heartbeat(){
 }
 
 /* ---------- UI ---------- */
-let fold={profiles:{},pairs:{},presence:{}};
+let fold={profiles:{},pairs:{},presence:{},invites:[]};
 let syncOk=true,personId=null,searchQuery='';
 function $(id){return document.getElementById(id);}
 function showScreen(name){
-  ['Home','Edit','Person'].forEach(n=>$('screen'+n).classList.toggle('active',n===name));
+  ['Home','Edit','Person','Notify'].forEach(n=>$('screen'+n).classList.toggle('active',n===name));
   window.scrollTo(0,0);
 }
 function snapOf(id){
@@ -790,8 +832,8 @@ function render(){
   mountAvatar('me',me.avatar,me.name);
   // 申請
   const reqs=incomingRequests(fold,ident.id);
-  const badge=reqs.length;
-  [$('reqBadge'),$('headBadge')].forEach(b=>{b.style.display=badge?'inline-flex':'none';b.textContent=badge;});
+  if($('screenNotify').classList.contains('active'))lsSet(NOTIFY_SEEN_KEY,String(Date.now()));
+  updateBadge(reqs.length);
   $('reqList').innerHTML=reqs.length?reqs.map(p=>personRowHTML(p.from)).join('')
     :'<p class="empty">申請はまだないよ📭</p>';
   bindPersonRows($('reqList'));
@@ -804,18 +846,61 @@ function render(){
   renderSearch();
   $('syncErr').style.display=syncOk?'none':'block';
   if(personId&&$('screenPerson').classList.contains('active'))renderPerson();
+  if($('screenNotify').classList.contains('active'))renderNotify();
 }
 function renderSearch(){
   const ident=ensureIdentity();
-  if(!searchQuery){$('searchResults').innerHTML='<p class="empty">名前を入れて検索してね🔍</p>';return;}
+  $('searchCard').style.display=searchQuery?'':'none';
+  if(!searchQuery){$('searchResults').innerHTML='';return;}
   const hits=searchProfiles(fold,searchQuery,ident.id);
   $('searchResults').innerHTML=hits.length?hits.map(h=>personRowHTML(h.id)).join('')
     :'<p class="empty">「'+esc(searchQuery)+'」は見つからなかったよ🔍💦</p>';
   bindPersonRows($('searchResults'));
 }
+const NOTIFY_SEEN_KEY='burorai-profile-notify-seen';
+function updateBadge(reqCount){
+  const ident=ensureIdentity();
+  const lastSeen=parseInt(lsGet(NOTIFY_SEEN_KEY)||'0',10)||0;
+  const n=notifyBadgeCount(fold,ident.id,lastSeen);
+  const hb=$('headBadge');hb.style.display=n?'inline-flex':'none';hb.textContent=n;
+  if(typeof reqCount==='number'){const rb=$('reqBadge');rb.style.display=reqCount?'inline-flex':'none';rb.textContent=reqCount;}
+}
+function renderNotify(){
+  const ident=ensureIdentity(),items=[];
+  UPDATE_NEWS.forEach(n=>items.push({kind:'news',ts:newsTs(n),news:n}));
+  incomingInvites(fold,ident.id).forEach(i=>items.push({kind:'invite',ts:i.ts,from:i.from}));
+  incomingRequests(fold,ident.id).forEach(r=>items.push({kind:'request',ts:r.ts,from:r.from}));
+  items.sort((a,b)=>b.ts-a.ts);
+  $('notifyList').innerHTML=items.length?items.map(it=>{
+    const tm='<span class="tm">'+esc(fmtDate(it.ts))+'</span>';
+    if(it.kind==='news')return '<div class="notifyItem"><div class="ic">📢</div><div class="grow">'+
+      '<div class="tt">'+esc(it.news.title)+'</div><div class="bd">'+esc(it.news.body)+'</div></div>'+tm+'</div>';
+    const s=snapOf(it.from),nm=s?(s.name||'YOU'):'だれか';
+    const thumb='<span class="miniAv">'+(s?avatarSVG(s.avatar,s.name):'')+'</span>';
+    if(it.kind==='invite')return '<div class="notifyItem">'+thumb+'<div class="grow">'+
+      '<div class="tt">🎮 '+esc(nm)+' からゲームへの招待！</div>'+
+      '<div class="bd">ブロライで一緒に遊ぼうって誘われてるよ🔥</div>'+
+      '<div class="rowBtns"><a class="btn btn-red" href="../3D-GUNBATTLE/">🎮 ブロライへ</a></div></div>'+tm+'</div>';
+    return '<div class="notifyItem">'+thumb+'<div class="grow">'+
+      '<div class="tt">📩 '+esc(nm)+' からフレンド申請</div>'+
+      '<div class="rowBtns"><button class="btn btn-green" data-req-act="accept" data-req-id="'+esc(it.from)+'">✅ 承認する</button>'+
+      '<button class="btn btn-gray" data-req-act="reject" data-req-id="'+esc(it.from)+'">🙅 拒否する</button></div></div>'+tm+'</div>';
+  }).join(''):'<p class="empty">通知はまだないよ🔔</p>';
+  $('notifyList').querySelectorAll('[data-req-act]').forEach(b=>b.addEventListener('click',async()=>{
+    b.disabled=true;
+    try{await postEvent(b.dataset.reqAct,{to:b.dataset.reqId});await poll();}
+    catch(e){syncOk=false;render();}
+  }));
+}
+function openNotify(){
+  lsSet(NOTIFY_SEEN_KEY,String(Date.now()));
+  renderNotify();
+  showScreen('Notify');
+  updateBadge();
+}
 function friendActionHTML(id){
   const ident=ensureIdentity(),rel=relationOf(fold,ident.id,id);
-  if(rel==='friends')return '<div class="rowBtns"><button class="btn btn-gray" data-act="unfriend">👋 フレンドをやめる</button></div>';
+  if(rel==='friends')return '<div class="rowBtns"><button class="btn btn-red" data-act="invite">🎮 ゲームに招待する</button><button class="btn btn-gray" data-act="unfriend">👋 フレンドをやめる</button></div>';
   if(rel==='outgoing')return '<div class="rowBtns"><button class="btn btn-gray" disabled>📩 申請中…（相手の承認待ち）</button></div>';
   if(rel==='incoming')return '<div class="rowBtns"><button class="btn btn-green" data-act="accept">✅ 承認する</button><button class="btn btn-gray" data-act="reject">🙅 拒否する</button></div>';
   return '<div class="rowBtns"><button class="btn btn-blue" data-act="request">📩 フレンド申請する</button></div>';
@@ -828,6 +913,12 @@ function renderPerson(){
   mountAvatar('person',s.avatar,s.name);
   $('personCard').querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',async()=>{
     b.disabled=true;
+    if(b.dataset.act==='invite'){
+      try{await postEvent('invite',{to:personId});b.textContent='✅ 招待を送った！';}
+      catch(e){syncOk=false;b.textContent='💦 送れなかった…';render();}
+      setTimeout(()=>{if(document.body.contains(b)){b.disabled=false;b.textContent='🎮 ゲームに招待する';}},3000);
+      return;
+    }
     try{await postEvent(b.dataset.act,{to:personId});await poll();}
     catch(e){syncOk=false;render();}
   }));
@@ -918,11 +1009,14 @@ function init(){
   ensureIdentity();
   render();
   $('searchBtn').addEventListener('click',()=>{searchQuery=$('searchInput').value.trim();renderSearch();});
-  $('searchInput').addEventListener('input',e=>{searchQuery=e.target.value.trim();renderSearch();});
+  $('searchInput').addEventListener('input',e=>{searchQuery=e.target.value.trim();
+    if(!$('screenHome').classList.contains('active'))showScreen('Home');renderSearch();});
   $('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){searchQuery=e.target.value.trim();renderSearch();}});
   $('editBack').addEventListener('click',()=>showScreen('Home'));
   $('editCancel').addEventListener('click',()=>showScreen('Home'));
   $('personBack').addEventListener('click',()=>{personId=null;showScreen('Home');render();});
+  $('notifyBtn').addEventListener('click',openNotify);
+  $('notifyBack').addEventListener('click',()=>{showScreen('Home');render();});
   $('editSave').addEventListener('click',saveEdit);
   $('editName').addEventListener('input',()=>{if(draft)mountAvatar('edit',draft,$('editName').value.trim()||draft.name);});
   publishProfile(false).catch(()=>{syncOk=false;render();});
@@ -934,7 +1028,7 @@ function init(){
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
 const __bp={avatarSVG,statsSummary,fmtDate,historyLine,profileHTML,foldEvents,relationOf,
-  incomingRequests,friendIds,searchProfiles,isOnline,defaultAvatar,ACCESSORIES,HAIRS,FACES,buildAvatar3D,mountAvatar,avatarSlots};
+  incomingRequests,friendIds,searchProfiles,isOnline,defaultAvatar,ACCESSORIES,HAIRS,FACES,buildAvatar3D,mountAvatar,avatarSlots,incomingInvites,notifyBadgeCount,UPDATE_NEWS,newsTs};
 if(typeof window!=='undefined')window.__bp=__bp;
 if(typeof module!=='undefined'&&module.exports)module.exports=__bp;
 if(typeof document!=='undefined'&&document.getElementById('screenHome'))init();
