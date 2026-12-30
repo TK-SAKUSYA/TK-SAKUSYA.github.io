@@ -161,6 +161,18 @@ nav.bottom button.active .ic{transform:scale(1.12)}
 .confirm-box .row button{flex:1;padding:14px;border-radius:12px;font-weight:900;font-size:16px}
 .confirm-box .cancel{background:#eef2f4}
 .confirm-box .ok{background:#00b46e;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px}
+/* ===== プロフィール統合（ブロライプロフィール埋め込み） ===== */
+body.profile-open{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+body.profile-open main{max-width:none;padding:0}
+#page-profile{position:relative;background:#f2f4f5}
+#profileFrame{display:block;width:100%;border:0;height:calc(100dvh - 124px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:480px}
+#profileLoading{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#5b656e;font-weight:800;padding:24px;text-align:center}
+#profileLoading a{color:#0074bd;font-weight:900;text-decoration:underline}
+nav.bottom button{position:relative}
+.nav-badge{position:absolute;top:3px;right:calc(50% - 24px);min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#e2231a;color:#fff;font-size:11.5px;font-weight:900;display:none;align-items:center;justify-content:center}
+.shop-preview{padding:10px 10px 6px;margin-bottom:14px}
+.shop-preview .avatar{transform:scale(.66);margin:-42px 0 -48px}
+.shop-preview .av-name{margin-top:2px;font-size:15px}
 </style>
 </head>
 <body>
@@ -221,6 +233,14 @@ nav.bottom button.active .ic{transform:scale(1.12)}
   <!-- ===== ショップ ===== -->
   <section class="page" id="page-shop">
     <h2 class="sec">🛍️ カタログ</h2>
+    <div class="avatar-stage shop-preview">
+      <div class="avatar" id="avatarPreview"></div>
+      <div class="av-name" id="avNameLabel">プレイヤー</div>
+    </div>
+    <div class="card" style="margin:0 0 14px">
+      <h3>🎒 持っているアイテム</h3>
+      <div id="ownedItems"></div>
+    </div>
     <div class="tabs" id="shopTabs">
       <button data-cat="all" class="active">全部</button>
       <button data-cat="hat">🎩 帽子</button>
@@ -230,58 +250,13 @@ nav.bottom button.active .ic{transform:scale(1.12)}
     <div class="grid" id="shopGrid"></div>
   </section>
 
-  <!-- ===== アバター ===== -->
-  <section class="page" id="page-avatar">
-    <h2 class="sec">👤 アバター</h2>
-    <div class="avatar-stage">
-      <div class="avatar" id="avatarPreview"></div>
-      <div class="av-name" id="avNameLabel">プレイヤー</div>
+  <!-- ===== プロフィール（アバター／フレンド共通・ブロライプロフィール統合） ===== -->
+  <section class="page" id="page-profile">
+    <div id="profileLoading">
+      <div>👤 プロフィールを読み込んでるよ…</div>
+      <a href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">開かないときは、こちらから開いてね</a>
     </div>
-    <div class="card">
-      <h3>✏️ ユーザーネーム</h3>
-      <div class="name-row">
-        <input id="nameInput" type="text" placeholder="ユーザーネーム" autocomplete="off">
-        <button id="nameSave">保存</button>
-      </div>
-    </div>
-    <div class="card">
-      <h3>🎒 持っているアイテム</h3>
-      <div id="ownedItems"></div>
-    </div>
-    <a class="link-btn" href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">
-      <span class="ic">🧑‍🎨</span>
-      <span><span class="tt">ブロライプロフィールで編集</span><div class="ds">共通アカウントの土台。アバターをもっと細かく編集したり、フレンドや戦績を見たりできるよ。</div></span>
-      <span class="arr">›</span>
-    </a>
-  </section>
-
-  <!-- ===== フレンド ===== -->
-  <section class="page" id="page-friends">
-    <h2 class="sec">👥 フレンド</h2>
-    <div class="card" style="margin-top:0">
-      <h3>🤝 フレンドはブロライプロフィールで</h3>
-      <p>ブロックスの共通アカウントは、ブロライプロフィールとつながっているよ。フレンドの検索・申請・承認はブロライプロフィールでできる。友達とフレンドになって、一緒にゲームで遊ぼう！</p>
-    </div>
-    <a class="link-btn" href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">
-      <span class="ic">🔍</span>
-      <span><span class="tt">フレンドをさがす</span><div class="ds">ユーザーネームで検索して、フレンド申請を送れるよ。</div></span>
-      <span class="arr">›</span>
-    </a>
-    <a class="link-btn" href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">
-      <span class="ic">📩</span>
-      <span><span class="tt">フレンド申請を確認</span><div class="ds">届いた申請を承認したり、フレンド一覧を見たりできるよ。</div></span>
-      <span class="arr">›</span>
-    </a>
-    <a class="link-btn" href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">
-      <span class="ic">👤</span>
-      <span><span class="tt">自分のプロフィール</span><div class="ds">アバター・ひとことメッセージ・戦績・対戦履歴が見られるよ。</div></span>
-      <span class="arr">›</span>
-    </a>
-    <div class="card">
-      <h3>🎮 フレンドと遊ぶ</h3>
-      <p>フレンドができたら、ホームのゲーム一覧からゲームを選んで遊ぼう。まずはブロライで対戦だ！</p>
-      <button class="big-btn play" id="goHomeFromFriends">🏠 ゲーム一覧へ</button>
-    </div>
+    <iframe id="profileFrame" title="ブロライプロフィール" data-src="../burorai-profile/?embed=blox&view=avatar"></iframe>
   </section>
 </main>
 
@@ -290,7 +265,7 @@ nav.bottom button.active .ic{transform:scale(1.12)}
   <button data-page="discover"><span class="ic">🎮</span>さがす</button>
   <button data-page="avatar"><span class="ic">👤</span>アバター</button>
   <button data-page="shop"><span class="ic">🛍️</span>ショップ</button>
-  <button data-page="friends"><span class="ic">👥</span>フレンド</button>
+  <button data-page="friends"><span class="ic">👥</span>フレンド<span class="nav-badge" id="friendBadge">0</span></button>
 </nav>
 
 <!-- ゲーム詳細 -->
@@ -440,8 +415,7 @@ function renderAvatar(){
   if(has("scarf"))html+='<div class="av-scarf">🧣</div>';
   if(hat)html+='<div class="av-hat">'+hat.emoji+'</div>';
   $("avatarPreview").innerHTML=html;
-  $("avNameLabel").textContent=state.username;
-  if(document.activeElement!==$("nameInput"))$("nameInput").value=state.username;
+  $("avNameLabel").textContent=profileName();
   const owned=ITEMS.filter(i=>state.ownedItems.includes(i.id));
   $("ownedItems").innerHTML=owned.length?owned.map(item=>{
     const eq=isEquipped(item);
@@ -551,18 +525,55 @@ function redeemCode(){
 $("codeBtn").onclick=redeemCode;
 $("codeInput").addEventListener("keydown",e=>{if(e.key==="Enter")redeemCode();});
 
+/* ================= プロフィール統合 ================= */
+function profileName(){
+  try{
+    const save=JSON.parse(localStorage.getItem("br3d-save")||"null");
+    const nm=save&&save.stats&&save.stats.profile&&save.stats.profile.name;
+    if(nm)return nm;
+  }catch(e){}
+  return state.username;
+}
+let profileView="avatar",profileLoaded=false;
+function sendProfileView(){
+  const f=$("profileFrame");
+  if(!f.getAttribute("src")){
+    f.src=f.getAttribute("data-src").replace("view=avatar","view="+profileView);
+    return;
+  }
+  if(profileLoaded&&f.contentWindow){
+    try{f.contentWindow.postMessage({type:"blox-profile-view",view:profileView},location.origin);}catch(e){}
+  }
+}
+$("profileFrame").addEventListener("load",()=>{
+  profileLoaded=true;
+  const l=$("profileLoading");if(l)l.style.display="none";
+  sendProfileView();
+});
+window.addEventListener("message",e=>{
+  if(e.origin!==location.origin)return;
+  if(e.data&&e.data.type==="blox-profile-badge"){
+    const b=$("friendBadge"),n=Number(e.data.count)||0;
+    b.textContent=n;b.style.display=n?"inline-flex":"none";
+  }
+});
+
 /* ================= ナビ ================= */
 function showPage(name){
-  document.querySelectorAll("section.page").forEach(s=>s.classList.toggle("active",s.id==="page-"+name));
+  const isProfile=(name==="avatar"||name==="friends");
+  if(isProfile)profileView=name;
+  document.body.classList.toggle("profile-open",isProfile);
+  document.querySelectorAll("section.page").forEach(s=>s.classList.toggle("active",s.id===(isProfile?"page-profile":"page-"+name)));
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.getAttribute("data-page")===name));
   window.scrollTo(0,0);
+  if(isProfile)sendProfileView();
+  if(name==="shop")renderAvatar();
 }
 document.querySelectorAll("#bottomNav button").forEach(b=>{
   b.onclick=()=>showPage(b.getAttribute("data-page"));
 });
 $("moneyChip").onclick=()=>showPage("money");
 $("goShopFromMoney").onclick=()=>showPage("shop");
-$("goHomeFromFriends").onclick=()=>showPage("home");
 $("homeSearch").addEventListener("input",renderHomeSearch);
 $("discSearch").addEventListener("input",renderDiscover);
 document.querySelectorAll("#shopTabs button").forEach(b=>{
@@ -572,13 +583,6 @@ document.querySelectorAll("#shopTabs button").forEach(b=>{
     renderShop();
   };
 });
-$("nameSave").onclick=()=>{
-  const v=($("nameInput").value||"").trim();
-  if(!v){toast("ユーザーネームを入力してね✏️");return;}
-  state.username=v;save();renderAvatar();
-  toast("✅ ユーザーネームを「"+v+"」にした！");
-};
-
 showPage("home");
 renderAll();
 
