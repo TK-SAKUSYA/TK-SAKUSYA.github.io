@@ -37,6 +37,12 @@ button:disabled{opacity:.4;cursor:default;transform:none}
 #hint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;transform:translateX(-50%);z-index:15;background:#0008;color:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
 #joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:108px;height:108px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;z-index:18;display:none}
 #joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:#ffffffb3;transform:translate(-50%,-50%)}
+#actionBtns{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 158px);display:flex;gap:10px;z-index:20}
+.roundBtn{width:58px;height:58px;border-radius:50%;background:#ffffffee;color:#14532d;font-size:26px;font-weight:900;box-shadow:0 5px 16px #0007;display:flex;align-items:center;justify-content:center}
+#emoteMenu{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 228px);z-index:30;background:#fffffff2;border-radius:20px;padding:12px;box-shadow:0 10px 34px #0008;display:none;width:min(320px,calc(100vw - 24px))}
+#emoteMenu .ttl{font-weight:900;color:#14532d;font-size:15px;margin:2px 4px 10px}
+#emoteGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.emoteBtn{background:#f3f4f6;color:#1f2937;border-radius:14px;padding:12px 8px;font-size:15px;font-weight:800;text-align:left;white-space:nowrap}
 @media(pointer:coarse){#joy{display:block}#hint{display:none}}
 @media(max-width:560px){.bigBtn{width:152px;height:56px;font-size:17px}#moneyChip{font-size:18px}}
 
@@ -103,7 +109,13 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
 
 <div id="alert"><span id="alertText">万引き犯が逃げています！</span><button id="catchBtn">捕まえる！</button></div>
 <div id="toast"></div>
-<div id="hint">WASD／矢印キーで移動　ドラッグでカメラ回転</div>
+<div id="actionBtns">
+  <button class="roundBtn" id="emoteBtn" aria-label="リアクション">🕺</button>
+  <button class="roundBtn" id="jumpBtn" aria-label="ジャンプ">⬆️</button>
+</div>
+<div id="emoteMenu"><div class="ttl">リアクション</div><div id="emoteGrid"></div></div>
+
+<div id="hint">WASD／矢印キーで移動　スペースでジャンプ　Tでリアクション　ドラッグでカメラ回転</div>
 <div id="joy"><div id="joyKnob"></div></div>
 
 <!-- スタート画面 -->
@@ -229,7 +241,51 @@ const counterCost = () => 40000 * counterCount();             // 2つ目4万、3
 
 /* ---------- ブロックスのアバター（読み取り専用） ----------
    同一オリジン localStorage 'br3d-save' の stats.profile を読むだけ。
-   'br3d-save' を削除・上書きすることは絶対にしない（他ゲームと同じ方式）。 */
+   'br3d-save' を削除・上書きすることは絶対にしない（他ゲームと同じ方式）。
+   バンドル（動きセット）と装備リアクションもプロフィールと同じ定義で読む。 */
+const REACTIONS=[
+  ['banzai','バンザイ','🙌'],['peace','ピース','✌️'],['wave','手を振る','👋'],
+  ['clap','拍手','👏'],['takel','Lを取る','🤙'],['gear2','ギア2','💨'],['inmu','インム王','👑'],['jump','ジャンプ','🦘'],
+  ['dab','ダブ','💃'],['crouch','しゃがみ','🧎'],['sit','おすわり','🪑'],
+  ['hero','ヒーロー着地','🦸'],['normal','ノーマル','🧍']
+];
+const reactionDef=id=>REACTIONS.find(r=>r[0]===id)||null;
+/* 装備中リアクション（最大8・重複なし）。reactions配列が正、無ければ旧reaction/poseから移行（プロフィールと同じ） */
+function reactionList(av){
+  if(!av||typeof av!=='object')return[];
+  const out=[];
+  const push=id=>{if(reactionDef(id)&&out.indexOf(id)<0&&out.length<8)out.push(id);};
+  if(Array.isArray(av.reactions)){av.reactions.forEach(push);return out;}
+  push(av.reaction||av.pose);
+  return out;
+}
+/* バンドル：待機/歩く/走る/ジャンプ/着地/泳ぐの動きセット（プロフィールと同一パラメータ） */
+const BUNDLES=[
+  ['normal','ノーマル','🧍',{amp:.85,speed:7,runAmp:1.1,runSpeed:11,lean:.06,armBase:0,armSpread:.08,bob:.07,idleAmp:.07,idleSpeed:1.8,sway:.01,step:0,jumpArm:2.6}],
+  ['robot','ロボット','🤖',{amp:.6,speed:5.2,runAmp:.8,runSpeed:8,lean:0,armBase:-.85,armSpread:.3,bob:.015,idleAmp:.02,idleSpeed:1.2,sway:0,step:3,jumpArm:1.7}],
+  ['ninja','ニンジャ','🥷',{amp:.55,speed:9.5,runAmp:.75,runSpeed:14,lean:.38,armBase:.85,armSpread:.18,bob:.03,idleAmp:.04,idleSpeed:2.4,sway:.02,step:0,jumpArm:1.2}],
+  ['zombie','ゾンビ','🧟',{amp:.34,speed:3.6,runAmp:.5,runSpeed:6,lean:.2,armBase:-1.4,armSpread:.22,bob:.025,idleAmp:.1,idleSpeed:1.1,sway:.07,step:0,jumpArm:1.5}],
+  ['hero','ヒーロー','🦸',{amp:1.05,speed:6.4,runAmp:1.3,runSpeed:10,lean:-.1,armBase:-.12,armSpread:.34,bob:.1,idleAmp:.09,idleSpeed:1.6,sway:.015,step:0,jumpArm:2.95}],
+  ['cat','ねこ','🐱',{amp:.7,speed:8.6,runAmp:.95,runSpeed:12.5,lean:.14,armBase:-.35,armSpread:.52,bob:.13,idleAmp:.13,idleSpeed:2.8,sway:.06,step:0,jumpArm:2.4}],
+  ['gear5','ギア5','☁️',{amp:1.25,speed:9,runAmp:1.55,runSpeed:13.5,lean:.02,armBase:-.2,armSpread:.75,bob:.22,idleAmp:.35,idleSpeed:4.2,sway:.1,step:0,jumpArm:3.05,nika:1}]
+];
+const bundleParams=id=>(BUNDLES.find(x=>x[0]===id)||BUNDLES[0])[3];
+/* リアクションのポーズ定義（プロフィールと同一。armL:[z,x] legL:[z,x]） */
+const REACTION_DEF={
+  banzai:{armL:[-2.85,0],armR:[2.85,0],legL:[.08,0],legR:[-.08,0],y:.04,bounce:.14},
+  peace:{armL:[-.1,0],armR:[2.7,0],legL:[.05,0],legR:[-.05,0],y:0,bounce:.06},
+  wave:{armL:[-.1,0],armR:[2.75,0],legL:[.04,0],legR:[-.04,0],y:0,bounce:.04,wave:true},
+  clap:{armL:[-.35,-1.25],armR:[.35,-1.25],legL:[.04,0],legR:[-.04,0],y:0,bounce:.05,clap:true},
+  takel:{armL:[-.15,-.4],armR:[2.55,-.9],legL:[.14,0],legR:[-.14,0],y:0,bounce:.1},
+  jump:{armL:[-2.45,0],armR:[2.45,0],legL:[.38,0],legR:[-.38,0],y:.22,bounce:.1},
+  dab:{armL:[-2.15,-.3],armR:[.95,-.5],legL:[.12,0],legR:[-.12,0],y:0,bounce:.05},
+  crouch:{armL:[-.35,-.5],armR:[.35,-.5],legL:[0,-1.05],legR:[0,-1.05],y:-.34,bounce:0},
+  sit:{armL:[-.3,-.35],armR:[.3,-.35],legL:[0,-1.5],legR:[0,-1.5],y:-.5,bounce:0},
+  hero:{armL:[-2.35,.25],armR:[.85,-.2],legL:[.3,-.25],legR:[-.15,-1.25],y:-.16,bounce:0},
+  gear2:{armL:[-.2,.3],armR:[.2,.3],legL:[0,-.6],legR:[0,-.6],y:-.2,bounce:0},
+  inmu:{armL:[-2.25,.85],armR:[2.25,.85],legL:[0,0],legR:[0,0],y:0,bounce:.06},
+  normal:{armL:[-.08,0],armR:[.08,0],legL:[.03,0],legR:[-.03,0],y:0,bounce:.02}
+};
 function loadAvatarProfile(){
   try{
     const raw = localStorage.getItem('br3d-save');
@@ -247,7 +303,9 @@ function loadAvatarProfile(){
       headphones:p.headphones===true,
       accessories:Array.isArray(p.accessories)?p.accessories.filter(a=>typeof a==='string'):[],
       body:pickL(p.body,['normal','macho','slim','chibi','robot','skeleton','zombie','golem','slime','alien'],'normal'),
-      outfit:pickL(p.outfit,['plain','hoodie','jacket','suit','armor','kimono','soccer','camo','stripe','pirate','ninja','school','hero'],'plain')
+      outfit:pickL(p.outfit,['plain','hoodie','jacket','suit','armor','kimono','soccer','camo','stripe','pirate','ninja','school','hero'],'plain'),
+      bundle:pickL(p.bundle,BUNDLES.map(b=>b[0]),'normal'),
+      reactions:reactionList(p)
     };
   }catch(e){ return null; }
 }
@@ -533,15 +591,117 @@ function counterPos(i){
 }
 const queueSpot=(counterIdx,queueIdx)=>{
   const c=counterPos(counterIdx);
-  return {x:c.x, z:c.z+1.8+Math.min(queueIdx,3)*1.7};
+  // 列の位置が他のカウンター・植木と重ならないようにする
+  const spots=c.z<3
+    ? [[0,1.8],[-1.3,1.8],[1.3,1.8],[0,2.75]]   // 奥の列：手前のカウンターにぶつからない範囲
+    : [[0,1.8],[0,3.5],[-1.3,4.4],[1.3,4.4]];  // 手前の列：入口側の植木にぶつからない範囲
+  const s=spots[Math.min(queueIdx,3)];
+  return {x:c.x+s[0], z:c.z+s[1]};
 };
 let storeGroup=null, shelfGroups={}, itemMeshes={};
 const bounds = ()=>({ x:16.5+Math.min(S?S.storeLv:0,6)*.8, zMin:-11.2, zMax:11.2 });
+
+/* ================= 当たり判定 =================
+   什器（棚・カウンター・飾り）をAABB障害物として登録し、店長もNPCも
+   すり抜けないようにする。topは上面の高さ（カウンターはジャンプで乗れる）。 */
+let obstacles=[];
+function addObstacle(cx,cz,halfW,halfD,top){
+  obstacles.push({x1:cx-halfW,x2:cx+halfW,z1:cz-halfD,z2:cz+halfD,top});
+}
+/* 円（半径r）が障害物にめり込んでいたら押し出す。feetYが上面以上なら乗り越え可 */
+function resolveObstacles(pos,r,feetY){
+  for(const o of obstacles){
+    if(feetY>=o.top-.02) continue;
+    const nx=clamp(pos.x,o.x1,o.x2), nz=clamp(pos.z,o.z1,o.z2);
+    let dx=pos.x-nx, dz=pos.z-nz;
+    const d2=dx*dx+dz*dz;
+    if(d2>=r*r) continue;
+    if(d2>1e-6){
+      const d=Math.sqrt(d2);
+      pos.x=nx+dx/d*r; pos.z=nz+dz/d*r;
+    }else{
+      // 中心が中に入ってしまったら一番近い辺の外へ出す
+      const dl=pos.x-o.x1, dr=o.x2-pos.x, dn=pos.z-o.z1, df=o.z2-pos.z;
+      const m=Math.min(dl,dr,dn,df);
+      if(m===dl)pos.x=o.x1-r; else if(m===dr)pos.x=o.x2+r;
+      else if(m===dn)pos.z=o.z1-r; else pos.z=o.z2+r;
+    }
+  }
+}
+/* その地点で立てる一番高い面（床=0、カウンター上面など） */
+function supportY(x,z){
+  let y=0;
+  for(const o of obstacles)
+    if(x>o.x1-.18&&x<o.x2+.18&&z>o.z1-.18&&z<o.z2+.18) y=Math.max(y,o.top);
+  return y;
+}
+const pointBlocked=(x,z,inflate)=>obstacles.some(o=>
+  x>o.x1-inflate&&x<o.x2+inflate&&z>o.z1-inflate&&z<o.z2+inflate);
+/* NPCの経路探索（グリッドA*）。什器をすり抜けずに目的地へ行く */
+function findPath(sx,sz,tx,tz){
+  const CELL=.85, X0=-17.85, X1=17.85, Z0=-11.9, Z1=17;
+  const W=Math.ceil((X1-X0)/CELL), H=Math.ceil((Z1-Z0)/CELL);
+  const cx=x=>clamp(Math.floor((x-X0)/CELL),0,W-1);
+  const cz=z=>clamp(Math.floor((z-Z0)/CELL),0,H-1);
+  const px=i=>X0+(i+.5)*CELL, pz=j=>Z0+(j+.5)*CELL;
+  const blocked=(i,j)=>{
+    if(i<0||j<0||i>=W||j>=H)return true;
+    return pointBlocked(px(i),pz(j),.42);
+  };
+  const si=cx(sx),sj=cz(sz),ti=cx(tx),tj=cz(tz);
+  if(si===ti&&sj===tj)return[{x:tx,z:tz}];
+  const key=(i,j)=>j*W+i;
+  const open=new Map(), came=new Map(), gs=new Map();
+  const h=(i,j)=>Math.hypot(i-ti,j-tj);
+  gs.set(key(si,sj),0); open.set(key(si,sj),h(si,sj));
+  let found=false, guard=0;
+  while(open.size&&guard++<6000){
+    let bk=null,bf=Infinity;
+    for(const [k,f] of open) if(f<bf){bf=f;bk=k;}
+    const ci=bk%W, cj=Math.floor(bk/W);
+    if(ci===ti&&cj===tj){found=true;break;}
+    open.delete(bk);
+    for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const ni=ci+di,nj=cj+dj;
+      const isTarget=ni===ti&&nj===tj;
+      if(!isTarget&&blocked(ni,nj))continue;
+      if(di&&dj&&(blocked(ci+di,cj)||blocked(ci,cj+dj)))continue; // 角をすり抜けない
+      const ng=(gs.get(bk)??Infinity)+Math.hypot(di,dj);
+      const nk=key(ni,nj);
+      if(ng<(gs.get(nk)??Infinity)){
+        gs.set(nk,ng); came.set(nk,bk); open.set(nk,ng+h(ni,nj));
+      }
+    }
+  }
+  if(!found)return[{x:tx,z:tz}];
+  const cells=[]; let k=key(ti,tj);
+  while(k!==undefined&&k!==key(si,sj)){cells.push(k);k=came.get(k);}
+  cells.reverse();
+  let pts=cells.map(k=>({x:px(k%W),z:pz(Math.floor(k/W))}));
+  pts.push({x:tx,z:tz});
+  // 見通せる区間は直線に短縮する
+  const clear=(a,b)=>{
+    const d=Math.hypot(b.x-a.x,b.z-a.z), steps=Math.max(1,Math.ceil(d/.3));
+    for(let s=1;s<steps;s++){
+      const t=s/steps;
+      if(pointBlocked(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,.42))return false;
+    }
+    return true;
+  };
+  const out=[]; let cur={x:sx,z:sz};
+  while(pts.length){
+    let far=0;
+    for(let i=pts.length-1;i>=0;i--) if(clear(cur,pts[i])){far=i;break;}
+    out.push(pts[far]); cur=pts[far]; pts=pts.slice(far+1);
+  }
+  return out;
+}
 
 function buildStore(){
   if(storeGroup) scene.remove(storeGroup);
   storeGroup=new THREE.Group(); scene.add(storeGroup);
   shelfGroups={}; itemMeshes={};
+  obstacles=[];
   const lv=S?S.storeLv:0;
   const W=36+Math.min(lv,6)*1.6, D=25;
   // 外の地面と駐車場
@@ -580,6 +740,7 @@ function buildStore(){
   const nCounters=S?counterCount():1;
   for(let i=0;i<Math.min(nCounters,12);i++){
     const c=counterPos(i);
+    addObstacle(c.x,c.z,2.65,.85,1.3); // カウンター（ジャンプで上に乗れる）
     box(storeGroup,5,1.15,1.4,0x92400e,c.x,.58,c.z);
     box(storeGroup,5.3,.16,1.7,0xf59e0b,c.x,1.22,c.z);
     box(storeGroup,5,.5,.12,0x15803d,c.x,.85,c.z+.72,{noShadow:true});
@@ -600,10 +761,12 @@ function buildStore(){
   // 店舗拡張の飾り（レベルごとに増える）
   for(let i=0;i<Math.min(lv,8);i++){
     const x=-W/2+2+i*((W-4)/7);
+    addObstacle(x,D/2-1.6,.5,.5,1.9); // 植木
     cyl(storeGroup,.42,.7,0xb45309,x,.35,D/2-1.6);
     ball(storeGroup,.65,0x16a34a,x,1.25,D/2-1.6);
   }
   if(lv>=3){ // 金の像
+    addObstacle(-W/2+2.2,4,.8,.8,2.75);
     cyl(storeGroup,.7,.5,0x92400e,-W/2+2.2,.25,4);
     ball(storeGroup,.62,0xfbbf24,-W/2+2.2,1.35,4);
     cone(storeGroup,.4,.9,0xfbbf24,-W/2+2.2,2.3,4);
@@ -853,6 +1016,7 @@ function buildShelf(corner, pos){
   const g=new THREE.Group(); g.position.set(pos.x,0,pos.z);
   const lv=S.shelfLv[corner.id]||0;
   const units=1+Math.min(lv,2); // 棚拡張でユニットが増える（見た目上限3、横幅が区画に収まる）
+  addObstacle(pos.x,pos.z,units*1.08,.95,3.3); // 棚・什器（すり抜け防止）
   // コーナーのカーペット（色で区画が分かる）
   box(g,Math.max(2.6,units*2.15),.07,2.6,corner.color,0,.035,.35,{noShadow:true});
   box(g,Math.max(2.6,units*2.15),.09,.28,0xffffff,0,.045,1.55,{noShadow:true});
@@ -1067,14 +1231,63 @@ function refreshItemMeshes(){
 
 /* ================= プレイヤー（店長） ================= */
 const player = makePerson(PROFILE, {skin:0xf5cd30, shirt:0x16a34a, pants:0x1e3a5f});
+/* 体のパーツを内側グループ(rig)へ移し、バンドル/リアクションの上下動・傾き・
+   スケールはrigに、位置・向き・ジャンプの高さは外側groupに付ける */
+player.rig=new THREE.Group();
+for(const ch of [...player.group.children]) player.rig.add(ch);
+player.group.add(player.rig);
 player.group.position.set(0,0,3.5);
 scene.add(player.group);
 const nameTag=textSprite(PROFILE?PROFILE.name:'店長',.55);
 nameTag.position.y=3.85; player.group.add(nameTag);
 let playerYaw=0, camYaw=0, camPitch=.55, camDist=11;
 const keys={}; let joyVec={x:0,y:0};
-addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; });
+/* ジャンプとアニメーション状態 */
+let playerY=0, playerVY=0, grounded=true, landTimer=0, animState='idle';
+let reaction=null; // {id,start}
+const equippedReactions=(PROFILE&&PROFILE.reactions.length)?PROFILE.reactions:['banzai','wave','peace','clap'];
+const playerBundle=(PROFILE&&PROFILE.bundle)||'normal';
+function tryJump(){
+  if(!started||anyOverlayOpen()||!grounded) return false;
+  grounded=false; playerVY=8.6; landTimer=0; jumpStart=performance.now();
+  return true;
+}
+function playReaction(id){
+  if(!reactionDef(id)) return false;
+  reaction={id,start:performance.now()};
+  return true;
+}
+addEventListener('keydown',e=>{
+  const tag=(e.target&&e.target.tagName)||'';
+  if(tag==='INPUT'||tag==='TEXTAREA') return;
+  keys[e.key.toLowerCase()]=true;
+  if(e.code==='Space'){ e.preventDefault(); if(!e.repeat) tryJump(); }
+  if((e.key==='t'||e.key==='T')&&!e.repeat) toggleEmoteMenu();
+  const num=parseInt(e.key,10);
+  if(num>=1&&num<=8&&equippedReactions[num-1]&&!anyOverlayOpen())
+    playReaction(equippedReactions[num-1]);
+});
 addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+$('jumpBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); tryJump(); });
+/* リアクションメニュー（装備中の最大8個） */
+function buildEmoteMenu(){
+  const grid=$('emoteGrid'); grid.innerHTML='';
+  equippedReactions.forEach((id,i)=>{
+    const d=reactionDef(id); if(!d)return;
+    const b=document.createElement('button');
+    b.className='emoteBtn'; b.dataset.reaction=id;
+    b.textContent=d[2]+' '+d[1];
+    b.addEventListener('click',()=>{ playReaction(id); toggleEmoteMenu(false); });
+    grid.appendChild(b);
+  });
+}
+function toggleEmoteMenu(force){
+  const m=$('emoteMenu');
+  const show=force!==undefined?force:m.style.display!=='block';
+  if(show) buildEmoteMenu();
+  m.style.display=show?'block':'none';
+}
+$('emoteBtn').addEventListener('click',()=>toggleEmoteMenu());
 /* カメラドラッグ */
 let drag=null;
 renderer.domElement.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY}; });
@@ -1103,6 +1316,173 @@ function joyMove(e){
   joyVec={x:dx,y:dy};
   knob.style.transform=`translate(calc(-50% + ${dx*34}px),calc(-50% + ${dy*34}px))`;
 }
+/* ギア2の蒸気パーティクル */
+let steamParts=[], lastSteam=0;
+function updateSteam(now,on){
+  const p=player.group.position;
+  if(on&&now-lastSteam>38&&steamParts.length<60){
+    lastSteam=now;
+    const a=Math.random()*Math.PI*2,r=.34+Math.random()*.3;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(.13+Math.random()*.09,10,8),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthWrite:false}));
+    m.position.set(p.x+Math.sin(a)*r,playerY+.55+Math.random()*1.5,p.z+Math.cos(a)*r);
+    scene.add(m);
+    steamParts.push({mesh:m,born:now,life:750+Math.random()*450,
+      vx:Math.sin(a)*.35,vz:Math.cos(a)*.35,vy:.9+Math.random()*.7});
+  }
+  steamParts=steamParts.filter(pt=>{
+    const age=now-pt.born;
+    if(age>pt.life){scene.remove(pt.mesh);pt.mesh.geometry.dispose();pt.mesh.material.dispose();return false;}
+    pt.mesh.position.x+=pt.vx/60;pt.mesh.position.z+=pt.vz/60;pt.mesh.position.y+=pt.vy/60;
+    const k=age/pt.life,sc=1+k*2.6;
+    pt.mesh.scale.set(sc,sc,sc); pt.mesh.material.opacity=.9*(1-k);
+    return true;
+  });
+}
+let tintApplied=0;
+function applyTint(amount){
+  if(Math.abs(tintApplied-amount)<.01)return;
+  tintApplied=amount;
+  player.rig.traverse(o=>{
+    if(o.material&&o.material.emissive)o.material.emissive.setRGB(amount*.24,amount*.045,amount*.07);
+  });
+}
+/* バンドル（待機/歩く/ジャンプ/着地）とリアクションを店長に適用。
+   プロフィールのapplyAnimと同じ計算。stateは移動状態から決まる。 */
+function applyPlayerAnim(now,moving){
+  const bp=bundleParams(playerBundle);
+  const t=now/1000;
+  let aLz=-bp.armSpread,aLx=bp.armBase,aRz=bp.armSpread,aRx=bp.armBase;
+  let lLz=.03,lLx=0,lRz=-.03,lRx=0,y=0,pitch=0,roll=0,headZ=0;
+  let scaleY=1,scaleXZ=1,spin=0,tint=0,steamOn=false;
+  const nika=!!bp.nika;
+  const q=ph=>bp.step?Math.floor(ph*bp.step)/bp.step:ph;
+  const reactDur=reaction&&reaction.id==='gear2'?2100:1900;
+  if(reaction&&now-reaction.start<reactDur){
+    animState='reaction';
+    const pr=(now-reaction.start)/reactDur,env=Math.sin(Math.min(1,pr)*Math.PI);
+    const d=REACTION_DEF[reaction.id]||REACTION_DEF.banzai;
+    const mix=(base,target)=>base+(target-base)*env;
+    if(reaction.id==='inmu'){
+      const sw=Math.sin(t*4.5);
+      aLz=mix(aLz,-2.25+sw*.15);aRx=mix(aRx,.85);aLx=mix(aLx,.85);aRz=mix(aRz,2.25+sw*.15);
+      lLx=mix(lLx,sw*.3);lRx=mix(lRx,-sw*.3);
+      roll=sw*.16*env;headZ=sw*.1*env;
+      y=Math.abs(Math.sin(t*4.5))*.07*env;
+    }else if(reaction.id==='gear2'){
+      const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+      const crouch=ss(pr/.22)*(1-ss((pr-.62)/.2));
+      const pump=ss((pr-.18)/.12)*(1-ss((pr-.6)/.14));
+      const ready=ss((pr-.66)/.18)*(1-ss((pr-.93)/.07));
+      const pumpPh=Math.sin(t*26);
+      y=-.38*crouch+Math.abs(pumpPh)*.05*pump+Math.abs(Math.sin(t*6))*.04*ready;
+      pitch=.5*crouch+.12*ready;
+      lLx=-1.0*crouch-.25*ready;lLz=.14*crouch+.1*ready;
+      lRx=(-.55+pumpPh*.6)*pump-1.0*crouch*(1-pump)-.45*ready;
+      lRz=-.14*crouch-.16*ready;
+      aLx=.55*crouch-.95*ready+Math.sin(t*26)*.12*pump;
+      aRx=.55*crouch-.95*ready-Math.sin(t*26)*.12*pump;
+      aLz=-(.35*crouch+.42*ready+.1);aRz=.35*crouch+.42*ready+.1;
+      headZ=Math.sin(t*26)*.03*pump;
+      scaleY=1-.1*crouch+.04*ready;scaleXZ=1+.05*crouch;
+      tint=Math.max(pump,ready)*.9;
+      steamOn=pr>.2&&pr<.97;
+    }else{
+      aLz=mix(aLz,d.armL[0]);aLx=mix(aLx,d.armL[1]);
+      aRz=mix(aRz,d.armR[0]);aRx=mix(aRx,d.armR[1]);
+      lLz=mix(lLz,d.legL[0]);lLx=mix(lLx,d.legL[1]);
+      lRz=mix(lRz,d.legR[0]);lRx=mix(lRx,d.legR[1]);
+      y=d.y*env+Math.abs(Math.sin(t*7))*(d.bounce||0)*env;
+      if(d.wave)aRz+=Math.sin(t*11)*.45*env;
+      if(d.clap){const c=Math.sin(t*13)*.3*env;aLz+=c;aRz-=c;}
+      roll=Math.sin(t*3.2)*.04*env;
+    }
+  }else{
+    if(reaction)reaction=null;
+    if(!grounded){ /* ジャンプ中 */
+      animState='jump';
+      const air=clamp(playerY/1.6,0,1);
+      aLz=-(bp.armSpread+bp.jumpArm*air);aRz=bp.armSpread+bp.jumpArm*air;
+      aLx=bp.armBase*(1-air);aRx=bp.armBase*(1-air);
+      lLz=.1+.3*air;lRz=-.1-.3*air;lLx=-.25*air;lRx=.35*air;
+      pitch=bp.lean*.5*air;
+      if(nika){
+        spin=clamp((now-jumpStart)/780,0,1)*Math.PI*2;
+        aLz=-2.9*air;aRz=2.9*air;
+        aLx=Math.sin(t*13)*.7*air;aRx=-Math.sin(t*13)*.7*air;
+        lLx=Math.sin(t*11)*.85*air;lRx=-Math.sin(t*11)*.85*air;
+        scaleY=1+.16*air;scaleXZ=1-.08*air;roll=Math.sin(t*9)*.12*air;
+      }
+    }else if(landTimer>0){ /* 着地 */
+      animState='land';
+      const ph=1-landTimer/.3;
+      const crouch=ph<.35?ph/.35:Math.max(0,1-(ph-.35)/.65);
+      const e=crouch*crouch*(3-2*crouch);
+      y=-.34*e;
+      lLx=-1.05*e;lRx=-1.05*e;lLz=.16*e;lRz=-.16*e;
+      aLx=bp.armBase+.75*e;aRx=bp.armBase+.75*e;
+      aLz=-(bp.armSpread+.4*e);aRz=bp.armSpread+.4*e;
+      pitch=.32*e+bp.lean*.3;
+      if(nika){
+        const spring=ph>.6?Math.sin((ph-.6)/.4*Math.PI)*.3:0;
+        y=-.46*e+spring;
+        scaleY=1-.2*e+.14*(spring/.3||0);scaleXZ=1+.13*e;
+        aLz=-(.4+2.3*(spring/.3||0));aRz=.4+2.3*(spring/.3||0);
+        aLx=.8*e-1.2*(spring/.3||0);aRx=.8*e-1.2*(spring/.3||0);
+        pitch=.4*e-.15*(spring/.3||0);
+      }
+    }else if(moving){ /* 歩く */
+      animState='walk';
+      const ph=q(t*bp.speed);
+      const sw=Math.sin(ph)*bp.amp;
+      aLx=bp.armBase+sw;aRx=bp.armBase-sw;
+      lLx=-sw;lRx=sw;
+      y=Math.abs(Math.cos(ph))*bp.bob;
+      pitch=bp.lean;
+      roll=Math.sin(ph)*.045;
+      headZ=Math.sin(ph)*.04;
+      if(nika){
+        y=Math.abs(Math.sin(ph))*.27;
+        aLx=sw*1.25;aRx=-sw*1.25;
+        aLz=-.85-Math.sin(ph)*.35;aRz=.85+Math.sin(ph)*.35;
+        lLx=-sw*1.3;lRx=sw*1.3;
+        pitch=.1;roll=Math.sin(ph)*.13;headZ=Math.sin(ph)*.14;
+        scaleY=1+Math.sin(ph*2)*.07;scaleXZ=1-Math.sin(ph*2)*.04;
+      }
+    }else{ /* 待機 */
+      animState='idle';
+      const ph=q(t*bp.idleSpeed);
+      const br=Math.sin(ph);
+      aLx=bp.armBase+br*bp.idleAmp;aRx=bp.armBase-br*bp.idleAmp;
+      aLz=-(bp.armSpread+br*.03);aRz=bp.armSpread+br*.03;
+      y=br*.02+bp.bob*.12;
+      pitch=bp.lean*.35;
+      roll=Math.sin(ph*.7)*bp.sway;
+      headZ=Math.sin(ph*.55)*bp.sway*1.4;
+      if(nika){
+        const bp2=t*5.4;
+        y=Math.abs(Math.sin(bp2))*.24;
+        aLz=-2.35+Math.sin(bp2)*.65;aRz=2.35-Math.sin(bp2)*.65;
+        aLx=Math.sin(bp2*2)*.55;aRx=-Math.sin(bp2*2)*.55;
+        lLx=Math.sin(bp2)*.6;lRx=-Math.sin(bp2)*.6;
+        lLz=.16;lRz=-.16;
+        roll=Math.sin(bp2)*.13;headZ=Math.sin(bp2)*.16;pitch=Math.sin(bp2*2)*.07;
+        scaleY=1+Math.sin(bp2*2)*.08;scaleXZ=1-Math.sin(bp2*2)*.045;
+      }
+    }
+  }
+  player.armL.rotation.set(aLx,0,aLz);player.armR.rotation.set(aRx,0,aRz);
+  player.legL.rotation.set(lLx,0,lLz);player.legR.rotation.set(lRx,0,lRz);
+  player.rig.position.y=y;
+  player.rig.rotation.set(pitch,spin,roll);
+  const baseScale=player.rig.userData.baseScale||1;
+  player.rig.scale.set(scaleXZ*baseScale,scaleY*baseScale,scaleXZ*baseScale);
+  updateSteam(now,steamOn);
+  applyTint(tint);
+  player.lastPose={armLx:aLx,armLz:aLz,armRx:aRx,armRz:aRz,legLx:lLx,legRx:lRx,
+    y:y,pitch:pitch,state:animState,reaction:reaction?reaction.id:null,bundle:playerBundle};
+}
+let jumpStart=0;
 function updatePlayer(dt){
   let ix=joyVec.x, iz=joyVec.y;
   if(keys['a']||keys['arrowleft'])ix-=1;
@@ -1111,29 +1491,58 @@ function updatePlayer(dt){
   if(keys['s']||keys['arrowdown'])iz+=1;
   const len=Math.hypot(ix,iz);
   const moving=len>.12 && !anyOverlayOpen();
+  const p=player.group.position;
   if(moving){
     ix/=Math.max(1,len); iz/=Math.max(1,len);
     const sin=Math.sin(camYaw), cos=Math.cos(camYaw);
-    // カメラ基準の移動
+    // カメラ基準の移動（ジャンプ中も動ける）
     const wx=ix*cos+iz*sin, wz=-ix*sin+iz*cos;
     const speed=6.2;
-    player.group.position.x+=wx*speed*dt;
-    player.group.position.z+=wz*speed*dt;
+    p.x+=wx*speed*dt;
+    resolveObstacles(p,.45,playerY);
+    p.z+=wz*speed*dt;
+    resolveObstacles(p,.45,playerY);
     const b=bounds();
-    player.group.position.x=clamp(player.group.position.x,-b.x,b.x);
-    player.group.position.z=clamp(player.group.position.z,b.zMin,b.zMax);
+    p.x=clamp(p.x,-b.x,b.x);
+    p.z=clamp(p.z,b.zMin,b.zMax);
     playerYaw=Math.atan2(wx,wz)+Math.PI;
     let d=playerYaw-player.group.rotation.y;
     while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
     player.group.rotation.y+=d*Math.min(1,dt*12);
   }
-  animateWalk(player,moving,dt);
-  const p=player.group.position;
+  /* ジャンプの物理（重力・着地）。空中では再ジャンプできない */
+  const support=supportY(p.x,p.z);
+  if(!grounded){
+    playerY+=playerVY*dt-11*dt*dt; // 正確な積分（低fpsでもジャンプ高さが変わらない）
+    playerVY-=22*dt;
+    if(playerVY<=0&&playerY<=support){
+      playerY=support; playerVY=0; grounded=true; landTimer=.3;
+    }
+  }else if(playerY>support+.02){
+    grounded=false; playerVY=0; jumpStart=performance.now(); // 段差から落ちる
+  }else{
+    playerY=support;
+  }
+  if(landTimer>0)landTimer-=dt;
+  /* NPCと重ならない（ジャンプで頭上を越えるのはOK） */
+  if(playerY<1.2){
+    for(const npc of npcs){
+      const np=npc.person.group.position;
+      const dx=p.x-np.x,dz=p.z-np.z,d2=dx*dx+dz*dz;
+      if(d2<.72*.72&&d2>1e-6){
+        const d=Math.sqrt(d2);
+        p.x=np.x+dx/d*.72; p.z=np.z+dz/d*.72;
+        resolveObstacles(p,.45,playerY);
+      }
+    }
+  }
+  p.y=playerY;
+  applyPlayerAnim(performance.now(),moving);
   camera.position.set(
     p.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,
-    Math.sin(camPitch)*camDist+1.6,
+    Math.sin(camPitch)*camDist+1.6+playerY*.55,
     p.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
-  camera.lookAt(p.x,1.7,p.z);
+  camera.lookAt(p.x,1.7+playerY*.7,p.z);
 }
 
 /* ================= お客様（NPC） ================= */
@@ -1165,15 +1574,42 @@ function moveNPC(npc,dt){
   const p=npc.person.group.position;
   const dx=npc.target.x-p.x, dz=npc.target.z-p.z;
   const dist=Math.hypot(dx,dz);
-  if(dist<.25){ animateWalk(npc.person,false,dt); return true; }
+  if(dist<.25){ animateWalk(npc.person,false,dt); npc._path=null; return true; }
+  /* 目的地が変わったら経路を引き直す（什器をすり抜けない） */
+  if(!npc._path||!npc._pathTarget||
+     Math.hypot(npc._pathTarget.x-npc.target.x,npc._pathTarget.z-npc.target.z)>.7){
+    npc._path=findPath(p.x,p.z,npc.target.x,npc.target.z);
+    npc._pathTarget={...npc.target};
+    npc._wp=0;
+  }
+  while(npc._wp<npc._path.length-1&&
+        Math.hypot(npc._path[npc._wp].x-p.x,npc._path[npc._wp].z-p.z)<.4) npc._wp++;
+  const wp=npc._path[npc._wp]||npc.target;
+  const wdx=wp.x-p.x, wdz=wp.z-p.z, wdist=Math.hypot(wdx,wdz)||1;
   const sp=npc.speed*(npc.state==='escape'?1.9:1);
-  p.x+=dx/dist*sp*dt; p.z+=dz/dist*sp*dt;
-  const targetYaw=Math.atan2(dx,dz)+Math.PI;
+  p.x+=wdx/wdist*sp*dt;
+  resolveObstacles(p,.42,0);
+  p.z+=wdz/wdist*sp*dt;
+  resolveObstacles(p,.42,0);
+  const targetYaw=Math.atan2(wdx,wdz)+Math.PI;
   let d=targetYaw-npc.person.group.rotation.y;
   while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
   npc.person.group.rotation.y+=d*Math.min(1,dt*10);
   animateWalk(npc.person,true,dt,sp/3);
   return false;
+}
+/* NPC同士が重ならないように軽く押し合う */
+function separateNPCs(){
+  for(let i=0;i<npcs.length;i++)for(let j=i+1;j<npcs.length;j++){
+    const a=npcs[i].person.group.position, b=npcs[j].person.group.position;
+    const dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;
+    if(d2<.8*.8&&d2>1e-6){
+      const d=Math.sqrt(d2),push=(.8-d)/2;
+      const ux=dx/d,uz=dz/d;
+      a.x-=ux*push;a.z-=uz*push;b.x+=ux*push;b.z+=uz*push;
+      resolveObstacles(a,.42,0);resolveObstacles(b,.42,0);
+    }
+  }
 }
 function removeNPC(npc){
   scene.remove(npc.person.group);
@@ -1404,6 +1840,7 @@ function updateNPCs(dt){
         break; }
     }
   }
+  separateNPCs();
   updateAppraiseBadge();
 }
 function buyerDecide(npc){
@@ -1743,7 +2180,7 @@ function refreshStaffNPCs(){
   for(const id in staffNPCs){ scene.remove(staffNPCs[id].person.group); }
   staffNPCs={};
   const spots={appraiser:{x:COUNTER.x,z:COUNTER.z-1.6},
-               stocker:{x:-6,z:1.5}, clerk:{x:2,z:4.5}};
+               stocker:{x:-3.5,z:-4.8}, clerk:{x:0,z:9.8}};
   const shirts={appraiser:0x0ea5e9, stocker:0xf59e0b, clerk:0xec4899};
   for(const st of STAFF){
     if(S.staff[st.id]>0){
@@ -1968,7 +2405,14 @@ window.RST={
   get counterCount(){return S?counterCount():1;}, get counterCost(){return S?counterCost():0;},
   setMoney(n){ if(S){S.money=n; save(); updateTopbar();} },
   debugView(x,z,yaw,pitch,dist){ player.group.position.set(x,0,z);
+    playerY=0; playerVY=0; grounded=true;
     if(yaw!=null)camYaw=yaw; if(pitch!=null)camPitch=pitch; if(dist!=null)camDist=dist; },
+  get playerPos(){ const p=player.group.position; return {x:p.x,y:playerY,z:p.z}; },
+  get playerState(){ return {y:playerY,vy:playerVY,grounded,animState,
+    bundle:playerBundle,reactions:equippedReactions.slice(),
+    reaction:reaction?reaction.id:null,pose:player.lastPose||null}; },
+  get obstacles(){ return obstacles; },
+  tryJump, playReaction, toggleEmoteMenu,
   giveItem(corner,price){ if(!S)return null;
     const c=cornerById(corner||S.corners[0]);
     const item={id:S.nextItemId++,corner:c.id,name:c.items[0][0],emoji:c.emoji,stars:3,
