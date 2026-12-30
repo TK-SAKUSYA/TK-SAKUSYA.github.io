@@ -1038,7 +1038,11 @@ function updateCity(dt,now){
 let currentWorld='lobby';
 const player={pos:new THREE.Vector3(0,0,11),yaw:Math.PI,vy:0,grounded:true,landUntil:0,
   person:null,riding:null,equip:new Set(),state:'idle',checkpoint:null,goalDone:false};
+/* カメラ（Roblox風）: camPitchはカメラの高さの角度。正=カメラが上から見下ろす、負=下から見上げる */
+const CAM_PITCH_MIN=-1.35,CAM_PITCH_MAX=1.45; /* 見上げ約77度〜見下ろし約83度 */
 let camYaw=Math.PI,camPitch=.42,camDist=(innerWidth/innerHeight<.8?17:11.5);
+let camYawS=camYaw,camPitchS=camPitch,camDistS=camDist; /* 滑らか追従用の表示値 */
+function snapCam(){camYawS=camYaw;camPitchS=camPitch;camDistS=camDist;}
 const keys={};let joyVec={x:0,y:0};
 let selected=null,ghost=null,deleteMode=false;
 const placed=new Map();
@@ -1061,7 +1065,7 @@ function teleport(to,quiet){
   currentWorld=to;
   for(const k in WORLDS)WORLDS[k].group.visible=(k===to);
   player.pos.set(w.spawn.x,w.spawn.y,w.spawn.z);
-  player.yaw=w.spawn.yaw;camYaw=w.spawn.yaw;player.vy=0;player.riding=null;
+  player.yaw=w.spawn.yaw;camYaw=w.spawn.yaw;snapCam();player.vy=0;player.riding=null;
   if(to==='obby'){player.checkpoint=w.checkpoints[0];player.goalDone=false;}
   gateCooldown=performance.now()+900;
   updateWorldUI();updateGhost();
@@ -1349,17 +1353,38 @@ function tryJump(){
     setKnob(dx,dy);joyVec={x:dx/max,y:dy/max};
   }
 })();
-/* ドラッグで視点・ホイールでズーム */
-(()=>{let drag=null;
-  renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};});
+/* ドラッグで視点（Roblox風: 上ドラッグ=見上げる／下ドラッグ=見下ろす／右ドラッグ=右を向く）
+   ホイール／ピンチでズーム */
+(()=>{const pointers=new Map();let drag=null,pinchD=0;
+  const pinchDist=()=>{const p=[...pointers.values()];
+    return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);};
+  renderer.domElement.addEventListener('pointerdown',e=>{
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1)drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+    else if(pointers.size===2){drag=null;pinchD=pinchDist();}
+  });
   addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+      const nd=pinchDist();
+      if(pinchD>0&&nd>0)camDist=clamp(camDist*pinchD/nd,4,26);
+      pinchD=nd;return;
+    }
     if(!drag||e.pointerId!==drag.id)return;
-    camYaw-=(e.clientX-drag.x)*.006;
-    camPitch=clamp(camPitch+(e.clientY-drag.y)*.004,-.08,1.15);
+    camYaw-=(e.clientX-drag.x)*.0058;
+    camPitch=clamp(camPitch+(e.clientY-drag.y)*.005,CAM_PITCH_MIN,CAM_PITCH_MAX);
     drag.x=e.clientX;drag.y=e.clientY;
   });
-  addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
-  addEventListener('wheel',e=>{if(!typing())camDist=clamp(camDist+e.deltaY*.02,6,20);},{passive:true});
+  const endPointer=e=>{
+    if(!pointers.delete(e.pointerId))return;
+    pinchD=0;
+    if(pointers.size===1){const[id,p]=[...pointers.entries()][0];drag={x:p.x,y:p.y,id};}
+    else drag=null;
+  };
+  addEventListener('pointerup',endPointer);
+  addEventListener('pointercancel',endPointer);
+  addEventListener('wheel',e=>{if(!typing())camDist=clamp(camDist+e.deltaY*.015,4,26);},{passive:true});
 })();
 function readInput(){
   let x=joyVec.x,y=joyVec.y;
@@ -1375,7 +1400,7 @@ function readInput(){
 /* ---------- プレイヤー更新 ---------- */
 function respawnObby(){
   const cp=player.checkpoint||world().checkpoints[0];
-  player.pos.set(cp.x,cp.y,cp.z);player.vy=0;player.yaw=Math.PI;camYaw=Math.PI;
+  player.pos.set(cp.x,cp.y,cp.z);player.vy=0;player.yaw=Math.PI;camYaw=Math.PI;snapCam();
   toast('🚩 チェックポイントから再開！');
 }
 function updatePlayer(dt,now){
@@ -1714,12 +1739,29 @@ function loop(){
   }
   updateConfetti(dt);
   updateRemotes(dt,now);
-  /* カメラ */
+  /* カメラ（Roblox風の滑らか追従） */
+  const ck=1-Math.exp(-dt*16);
+  let dyaw=camYaw-camYawS;
+  while(dyaw>Math.PI)dyaw-=Math.PI*2;
+  while(dyaw<-Math.PI)dyaw+=Math.PI*2;
+  camYawS+=dyaw*ck;
+  camPitchS+=(camPitch-camPitchS)*ck;
+  camDistS+=(camDist-camDistS)*ck;
   const target=new THREE.Vector3(player.pos.x,player.pos.y+2.4,player.pos.z);
-  const dir=new THREE.Vector3(Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));
-  camera.position.copy(target).addScaledVector(dir,-camDist);
-  if(currentWorld!=='obby')camera.position.y=Math.max(camera.position.y,.7);
+  /* camPitch正=カメラが上（見下ろし）、負=カメラが下（見上げ） */
+  const offset=new THREE.Vector3(
+    -Math.sin(camYawS)*Math.cos(camPitchS),
+    Math.sin(camPitchS),
+    -Math.cos(camYawS)*Math.cos(camPitchS)).multiplyScalar(camDistS);
+  camera.position.copy(target).add(offset);
+  if(camera.position.y<.7&&target.y>.7){
+    /* 地面にめり込まないよう、視線の角度を保ったままカメラを近づける */
+    const t=(target.y-.7)/(target.y-camera.position.y);
+    camera.position.copy(target).addScaledVector(offset,t);
+  }
   camera.lookAt(target);
+  /* カメラが近すぎる時はアバターで画面が塞がらないよう隠す */
+  if(player.person)player.person.group.visible=camera.position.distanceTo(target)>3.6;
   sun.position.set(player.pos.x-30,55,player.pos.z+25);
   sun.target.position.copy(player.pos);
   renderer.render(scene,camera);
@@ -1740,7 +1782,11 @@ window.SPACE={
   counts:{items:Object.fromEntries(Object.entries(ITEMS).map(([k,v])=>[k,v.length])),
     obbyStages:OBBY.stages,obbyCheckpoints:OBBY.checkpoints,
     cityBuildings:CITY.buildings,cityNpcs:CITY.npcs,cityCars:CITY.cars},
-  teleport,setPos(x,y,z,yaw){player.pos.set(x,y,z);player.vy=0;if(yaw!==undefined){player.yaw=yaw;camYaw=yaw;}},
+  teleport,setPos(x,y,z,yaw){player.pos.set(x,y,z);player.vy=0;if(yaw!==undefined){player.yaw=yaw;camYaw=yaw;snapCam();}},
+  get camera(){return{yaw:camYaw,pitch:camPitch,dist:camDist,
+    yawS:camYawS,pitchS:camPitchS,distS:camDistS,
+    x:camera.position.x,y:camera.position.y,z:camera.position.z,
+    pitchMin:CAM_PITCH_MIN,pitchMax:CAM_PITCH_MAX};},
   selectItem(cat,id){selected=itemDef(cat,id);updateGhost();return!!selected;},
   placeSelected,deleteNearest,openInventory,toggleInventory,sendChat,playReaction:id=>playReaction(id),
   rideNearest,exitVehicle,toggleEquip,
