@@ -170,6 +170,17 @@ body.profile-open main{max-width:none;padding:0}
 #profileLoading a{color:#0074bd;font-weight:900;text-decoration:underline}
 nav.bottom button{position:relative}
 .nav-badge{position:absolute;top:3px;right:calc(50% - 24px);min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#e2231a;color:#fff;font-size:11.5px;font-weight:900;display:none;align-items:center;justify-content:center}
+/* ===== ショップの有料ゲーム欄 ===== */
+.icard .gthumb{aspect-ratio:1/.82;display:flex;align-items:center;justify-content:center;font-size:60px;position:relative;overflow:hidden}
+.icard .gthumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 20%,rgba(255,255,255,.35),transparent 55%)}
+/* ===== アカウント同期 ===== */
+.sync-code{font-size:23px;font-weight:900;letter-spacing:.14em;text-align:center;background:#eef6ff;border:1.5px dashed #0074bd;border-radius:12px;padding:13px 6px;margin:12px 0;word-break:break-all}
+.sync-warn{background:#fff4e5;border:1.5px solid #f2a007;border-radius:12px;padding:11px 13px;font-size:13.5px;font-weight:700;line-height:1.6;margin-top:12px}
+.sync-row{display:flex;gap:9px;margin-top:12px}
+.sync-row button{flex:1;padding:13px;border-radius:12px;font-weight:900;font-size:15px}
+.sync-row .primary{background:#0074bd;color:#fff}
+.sync-row .secondary{background:#eef2f4;color:#23272c}
+.sync-status{font-size:13px;color:#8a939c;font-weight:700;margin-top:10px;line-height:1.6}
 .shop-preview{padding:10px 10px 6px;margin-bottom:14px}
 .shop-preview .avatar{transform:scale(.66);margin:-42px 0 -48px}
 .shop-preview .av-name{margin-top:2px;font-size:15px}
@@ -223,6 +234,10 @@ nav.bottom button{position:relative}
       </div>
       <div class="msg" id="codeMsg"></div>
     </div>
+    <div class="card" id="syncCard">
+      <h3>🔄 アカウント同期</h3>
+      <div id="syncBody"></div>
+    </div>
     <div class="card">
       <h3>💴 マニーの使いみち</h3>
       <p>有料ゲームの購入と、ショップのアバターアイテム（帽子・服・アクセサリー）に使えるよ。</p>
@@ -241,6 +256,9 @@ nav.bottom button{position:relative}
       <h3>🎒 持っているアイテム</h3>
       <div id="ownedItems"></div>
     </div>
+    <h2 class="sec">🎮 有料ゲーム</h2>
+    <div class="grid" id="shopGames"></div>
+    <h2 class="sec">👕 アバターアイテム</h2>
     <div class="tabs" id="shopTabs">
       <button data-cat="all" class="active">全部</button>
       <button data-cat="hat">🎩 帽子</button>
@@ -289,6 +307,19 @@ nav.bottom button{position:relative}
   </div>
 </div>
 
+<!-- 同期の確認 -->
+<div class="overlay" id="syncConfirmOverlay" style="align-items:center">
+  <div class="confirm-box">
+    <div class="em">🔄</div>
+    <h3 id="syncConfirmTitle">同期する？</h3>
+    <p id="syncConfirmText" style="text-align:left"></p>
+    <div class="row">
+      <button class="cancel" id="syncConfirmCancel">やめる</button>
+      <button class="ok" id="syncConfirmOk" style="background:#0074bd">同期する</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 <script>
 "use strict";
@@ -324,7 +355,10 @@ try{
   const raw=localStorage.getItem(LS_KEY);
   if(raw){const s=JSON.parse(raw);state=Object.assign(state,s);state.equipped=Object.assign({hat:null,outfit:null,acc:[]},s.equipped||{});}
 }catch(e){}
-function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+function save(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
+  if(typeof onBloxStateSaved==="function")onBloxStateSaved();
+}
 const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString("ja-JP");
 let toastTimer=null;
@@ -382,7 +416,22 @@ function bindGameCards(){
   });
 }
 let shopCat="all";
+function renderShopGames(){
+  /* ショップの有料ゲーム欄: 未購入の有料ゲームだけ並べる */
+  const list=GAMES.filter(g=>g.price>0&&!state.ownedGames.includes(g.id));
+  $("shopGames").innerHTML=list.length?list.map(g=>{
+    const btn=state.money<g.price
+      ?'<button class="ibtn poor" data-shopgame="'+g.id+'"><span class="bill">マニー</span>'+fmt(g.price)+'（足りない）</button>'
+      :'<button class="ibtn" data-shopgame="'+g.id+'"><span class="bill">マニー</span>'+fmt(g.price)+'</button>';
+    return '<div class="icard"><div class="gthumb" style="background:'+g.bg+'"><span>'+g.emoji+'</span></div>'
+      +'<div class="iname">'+g.name+'</div><div class="icat">'+g.genre+'</div>'+btn+'</div>';
+  }).join(""):'<div class="empty-msg" style="grid-column:1/-1">🎉 有料ゲームは全部購入済みだよ！<br>ホームからすぐ遊べるよ🎮</div>';
+  document.querySelectorAll("[data-shopgame]").forEach(el=>{
+    el.onclick=()=>buyGame(gameById(el.getAttribute("data-shopgame")));
+  });
+}
 function renderShop(){
+  renderShopGames();
   const list=ITEMS.filter(i=>shopCat==="all"||i.cat===shopCat);
   $("shopGrid").innerHTML=list.map(item=>{
     const owned=state.ownedItems.includes(item.id);
@@ -470,6 +519,20 @@ function onItemTap(id){
   });
 }
 
+function buyGame(g,after){
+  if(!g||ownsGame(g))return;
+  if(state.money<g.price){insufficient(g.price);return;}
+  openConfirm(g.emoji,g.name+"を買う？",fmt(g.price)+"マニーで「"+g.name+"」を購入するよ。買ったらすぐ遊べる！",g.price,()=>{
+    if(state.money<g.price){insufficient(g.price);return;}
+    if(state.ownedGames.includes(g.id))return;
+    state.money-=g.price;
+    state.ownedGames.push(g.id);
+    save();renderAll();
+    toast("🎉 "+g.name+"を買った！残り"+fmt(state.money)+"マニー");
+    if(after)after();
+  });
+}
+
 /* ================= ゲーム詳細 ================= */
 let detailGame=null;
 function openDetail(id){
@@ -486,16 +549,7 @@ function openDetail(id){
     +'<p class="desc">'+g.desc+'</p>'+btn+'</div>';
   $("detailOverlay").classList.add("open");
   const buy=$("buyGameBtn");
-  if(buy)buy.onclick=()=>{
-    if(state.money<g.price){insufficient(g.price);return;}
-    openConfirm(g.emoji,g.name+"を買う？",fmt(g.price)+"マニーで「"+g.name+"」を購入するよ。買ったらすぐ遊べる！",g.price,()=>{
-      if(state.money<g.price){insufficient(g.price);return;}
-      state.money-=g.price;
-      state.ownedGames.push(g.id);
-      save();renderAll();openDetail(g.id);
-      toast("🎉 "+g.name+"を買った！残り"+fmt(state.money)+"マニー");
-    });
-  };
+  if(buy)buy.onclick=()=>buyGame(g,()=>openDetail(g.id));
 }
 function closeDetail(){$("detailOverlay").classList.remove("open");detailGame=null;}
 $("detailClose").onclick=closeDetail;
@@ -558,6 +612,346 @@ window.addEventListener("message",e=>{
   }
 });
 
+/* ================= アカウント同期 =================
+   CENTIと同じFirebase RTDB・同期コード方式。
+   コード（16文字）がそのまま部屋名になり、seenへ追記専用で
+   スナップショット（blox-v1状態＋プロフィールID＋br3d-save）を置く。
+   プロフィール本体のフレンド等は既存の同期部屋にあるので、
+   IDとbr3d-save（アバター・戦績のローカルセーブ）を引き継げば
+   別端末でも同じプロフィールになる。br3d-saveを一緒に運ばないと、
+   別端末で初期プロフィールが公開されて上書きされてしまう。 */
+const SYNC_DB="https://centi-83e4b-default-rtdb.firebaseio.com";
+const SYNC_KEY="blox-sync-v1";
+const PROFILE_ID_KEY="burorai-profile-id";
+const PROFILE_JOINED_KEY="burorai-profile-joined";
+const PROFILE_SAVE_KEY="br3d-save";
+let syncMeta={code:"",ts:0,profileId:"",dirty:false,dirtyTs:0};
+try{const m=JSON.parse(localStorage.getItem(SYNC_KEY)||"null");if(m&&typeof m==="object")syncMeta=Object.assign(syncMeta,m);}catch(e){}
+let syncApplying=false,syncBusy=false,syncPushTimer=null,syncLastMsg="";
+function saveSyncMeta(){try{localStorage.setItem(SYNC_KEY,JSON.stringify(syncMeta));}catch(e){}}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function lsRemove(k){try{localStorage.removeItem(k);}catch(e){}}
+function escHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function sanitizeBlox(s){
+  const b={money:0,ownedGames:[],ownedItems:[],equipped:{hat:null,outfit:null,acc:[]},usedCodes:[],username:"プレイヤー"};
+  if(!s||typeof s!=="object")return b;
+  b.money=Math.max(0,Math.floor(Number(s.money)||0));
+  if(Array.isArray(s.ownedGames))b.ownedGames=[...new Set(s.ownedGames.filter(id=>{const g=gameById(id);return g&&g.price>0;}))];
+  if(Array.isArray(s.ownedItems))b.ownedItems=[...new Set(s.ownedItems.filter(id=>itemById(id)))];
+  if(Array.isArray(s.usedCodes))b.usedCodes=[...new Set(s.usedCodes.filter(c=>c in CODES))];
+  if(typeof s.username==="string"&&s.username)b.username=s.username.slice(0,40);
+  const eq=(s.equipped&&typeof s.equipped==="object")?s.equipped:{};
+  if(eq.hat&&b.ownedItems.includes(eq.hat)&&(itemById(eq.hat)||{}).cat==="hat")b.equipped.hat=eq.hat;
+  if(eq.outfit&&b.ownedItems.includes(eq.outfit)&&(itemById(eq.outfit)||{}).cat==="outfit")b.equipped.outfit=eq.outfit;
+  if(Array.isArray(eq.acc))b.equipped.acc=[...new Set(eq.acc.filter(id=>b.ownedItems.includes(id)&&(itemById(id)||{}).cat==="acc"))];
+  return b;
+}
+function derivedMoney(b){
+  /* マニーはコード交換でだけ増え、購入でだけ減るので残高は内訳から計算できる。
+     両端末で同時に買っても二重に使えないよう、競合マージ時はこれで残高を決める。 */
+  let m=0;
+  b.usedCodes.forEach(c=>{m+=CODES[c]||0;});
+  b.ownedGames.forEach(id=>{const g=gameById(id);if(g)m-=g.price;});
+  b.ownedItems.forEach(id=>{const i=itemById(id);if(i)m-=i.price;});
+  return Math.max(0,m);
+}
+function mergeBlox(remoteB,localB,localNewer){
+  const r=sanitizeBlox(remoteB),l=sanitizeBlox(localB);
+  const merged={
+    money:0,
+    ownedGames:[...new Set([...r.ownedGames,...l.ownedGames])],
+    ownedItems:[...new Set([...r.ownedItems,...l.ownedItems])],
+    usedCodes:[...new Set([...r.usedCodes,...l.usedCodes])],
+    equipped:(localNewer?l:r).equipped,
+    username:(localNewer?l:r).username
+  };
+  merged.money=derivedMoney(merged);
+  return sanitizeBlox(merged);
+}
+function ensureProfileId(){
+  let id=lsGet(PROFILE_ID_KEY);
+  if(!id){
+    id="u"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    lsSet(PROFILE_ID_KEY,id);
+  }
+  if(!lsGet(PROFILE_JOINED_KEY))lsSet(PROFILE_JOINED_KEY,String(Date.now()));
+  return id;
+}
+function accountSnap(ts){
+  let br3d=null;
+  try{br3d=JSON.parse(lsGet(PROFILE_SAVE_KEY)||"null");}catch(e){}
+  return{v:1,ts:ts,blox:JSON.parse(JSON.stringify(state)),
+    profileId:syncMeta.profileId||lsGet(PROFILE_ID_KEY)||"",
+    profileJoined:lsGet(PROFILE_JOINED_KEY)||"",
+    br3d:(br3d&&typeof br3d==="object")?br3d:null};
+}
+function mergeSnap(remote,local){
+  const localNewer=(syncMeta.dirtyTs||0)>(remote.ts||0);
+  return{v:1,ts:local.ts,
+    blox:mergeBlox(remote.blox,local.blox,localNewer),
+    profileId:remote.profileId||local.profileId||"",
+    profileJoined:remote.profileJoined||local.profileJoined||"",
+    br3d:localNewer?(local.br3d||remote.br3d||null):(remote.br3d||local.br3d||null)};
+}
+function reloadProfileFrame(){
+  const f=$("profileFrame");
+  if(!f.getAttribute("src"))return;
+  profileLoaded=false;
+  const l=$("profileLoading");if(l)l.style.display="";
+  f.src=f.getAttribute("data-src").replace("view=avatar","view="+profileView);
+}
+function applySnap(snap,fromLink){
+  syncApplying=true;
+  state=sanitizeBlox(snap.blox);
+  try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
+  if(snap.profileId)lsSet(PROFILE_ID_KEY,snap.profileId);
+  if(snap.profileJoined)lsSet(PROFILE_JOINED_KEY,String(snap.profileJoined));
+  if(snap.br3d&&typeof snap.br3d==="object")lsSet(PROFILE_SAVE_KEY,JSON.stringify(snap.br3d));
+  else if(fromLink){lsRemove(PROFILE_SAVE_KEY);lsRemove("burorai-profile-hash");}
+  syncMeta.ts=snap.ts||Date.now();
+  if(snap.profileId)syncMeta.profileId=snap.profileId;
+  syncMeta.dirty=false;
+  saveSyncMeta();
+  syncApplying=false;
+  renderAll();renderSync();reloadProfileFrame();
+}
+async function syncDbGet(path){
+  const r=await fetch(SYNC_DB+path+".json");
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  return r.json();
+}
+async function syncDbPut(path,body){
+  const r=await fetch(SYNC_DB+path+".json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  return r;
+}
+async function fetchSnap(code){
+  const room=await syncDbGet("/centi/rooms/"+code);
+  if(!room||!room.meta)return null;
+  let best=null;
+  Object.values(room.seen||{}).forEach(ev=>{
+    if(ev&&ev.kind==="blox-account"&&ev.snap&&(!best||ev.ts>best.ts))best=ev;
+  });
+  if(!best)return null;
+  try{return JSON.parse(best.snap);}catch(e){return null;}
+}
+async function pushSnap(code,snap){
+  const from=String(snap.profileId||"blox").slice(0,40);
+  const key="ev"+from+"_"+snap.ts+"_"+Math.random().toString(36).slice(2,8);
+  await syncDbPut("/centi/rooms/"+code+"/seen/"+key,
+    {from:from,upTo:0,ts:snap.ts,kind:"blox-account",snap:JSON.stringify(snap)});
+}
+function genSyncCode(){
+  const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const arr=new Uint32Array(16);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(arr);
+  else for(let i=0;i<16;i++)arr[i]=Math.floor(Math.random()*1e9);
+  let s="";arr.forEach(n=>{s+=a[n%a.length];});
+  return s;
+}
+function groupCode(code){return code.replace(/(.{4})(?=.)/g,"$1-");}
+function normalizeSyncCode(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+function syncTimeText(){
+  if(!syncMeta.ts)return"";
+  const d=new Date(syncMeta.ts);
+  return "最終同期: "+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "
+    +String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function renderSync(){
+  const body=$("syncBody");if(!body)return;
+  if(syncMeta.code){
+    body.innerHTML=
+      "<p>✅ 同期中だよ。マニー・購入・装備・プロフィールが他の端末と自動で同期されるよ📱💻</p>"
+      +'<div class="sync-code">'+groupCode(syncMeta.code)+"</div>"
+      +'<div class="sync-warn">⚠️ このコードはアカウントの鍵と同じ！！知っている人はこのアカウントに入れるから、知らない人に教えないでね🛡️</div>'
+      +'<div class="sync-row"><button class="primary" id="syncCopy">コードをコピー📋</button>'
+      +'<button class="secondary" id="syncNow">今すぐ同期🔄</button></div>'
+      +'<div class="sync-row"><button class="secondary" id="syncUnlink">この端末の同期を解除</button></div>'
+      +'<div class="sync-status">'+escHtml(syncLastMsg)+(syncLastMsg?"<br>":"")+escHtml(syncTimeText())+"</div>";
+    $("syncCopy").onclick=()=>{
+      if(navigator.clipboard)navigator.clipboard.writeText(syncMeta.code).catch(()=>{});
+      toast("📋 同期コードをコピーした！");
+    };
+    $("syncNow").onclick=()=>pullSync(true);
+    $("syncUnlink").onclick=()=>{
+      openSyncConfirm("同期を解除する？",
+        "この端末の同期を解除するよ。マニーや購入はこの端末に残るけど、他の端末とは同期されなくなるよ。",
+        "解除する",()=>{
+          syncMeta={code:"",ts:0,profileId:"",dirty:false,dirtyTs:0};
+          saveSyncMeta();syncLastMsg="";renderSync();
+          toast("🔄 同期を解除したよ");
+        });
+    };
+  }else{
+    body.innerHTML=
+      "<p>同期コードを作ると、スマホとPCなど別の端末でも同じマニー・購入・装備・プロフィール（フレンド含む）が使えるよ📱💻</p>"
+      +'<div class="sync-row"><button class="primary" id="syncCreate">同期コードを作る🔄</button></div>'
+      +'<p style="margin-top:14px">すでにコードがある端末はこっち👇</p>'
+      +'<div class="code-row"><input id="syncInput" type="text" placeholder="同期コードを入力" autocomplete="off" autocapitalize="characters">'
+      +'<button id="syncLink" style="background:#0074bd">同期する</button></div>'
+      +'<div class="msg" id="syncMsg"></div>'
+      +'<div class="sync-warn">⚠️ 同期コードはアカウントの鍵と同じ！！知っている人はアカウントに入れるから、知らない人に教えないでね🛡️</div>';
+    $("syncCreate").onclick=createSync;
+    $("syncLink").onclick=()=>linkSync($("syncInput").value);
+    $("syncInput").addEventListener("keydown",e=>{if(e.key==="Enter")linkSync($("syncInput").value);});
+  }
+}
+let syncConfirmAction=null;
+function openSyncConfirm(title,text,okLabel,action){
+  $("syncConfirmTitle").textContent=title;
+  $("syncConfirmText").textContent=text;
+  $("syncConfirmOk").textContent=okLabel;
+  syncConfirmAction=action;
+  $("syncConfirmOverlay").classList.add("open");
+}
+function closeSyncConfirm(){$("syncConfirmOverlay").classList.remove("open");syncConfirmAction=null;}
+$("syncConfirmCancel").onclick=closeSyncConfirm;
+$("syncConfirmOk").onclick=()=>{const a=syncConfirmAction;closeSyncConfirm();if(a)a();};
+$("syncConfirmOverlay").addEventListener("click",e=>{if(e.target===$("syncConfirmOverlay"))closeSyncConfirm();});
+function syncError(text){
+  const msg=$("syncMsg");
+  if(msg){msg.className="msg ng";msg.textContent=text;}
+  else toast(text);
+}
+async function createSync(){
+  if(syncBusy)return;
+  ensureProfileId();
+  syncBusy=true;
+  try{
+    let code="";
+    for(let i=0;i<5&&!code;i++){
+      const cand=genSyncCode();
+      try{
+        await syncDbPut("/centi/rooms/"+cand+"/meta",
+          {createdAt:Date.now(),createdBy:String(lsGet(PROFILE_ID_KEY)||"blox").slice(0,40),account:true,blox:true});
+        code=cand;
+      }catch(e){
+        if(!/HTTP 40[13]/.test(String(e&&e.message)))throw e;
+      }
+    }
+    if(!code)throw new Error("code collision");
+    syncMeta={code:code,ts:0,profileId:lsGet(PROFILE_ID_KEY)||"",dirty:true,dirtyTs:Date.now()};
+    saveSyncMeta();
+    syncBusy=false;
+    await pushSync();
+    renderSync();
+    toast("🎉 同期コードを作った！他の端末で入力してね🔄");
+  }catch(e){
+    syncBusy=false;
+    syncError("❌ 同期コードを作れなかった。ネットにつながっているか確認してね。");
+  }
+}
+async function linkSync(raw){
+  const code=normalizeSyncCode(raw);
+  if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{16}$/.test(code)){
+    syncError("❌ 同期コードは16文字だよ。入力ミスがないか確認してね。");return;
+  }
+  if(syncBusy)return;
+  syncBusy=true;
+  let snap=null;
+  try{snap=await fetchSnap(code);}catch(e){
+    syncBusy=false;
+    syncError("❌ 同期できなかった。ネットにつながっているか確認してね。");return;
+  }
+  syncBusy=false;
+  if(!snap){
+    syncError("❌ そのコードのアカウントが見つからなかった。コードが合っているか確認してね。");return;
+  }
+  const b=sanitizeBlox(snap.blox);
+  let profName="";
+  try{profName=(snap.br3d&&snap.br3d.stats&&snap.br3d.stats.profile&&snap.br3d.stats.profile.name)||"";}catch(e){}
+  openSyncConfirm("このアカウントで同期する？",
+    "同期先のアカウント: マニー "+fmt(b.money)+"／購入済みゲーム "+b.ownedGames.length+"個／アイテム "+b.ownedItems.length+"個"
+    +(profName?"／プロフィール「"+profName+"」":"")
+    +"。⚠️ この端末のマニー・購入・装備・プロフィールは、同期先の内容に上書きされるよ。元には戻せないよ。",
+    "上書きして同期する",()=>{
+      syncMeta.code=code;
+      syncMeta.profileId=snap.profileId||"";
+      saveSyncMeta();
+      applySnap(snap,true);
+      syncLastMsg="同期できたよ🎉";
+      renderSync();
+      toast("🎉 同期できた！同じアカウントになったよ🔄");
+    });
+}
+function queueSyncPush(){
+  if(!syncMeta.code||syncApplying)return;
+  clearTimeout(syncPushTimer);
+  syncPushTimer=setTimeout(()=>pushSync(),1200);
+}
+function onBloxStateSaved(){
+  if(syncApplying||!syncMeta.code)return;
+  syncMeta.dirty=true;syncMeta.dirtyTs=Date.now();saveSyncMeta();
+  queueSyncPush();
+}
+window.addEventListener("storage",e=>{
+  if(syncApplying||!syncMeta.code)return;
+  if(e.key===PROFILE_SAVE_KEY||e.key===PROFILE_ID_KEY||e.key===PROFILE_JOINED_KEY){
+    syncMeta.dirty=true;syncMeta.dirtyTs=Date.now();saveSyncMeta();
+    queueSyncPush();
+  }
+});
+async function pushSync(){
+  if(!syncMeta.code||syncApplying)return;
+  if(syncBusy){queueSyncPush();return;}
+  syncBusy=true;
+  try{
+    const remote=await fetchSnap(syncMeta.code);
+    if(remote&&(remote.ts||0)>syncMeta.ts){
+      /* 他の端末が先に更新していたらマージしてから送る（マニーの二重使用防止） */
+      const merged=mergeSnap(remote,accountSnap(Math.max(Date.now(),(remote.ts||0)+1)));
+      applySnap(merged,false);
+      await pushSnap(syncMeta.code,merged);
+      syncMeta.ts=merged.ts;syncMeta.dirty=false;saveSyncMeta();
+    }else{
+      const snap=accountSnap(Math.max(Date.now(),syncMeta.ts+1));
+      await pushSnap(syncMeta.code,snap);
+      syncMeta.ts=snap.ts;
+      if(snap.profileId)syncMeta.profileId=snap.profileId;
+      syncMeta.dirty=false;saveSyncMeta();
+    }
+    syncLastMsg="同期したよ✅";
+  }catch(e){
+    syncMeta.dirty=true;saveSyncMeta();
+    syncLastMsg="同期できなかった💦 あとで自動で再試行するよ";
+  }
+  syncBusy=false;
+  renderSync();
+}
+async function pullSync(manual){
+  if(!syncMeta.code||syncApplying)return;
+  if(syncBusy){if(manual)toast("🔄 同期中だよ…");return;}
+  syncBusy=true;
+  try{
+    const remote=await fetchSnap(syncMeta.code);
+    if(remote&&(remote.ts||0)>syncMeta.ts){
+      if(syncMeta.dirty){
+        const merged=mergeSnap(remote,accountSnap(Math.max(Date.now(),(remote.ts||0)+1)));
+        applySnap(merged,false);
+        await pushSnap(syncMeta.code,merged);
+        syncMeta.ts=merged.ts;syncMeta.dirty=false;saveSyncMeta();
+      }else{
+        applySnap(remote,false);
+      }
+      syncLastMsg="最新の状態に同期したよ✅";
+      if(manual)toast("🔄 最新の状態に同期したよ！");
+    }else if(syncMeta.dirty){
+      syncBusy=false;
+      await pushSync();
+      return;
+    }else{
+      syncLastMsg="すでに最新だよ✅";
+      if(manual)toast("✅ すでに最新の状態だよ");
+    }
+  }catch(e){
+    syncLastMsg="同期できなかった💦 ネットを確認してね";
+    if(manual)toast("❌ 同期できなかった。ネットを確認してね");
+  }
+  syncBusy=false;
+  renderSync();
+}
+
 /* ================= ナビ ================= */
 function showPage(name){
   const isProfile=(name==="avatar"||name==="friends");
@@ -585,6 +979,10 @@ document.querySelectorAll("#shopTabs button").forEach(b=>{
 });
 showPage("home");
 renderAll();
+renderSync();
+if(syncMeta.code)pullSync(false);
+setInterval(()=>{if(!document.hidden)pullSync(false);},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pullSync(false);});
 
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
