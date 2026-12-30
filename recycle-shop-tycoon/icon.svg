@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="90" fill="#14532d"/>
+<text x="256" y="150" font-size="130" text-anchor="middle">♻️</text>
+<rect x="86" y="210" width="340" height="242" rx="24" fill="#fef9c3" stroke="#052e16" stroke-width="10"/>
+<path d="M70 210 L442 210 L420 272 L92 272 Z" fill="#22c55e" stroke="#052e16" stroke-width="8"/>
+<rect x="216" y="340" width="80" height="112" rx="12" fill="#92400e" stroke="#052e16" stroke-width="8"/>
+<circle cx="402" cy="414" r="46" fill="#fbbf24" stroke="#92400e" stroke-width="8"/>
+<text x="402" y="438" font-size="62" font-weight="bold" text-anchor="middle" fill="#92400e">¥</text>
+</svg>

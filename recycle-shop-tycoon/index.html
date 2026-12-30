@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>リサイクルショップタイクーン</title>
+<meta name="description" content="あなたのお店で商品を買い取り、値段を付けて、棚に並べて売るリサイクルショップ経営タイクーンです。お店は無限に拡張することができます。">
+<meta name="theme-color" content="#15803d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#14532d;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:700}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+#topbar{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;display:flex;gap:8px;align-items:stretch;z-index:20;pointer-events:none}
+.chip{background:#052e16d9;border:2px solid #22c55e;border-radius:14px;padding:6px 12px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;box-shadow:0 3px 10px #0008}
+#shopNameChip{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#moneyChip{color:#fde68a}
+#repChip{color:#fbcfe8}
+.spacer{flex:1}
+#sideBtns{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 64px);display:flex;flex-direction:column;gap:10px;z-index:20}
+.bigBtn{background:linear-gradient(160deg,#22c55e,#15803d);color:#fff;font-size:16px;padding:14px 16px;border:2px solid #bbf7d0;box-shadow:0 4px 14px #0009;position:relative}
+.bigBtn.blue{background:linear-gradient(160deg,#0ea5e9,#0369a1);border-color:#bae6fd}
+.badge{position:absolute;top:-8px;right:-8px;background:#ef4444;color:#fff;border-radius:999px;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid #fff}
+#alert{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);z-index:40;background:#7f1d1dee;border:3px solid #fca5a5;border-radius:16px;padding:10px 14px;display:none;align-items:center;gap:12px;font-weight:800;box-shadow:0 6px 20px #000a;max-width:94vw}
+#alert button{background:#ef4444;color:#fff;font-size:16px;padding:10px 18px;border:2px solid #fff}
+#toast{position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:35;background:#052e16e6;border:2px solid #4ade80;border-radius:14px;padding:10px 18px;font-weight:800;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 16px #000a}
+#hint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 10px);left:50%;transform:translateX(-50%);z-index:15;background:#0009;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
+#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 52px);width:118px;height:118px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;z-index:18;display:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:#ffffffaa;transform:translate(-50%,-50%)}
+@media(pointer:coarse){#joy{display:block}#hint{display:none}}
+.chip{white-space:nowrap}
+@media(max-width:560px){.chip{font-size:13px;padding:5px 9px}#shopNameChip{max-width:32vw}.bigBtn{font-size:14px;padding:12px 13px}}
+.overlay{position:fixed;inset:0;z-index:50;background:#052e16cc;display:none;align-items:center;justify-content:center;padding:14px}
+.panel{background:linear-gradient(165deg,#166534,#14532d);border:3px solid #4ade80;border-radius:22px;max-width:640px;width:100%;max-height:92dvh;overflow-y:auto;padding:20px;box-shadow:0 12px 40px #000c}
+.panel h1{margin:0 0 6px;font-size:30px;text-align:center}
+.panel h2{margin:0 0 10px;font-size:23px}
+.panel .sub{text-align:center;opacity:.92;font-weight:700;margin:0 0 16px;line-height:1.6}
+#shopNameInput{width:100%;font-size:19px;font-weight:800;padding:13px;border-radius:13px;border:3px solid #4ade80;text-align:center;margin-bottom:16px;color:#052e16}
+.cornerGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:16px}
+.cornerPick{background:#052e16;border:3px solid #22c55e;color:#fff;padding:14px 6px;font-size:16px;line-height:1.5}
+.cornerPick.sel{background:#f59e0b;border-color:#fff;color:#451a03}
+.cornerPick .em{font-size:34px;display:block}
+.primary{width:100%;background:linear-gradient(160deg,#f59e0b,#d97706);color:#fff;font-size:20px;padding:16px;border:3px solid #fde68a}
+.ghost{width:100%;background:transparent;color:#bbf7d0;font-size:15px;padding:12px;border:2px solid #22c55e;margin-top:10px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tab{flex:1;background:#052e16;color:#bbf7d0;padding:11px 4px;font-size:15px;border:2px solid #22c55e;min-width:70px}
+.tab.sel{background:#f59e0b;color:#451a03;border-color:#fde68a}
+.row{background:#052e16;border:2px solid #22c55e;border-radius:15px;padding:12px;margin-bottom:10px}
+.row .ttl{font-weight:900;font-size:17px}
+.row .desc{opacity:.9;font-size:14px;line-height:1.55;margin-top:3px}
+.row .foot{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.price{color:#fde68a;font-weight:900;font-size:17px}
+.buyBtn{background:linear-gradient(160deg,#22c55e,#15803d);color:#fff;padding:11px 18px;font-size:15px;border:2px solid #bbf7d0;margin-left:auto}
+.ownedTag{color:#4ade80;font-weight:900;margin-left:auto}
+input[type=number]{font-size:17px;font-weight:800;padding:9px;border-radius:10px;border:2px solid #4ade80;width:130px;color:#052e16}
+input[type=range]{width:100%;accent-color:#f59e0b;height:36px}
+.stars{color:#fbbf24;letter-spacing:2px}
+.negItem{text-align:center;font-size:19px;font-weight:900;line-height:1.7}
+.negItem .em{font-size:56px;display:block}
+.speech{background:#fff;color:#1f2937;border-radius:16px;padding:13px 16px;font-weight:800;font-size:17px;margin:14px 0;line-height:1.6;position:relative}
+.choiceBtn{width:100%;text-align:left;background:#052e16;color:#fff;border:2px solid #4ade80;padding:15px;font-size:16px;margin-bottom:10px;line-height:1.5}
+.closeX{float:right;background:#ef4444;color:#fff;width:40px;height:40px;border-radius:50%;font-size:19px;border:2px solid #fff}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.statBox{background:#052e16;border:2px solid #22c55e;border-radius:15px;padding:13px;text-align:center}
+.statBox .v{font-size:23px;font-weight:900;color:#fde68a}
+.statBox .k{font-size:13px;font-weight:700;opacity:.9}
+.empty{text-align:center;font-weight:800;opacity:.9;padding:22px 6px;line-height:1.7}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="topbar">
+  <div class="chip" id="shopNameChip">♻️ あなたのお店</div>
+  <div class="chip" id="moneyChip">💴 0円</div>
+  <div class="spacer"></div>
+  <div class="chip" id="repChip">⭐ 評判 50</div>
+</div>
+
+<div id="sideBtns">
+  <button class="bigBtn" id="appraiseBtn">🔍 今すぐ査定する<span class="badge" id="appraiseBadge" style="display:none">0</span></button>
+  <button class="bigBtn blue" id="manageBtn">📱 経営画面</button>
+</div>
+
+<div id="alert"><span id="alertText">📹 監視カメラが反応しました！</span><button id="catchBtn">🏃 捕まえる！</button></div>
+<div id="toast"></div>
+<div id="hint">🚶 WASD／矢印キーで移動　🖱️ ドラッグでカメラ回転</div>
+<div id="joy"><div id="joyKnob"></div></div>
+
+<!-- スタート画面 -->
+<div class="overlay" id="startOverlay">
+  <div class="panel">
+    <h1>♻️ リサイクルショップ<br>タイクーン</h1>
+    <p class="sub">あなたのお店へようこそ！<br>商品を買い取り、値段を付けて、棚に並べて売ってください。<br>お店は無限に拡張することができます！</p>
+    <input id="shopNameInput" maxlength="16" placeholder="あなたのお店の名前を入力してください">
+    <p class="sub" style="margin-bottom:10px">👇 最初のコーナーを1つ選択してください</p>
+    <div class="cornerGrid" id="cornerGrid"></div>
+    <button class="primary" id="startBtn">🏪 お店を開く！</button>
+  </div>
+</div>
+
+<!-- 経営画面 -->
+<div class="overlay" id="manageOverlay">
+  <div class="panel">
+    <button class="closeX" data-close="manageOverlay">✕</button>
+    <h2>📱 経営画面</h2>
+    <div class="tabs" id="manageTabs">
+      <button class="tab sel" data-tab="stock">📦 在庫と棚</button>
+      <button class="tab" data-tab="expand">🧱 拡張</button>
+      <button class="tab" data-tab="staff">🧑‍🤝‍🧑 スタッフ</button>
+      <button class="tab" data-tab="record">📊 記録</button>
+    </div>
+    <div id="manageBody"></div>
+  </div>
+</div>
+
+<!-- 査定・交渉 -->
+<div class="overlay" id="negOverlay">
+  <div class="panel">
+    <h2>🔍 査定コーナー</h2>
+    <div class="negItem" id="negItem"></div>
+    <div class="speech" id="negSpeech"></div>
+    <div style="font-weight:900;font-size:18px;text-align:center">あなたの提示価格：<span class="price" id="offerText">0円</span></div>
+    <input type="range" id="offerRange" min="5" max="130" value="60">
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button class="buyBtn" data-offer="40" style="margin:0">相場の40%</button>
+      <button class="buyBtn" data-offer="60" style="margin:0">相場の60%</button>
+      <button class="buyBtn" data-offer="80" style="margin:0">相場の80%</button>
+    </div>
+    <button class="primary" id="offerBtn" style="margin-top:14px">💴 この価格で提示する</button>
+    <button class="ghost" id="rejectBtn">買い取らない</button>
+  </div>
+</div>
+
+<!-- クレーマー対応 -->
+<div class="overlay" id="claimOverlay">
+  <div class="panel">
+    <h2>😤 クレーム対応</h2>
+    <div class="speech" id="claimSpeech"></div>
+    <div id="claimChoices"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $ = id => document.getElementById(id);
+const yen = n => Math.round(n).toLocaleString('ja-JP') + '円';
+const rnd = (a,b) => a + Math.random()*(b-a);
+const irnd = (a,b) => Math.floor(rnd(a,b+1));
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const round100 = n => Math.max(100, Math.round(n/100)*100);
+
+/* ================= データ ================= */
+const CORNERS = [
+ {id:'game',    name:'ゲーム',     emoji:'🎮', color:0x7c3aed, items:[['ゲーム機',18000],['携帯ゲーム機',12000],['レトロゲームソフト',6000],['限定版ソフト',15000],['コントローラー',3500],['ゲーミングキーボード',8000]]},
+ {id:'gadget',  name:'ガジェット', emoji:'📱', color:0x0ea5e9, items:[['スマートフォン',45000],['タブレット',30000],['ノートパソコン',60000],['ワイヤレスイヤホン',9000],['スマートウォッチ',20000],['デジタルカメラ',35000]]},
+ {id:'hobby',   name:'ホビー',     emoji:'🧸', color:0xec4899, items:[['フィギュア',9000],['プラモデル',4500],['トレーディングカード',12000],['ぬいぐるみ',2500],['ボードゲーム',5000],['ラジコンカー',11000]]},
+ {id:'clothes', name:'衣類',       emoji:'👕', color:0xf59e0b, items:[['ブランドジャケット',12000],['スニーカー',9000],['ワンピース',7000],['バッグ',15000],['帽子',2500],['Tシャツ',2000]]},
+ {id:'books',   name:'書籍',       emoji:'📚', color:0x65a30d, items:[['マンガ全巻セット',8000],['小説',1200],['図鑑',3500],['写真集',4000],['参考書',2500],['画集',6000]]},
+ {id:'cd',      name:'CD・DVD',    emoji:'💿', color:0x06b6d4, items:[['CDアルバム',1800],['DVD映画',2500],['Blu-ray BOX',12000],['レコード盤',7000],['ライブDVD',6000],['ゲームサントラ',3500]]},
+ {id:'music',   name:'楽器',       emoji:'🎸', color:0xdc2626, items:[['ギター',28000],['電子キーボード',22000],['バイオリン',40000],['ドラムセット',50000],['ウクレレ',8000],['トランペット',30000]]},
+ {id:'furniture',name:'家具・家電',emoji:'🛋️', color:0xb45309, items:[['ソファ',35000],['テレビ',40000],['冷蔵庫',45000],['洗濯機',38000],['机',12000],['電子レンジ',9000]]},
+ {id:'sports',  name:'スポーツ',   emoji:'⚽', color:0x16a34a, items:[['野球グローブ',8000],['テニスラケット',10000],['スノーボード',18000],['サッカーボール',3000],['バドミントンラケット',7000],['キャンプテント',15000]]},
+ {id:'bike',    name:'自転車',     emoji:'🚲', color:0x2563eb, items:[['自転車',25000],['電動自転車',60000],['子供用自転車',12000],['折りたたみ自転車',20000],['ロードバイク',80000],['三輪車',6000]]},
+];
+const cornerById = id => CORNERS.find(c=>c.id===id);
+/* 商品の☆は状態評価（レア度ではない）。相場は状態で変わる */
+const COND_MUL = {1:.35, 2:.55, 3:.75, 4:.9, 5:1};
+const COND_LABEL = {1:'ジャンク品',2:'傷が多い',3:'普通の状態',4:'きれいな状態',5:'ほぼ新品'};
+const STAFF = [
+ {id:'appraiser', name:'査定スタッフ', emoji:'🔍', base:60000, needCorners:2, desc:'売りに来たお客様と自動で交渉して、商品を買い取ります。レベルが上がると速く安く買い取ります。'},
+ {id:'stocker',   name:'品出しスタッフ', emoji:'📦', base:50000, needCorners:3, desc:'在庫の商品に自動で値段を付けて、棚に並べます。'},
+ {id:'clerk',     name:'接客スタッフ', emoji:'🙋', base:70000, needCorners:4, desc:'お客様が商品を買いやすくなります。万引き犯を捕まえる手伝いもします。'},
+];
+const SAVE_KEY = 'recycle-shop-tycoon-v1';
+const START_MONEY = 100000;
+
+let S = null; // セーブ状態
+function newState(shopName, cornerId){
+  return { v:1, shopName, money:START_MONEY, rep:50,
+    corners:[cornerId], shelfLv:{}, storeLv:0,
+    items:[], nextItemId:1,
+    staff:{appraiser:0, stocker:0, clerk:0},
+    stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0} };
+}
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function loadSave(){
+  try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(s && s.v===1 && Array.isArray(s.corners) && s.corners.length) return s;
+  }catch(e){}
+  return null;
+}
+const shelfCap = cid => 6 + (S.shelfLv[cid]||0)*4;
+const shelfItems = cid => S.items.filter(i=>i.onShelf && i.corner===cid);
+const cornerCost = () => 30000 * S.corners.length;             // 2つ目3万、3つ目6万…
+const shelfCost = cid => 15000 * ((S.shelfLv[cid]||0)+1);     // 無限に買える
+const storeCost = () => 50000 * (S.storeLv+1);                // 無限に買える
+const staffCost = st => st.base * Math.max(1, S.staff[st.id]); // 雇用=base、強化はレベル比例
+
+/* ---------- ブロックスのアバター（読み取り専用） ----------
+   同一オリジン localStorage 'br3d-save' の stats.profile を読むだけ。
+   'br3d-save' を削除・上書きすることは絶対にしない（他ゲームと同じ方式）。 */
+function loadAvatarProfile(){
+  try{
+    const raw = localStorage.getItem('br3d-save');
+    if(!raw) return null;
+    const p = JSON.parse(raw)?.stats?.profile;
+    if(!p || typeof p!=='object' || Array.isArray(p)) return null;
+    const col=(v,d)=>Number.isFinite(v)?(Math.floor(v)&0xffffff):d;
+    const pickL=(v,list,d)=>list.includes(v)?v:d;
+    return {
+      name:(typeof p.name==='string'&&p.name.trim())?p.name.trim().slice(0,24):'店長',
+      skin:col(p.skin,0xf5cd30), shirt:col(p.shirt,0x16a34a), pants:col(p.pants,0x1e3a5f),
+      hair:pickL(p.hair,['spiky','messy','cap','flat','mohawk','long','bun','afro','twintail','ponytail','buzz','none'],'spiky'),
+      hairColor:col(p.hairColor,0x111827),
+      face:pickL(p.face,['smile','angry','cool','wink','surprised','cat','sleepy'],'smile'),
+      headphones:p.headphones===true,
+      accessories:Array.isArray(p.accessories)?p.accessories.filter(a=>typeof a==='string'):[],
+      body:pickL(p.body,['normal','macho','slim','chibi','robot','skeleton','zombie','golem','slime','alien'],'normal'),
+      outfit:pickL(p.outfit,['plain','hoodie','jacket','suit','armor','kimono','soccer','camo','stripe','pirate','ninja','school','hero'],'plain')
+    };
+  }catch(e){ return null; }
+}
+const PROFILE = loadAvatarProfile();
+
+/* ================= Three.js 基本 ================= */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 55, 130);
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 220);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x4a6741, 2.0));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+sun.position.set(-16,30,12); sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-30; sun.shadow.camera.right=30;
+sun.shadow.camera.top=30; sun.shadow.camera.bottom=-30;
+scene.add(sun);
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+function box(parent,w,h,d,color,x,y,z,opts={}){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+    new THREE.MeshStandardMaterial({color, roughness:.85,
+      transparent:!!opts.transparent, opacity:opts.opacity??1,
+      emissive:opts.emissive||0x000000, emissiveIntensity:opts.emissiveIntensity||0}));
+  m.position.set(x,y,z);
+  if(opts.rx)m.rotation.x=opts.rx; if(opts.ry)m.rotation.y=opts.ry; if(opts.rz)m.rotation.z=opts.rz;
+  m.castShadow=!opts.noShadow; m.receiveShadow=true;
+  parent.add(m); return m;
+}
+const ball=(p,r,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),
+  new THREE.MeshStandardMaterial({color:c,roughness:.8,transparent:!!o?.transparent,opacity:o?.opacity??1}));
+  m.position.set(x,y,z); m.castShadow=true; p.add(m); return m;};
+const cone=(p,r,h,c,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),
+  new THREE.MeshStandardMaterial({color:c,roughness:.85}));
+  m.position.set(x,y,z); if(o.rx)m.rotation.x=o.rx; if(o.rz)m.rotation.z=o.rz;
+  m.castShadow=true; p.add(m); return m;};
+const cyl=(p,r,h,c,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),
+  new THREE.MeshStandardMaterial({color:c,roughness:.85,transparent:!!o.transparent,opacity:o.opacity??1,
+  emissive:o.emissive||0,emissiveIntensity:o.emissiveIntensity||0}));
+  m.position.set(x,y,z); if(o.rx)m.rotation.x=o.rx; if(o.rz)m.rotation.z=o.rz;
+  m.castShadow=true; p.add(m); return m;};
+
+function textSprite(text, scale=1, bg='#052e16dd', fg='#ffffff'){
+  const c=document.createElement('canvas'); c.width=512; c.height=128;
+  const x=c.getContext('2d');
+  x.fillStyle=bg; x.beginPath(); x.roundRect(6,14,500,100,26); x.fill();
+  x.strokeStyle='#4ade80'; x.lineWidth=6; x.stroke();
+  x.textAlign='center'; x.textBaseline='middle';
+  let fs=54; x.font='bold '+fs+'px system-ui';
+  while(fs>20 && x.measureText(text).width>460){ fs-=3; x.font='bold '+fs+'px system-ui'; }
+  x.fillStyle=fg; x.fillText(text,256,66);
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  spr.scale.set(3.6*scale,.9*scale,1);
+  return spr;
+}
+let floaters=[];
+function floater(pos,text,color='#fde68a'){
+  const c=document.createElement('canvas'); c.width=384; c.height=110;
+  const x=c.getContext('2d');
+  x.font='900 54px system-ui'; x.textAlign='center'; x.textBaseline='middle';
+  x.lineWidth=10; x.strokeStyle='#000000aa'; x.strokeText(text,192,55);
+  x.fillStyle=color; x.fillText(text,192,55);
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  spr.scale.set(3,.86,1); spr.position.set(pos.x,pos.y+3.4,pos.z);
+  scene.add(spr); floaters.push({spr,tex,life:1.4});
+}
+
+/* ================= キャラクター =================
+   店長はブロックスのアバター（PROFILE）を反映。正面は -z 方向。 */
+function addHair(m, prof){
+  const c=prof.hairColor, top=3.0;
+  switch(prof.hair){
+    case 'none': break;
+    case 'buzz': box(m,.88,.1,.88,c,0,top,0); break;
+    case 'flat': box(m,.9,.18,.9,c,0,top+.02,0); box(m,.9,.5,.12,c,0,2.78,.42); break;
+    case 'spiky':
+      box(m,.88,.16,.88,c,0,top,0);
+      for(const [x,z,rz,rx] of [[-.3,-.15,.5,-.3],[0,-.28,0,-.45],[.3,-.15,-.5,-.3],[-.18,.22,.3,.35],[.18,.22,-.3,.35],[0,.05,0,0]])
+        cone(m,.17,.55,c,x,top+.3,z,{rz,rx});
+      break;
+    case 'messy':
+      box(m,.94,.3,.94,c,0,top+.05,0,{rz:.07});
+      box(m,.2,.55,.2,c,-.46,2.72,-.25,{rz:.35});
+      box(m,.2,.45,.2,c,.46,2.78,-.2,{rz:-.3});
+      box(m,.9,.55,.14,c,0,2.72,.44); break;
+    case 'cap':
+      box(m,.92,.3,.92,c,0,top+.06,0); box(m,.8,.09,.55,c,0,2.92,-.62);
+      ball(m,.09,0xffffff,0,top+.24,0); break;
+    case 'mohawk':
+      for(let i=0;i<5;i++) box(m,.16,.62-Math.abs(i-2)*.09,.24,c,0,top+.28-Math.abs(i-2)*.04,-.36+i*.18);
+      break;
+    case 'long':
+      box(m,.92,.22,.92,c,0,top+.03,0); box(m,.92,1.7,.16,c,0,2.15,.44);
+      box(m,.16,1.15,.7,c,-.46,2.45,0); box(m,.16,1.15,.7,c,.46,2.45,0); break;
+    case 'bun': box(m,.9,.2,.9,c,0,top+.02,0); ball(m,.3,c,0,top+.32,.28); break;
+    case 'afro':
+      ball(m,.68,c,0,top+.28,0); ball(m,.45,c,-.45,top+.05,.1);
+      ball(m,.45,c,.45,top+.05,.1); ball(m,.42,c,0,top+.1,.42); break;
+    case 'twintail':
+      box(m,.9,.22,.9,c,0,top+.03,0);
+      box(m,.28,1.25,.3,c,-.62,2.35,.05,{rz:.18});
+      box(m,.28,1.25,.3,c,.62,2.35,.05,{rz:-.18});
+      ball(m,.13,0xf472b6,-.52,3.02,0); ball(m,.13,0xf472b6,.52,3.02,0); break;
+    case 'ponytail':
+      box(m,.9,.2,.9,c,0,top+.02,0);
+      box(m,.3,1.3,.32,c,0,2.45,.58,{rx:.22}); ball(m,.12,0x38bdf8,0,3.08,.42); break;
+  }
+}
+function addFace(m, prof){
+  const eye=0x202b3b, z=-.445;
+  const dot=(x,y,w=.15,h=.17)=>box(m,w,h,.05,eye,x,y,z,{noShadow:true});
+  const line=(x,y,w,rz=0)=>box(m,w,.06,.05,eye,x,y,z,{rz,noShadow:true});
+  const mouth=(y=2.32)=>{line(0,y,.24);line(-.14,y+.04,.1,.6);line(.14,y+.04,.1,-.6);};
+  switch(prof.face){
+    case 'angry':
+      line(-.19,2.78,.26,-.55); line(.19,2.78,.26,.55); dot(-.19,2.6); dot(.19,2.6);
+      line(0,2.3,.24); line(-.14,2.26,.1,-.6); line(.14,2.26,.1,.6); break;
+    case 'cool':
+      line(-.19,2.74,.26,-.25); line(.19,2.74,.26,.25);
+      dot(-.19,2.6,.16,.1); dot(.19,2.6,.16,.1); line(.05,2.32,.3,-.22); break;
+    case 'wink': dot(-.19,2.62); line(.19,2.62,.2); mouth(); break;
+    case 'surprised':
+      dot(-.19,2.62,.1,.14); dot(.19,2.62,.1,.14);
+      box(m,.16,.2,.05,0x7f1d1d,0,2.3,z,{noShadow:true}); break;
+    case 'cat':
+      line(-.19,2.64,.2,.45); line(.19,2.64,.2,-.45);
+      line(-.08,2.34,.14,-.5); line(.08,2.34,.14,.5); break;
+    case 'sleepy':
+      line(-.19,2.62,.2,.15); line(.19,2.62,.2,-.15);
+      box(m,.12,.12,.05,0x7f1d1d,0,2.3,z,{noShadow:true}); break;
+    default: dot(-.19,2.62); dot(.19,2.62); mouth();
+  }
+}
+function addAccessories(m, prof){
+  const gold=0xfbbf24, set=new Set(prof.accessories);
+  if(prof.headphones) set.add('headphones');
+  for(const a of set){
+    switch(a){
+      case 'cap':
+        box(m,.94,.3,.94,prof.shirt,0,3.08,0); box(m,.82,.09,.58,prof.shirt,0,2.94,-.66);
+        ball(m,.09,0xffffff,0,3.27,0); break;
+      case 'crown':
+        cyl(m,.42,.26,gold,0,3.32,0,{emissive:gold,emissiveIntensity:.25});
+        for(let i=0;i<6;i++){const t=i*Math.PI/3;
+          cone(m,.11,.34,gold,Math.cos(t)*.36,3.6,Math.sin(t)*.36,{emissive:gold,emissiveIntensity:.25});}
+        break;
+      case 'halo':
+        cyl(m,.44,.07,0xfde68a,0,3.62,0,{rx:.16,transparent:true,opacity:.9,emissive:0xfde68a,emissiveIntensity:.8});
+        break;
+      case 'catEars':
+        for(const s of [-1,1]){ cone(m,.2,.42,prof.hairColor,s*.3,3.18,0,{rz:-s*.18});
+          cone(m,.1,.24,0xf9a8d4,s*.3,3.14,-.1,{rz:-s*.18}); } break;
+      case 'bunnyEars':
+        for(const s of [-1,1]){ box(m,.2,.85,.1,0xffffff,s*.24,3.45,0,{rz:-s*.14});
+          box(m,.1,.6,.05,0xf9a8d4,s*.24,3.45,-.06,{rz:-s*.14,noShadow:true}); } break;
+      case 'glasses': case 'sunglasses': {
+        for(const s of [-1,1]){
+          box(m,.34,.3,.05,0x111827,s*.21,2.62,-.46,{noShadow:true});
+          if(a==='glasses') box(m,.26,.22,.06,0xbae6fd,s*.21,2.62,-.465,{transparent:true,opacity:.45,noShadow:true});
+        }
+        box(m,.14,.06,.05,0x111827,0,2.68,-.46,{noShadow:true}); break; }
+      case 'headphones':
+        box(m,.98,.14,.3,0x1f2937,0,3.12,0);
+        cyl(m,.24,.16,0x374151,-.52,2.58,0,{rz:Math.PI/2});
+        cyl(m,.24,.16,0x374151,.52,2.58,0,{rz:Math.PI/2});
+        cyl(m,.13,.18,0x38bdf8,-.53,2.58,0,{rz:Math.PI/2,emissive:0x38bdf8,emissiveIntensity:.4});
+        cyl(m,.13,.18,0x38bdf8,.53,2.58,0,{rz:Math.PI/2,emissive:0x38bdf8,emissiveIntensity:.4});
+        break;
+      case 'scarfRed': case 'scarfBlue': {
+        const c=a==='scarfRed'?0xdc2626:0x2563eb;
+        cyl(m,.52,.34,c,0,2.18,0); box(m,.34,.85,.1,c,.24,1.72,-.4,{rz:.08}); break; }
+      case 'wingsAngel': case 'wingsDevil': {
+        const c=a==='wingsAngel'?0xf8fafc:0x7f1d3a;
+        for(const s of [-1,1]){
+          box(m,1.25,.5,.1,c,s*.95,2.05,.42,{rz:s*.5,ry:-s*.25});
+          box(m,1.05,.42,.1,c,s*.9,1.68,.46,{rz:s*.28,ry:-s*.25});
+        } break; }
+      case 'capeRed': case 'capeBlack':
+        box(m,1.1,1.7,.09,a==='capeRed'?0xb91c1c:0x1f2937,0,1.3,.5,{rx:.12}); break;
+      case 'backpack': box(m,.85,1.05,.45,0x0ea5e9,0,1.5,.56); break;
+    }
+  }
+  if(prof.outfit==='hero') box(m,1.05,1.55,.09,0xdc2626,0,1.35,.48,{rx:.1});
+  if(prof.outfit==='armor'){
+    box(m,1.24,.95,.72,0xb6c2cf,0,1.68,0);
+    box(m,.5,.34,.5,0xb6c2cf,-.82,2.08,0); box(m,.5,.34,.5,0xb6c2cf,.82,2.08,0);
+  }
+  if(prof.outfit==='suit'){
+    box(m,.44,1.3,.05,0xffffff,0,1.45,-.335,{noShadow:true});
+    box(m,.16,.85,.06,0xdc2626,0,1.62,-.35,{noShadow:true});
+  }
+  if(prof.outfit==='hoodie'){
+    box(m,.8,.55,.3,prof.shirt,0,2.25,.42);
+    box(m,.62,.34,.06,prof.shirt,0,1.05,-.345,{noShadow:true});
+  }
+}
+/* ブロック人形を作る。prof があればアバター反映、無ければ色指定 */
+function makePerson(prof, colors){
+  const g=new THREE.Group();
+  const skin=prof?prof.skin:colors.skin, shirt=prof?prof.shirt:colors.shirt,
+        pants=prof?prof.pants:colors.pants;
+  const body=prof?prof.body:'normal';
+  const bulk = body==='macho'||body==='golem'?1.35 : body==='slim'?.78 : 1;
+  const legL=new THREE.Group(), legR=new THREE.Group();
+  legL.position.set(-.26*bulk,.95,0); legR.position.set(.26*bulk,.95,0);
+  box(legL,.42*bulk,.95,.5,pants,0,-.47,0); box(legR,.42*bulk,.95,.5,pants,0,-.47,0);
+  box(legL,.44*bulk,.18,.62,0x1f2937,0,-.9,-.05); box(legR,.44*bulk,.18,.62,0x1f2937,0,-.9,-.05);
+  g.add(legL,legR);
+  box(g,1.15*bulk,1.3,.62,shirt,0,1.45,0);
+  const armL=new THREE.Group(), armR=new THREE.Group();
+  armL.position.set(-.74*bulk,2.0,0); armR.position.set(.74*bulk,2.0,0);
+  box(armL,.36,1.15,.42,shirt,0,-.5,0); box(armR,.36,1.15,.42,shirt,0,-.5,0);
+  box(armL,.34,.3,.4,skin,0,-1.12,0); box(armR,.34,.3,.4,skin,0,-1.12,0);
+  g.add(armL,armR);
+  const headColor = body==='robot'?0x9ca3af : body==='skeleton'?0xf3f4f6 :
+                    body==='slime'?0x4ade80 : body==='alien'?0x86efac : skin;
+  box(g,.85,.85,.85,headColor,0,2.55,0);
+  if(prof){ addHair(g,prof); addFace(g,prof); addAccessories(g,prof); }
+  else{
+    const hairC=pick([0x111827,0x4a2c14,0x8a5a2b,0xd6c08a,0x6b7280]);
+    if(Math.random()<.85) box(g,.9,.22,.9,hairC,0,3.02,0);
+    box(g,.14,.16,.05,0x202b3b,-.19,2.62,-.445,{noShadow:true});
+    box(g,.14,.16,.05,0x202b3b,.19,2.62,-.445,{noShadow:true});
+    box(g,.24,.06,.05,0x202b3b,0,2.32,-.445,{noShadow:true});
+  }
+  if(body==='chibi') g.scale.setScalar(.78);
+  if(body==='slime'){ g.scale.set(1.1,.85,1.1); }
+  return {group:g, legL, legR, armL, armR, walkPhase:Math.random()*6};
+}
+function animateWalk(p, moving, dt, speed=1){
+  if(moving){
+    p.walkPhase += dt*9*speed;
+    const s=Math.sin(p.walkPhase)*.65;
+    p.legL.rotation.x=s; p.legR.rotation.x=-s;
+    p.armL.rotation.x=-s*.8; p.armR.rotation.x=s*.8;
+    p.group.position.y=Math.abs(Math.sin(p.walkPhase))*.09;
+  }else{
+    p.legL.rotation.x*=.8; p.legR.rotation.x*=.8;
+    p.armL.rotation.x*=.8; p.armR.rotation.x*=.8;
+    p.group.position.y*=.8;
+  }
+}
+
+/* ================= お店 ================= */
+const CORNER_POS = CORNERS.map((c,i)=>({ x:-14 + (i%5)*7, z: i<5 ? -8.6 : -2.2 }));
+const ENTRANCE = {x:0, z:13.5};
+const COUNTER = {x:8.5, z:5.5};          // 査定カウンター（客はここに並ぶ）
+const QUEUE_SPOTS = [0,1,2,3].map(i=>({x:COUNTER.x, z:COUNTER.z+1.8+i*1.7}));
+let storeGroup=null, shelfGroups={}, itemMeshes={};
+const bounds = ()=>({ x:16.5+Math.min(S?S.storeLv:0,6)*.8, zMin:-11.2, zMax:11.2 });
+
+function buildStore(){
+  if(storeGroup) scene.remove(storeGroup);
+  storeGroup=new THREE.Group(); scene.add(storeGroup);
+  shelfGroups={}; itemMeshes={};
+  const lv=S?S.storeLv:0;
+  const W=36+Math.min(lv,6)*1.6, D=25;
+  // 外の地面と駐車場
+  box(storeGroup,90,.1,70,0x5a9b4e,0,-.06,6,{noShadow:true});
+  box(storeGroup,16,.12,9,0x4b5563,0,0,16.5,{noShadow:true});
+  for(let i=-2;i<=2;i++) box(storeGroup,.18,.14,7,0xffffff,i*3.2,.01,16.5,{noShadow:true});
+  // 床（市松模様テクスチャ）
+  const fc=document.createElement('canvas'); fc.width=fc.height=128;
+  const fx=fc.getContext('2d');
+  fx.fillStyle='#f3f4f6'; fx.fillRect(0,0,128,128);
+  fx.fillStyle='#d9e6d0'; fx.fillRect(0,0,64,64); fx.fillRect(64,64,64,64);
+  const ftex=new THREE.CanvasTexture(fc);
+  ftex.wrapS=ftex.wrapT=THREE.RepeatWrapping; ftex.repeat.set(W/4,D/4);
+  ftex.colorSpace=THREE.SRGBColorSpace;
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(W,.12,D),
+    new THREE.MeshStandardMaterial({map:ftex,roughness:.9}));
+  floor.position.y=0; floor.receiveShadow=true; storeGroup.add(floor);
+  // 壁
+  const wallC=0xfde68a, trimC=0x15803d;
+  box(storeGroup,W,4.6,.5,wallC,0,2.3,-D/2);
+  box(storeGroup,W,.7,.6,trimC,0,4.9,-D/2);
+  box(storeGroup,.5,4.6,D,wallC,-W/2,2.3,0);
+  box(storeGroup,.5,4.6,D,wallC,W/2,2.3,0);
+  // 正面（入口の両側＋ガラス）
+  box(storeGroup,W/2-3,4.6,.5,wallC,-(W/4+1.5),2.3,D/2);
+  box(storeGroup,W/2-3,4.6,.5,wallC,(W/4+1.5),2.3,D/2);
+  box(storeGroup,6,1.4,.5,wallC,0,3.9,D/2);
+  for(const s of [-1,1])
+    box(storeGroup,W/2-4,2.6,.15,0xbae6fd,s*(W/4+1.5),1.7,D/2-.1,{transparent:true,opacity:.45,noShadow:true});
+  // 看板
+  const sign=textSprite('♻️ '+(S?S.shopName:'あなたのお店'),1.25,'#14532dee');
+  sign.material.depthTest=true;
+  sign.position.set(0,5.9,D/2+.4); storeGroup.add(sign);
+  box(storeGroup,W*.7,.35,.4,trimC,0,5.1,D/2+.2);
+  // 査定カウンター＆レジ
+  box(storeGroup,5,1.15,1.4,0x92400e,COUNTER.x,.58,COUNTER.z);
+  box(storeGroup,5.3,.16,1.7,0xf59e0b,COUNTER.x,1.22,COUNTER.z);
+  const cs=textSprite('🔍 査定コーナー',.95); cs.position.set(COUNTER.x,3.1,COUNTER.z);
+  storeGroup.add(cs);
+  box(storeGroup,.9,.8,.9,0x1f2937,COUNTER.x-1.6,1.7,COUNTER.z);
+  box(storeGroup,.7,.5,.1,0x4ade80,COUNTER.x-1.6,1.95,COUNTER.z-.46,{emissive:0x4ade80,emissiveIntensity:.5,noShadow:true});
+  // 監視カメラ
+  for(const [x,z] of [[-W/2+1,-D/2+1],[W/2-1,-D/2+1],[0,D/2-1]]){
+    box(storeGroup,.35,.35,.7,0x111827,x,4.2,z);
+    ball(storeGroup,.09,0xef4444,x,4.05,z,{transparent:true,opacity:.9});
+  }
+  // 店舗拡張の飾り（レベルごとに増える）
+  for(let i=0;i<Math.min(lv,8);i++){
+    const x=-W/2+2+i*((W-4)/7);
+    cyl(storeGroup,.42,.7,0xb45309,x,.35,D/2-1.6);
+    ball(storeGroup,.65,0x16a34a,x,1.25,D/2-1.6);
+  }
+  if(lv>=3){ // 金の像
+    cyl(storeGroup,.7,.5,0x92400e,-W/2+2.2,.25,4);
+    ball(storeGroup,.62,0xfbbf24,-W/2+2.2,1.35,4);
+    cone(storeGroup,.4,.9,0xfbbf24,-W/2+2.2,2.3,4);
+  }
+  // コーナーの棚
+  CORNERS.forEach((c,i)=>{
+    if(S && S.corners.includes(c.id)) buildShelf(c, CORNER_POS[i]);
+    else{
+      // 未解放の区画
+      const p=CORNER_POS[i];
+      box(storeGroup,5.6,.14,2.2,0x9ca3af,p.x,.07,p.z,{noShadow:true});
+      const t=textSprite('🚧 空き区画',.8,'#374151dd');
+      t.position.set(p.x,1.6,p.z); storeGroup.add(t);
+    }
+  });
+  refreshItemMeshes();
+}
+function buildShelf(corner, pos){
+  const g=new THREE.Group(); g.position.set(pos.x,0,pos.z);
+  const lv=S.shelfLv[corner.id]||0;
+  const units=1+Math.min(lv,3); // 棚拡張で棚ユニットが増える（見た目上限3）
+  for(let u=0;u<units;u++){
+    const ox=(u-(units-1)/2)*2.1;
+    box(g,1.9,3.1,.25,corner.color,ox,1.55,-.75);
+    for(let s=0;s<3;s++) box(g,2,.14,1.5,0xf3f4f6,ox,.55+s*1.05,0);
+    box(g,.16,3.1,1.5,corner.color,ox-.95,1.55,0);
+    box(g,.16,3.1,1.5,corner.color,ox+.95,1.55,0);
+  }
+  const sign=textSprite(corner.emoji+' '+corner.name+'コーナー'+(lv>0?' Lv'+(lv+1):''),1.05);
+  sign.position.set(0,3.85,0); g.add(sign);
+  storeGroup.add(g);
+  shelfGroups[corner.id]=g;
+}
+/* 棚の商品を3D表示（最大12個まで見せる） */
+function refreshItemMeshes(){
+  for(const id in itemMeshes){ const m=itemMeshes[id]; m.parent?.remove(m); }
+  itemMeshes={};
+  if(!S) return;
+  for(const cid of S.corners){
+    const g=shelfGroups[cid]; if(!g) continue;
+    const corner=cornerById(cid);
+    shelfItems(cid).slice(0,12).forEach((item,i)=>{
+      const lv=Math.min(S.shelfLv[cid]||0,3), units=1+lv;
+      const perUnit=4, u=Math.min(units-1, Math.floor(i/perUnit));
+      const ox=(u-(units-1)/2)*2.1;
+      const slot=i%perUnit, sx=ox-.48+(slot%2)*.96, sy=.95+Math.floor(slot/2)*1.05;
+      const m=new THREE.Group();
+      const hue=[0xef4444,0xf59e0b,0x22c55e,0x0ea5e9,0xa855f7,0xec4899][item.id%6];
+      box(m,.72,.62,.72,hue,0,0,0);
+      box(m,.76,.14,.76,0xffffff,0,.36,0);
+      const tag=textSprite(yen(item.sellPrice||0),.42,'#ffffffee','#b91c1c');
+      tag.position.set(0,.78,.2); m.add(tag);
+      m.position.set(sx,sy,0);
+      g.add(m); itemMeshes[item.id]=m;
+    });
+  }
+}
+
+/* ================= プレイヤー（店長） ================= */
+const player = makePerson(PROFILE, {skin:0xf5cd30, shirt:0x16a34a, pants:0x1e3a5f});
+player.group.position.set(0,0,3.5);
+scene.add(player.group);
+const nameTag=textSprite('👑 '+(PROFILE?PROFILE.name:'店長'),.8);
+nameTag.position.y=3.85; player.group.add(nameTag);
+let playerYaw=0, camYaw=0, camPitch=.55, camDist=11;
+const keys={}; let joyVec={x:0,y:0};
+addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; });
+addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+/* カメラドラッグ */
+let drag=null;
+renderer.domElement.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY}; });
+addEventListener('pointermove',e=>{
+  if(!drag) return;
+  camYaw -= (e.clientX-drag.x)*.006;
+  camPitch = clamp(camPitch+(e.clientY-drag.y)*.004,.12,1.1);
+  drag={x:e.clientX,y:e.clientY};
+});
+addEventListener('pointerup',()=>drag=null);
+renderer.domElement.addEventListener('wheel',e=>{
+  camDist=clamp(camDist+e.deltaY*.02,8,22);
+},{passive:true});
+/* ジョイスティック */
+const joy=$('joy'), knob=$('joyKnob'); let joyId=null;
+joy.addEventListener('pointerdown',e=>{ joyId=e.pointerId; joy.setPointerCapture(e.pointerId); joyMove(e); });
+joy.addEventListener('pointermove',e=>{ if(e.pointerId===joyId) joyMove(e); });
+const joyEnd=e=>{ if(e.pointerId===joyId){ joyId=null; joyVec={x:0,y:0};
+  knob.style.transform='translate(-50%,-50%)'; } };
+joy.addEventListener('pointerup',joyEnd); joy.addEventListener('pointercancel',joyEnd);
+function joyMove(e){
+  const r=joy.getBoundingClientRect();
+  let dx=(e.clientX-(r.left+r.width/2))/(r.width/2);
+  let dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  const len=Math.hypot(dx,dy); if(len>1){dx/=len;dy/=len;}
+  joyVec={x:dx,y:dy};
+  knob.style.transform=`translate(calc(-50% + ${dx*34}px),calc(-50% + ${dy*34}px))`;
+}
+function updatePlayer(dt){
+  let ix=joyVec.x, iz=joyVec.y;
+  if(keys['a']||keys['arrowleft'])ix-=1;
+  if(keys['d']||keys['arrowright'])ix+=1;
+  if(keys['w']||keys['arrowup'])iz-=1;
+  if(keys['s']||keys['arrowdown'])iz+=1;
+  const len=Math.hypot(ix,iz);
+  const moving=len>.12 && !anyOverlayOpen();
+  if(moving){
+    ix/=Math.max(1,len); iz/=Math.max(1,len);
+    const sin=Math.sin(camYaw), cos=Math.cos(camYaw);
+    // カメラ基準の移動
+    const wx=ix*cos+iz*sin, wz=-ix*sin+iz*cos;
+    const speed=6.2;
+    player.group.position.x+=wx*speed*dt;
+    player.group.position.z+=wz*speed*dt;
+    const b=bounds();
+    player.group.position.x=clamp(player.group.position.x,-b.x,b.x);
+    player.group.position.z=clamp(player.group.position.z,b.zMin,b.zMax);
+    playerYaw=Math.atan2(wx,wz)+Math.PI;
+    let d=playerYaw-player.group.rotation.y;
+    while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
+    player.group.rotation.y+=d*Math.min(1,dt*12);
+  }
+  animateWalk(player,moving,dt);
+  const p=player.group.position;
+  camera.position.set(
+    p.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,
+    Math.sin(camPitch)*camDist+1.6,
+    p.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
+  camera.lookAt(p.x,1.7,p.z);
+}
+
+/* ================= お客様（NPC） ================= */
+let npcs=[];
+const NPC_COLORS=[0xef4444,0xf59e0b,0x22c55e,0x0ea5e9,0xa855f7,0xec4899,0x14b8a6,0xf97316];
+function spawnNPC(kind, tag){
+  const person=makePerson(null,{skin:pick([0xf5cd30,0xf1c27d,0xe0ac69,0x8d5524]),
+    shirt:pick(NPC_COLORS), pants:pick([0x1e3a5f,0x374151,0x78350f,0x111827])});
+  person.group.position.set(ENTRANCE.x+rnd(-1.5,1.5),0,ENTRANCE.z+2);
+  scene.add(person.group);
+  const t=textSprite(tag,.72); t.position.y=3.8; person.group.add(t);
+  const npc={kind, person, tag, state:'enter', target:{x:0,z:8}, speed:rnd(2.6,3.4),
+    wait:0, data:{}, bubble:null, bubbleT:0};
+  npcs.push(npc);
+  return npc;
+}
+function npcBubble(npc,text,color='#ffffff'){
+  if(npc.bubble) npc.person.group.remove(npc.bubble);
+  npc.bubble=textSprite(text,.85,'#fffffff0','#1f2937');
+  npc.bubble.position.y=4.7; npc.person.group.add(npc.bubble);
+  npc.bubbleT=2.6;
+}
+function moveNPC(npc,dt){
+  const p=npc.person.group.position;
+  const dx=npc.target.x-p.x, dz=npc.target.z-p.z;
+  const dist=Math.hypot(dx,dz);
+  if(dist<.25){ animateWalk(npc.person,false,dt); return true; }
+  const sp=npc.speed*(npc.state==='escape'?1.9:1);
+  p.x+=dx/dist*sp*dt; p.z+=dz/dist*sp*dt;
+  const targetYaw=Math.atan2(dx,dz)+Math.PI;
+  let d=targetYaw-npc.person.group.rotation.y;
+  while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
+  npc.person.group.rotation.y+=d*Math.min(1,dt*10);
+  animateWalk(npc.person,true,dt,sp/3);
+  return false;
+}
+function removeNPC(npc){
+  scene.remove(npc.person.group);
+  npcs=npcs.filter(n=>n!==npc);
+}
+const sellersWaiting=()=>npcs.filter(n=>n.kind==='seller'&&n.state==='queue');
+const sellersInLine=()=>npcs.filter(n=>n.kind==='seller'&&(n.state==='queue'||n.state==='toQueue'));
+
+/* ---- 売りに来たお客様 ---- */
+function makeItemOffer(){
+  const cid=pick(S.corners), corner=cornerById(cid);
+  const [name,base]=pick(corner.items);
+  const stars=pick([1,2,2,3,3,3,4,4,5]);
+  const market=round100(base*COND_MUL[stars]*rnd(.9,1.1));
+  return {corner:cid, name, emoji:corner.emoji, stars, market};
+}
+function spawnSeller(forceType){
+  if(sellersInLine().length>=4) return null;
+  const type=forceType||(Math.random()<.18?'vip':Math.random()<.3?'regular':'normal');
+  const item=makeItemOffer();
+  if(type==='vip') item.market=round100(item.market*1.3);
+  const tag=type==='vip'?'👑 VIPのお客様':type==='regular'?'😊 常連のお客様':'🛍️ 売りたいお客様';
+  const npc=spawnNPC('seller',tag);
+  npc.data={type,item,patience:type==='vip'?2:3,waited:0,
+    hope:round100(item.market*(type==='vip'?rnd(.95,1.2):rnd(.8,1.05))),
+    threshold:round100(item.market*(type==='vip'?rnd(.7,.9):type==='regular'?rnd(.45,.62):rnd(.52,.75)))};
+  // 持ち込み商品の箱
+  box(npc.person.group,.62,.62,.62,cornerById(item.corner).color,0,1.15,-.62);
+  npc.state='toQueue';
+  npc.target={...QUEUE_SPOTS[Math.min(sellersInLine().length-1,3)]};
+  return npc;
+}
+/* ---- 買いに来たお客様 ---- */
+function spawnBuyer(){
+  const onShelf=S.items.filter(i=>i.onShelf);
+  if(!onShelf.length) return null;
+  const item=pick(onShelf);
+  const npc=spawnNPC('buyer','🛒 買いたいお客様');
+  const pos=CORNER_POS[CORNERS.findIndex(c=>c.id===item.corner)];
+  npc.data={itemId:item.id};
+  npc.target={x:pos.x+rnd(-1.6,1.6), z:pos.z+2.6};
+  npc.state='toShelf';
+  return npc;
+}
+/* ---- 万引き犯 ---- */
+let thief=null;
+function spawnThief(){
+  const onShelf=S.items.filter(i=>i.onShelf);
+  if(!onShelf.length||thief) return null;
+  const item=pick(onShelf);
+  const npc=spawnNPC('thief','🧢 お客様');
+  const pos=CORNER_POS[CORNERS.findIndex(c=>c.id===item.corner)];
+  npc.data={itemId:item.id, phase:'toShelf', timer:0};
+  npc.target={x:pos.x+rnd(-1.2,1.2), z:pos.z+2.2};
+  npc.state='thief';
+  thief=npc;
+  return npc;
+}
+/* ---- クレーマー ---- */
+let claimNPC=null, lastSalePrice=3000;
+function spawnClaimer(amount){
+  if(claimNPC) return null;
+  const npc=spawnNPC('claimer','😤 クレームのお客様');
+  npc.data={amount:amount||Math.max(1000,lastSalePrice)};
+  npc.target={x:COUNTER.x-3.4,z:COUNTER.z+2.2};
+  npc.state='toClaim';
+  claimNPC=npc;
+  return npc;
+}
+
+function updateNPCs(dt){
+  // 査定の列を詰める
+  sellersInLine().forEach((n,i)=>{ n.target={...QUEUE_SPOTS[Math.min(i,3)]}; });
+  for(const npc of [...npcs]){
+    if(npc.bubbleT>0){ npc.bubbleT-=dt;
+      if(npc.bubbleT<=0&&npc.bubble){npc.person.group.remove(npc.bubble);npc.bubble=null;} }
+    const arrived=moveNPC(npc,dt);
+    switch(npc.kind){
+      case 'seller': {
+        if(npc.state==='toQueue'&&arrived){ npc.state='queue'; }
+        else if(npc.state==='queue'){
+          npc.data.waited+=dt;
+          if(npc.data.waited>75&&negTarget!==npc){
+            npcBubble(npc,'⏰ 待ちきれません！');
+            changeRep(-1); npc.state='leave'; npc.target={...ENTRANCE};
+            toast('⏰ お客様が待ちきれずに帰ってしまいました…');
+          }
+        }
+        else if(npc.state==='leave'&&arrived) removeNPC(npc);
+        break; }
+      case 'buyer': {
+        if(npc.state==='toShelf'&&arrived){ npc.state='browsing'; npc.wait=rnd(1.4,2.6); }
+        else if(npc.state==='browsing'){
+          npc.wait-=dt;
+          if(npc.wait<=0) buyerDecide(npc);
+        }
+        else if(npc.state==='leave'&&arrived) removeNPC(npc);
+        break; }
+      case 'thief': {
+        const d=npc.data;
+        if(d.phase==='toShelf'&&arrived){ d.phase='stealing'; d.timer=2.2; }
+        else if(d.phase==='stealing'){
+          d.timer-=dt;
+          if(d.timer<=0){
+            let item=S.items.find(i=>i.id===d.itemId);
+            if(!item||!item.onShelf){ // 狙った商品が売れていたら別の棚商品を狙う
+              item=pick(S.items.filter(i=>i.onShelf));
+              if(item) d.itemId=item.id;
+            }
+            if(item&&item.onShelf){
+              item.onShelf=false; item.stolen=true; save(); refreshItemMeshes();
+              box(npc.person.group,.62,.62,.62,0x111827,0,1.15,-.62);
+              showAlert('📹 監視カメラが反応しました！万引き犯が「'+item.name+'」を持って逃げています！');
+              npcBubble(npc,'💨 逃げろ！');
+            }
+            d.phase='escape'; npc.state='escape'; npc.target={x:ENTRANCE.x,z:ENTRANCE.z+3};
+          }
+        }
+        else if(d.phase==='escape'&&arrived){
+          const item=S.items.find(i=>i.id===d.itemId);
+          if(item&&item.stolen){
+            S.items=S.items.filter(i=>i.id!==item.id);
+            S.stats.escaped++; changeRep(-3); save();
+            toast('😱 万引き犯に「'+item.name+'」を持ち逃げされました…');
+          }
+          hideAlert(); thief=null; removeNPC(npc);
+        }
+        break; }
+      case 'claimer': {
+        if(npc.state==='toClaim'&&arrived){
+          npc.state='claiming';
+          npcBubble(npc,'😤 店長を出してください！');
+          openClaim(npc);
+        }
+        else if(npc.state==='leave'&&arrived){ claimNPC=null; removeNPC(npc); }
+        break; }
+    }
+  }
+  updateAppraiseBadge();
+}
+function buyerDecide(npc){
+  const item=S.items.find(i=>i.id===npc.data.itemId);
+  npc.state='leave'; npc.target={...ENTRANCE};
+  if(!item||!item.onShelf) return;
+  const ratio=(item.sellPrice||item.market)/item.market;
+  const p=clamp(1.25-ratio*.5,.05,.95)+(S.staff.clerk>0?.04*S.staff.clerk:0);
+  if(Math.random()<p){
+    S.items=S.items.filter(i=>i.id!==item.id);
+    S.money+=item.sellPrice;
+    S.stats.sold++; S.stats.sales+=item.sellPrice;
+    S.stats.profit+=item.sellPrice-item.buyPrice;
+    lastSalePrice=item.sellPrice;
+    changeRep(1); save(); refreshItemMeshes(); updateTopbar();
+    floater(npc.person.group.position,'+'+yen(item.sellPrice));
+    npcBubble(npc,'😊 買います！');
+    toast('💴 「'+item.name+'」が'+yen(item.sellPrice)+'で売れました！');
+    if(Math.random()<.12&&!claimNPC) setTimeout(()=>{ if(S) spawnClaimer(item.sellPrice); },2500);
+  }else{
+    npcBubble(npc,ratio>1.8?'😖 高すぎます…':'🤔 また今度にします');
+  }
+}
+
+/* ================= UI 共通 ================= */
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.style.display='none',3400);
+}
+function updateTopbar(){
+  if(!S) return;
+  $('shopNameChip').textContent='♻️ '+S.shopName;
+  $('moneyChip').textContent='💴 '+yen(S.money);
+  $('repChip').textContent='⭐ 評判 '+S.rep;
+}
+function changeRep(d){ S.rep=clamp(S.rep+d,0,100); }
+function anyOverlayOpen(){
+  return ['startOverlay','manageOverlay','negOverlay','claimOverlay']
+    .some(id=>$(id).style.display==='flex');
+}
+function openOverlay(id){ $(id).style.display='flex'; }
+function closeOverlay(id){ $(id).style.display='none'; }
+document.querySelectorAll('[data-close]').forEach(b=>
+  b.addEventListener('click',()=>closeOverlay(b.dataset.close)));
+function updateAppraiseBadge(){
+  const n=sellersWaiting().filter(s=>s.state==='queue').length;
+  const b=$('appraiseBadge');
+  b.style.display=n>0?'flex':'none'; b.textContent=n;
+}
+function showAlert(msg){ $('alertText').textContent=msg; $('alert').style.display='flex'; }
+function hideAlert(){ $('alert').style.display='none'; }
+
+/* ================= 査定・交渉 ================= */
+let negTarget=null;
+function starText(n){ return '★'.repeat(n)+'☆'.repeat(5-n); }
+function openNegotiation(){
+  const npc=sellersWaiting()[0];
+  if(!npc){ toast('🛍️ まだ売りに来たお客様はいません。お客様を待ってください！'); return; }
+  negTarget=npc;
+  const {item}=npc.data;
+  $('negItem').innerHTML='<span class="em">'+item.emoji+'</span>'+item.name+
+    '<br><span class="stars">'+starText(item.stars)+'</span> '+COND_LABEL[item.stars]+
+    '<br>相場は約 <span class="price">'+yen(item.market)+'</span> です';
+  $('negSpeech').textContent=npc.data.type==='vip'
+    ? '👑「良い品を持ってきました。'+yen(npc.data.hope)+'くらいで買い取ってください」'
+    : npc.data.type==='regular'
+    ? '😊「いつもお世話になっています。'+yen(npc.data.hope)+'くらいでどうですか？」'
+    : '🛍️「これを売りたいです。'+yen(npc.data.hope)+'くらいで買い取ってくれますか？」';
+  $('offerRange').value=60; updateOfferText();
+  openOverlay('negOverlay');
+}
+function currentOffer(){
+  if(!negTarget) return 0;
+  return round100(negTarget.data.item.market*Number($('offerRange').value)/100);
+}
+function updateOfferText(){ $('offerText').textContent=yen(currentOffer()); }
+$('offerRange').addEventListener('input',updateOfferText);
+document.querySelectorAll('[data-offer]').forEach(b=>b.addEventListener('click',()=>{
+  $('offerRange').value=b.dataset.offer; updateOfferText();
+}));
+$('appraiseBtn').addEventListener('click',openNegotiation);
+$('rejectBtn').addEventListener('click',()=>{
+  if(!negTarget) return;
+  npcBubble(negTarget,'😞 残念です…');
+  negTarget.state='leave'; negTarget.target={...ENTRANCE};
+  S.stats.refused++; save();
+  negTarget=null; closeOverlay('negOverlay');
+  toast('🙇 買い取りをお断りしました');
+});
+$('offerBtn').addEventListener('click',()=>{
+  if(!negTarget) return;
+  const npc=negTarget, {item}=npc.data, offer=currentOffer();
+  if(offer>S.money){ toast('💸 お金が足りません！所持金は'+yen(S.money)+'です'); return; }
+  if(offer>=npc.data.threshold){
+    // 成立
+    S.money-=offer;
+    S.items.push({id:S.nextItemId++, corner:item.corner, name:item.name, emoji:item.emoji,
+      stars:item.stars, market:item.market, buyPrice:offer, sellPrice:null, onShelf:false});
+    S.stats.bought++;
+    if(offer>=npc.data.hope) changeRep(1);
+    save(); updateTopbar();
+    npcBubble(npc,'😊 成立です！ありがとう！');
+    floater(npc.person.group.position,'-'+yen(offer),'#fca5a5');
+    npc.state='leave'; npc.target={...ENTRANCE};
+    negTarget=null; closeOverlay('negOverlay');
+    toast('✅ 「'+item.name+'」を'+yen(offer)+'で買い取りました！経営画面で値段を付けて棚に並べてください');
+  }else{
+    npc.data.patience -= (offer<item.market*.35?2:1);
+    if(npc.data.patience<=0){
+      npcBubble(npc,'😤 もう結構です！');
+      changeRep(-2); S.stats.refused++; save(); updateTopbar();
+      npc.state='leave'; npc.target={...ENTRANCE};
+      negTarget=null; closeOverlay('negOverlay');
+      toast('💔 交渉が決裂しました…お客様が帰ってしまいました');
+    }else{
+      const counter=round100(Math.max(npc.data.threshold,
+        npc.data.hope-(npc.data.hope-offer)*.45));
+      npc.data.hope=counter;
+      $('negSpeech').textContent='🤔「うーん、その価格では厳しいです。'+yen(counter)+
+        'なら売ります。あと'+npc.data.patience+'回まで交渉できます」';
+      npcBubble(npc,'🤔 うーん…');
+    }
+  }
+});
+
+/* ================= 万引き犯を捕まえる ================= */
+$('catchBtn').addEventListener('click',()=>{
+  if(!thief||thief.data.phase!=='escape') return;
+  const item=S.items.find(i=>i.id===thief.data.itemId);
+  const successP=.85+(S.staff.clerk>0?.05*S.staff.clerk:0);
+  if(Math.random()<successP){
+    if(item&&item.stolen){
+      item.stolen=false; item.onShelf=true;
+      const comp=round100((item.sellPrice||item.market)*.5);
+      S.money+=comp; S.stats.caught++; changeRep(2);
+      save(); refreshItemMeshes(); updateTopbar();
+      floater(thief.person.group.position,'+'+yen(comp));
+      toast('🚨 万引き犯を捕まえました！商品は棚に戻り、補償金'+yen(comp)+'を受け取りました！');
+    }
+    npcBubble(thief,'😱 捕まった…');
+    thief.state='leave'; thief.target={...ENTRANCE}; thief.data.phase='caught';
+    const t=thief; thief=null;
+    setTimeout(()=>{ if(npcs.includes(t)) removeNPC(t); },6000);
+    hideAlert();
+  }else{
+    toast('💨 取り逃がしました！もう一度「捕まえる」を押してください！');
+    npcBubble(thief,'😏 甘い！');
+  }
+});
+
+/* ================= クレーマー対応 ================= */
+function openClaim(npc){
+  const amt=npc.data.amount;
+  $('claimSpeech').textContent='😤「この前買った商品、すぐに壊れたじゃないですか！'+
+    yen(amt)+'返してください！店長が直接対応してください！」';
+  const boxEl=$('claimChoices'); boxEl.innerHTML='';
+  const choices=[
+    {label:'🙇 謝って全額返金する（-'+yen(amt)+'、評判アップ）', fn:()=>{
+        const pay=Math.min(S.money,amt); S.money-=pay; changeRep(3);
+        npcBubble(npc,'😌 まあ、いいでしょう');
+        toast('🙇 返金して謝りました。評判が上がりました！'); }},
+    {label:'🗣️ 丁寧に説明して納得してもらう（成功率60%）', fn:()=>{
+        if(Math.random()<.6){ changeRep(1); npcBubble(npc,'🤔 わかりました…');
+          toast('🗣️ 説明に納得してもらえました！'); }
+        else{ changeRep(-4); npcBubble(npc,'😡 納得できません！');
+          toast('😡 納得してもらえませんでした…評判が下がりました'); } }},
+    {label:'🚪 突っぱねて帰ってもらう（評判ダウン）', fn:()=>{
+        changeRep(-8); npcBubble(npc,'😡 二度と来ません！');
+        toast('🚪 クレーマーを帰しました。評判が大きく下がりました'); }},
+  ];
+  for(const ch of choices){
+    const b=document.createElement('button');
+    b.className='choiceBtn'; b.textContent=ch.label;
+    b.addEventListener('click',()=>{
+      ch.fn(); S.stats.claims++; save(); updateTopbar();
+      npc.state='leave'; npc.target={...ENTRANCE};
+      closeOverlay('claimOverlay');
+    });
+    boxEl.appendChild(b);
+  }
+  openOverlay('claimOverlay');
+}
+
+/* ================= 経営画面 ================= */
+let manageTab='stock';
+$('manageBtn').addEventListener('click',()=>{ renderManage(); openOverlay('manageOverlay'); });
+document.querySelectorAll('#manageTabs .tab').forEach(t=>t.addEventListener('click',()=>{
+  manageTab=t.dataset.tab;
+  document.querySelectorAll('#manageTabs .tab').forEach(x=>x.classList.toggle('sel',x===t));
+  renderManage();
+}));
+function rowHTML(ttl,desc,foot){
+  return '<div class="row"><div class="ttl">'+ttl+'</div><div class="desc">'+desc+
+    '</div><div class="foot">'+foot+'</div></div>';
+}
+function renderManage(){
+  const body=$('manageBody');
+  if(manageTab==='stock'){
+    let html='<p class="sub" style="text-align:left;margin-bottom:12px">📦 在庫の商品に値段を付けて、棚に並べてください。値段が高いほど儲かりますが、売れにくくなります。</p>';
+    const stock=S.items.filter(i=>!i.onShelf&&!i.stolen);
+    if(!stock.length&&!S.items.some(i=>i.onShelf))
+      html+='<div class="empty">まだ商品がありません。<br>🔍 査定コーナーでお客様から商品を買い取ってください！</div>';
+    for(const item of stock){
+      const cap=shelfCap(item.corner), used=shelfItems(item.corner).length;
+      const def=item.sellPrice||round100(item.buyPrice*1.6);
+      html+=rowHTML(item.emoji+' '+item.name+' <span class="stars">'+starText(item.stars)+'</span>',
+        cornerById(item.corner).name+'コーナー／相場 '+yen(item.market)+'／買取価格 '+yen(item.buyPrice)+
+        '<br>棚の空き：'+used+'／'+cap,
+        '<input type="number" id="price-'+item.id+'" value="'+def+'" min="100" step="100">'+
+        '<button class="buyBtn" data-shelf="'+item.id+'" '+(used>=cap?'disabled':'')+'>🏷️ 棚に並べる</button>');
+    }
+    const onShelf=S.items.filter(i=>i.onShelf);
+    if(onShelf.length){
+      html+='<h2 style="margin-top:18px">🛍️ 棚に並んでいる商品</h2>';
+      for(const item of onShelf){
+        html+=rowHTML(item.emoji+' '+item.name+' <span class="stars">'+starText(item.stars)+'</span>',
+          cornerById(item.corner).name+'コーナー／相場 '+yen(item.market)+'／買取価格 '+yen(item.buyPrice),
+          '<span class="price">販売価格 '+yen(item.sellPrice)+'</span>'+
+          '<button class="buyBtn" data-unshelf="'+item.id+'">棚から下ろす</button>');
+      }
+    }
+    body.innerHTML=html;
+    body.querySelectorAll('[data-shelf]').forEach(b=>b.addEventListener('click',()=>{
+      const item=S.items.find(i=>i.id===Number(b.dataset.shelf));
+      const price=Math.max(100,Math.round(Number($('price-'+item.id).value)||100));
+      item.sellPrice=price; item.onShelf=true;
+      save(); refreshItemMeshes(); renderManage();
+      toast('🏷️ 「'+item.name+'」を'+yen(price)+'で棚に並べました！');
+    }));
+    body.querySelectorAll('[data-unshelf]').forEach(b=>b.addEventListener('click',()=>{
+      const item=S.items.find(i=>i.id===Number(b.dataset.unshelf));
+      item.onShelf=false; save(); refreshItemMeshes(); renderManage();
+    }));
+  }
+  else if(manageTab==='expand'){
+    let html='<p class="sub" style="text-align:left;margin-bottom:12px">🧱 拡張を購入すると、3Dのお店の中に新しいコーナーや棚が生えます。拡張は無限に購入することができます！</p>';
+    for(const c of CORNERS){
+      if(S.corners.includes(c.id)){
+        const lv=S.shelfLv[c.id]||0, cost=shelfCost(c.id);
+        html+=rowHTML(c.emoji+' '+c.name+'コーナー Lv'+(lv+1),
+          '棚の容量：'+shelfCap(c.id)+'個（今は'+shelfItems(c.id).length+'個並んでいます）<br>棚を拡張すると容量が4個増えます。',
+          '<span class="price">'+yen(cost)+'</span>'+
+          '<button class="buyBtn" data-shelfup="'+c.id+'" '+(S.money<cost?'disabled':'')+'>棚を拡張する</button>');
+      }else{
+        const cost=cornerCost();
+        html+=rowHTML(c.emoji+' '+c.name+'コーナー（未解放）',
+          '新しいコーナーを開くと、このジャンルの商品を買い取って売ることができます。',
+          '<span class="price">'+yen(cost)+'</span>'+
+          '<button class="buyBtn" data-corner="'+c.id+'" '+(S.money<cost?'disabled':'')+'>コーナーを開く</button>');
+      }
+    }
+    const sc=storeCost();
+    html+=rowHTML('🏪 店舗拡張 Lv'+S.storeLv,
+      'お店が大きくなり、お客様が来る速さが上がります。何回でも購入することができます！',
+      '<span class="price">'+yen(sc)+'</span>'+
+      '<button class="buyBtn" data-storeup="1" '+(S.money<sc?'disabled':'')+'>お店を拡張する</button>');
+    body.innerHTML=html;
+    body.querySelectorAll('[data-corner]').forEach(b=>b.addEventListener('click',()=>{
+      const cost=cornerCost(); if(S.money<cost) return;
+      S.money-=cost; S.corners.push(b.dataset.corner);
+      save(); buildStore(); updateTopbar(); renderManage();
+      toast('🎉 '+cornerById(b.dataset.corner).emoji+' '+cornerById(b.dataset.corner).name+'コーナーが生えました！');
+    }));
+    body.querySelectorAll('[data-shelfup]').forEach(b=>b.addEventListener('click',()=>{
+      const cid=b.dataset.shelfup, cost=shelfCost(cid); if(S.money<cost) return;
+      S.money-=cost; S.shelfLv[cid]=(S.shelfLv[cid]||0)+1;
+      save(); buildStore(); updateTopbar(); renderManage();
+      toast('🧱 棚が拡張されました！容量は'+shelfCap(cid)+'個です');
+    }));
+    body.querySelectorAll('[data-storeup]').forEach(b=>b.addEventListener('click',()=>{
+      const cost=storeCost(); if(S.money<cost) return;
+      S.money-=cost; S.storeLv++;
+      save(); buildStore(); updateTopbar(); renderManage();
+      toast('🏪 お店が大きくなりました！店舗拡張 Lv'+S.storeLv+'です');
+    }));
+  }
+  else if(manageTab==='staff'){
+    let html='<p class="sub" style="text-align:left;margin-bottom:12px">🧑‍🤝‍🧑 お店が大きくなるとスタッフを雇うことができます。スタッフは自動で仕事をします。クレーム対応だけは、店長のあなたが直接やってください！</p>';
+    for(const st of STAFF){
+      const lv=S.staff[st.id], cost=staffCost(st);
+      const unlocked=S.corners.length>=st.needCorners;
+      html+=rowHTML(st.emoji+' '+st.name+(lv>0?' Lv'+lv:''),
+        st.desc+(unlocked?'':'<br>🔒 コーナーが'+st.needCorners+'つになると雇うことができます（今は'+S.corners.length+'つ）'),
+        unlocked
+          ? '<span class="price">'+yen(cost)+'</span><button class="buyBtn" data-staff="'+st.id+'" '+(S.money<cost?'disabled':'')+'>'+(lv>0?'レベルアップ':'雇う')+'</button>'
+          : '<span class="ownedTag">🔒 まだ雇えません</span>');
+    }
+    body.innerHTML=html;
+    body.querySelectorAll('[data-staff]').forEach(b=>b.addEventListener('click',()=>{
+      const st=STAFF.find(x=>x.id===b.dataset.staff), cost=staffCost(st);
+      if(S.money<cost) return;
+      S.money-=cost; S.staff[st.id]++;
+      save(); updateTopbar(); renderManage(); refreshStaffNPCs();
+      toast('🎉 '+st.emoji+' '+st.name+' Lv'+S.staff[st.id]+'になりました！');
+    }));
+  }
+  else{ // record
+    const st=S.stats;
+    body.innerHTML='<div class="statGrid">'+
+      '<div class="statBox"><div class="v">'+yen(S.money)+'</div><div class="k">💴 所持金</div></div>'+
+      '<div class="statBox"><div class="v">'+S.rep+'</div><div class="k">⭐ お店の評判</div></div>'+
+      '<div class="statBox"><div class="v">'+st.bought+'個</div><div class="k">🔍 買い取った商品</div></div>'+
+      '<div class="statBox"><div class="v">'+st.sold+'個</div><div class="k">🛍️ 売れた商品</div></div>'+
+      '<div class="statBox"><div class="v">'+yen(st.sales)+'</div><div class="k">💰 売上の合計</div></div>'+
+      '<div class="statBox"><div class="v">'+yen(st.profit)+'</div><div class="k">📈 利益の合計</div></div>'+
+      '<div class="statBox"><div class="v">'+S.corners.length+'／10</div><div class="k">🧱 解放したコーナー</div></div>'+
+      '<div class="statBox"><div class="v">Lv'+S.storeLv+'</div><div class="k">🏪 店舗拡張</div></div>'+
+      '<div class="statBox"><div class="v">'+st.caught+'回</div><div class="k">🚨 捕まえた万引き犯</div></div>'+
+      '<div class="statBox"><div class="v">'+st.claims+'回</div><div class="k">😤 対応したクレーム</div></div>'+
+      '</div>'+
+      '<p class="sub" style="margin-top:16px">あなたのお店にゴールはありません。<br>無限に拡張して、大きなお店にしてください！♻️</p>'+
+      '<button class="ghost" id="resetBtn">🗑️ 最初からやり直す</button>';
+    $('resetBtn').addEventListener('click',()=>{
+      if(confirm('本当に最初からやり直しますか？あなたのお店のデータは消えてしまいます。')){
+        localStorage.removeItem(SAVE_KEY); location.reload();
+      }
+    });
+  }
+}
+/* スタッフの見た目（店内に立つ） */
+let staffNPCs={};
+function refreshStaffNPCs(){
+  for(const id in staffNPCs){ scene.remove(staffNPCs[id].person.group); }
+  staffNPCs={};
+  const spots={appraiser:{x:COUNTER.x,z:COUNTER.z-1.6},
+               stocker:{x:-6,z:1.5}, clerk:{x:2,z:4.5}};
+  const shirts={appraiser:0x0ea5e9, stocker:0xf59e0b, clerk:0xec4899};
+  for(const st of STAFF){
+    if(S.staff[st.id]>0){
+      const person=makePerson(null,{skin:0xf1c27d,shirt:shirts[st.id],pants:0x1e3a5f});
+      person.group.position.set(spots[st.id].x,0,spots[st.id].z);
+      person.group.rotation.y=Math.PI;
+      const t=textSprite(st.emoji+' '+st.name+' Lv'+S.staff[st.id],.72);
+      t.position.y=3.8; person.group.add(t);
+      scene.add(person.group);
+      staffNPCs[st.id]={person};
+    }
+  }
+}
+
+/* ================= スタッフの自動仕事 ================= */
+let staffTimer=0;
+function staffWork(dt){
+  staffTimer-=dt; if(staffTimer>0) return;
+  staffTimer=2;
+  // 査定スタッフ：列の先頭と自動交渉
+  if(S.staff.appraiser>0 && !negTarget){
+    const npc=sellersWaiting()[0];
+    if(npc && Math.random()<.35+.15*S.staff.appraiser){
+      const {item}=npc.data;
+      const rate=Math.max(.5,.62-.02*(S.staff.appraiser-1));
+      const offer=round100(item.market*rate);
+      if(offer<=S.money && offer>=npc.data.threshold){
+        S.money-=offer;
+        S.items.push({id:S.nextItemId++,corner:item.corner,name:item.name,emoji:item.emoji,
+          stars:item.stars,market:item.market,buyPrice:offer,sellPrice:null,onShelf:false});
+        S.stats.bought++; save(); updateTopbar();
+        npcBubble(npc,'😊 成立です！');
+        npc.state='leave'; npc.target={...ENTRANCE};
+        toast('🔍 査定スタッフが「'+item.name+'」を'+yen(offer)+'で買い取りました！');
+      }else if(offer> S.money){
+        toast('💸 査定スタッフ：お金が足りないので買い取れません');
+      }else{
+        npc.data.patience--;
+        if(npc.data.patience<=0){
+          npcBubble(npc,'😤 もう結構です！');
+          npc.state='leave'; npc.target={...ENTRANCE};
+        }
+      }
+    }
+  }
+  // 品出しスタッフ：値付けして棚へ
+  if(S.staff.stocker>0){
+    const item=S.items.find(i=>!i.onShelf&&!i.stolen&&shelfItems(i.corner).length<shelfCap(i.corner));
+    if(item){
+      if(!item.sellPrice) item.sellPrice=round100(item.buyPrice*1.6);
+      item.onShelf=true; save(); refreshItemMeshes();
+      toast('📦 品出しスタッフが「'+item.name+'」を'+yen(item.sellPrice)+'で棚に並べました！');
+    }
+  }
+}
+
+/* ================= お客様の来店タイマー ================= */
+let sellerTimer=2, buyerTimer=5, thiefTimer=rnd(45,80);
+function spawnTimers(dt){
+  const rate=(1+.15*S.storeLv+.12*(S.corners.length-1))*(0.7+S.rep/100);
+  sellerTimer-=dt*rate;
+  if(sellerTimer<=0){ sellerTimer=rnd(7,12); spawnSeller(); }
+  buyerTimer-=dt*rate;
+  if(buyerTimer<=0){ buyerTimer=rnd(5,9); spawnBuyer(); }
+  thiefTimer-=dt;
+  if(thiefTimer<=0){ thiefTimer=rnd(50,95); spawnThief(); }
+}
+
+/* ================= スタート ================= */
+let selectedCorner='gadget', started=false;
+function buildStartScreen(){
+  const grid=$('cornerGrid'); grid.innerHTML='';
+  for(const c of CORNERS){
+    const b=document.createElement('button');
+    b.className='cornerPick'+(c.id===selectedCorner?' sel':'');
+    b.innerHTML='<span class="em">'+c.emoji+'</span>'+c.name;
+    b.addEventListener('click',()=>{
+      selectedCorner=c.id;
+      grid.querySelectorAll('.cornerPick').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');
+    });
+    grid.appendChild(b);
+  }
+}
+$('startBtn').addEventListener('click',()=>{
+  const name=$('shopNameInput').value.trim()||'あなたのお店';
+  S=newState(name,selectedCorner);
+  save(); startGame();
+  toast('🏪 「'+name+'」がオープンしました！売りに来たお客様を査定してください！');
+});
+function startGame(){
+  started=true;
+  closeOverlay('startOverlay');
+  buildStore(); refreshStaffNPCs(); updateTopbar();
+  document.title=S.shopName+'｜リサイクルショップタイクーン';
+}
+const saved=loadSave();
+if(saved){ S=saved; startGame(); }
+else{
+  S=newState('あなたのお店','gadget'); // 背景表示用（未保存）
+  buildStore(); updateTopbar();
+  buildStartScreen(); openOverlay('startOverlay');
+  S=null;
+}
+
+/* ================= メインループ ================= */
+let lastT=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.1,(now-lastT)/1000); lastT=now;
+  updatePlayer(dt);
+  if(started&&S){
+    updateNPCs(dt);
+    spawnTimers(dt);
+    staffWork(dt);
+    for(const id in staffNPCs) animateWalk(staffNPCs[id].person,false,dt);
+  }
+  for(const f of [...floaters]){
+    f.life-=dt; f.spr.position.y+=dt*1.2;
+    f.spr.material.opacity=Math.max(0,f.life/1.4);
+    if(f.life<=0){ scene.remove(f.spr); f.tex.dispose(); floaters=floaters.filter(x=>x!==f); }
+  }
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+/* テスト・デバッグ用（画面には出ない） */
+window.RST={
+  get state(){return S;}, get started(){return started;},
+  get npcs(){return npcs;}, get profile(){return PROFILE;},
+  spawnSeller, spawnBuyer, spawnThief, spawnClaimer,
+  openNegotiation, renderManage,
+  setMoney(n){ if(S){S.money=n; save(); updateTopbar();} },
+  giveItem(corner,price){ if(!S)return null;
+    const c=cornerById(corner||S.corners[0]);
+    const item={id:S.nextItemId++,corner:c.id,name:c.items[0][0],emoji:c.emoji,stars:3,
+      market:c.items[0][1],buyPrice:round100(c.items[0][1]*.6),
+      sellPrice:price||round100(c.items[0][1]*.8),onShelf:true};
+    S.items.push(item); save(); refreshItemMeshes(); return item; },
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "リサイクルショップタイクーン",
+  "short_name": "リサイクルタイクーン",
+  "description": "あなたのお店で商品を買い取り、値段を付けて、棚に並べて売るリサイクルショップ経営タイクーンです。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14532d",
+  "theme_color": "#15803d",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
