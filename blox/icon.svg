@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="102" fill="#23272c"/>
+<g transform="rotate(-12 256 256)">
+<rect x="102" y="102" width="308" height="308" rx="52" fill="#00b46e" stroke="#ffffff" stroke-width="16"/>
+<text x="256" y="256" font-family="Arial, sans-serif" font-size="215" font-weight="900" fill="#ffffff" text-anchor="middle" dominant-baseline="central">B</text>
+</g>
+</svg>

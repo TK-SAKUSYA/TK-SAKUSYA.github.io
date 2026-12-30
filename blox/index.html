@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ブロックス</title>
+<meta name="description" content="ブロックスは、ブロライなどのゲームが集まるプラットフォーム。マニーでゲームやアバターアイテムが買える。">
+<meta name="theme-color" content="#23272c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ブロックス">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f2f4f5;color:#23272c;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+a{color:inherit;text-decoration:none}
+/* ===== header ===== */
+header{position:sticky;top:0;z-index:50;background:#23272c;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+.logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:21px;letter-spacing:.02em;white-space:nowrap}
+.logo-block{width:32px;height:32px;border-radius:7px;background:#00b46e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;transform:rotate(-12deg);border:2px solid #fff;flex:none}
+.logo small{display:block;font-size:9px;font-weight:700;letter-spacing:.35em;color:#9aa3ab}
+header .spacer{flex:1}
+.money-chip{display:flex;align-items:center;gap:8px;background:#393f46;border-radius:999px;padding:5px 6px 5px 8px;color:#fff;font-weight:800;font-size:15px}
+.money-chip:active{background:#454d55}
+.bill{position:relative;width:38px;height:22px;border-radius:3px;background:linear-gradient(135deg,#35c759,#1d9e4b);border:1.5px solid #b9f0c9;color:#eaffef;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:900;letter-spacing:.05em;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.bill::before,.bill::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.55);top:50%;transform:translateY(-50%)}
+.bill::before{left:3px}.bill::after{right:3px}
+.money-chip .plus{width:24px;height:24px;border-radius:50%;background:#00b46e;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1}
+/* ===== layout ===== */
+main{max-width:920px;margin:0 auto;padding:14px 14px 24px}
+section.page{display:none}
+section.page.active{display:block}
+h2.sec{font-size:19px;font-weight:900;margin:20px 2px 10px;display:flex;align-items:center;gap:8px}
+h2.sec:first-child{margin-top:4px}
+.searchbar{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #dde2e6;border-radius:12px;padding:11px 14px}
+.searchbar span{font-size:17px;color:#8a939c}
+.searchbar input{border:none;outline:none;font-size:16px;flex:1;background:transparent;color:#23272c;min-width:0}
+/* ===== game cards ===== */
+.hscroll{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll .gcard{flex:0 0 168px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gcard{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(20,30,40,.10);text-align:left;padding:0;width:100%}
+.gcard:active{transform:scale(.98)}
+.thumb{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative;overflow:hidden}
+.thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 20%,rgba(255,255,255,.35),transparent 55%)}
+.thumb .badge{position:absolute;top:8px;left:8px;z-index:2;background:rgba(35,39,44,.85);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px}
+.thumb .badge.owned{background:#00b46e}
+.gcard .meta{padding:10px 12px 12px}
+.gcard .name{font-weight:800;font-size:15px;line-height:1.3}
+.gcard .sub{font-size:12px;color:#8a939c;margin-top:3px;display:flex;align-items:center;gap:6px}
+.price-tag{font-weight:900;color:#1d9e4b}
+.price-tag.free{color:#0074bd}
+.empty-msg{background:#fff;border-radius:14px;padding:28px 16px;text-align:center;color:#8a939c;font-weight:700}
+/* ===== bottom nav ===== */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid #e2e7eb;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;font-size:11px;font-weight:700;color:#8a939c}
+nav.bottom button .ic{font-size:22px;line-height:1.15}
+nav.bottom button.active{color:#23272c}
+nav.bottom button.active .ic{transform:scale(1.12)}
+/* ===== detail / modal ===== */
+.overlay{position:fixed;inset:0;z-index:80;background:rgba(20,25,30,.55);display:none;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:0 0 calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:20px}}
+.sheet .thumb{aspect-ratio:16/8;font-size:96px}
+.sheet .body{padding:16px 18px 0}
+.sheet h3{margin:0;font-size:23px;font-weight:900}
+.sheet .genre{color:#8a939c;font-weight:700;font-size:13px;margin-top:4px}
+.sheet .desc{margin:12px 0 4px;line-height:1.65;font-size:15px}
+.close-x{position:absolute;top:12px;right:12px;z-index:3;width:34px;height:34px;border-radius:50%;background:rgba(35,39,44,.75);color:#fff;font-size:17px;font-weight:900}
+.sheet-wrap{position:relative}
+.big-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px;border-radius:13px;font-size:18px;font-weight:900;margin-top:14px}
+.big-btn.play{background:#00b46e;color:#fff}
+.big-btn.buy{background:#23272c;color:#fff}
+.big-btn:disabled{opacity:.55}
+.big-btn .bill{width:42px;height:24px;font-size:9.5px}
+.note{font-size:12.5px;color:#8a939c;text-align:center;margin-top:10px;line-height:1.6}
+/* ===== money page ===== */
+.wallet{background:linear-gradient(135deg,#1d9e4b,#35c759);border-radius:18px;color:#fff;padding:20px;position:relative;overflow:hidden;box-shadow:0 4px 14px rgba(29,158,75,.35)}
+.wallet::before{content:"";position:absolute;width:210px;height:210px;border-radius:50%;border:26px solid rgba(255,255,255,.14);right:-70px;top:-90px}
+.wallet .lbl{font-weight:800;font-size:13px;letter-spacing:.15em;opacity:.9}
+.wallet .amt{font-size:44px;font-weight:900;margin:4px 0 2px}
+.wallet .amt small{font-size:18px;font-weight:800}
+.wallet .bill-big{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.6);border-radius:6px;padding:5px 12px;font-weight:900;font-size:14px;letter-spacing:.2em;margin-top:8px}
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 1px 4px rgba(20,30,40,.08);margin-top:14px}
+.card h3{margin:0 0 6px;font-size:17px;font-weight:900}
+.card p{margin:0;color:#5b656e;line-height:1.65;font-size:14px}
+.code-row{display:flex;gap:9px;margin-top:14px}
+.code-row input{flex:1;min-width:0;border:1.5px solid #dde2e6;border-radius:12px;padding:13px 14px;font-size:16px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;outline:none}
+.code-row input:focus{border-color:#00b46e}
+.code-row button{background:#00b46e;color:#fff;font-weight:900;font-size:16px;border-radius:12px;padding:0 22px}
+.msg{margin-top:12px;font-weight:800;font-size:14.5px;line-height:1.55;display:none}
+.msg.ok{display:block;color:#1d9e4b}
+.msg.ng{display:block;color:#d93a2b}
+/* ===== shop ===== */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;background:#fff;border:1.5px solid #dde2e6;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px;color:#5b656e}
+.tabs button.active{background:#23272c;color:#fff;border-color:#23272c}
+.icard{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(20,30,40,.10);text-align:center;padding:0 0 12px}
+.icard .ithumb{aspect-ratio:1/.82;display:flex;align-items:center;justify-content:center;font-size:60px;background:linear-gradient(160deg,#eef6ff,#e4f7ec)}
+.icard .iname{font-weight:800;font-size:14.5px;margin:10px 8px 2px}
+.icard .icat{font-size:11.5px;color:#8a939c;font-weight:700}
+.icard .ibtn{margin:10px 12px 0;width:calc(100% - 24px);padding:10px;border-radius:10px;font-weight:900;font-size:14.5px;background:#23272c;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px}
+.icard .ibtn .bill{width:34px;height:19px;font-size:7.5px}
+.icard .ibtn.equip{background:#eef2f4;color:#23272c}
+.icard .ibtn.equipped{background:#00b46e;color:#fff}
+.icard .ibtn.poor{background:#f3d9d6;color:#b03a2e}
+/* ===== avatar ===== */
+.avatar-stage{background:linear-gradient(180deg,#bfe6ff,#e8f7ee);border-radius:18px;padding:26px 10px 18px;display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}
+.avatar-stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;background:linear-gradient(180deg,rgba(0,180,110,.0),rgba(0,180,110,.28))}
+.avatar{position:relative;width:170px;height:250px;z-index:1}
+.av-wings{position:absolute;top:78px;left:0;right:0;z-index:0;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
+.av-wings span{position:absolute;font-size:84px;line-height:1}
+.av-wings .wl{left:-38px;transform:rotate(-18deg)}
+.av-wings .wr{right:-38px;transform:scaleX(-1) rotate(-18deg)}
+.av-head{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:74px;height:66px;background:#f5cd30;border-radius:10px;z-index:3;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+.av-eye{position:absolute;top:26px;width:8px;height:13px;border-radius:4px;background:#23272c}
+.av-eye.l{left:19px}.av-eye.r{right:19px}
+.av-mouth{position:absolute;left:50%;top:40px;width:30px;height:16px;transform:translateX(-50%);border-bottom:4.5px solid #23272c;border-radius:50%}
+.av-glasses{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:56px;z-index:5;line-height:1}
+.av-hat{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-size:62px;z-index:6;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
+.av-scarf{position:absolute;top:80px;left:50%;transform:translateX(-50%);font-size:52px;z-index:5;line-height:1}
+.av-torso{position:absolute;top:92px;left:50%;transform:translateX(-50%);width:92px;height:86px;background:#0d69ac;border-radius:8px;z-index:2;display:flex;align-items:center;justify-content:center;font-size:44px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.12)}
+.av-badge{position:absolute;top:104px;left:calc(50% + 22px);font-size:26px;z-index:5;line-height:1}
+.av-arm{position:absolute;top:94px;width:30px;height:84px;background:#f5cd30;border-radius:8px;z-index:1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+.av-arm.l{left:8px;transform:rotate(5deg)}.av-arm.r{right:8px;transform:rotate(-5deg)}
+.av-leg{position:absolute;top:182px;width:42px;height:64px;background:#a4bd47;border-radius:7px;z-index:1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.10)}
+.av-leg.l{left:40px}.av-leg.r{right:40px}
+.av-name{margin-top:14px;font-weight:900;font-size:19px;z-index:1;background:rgba(255,255,255,.85);border-radius:999px;padding:4px 16px}
+.name-row{display:flex;gap:9px;margin-top:12px}
+.name-row input{flex:1;min-width:0;border:1.5px solid #dde2e6;border-radius:12px;padding:13px 14px;font-size:16px;font-weight:700;outline:none}
+.name-row button{background:#23272c;color:#fff;font-weight:900;border-radius:12px;padding:0 20px;font-size:15px}
+.link-btn{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 4px rgba(20,30,40,.08);margin-top:12px;text-align:left}
+.link-btn .ic{font-size:28px}
+.link-btn .tt{font-weight:900;font-size:16px}
+.link-btn .ds{font-size:13px;color:#8a939c;margin-top:2px;line-height:1.5}
+.link-btn .arr{margin-left:auto;font-size:20px;color:#b6bec6;font-weight:900}
+.owned-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #edf0f2}
+.owned-row:last-child{border-bottom:none}
+.owned-row .em{font-size:32px;width:44px;text-align:center}
+.owned-row .nm{font-weight:800}
+.owned-row .ct{font-size:12px;color:#8a939c;font-weight:700}
+.owned-row button{margin-left:auto;background:#eef2f4;border-radius:999px;padding:8px 16px;font-weight:900;font-size:13.5px}
+.owned-row button.on{background:#00b46e;color:#fff}
+/* ===== toast ===== */
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);z-index:120;background:#23272c;color:#fff;font-weight:800;font-size:15px;border-radius:999px;padding:13px 22px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* confirm */
+.confirm-box{background:#fff;width:calc(100% - 36px);max-width:380px;border-radius:20px;padding:24px 22px calc(20px + env(safe-area-inset-bottom));text-align:center;margin:auto}
+.confirm-box .em{font-size:64px;line-height:1.15}
+.confirm-box h3{margin:8px 0 4px;font-size:20px;font-weight:900}
+.confirm-box p{margin:0;color:#5b656e;line-height:1.6;font-size:14.5px}
+.confirm-box .row{display:flex;gap:10px;margin-top:18px}
+.confirm-box .row button{flex:1;padding:14px;border-radius:12px;font-weight:900;font-size:16px}
+.confirm-box .cancel{background:#eef2f4}
+.confirm-box .ok{background:#00b46e;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="logo-block">B</span><span>ブロックス<small>BLOX</small></span></div>
+  <div class="spacer"></div>
+  <button class="money-chip" id="moneyChip" aria-label="マニー">
+    <span class="bill">マニー</span><span id="moneyAmt">0</span><span class="plus">＋</span>
+  </button>
+</header>
+
+<main>
+  <!-- ===== ホーム ===== -->
+  <section class="page" id="page-home">
+    <div class="searchbar"><span>🔍</span><input id="homeSearch" type="search" placeholder="ゲームをさがす" autocomplete="off"></div>
+    <div id="homeNormal">
+      <h2 class="sec">🔥 おすすめ</h2>
+      <div class="hscroll" id="recRow"></div>
+      <h2 class="sec">🎮 ゲーム一覧</h2>
+      <div class="grid" id="homeGrid"></div>
+    </div>
+    <div id="homeSearchResult" style="display:none">
+      <h2 class="sec">🔍 検索結果</h2>
+      <div class="grid" id="searchGrid"></div>
+    </div>
+  </section>
+
+  <!-- ===== さがす ===== -->
+  <section class="page" id="page-discover">
+    <div class="searchbar"><span>🔍</span><input id="discSearch" type="search" placeholder="ゲームをさがす" autocomplete="off"></div>
+    <h2 class="sec">🎮 全部のゲーム</h2>
+    <div class="grid" id="discGrid"></div>
+  </section>
+
+  <!-- ===== マニー ===== -->
+  <section class="page" id="page-money">
+    <div class="wallet">
+      <div class="lbl">マニー残高</div>
+      <div class="amt"><span id="walletAmt">0</span> <small>マニー</small></div>
+      <span class="bill-big">💴 マニー</span>
+    </div>
+    <div class="card">
+      <h3>🎟️ コード交換</h3>
+      <p>コードを入力するとマニーがもらえるよ。マニーはコード交換でだけ増えて、ゲームやアバターアイテムを買うのに使える。同じコードは1回だけ使えるよ。</p>
+      <div class="code-row">
+        <input id="codeInput" type="text" placeholder="コードを入力" autocomplete="off" autocapitalize="characters">
+        <button id="codeBtn">交換</button>
+      </div>
+      <div class="msg" id="codeMsg"></div>
+    </div>
+    <div class="card">
+      <h3>💴 マニーの使いみち</h3>
+      <p>有料ゲームの購入と、ショップのアバターアイテム（帽子・服・アクセサリー）に使えるよ。</p>
+      <button class="big-btn buy" id="goShopFromMoney">🛍️ ショップへ行く</button>
+    </div>
+  </section>
+
+  <!-- ===== ショップ ===== -->
+  <section class="page" id="page-shop">
+    <h2 class="sec">🛍️ カタログ</h2>
+    <div class="tabs" id="shopTabs">
+      <button data-cat="all" class="active">全部</button>
+      <button data-cat="hat">🎩 帽子</button>
+      <button data-cat="outfit">👕 服</button>
+      <button data-cat="acc">✨ アクセサリー</button>
+    </div>
+    <div class="grid" id="shopGrid"></div>
+  </section>
+
+  <!-- ===== アバター ===== -->
+  <section class="page" id="page-avatar">
+    <h2 class="sec">👤 アバター</h2>
+    <div class="avatar-stage">
+      <div class="avatar" id="avatarPreview"></div>
+      <div class="av-name" id="avNameLabel">プレイヤー</div>
+    </div>
+    <div class="card">
+      <h3>✏️ ユーザーネーム</h3>
+      <div class="name-row">
+        <input id="nameInput" type="text" placeholder="ユーザーネーム" autocomplete="off">
+        <button id="nameSave">保存</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🎒 持っているアイテム</h3>
+      <div id="ownedItems"></div>
+    </div>
+    <a class="link-btn" href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">
+      <span class="ic">🧑‍🎨</span>
+      <span><span class="tt">ブロライプロフィールで編集</span><div class="ds">共通アカウントの土台。アバターをもっと細かく編集したり、フレンドや戦績を見たりできるよ。</div></span>
+      <span class="arr">›</span>
+    </a>
+  </section>
+
+  <!-- ===== フレンド ===== -->
+  <section class="page" id="page-friends">
+    <h2 class="sec">👥 フレンド</h2>
+    <div class="card" style="margin-top:0">
+      <h3>🤝 フレンドはブロライプロフィールで</h3>
+      <p>ブロックスの共通アカウントは、ブロライプロフィールとつながっているよ。フレンドの検索・申請・承認はブロライプロフィールでできる。友達とフレンドになって、一緒にゲームで遊ぼう！</p>
+    </div>
+    <a class="link-btn" href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">
+      <span class="ic">🔍</span>
+      <span><span class="tt">フレンドをさがす</span><div class="ds">ユーザーネームで検索して、フレンド申請を送れるよ。</div></span>
+      <span class="arr">›</span>
+    </a>
+    <a class="link-btn" href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">
+      <span class="ic">📩</span>
+      <span><span class="tt">フレンド申請を確認</span><div class="ds">届いた申請を承認したり、フレンド一覧を見たりできるよ。</div></span>
+      <span class="arr">›</span>
+    </a>
+    <a class="link-btn" href="https://tk-sakusya.github.io/burorai-profile/" target="_blank" rel="noopener">
+      <span class="ic">👤</span>
+      <span><span class="tt">自分のプロフィール</span><div class="ds">アバター・ひとことメッセージ・戦績・対戦履歴が見られるよ。</div></span>
+      <span class="arr">›</span>
+    </a>
+    <div class="card">
+      <h3>🎮 フレンドと遊ぶ</h3>
+      <p>フレンドができたら、ホームのゲーム一覧からゲームを選んで遊ぼう。まずはブロライで対戦だ！</p>
+      <button class="big-btn play" id="goHomeFromFriends">🏠 ゲーム一覧へ</button>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom" id="bottomNav">
+  <button data-page="home" class="active"><span class="ic">🏠</span>ホーム</button>
+  <button data-page="discover"><span class="ic">🎮</span>さがす</button>
+  <button data-page="avatar"><span class="ic">👤</span>アバター</button>
+  <button data-page="shop"><span class="ic">🛍️</span>ショップ</button>
+  <button data-page="friends"><span class="ic">👥</span>フレンド</button>
+</nav>
+
+<!-- ゲーム詳細 -->
+<div class="overlay" id="detailOverlay">
+  <div class="sheet sheet-wrap">
+    <button class="close-x" id="detailClose">✕</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- 購入確認 -->
+<div class="overlay" id="confirmOverlay" style="align-items:center">
+  <div class="confirm-box">
+    <div class="em" id="confirmEmoji">🎮</div>
+    <h3 id="confirmTitle">購入する？</h3>
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="cancel" id="confirmCancel">やめる</button>
+      <button class="ok" id="confirmOk"><span class="bill">マニー</span><span id="confirmPrice">0</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+"use strict";
+/* ================= データ ================= */
+const GAMES=[
+ {id:"burorai",name:"ブロライ",emoji:"🔫",genre:"対戦シューター",price:0,url:"https://tk-sakusya.github.io/3D-GUNBATTLE/",bg:"linear-gradient(150deg,#23272c,#4a5568)",desc:"BLOCK RIVALS 3D。武器を選んで1対1やチーム戦で撃ち合う対戦シューター。ロビー、武器屋、射撃場、マッチ場があるよ。",rec:true},
+ {id:"blockcraft",name:"ブロッククラフト",emoji:"⛏️",genre:"サンドボックス",price:300,url:"https://tk-sakusya.github.io/minecraft.html",bg:"linear-gradient(150deg,#5aa83c,#2e6b1e)",desc:"ブロックを掘って、置いて、自由に建築できるマイクラ風サンドボックス。自分の世界を作ろう。",rec:true},
+ {id:"write-survive",name:"書いて生き残れ！",emoji:"✍️",genre:"サバイバル",price:200,url:"https://tk-sakusya.github.io/write-survive/",bg:"linear-gradient(150deg,#7b4bb7,#43256e)",desc:"書いた言葉が力になる3Dサバイバル。言葉を書いて生き残れ！",rec:false},
+ {id:"luffy",name:"ルフィアクションゲーム",emoji:"👊",genre:"アクション",price:250,url:"https://tk-sakusya.github.io/Luffy-Action-Game/",bg:"linear-gradient(150deg,#e2231a,#8f130d)",desc:"ゴムゴムの技で海兵をなぎ倒すアクションゲーム。ギアセカンドでJET化して戦え！",rec:true},
+ {id:"fps-school",name:"FPS Of School",emoji:"🏫",genre:"対戦シューター",price:300,url:"https://tk-sakusya.github.io/FPS-Of-School/",bg:"linear-gradient(150deg,#0074bd,#003d66)",desc:"学校が舞台のFPS。教室や体育館、校庭のある校舎でデュエル対戦ができるよ。",rec:true},
+ {id:"typing",name:"タイピングゲーム",emoji:"⌨️",genre:"タイピング",price:0,url:"https://tk-sakusya.github.io/typing-game/",bg:"linear-gradient(150deg,#f2a007,#b96e00)",desc:"ローマ字タイピングゲーム。どの式のローマ字でも打てるよ。速く正確に打ってスコアを伸ばそう。",rec:false},
+ {id:"gakushu",name:"学習ゲーム",emoji:"📚",genre:"学習",price:0,url:"https://tk-sakusya.github.io/gakushu-game/",bg:"linear-gradient(150deg,#00a2a8,#005f63)",desc:"勉強しながら遊べる学習ゲーム。XPをためてクリアを目指そう。",rec:false}
+];
+const ITEMS=[
+ {id:"cap",name:"キャップ",emoji:"🧢",cat:"hat",catName:"帽子",price:100},
+ {id:"helmet",name:"ヘルメット",emoji:"⛑️",cat:"hat",catName:"帽子",price:200},
+ {id:"crown",name:"王冠",emoji:"👑",cat:"hat",catName:"帽子",price:500},
+ {id:"parka",name:"赤パーカー",emoji:"👕",cat:"outfit",catName:"服",price:150,color:"#e2231a"},
+ {id:"kimono",name:"着物",emoji:"👘",cat:"outfit",catName:"服",price:350,color:"#7b4bb7"},
+ {id:"armor",name:"よろい",emoji:"🛡️",cat:"outfit",catName:"服",price:400,color:"#8a939c"},
+ {id:"badge",name:"星バッジ",emoji:"⭐",cat:"acc",catName:"アクセサリー",price:60,slot:"badge"},
+ {id:"scarf",name:"マフラー",emoji:"🧣",cat:"acc",catName:"アクセサリー",price:80,slot:"scarf"},
+ {id:"glasses",name:"サングラス",emoji:"🕶️",cat:"acc",catName:"アクセサリー",price:120,slot:"glasses"},
+ {id:"wings",name:"翼",emoji:"🪽",cat:"acc",catName:"アクセサリー",price:600,slot:"wings"}
+];
+const CODES={"BLOXSTART":2000,"MANEYGET":1000,"BLOX2026":1000};
+const PROFILE_URL="https://tk-sakusya.github.io/burorai-profile/";
+
+/* ================= 状態 ================= */
+const LS_KEY="blox-v1";
+let state={money:0,ownedGames:[],ownedItems:[],equipped:{hat:null,outfit:null,acc:[]},usedCodes:[],username:"プレイヤー"};
+try{
+  const raw=localStorage.getItem(LS_KEY);
+  if(raw){const s=JSON.parse(raw);state=Object.assign(state,s);state.equipped=Object.assign({hat:null,outfit:null,acc:[]},s.equipped||{});}
+}catch(e){}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("ja-JP");
+let toastTimer=null;
+function toast(text){
+  const t=$("toast");t.textContent=text;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
+}
+function gameById(id){return GAMES.find(g=>g.id===id);}
+function itemById(id){return ITEMS.find(i=>i.id===id);}
+function ownsGame(g){return g.price===0||state.ownedGames.includes(g.id);}
+function isEquipped(item){
+  if(item.cat==="hat")return state.equipped.hat===item.id;
+  if(item.cat==="outfit")return state.equipped.outfit===item.id;
+  return state.equipped.acc.includes(item.id);
+}
+
+/* ================= 描画 ================= */
+function renderMoney(){
+  $("moneyAmt").textContent=fmt(state.money);
+  $("walletAmt").textContent=fmt(state.money);
+}
+function gameCard(g){
+  const owned=ownsGame(g);
+  const badge=owned?(g.price===0?'<span class="badge">無料</span>':'<span class="badge owned">購入済み</span>'):'';
+  const price=owned?'<span class="price-tag free">▶ すぐ遊べる</span>':'<span class="price-tag">💴 '+fmt(g.price)+' マニー</span>';
+  return '<button class="gcard" data-game="'+g.id+'">'
+    +'<div class="thumb" style="background:'+g.bg+'">'+badge+'<span>'+g.emoji+'</span></div>'
+    +'<div class="meta"><div class="name">'+g.name+'</div>'
+    +'<div class="sub"><span>'+g.genre+'</span></div>'
+    +'<div class="sub">'+price+'</div></div></button>';
+}
+function renderGames(){
+  $("recRow").innerHTML=GAMES.filter(g=>g.rec).map(gameCard).join("");
+  $("homeGrid").innerHTML=GAMES.map(gameCard).join("");
+  renderDiscover();
+  bindGameCards();
+}
+function renderDiscover(){
+  const q=($("discSearch").value||"").trim();
+  const list=GAMES.filter(g=>!q||g.name.includes(q)||g.genre.includes(q));
+  $("discGrid").innerHTML=list.length?list.map(gameCard).join(""):'<div class="empty-msg">😢 ゲームが見つからなかった</div>';
+  bindGameCards();
+}
+function renderHomeSearch(){
+  const q=($("homeSearch").value||"").trim();
+  if(!q){$("homeNormal").style.display="";$("homeSearchResult").style.display="none";return;}
+  $("homeNormal").style.display="none";$("homeSearchResult").style.display="";
+  const list=GAMES.filter(g=>g.name.includes(q)||g.genre.includes(q));
+  $("searchGrid").innerHTML=list.length?list.map(gameCard).join(""):'<div class="empty-msg">😢 ゲームが見つからなかった</div>';
+  bindGameCards();
+}
+function bindGameCards(){
+  document.querySelectorAll("[data-game]").forEach(el=>{
+    el.onclick=()=>openDetail(el.getAttribute("data-game"));
+  });
+}
+let shopCat="all";
+function renderShop(){
+  const list=ITEMS.filter(i=>shopCat==="all"||i.cat===shopCat);
+  $("shopGrid").innerHTML=list.map(item=>{
+    const owned=state.ownedItems.includes(item.id);
+    const eq=isEquipped(item);
+    let btn;
+    if(eq)btn='<button class="ibtn equipped" data-item="'+item.id+'">✅ 装備中（はずす）</button>';
+    else if(owned)btn='<button class="ibtn equip" data-item="'+item.id+'">👕 装備する</button>';
+    else if(state.money<item.price)btn='<button class="ibtn poor" data-item="'+item.id+'"><span class="bill">マニー</span>'+fmt(item.price)+'（足りない）</button>';
+    else btn='<button class="ibtn" data-item="'+item.id+'"><span class="bill">マニー</span>'+fmt(item.price)+'</button>';
+    return '<div class="icard"><div class="ithumb">'+item.emoji+'</div>'
+      +'<div class="iname">'+item.name+'</div><div class="icat">'+item.catName+'</div>'+btn+'</div>';
+  }).join("");
+  document.querySelectorAll("[data-item]").forEach(el=>{
+    el.onclick=()=>onItemTap(el.getAttribute("data-item"));
+  });
+}
+function renderAvatar(){
+  const hat=state.equipped.hat?itemById(state.equipped.hat):null;
+  const outfit=state.equipped.outfit?itemById(state.equipped.outfit):null;
+  const acc=state.equipped.acc.map(itemById).filter(Boolean);
+  const has=slot=>acc.find(a=>a.slot===slot);
+  let html="";
+  if(has("wings"))html+='<div class="av-wings"><span class="wl">🪽</span><span class="wr">🪽</span></div>';
+  html+='<div class="av-arm l"></div><div class="av-arm r"></div>';
+  html+='<div class="av-leg l"></div><div class="av-leg r"></div>';
+  html+='<div class="av-torso" style="background:'+(outfit?outfit.color:"#0d69ac")+'">'+(outfit?outfit.emoji:"")+'</div>';
+  if(has("badge"))html+='<div class="av-badge">⭐</div>';
+  html+='<div class="av-head"><div class="av-eye l"></div><div class="av-eye r"></div><div class="av-mouth"></div></div>';
+  if(has("glasses"))html+='<div class="av-glasses">🕶️</div>';
+  if(has("scarf"))html+='<div class="av-scarf">🧣</div>';
+  if(hat)html+='<div class="av-hat">'+hat.emoji+'</div>';
+  $("avatarPreview").innerHTML=html;
+  $("avNameLabel").textContent=state.username;
+  if(document.activeElement!==$("nameInput"))$("nameInput").value=state.username;
+  const owned=ITEMS.filter(i=>state.ownedItems.includes(i.id));
+  $("ownedItems").innerHTML=owned.length?owned.map(item=>{
+    const eq=isEquipped(item);
+    return '<div class="owned-row"><span class="em">'+item.emoji+'</span>'
+      +'<span><span class="nm">'+item.name+'</span><div class="ct">'+item.catName+'</div></span>'
+      +'<button data-owned="'+item.id+'" class="'+(eq?"on":"")+'">'+(eq?"装備中":"装備する")+'</button></div>';
+  }).join(""):'<p>まだアイテムを持っていないよ。ショップでマニーを使って買おう！🛍️</p>';
+  document.querySelectorAll("[data-owned]").forEach(el=>{
+    el.onclick=()=>toggleEquip(itemById(el.getAttribute("data-owned")));
+  });
+}
+function renderAll(){renderMoney();renderGames();renderShop();renderAvatar();}
+
+/* ================= 装備・購入 ================= */
+function toggleEquip(item){
+  if(!item)return;
+  if(item.cat==="hat")state.equipped.hat=(state.equipped.hat===item.id)?null:item.id;
+  else if(item.cat==="outfit")state.equipped.outfit=(state.equipped.outfit===item.id)?null:item.id;
+  else{
+    const i=state.equipped.acc.indexOf(item.id);
+    if(i>=0)state.equipped.acc.splice(i,1);else state.equipped.acc.push(item.id);
+  }
+  save();renderShop();renderAvatar();
+  toast(isEquipped(item)?item.emoji+" "+item.name+"を装備した！":item.emoji+" "+item.name+"をはずした");
+}
+let confirmAction=null;
+function openConfirm(emoji,title,text,price,action){
+  $("confirmEmoji").textContent=emoji;
+  $("confirmTitle").textContent=title;
+  $("confirmText").textContent=text;
+  $("confirmPrice").textContent=fmt(price);
+  confirmAction=action;
+  $("confirmOverlay").classList.add("open");
+}
+function closeConfirm(){$("confirmOverlay").classList.remove("open");confirmAction=null;}
+$("confirmCancel").onclick=closeConfirm;
+$("confirmOk").onclick=()=>{const a=confirmAction;closeConfirm();if(a)a();};
+function insufficient(price){
+  toast("💴 マニーが足りない！（あと"+fmt(price-state.money)+"マニー）コード交換で増やそう🎟️");
+}
+function onItemTap(id){
+  const item=itemById(id);if(!item)return;
+  if(state.ownedItems.includes(id)){toggleEquip(item);return;}
+  if(state.money<item.price){insufficient(item.price);return;}
+  openConfirm(item.emoji,item.name+"を買う？",fmt(item.price)+"マニーで「"+item.name+"」を購入するよ。買ったらすぐ装備できる！",item.price,()=>{
+    if(state.money<item.price){insufficient(item.price);return;}
+    state.money-=item.price;
+    state.ownedItems.push(item.id);
+    save();renderAll();
+    toggleEquip(item);
+    toast("🎉 "+item.name+"を買った！残り"+fmt(state.money)+"マニー");
+  });
+}
+
+/* ================= ゲーム詳細 ================= */
+let detailGame=null;
+function openDetail(id){
+  const g=gameById(id);if(!g)return;
+  detailGame=g;
+  const owned=ownsGame(g);
+  let btn;
+  if(owned)btn='<a class="big-btn play" id="playBtn" href="'+g.url+'" target="_blank" rel="noopener">▶ プレイ</a>';
+  else btn='<button class="big-btn buy" id="buyGameBtn"><span class="bill">マニー</span>'+fmt(g.price)+' マニーで購入</button>'
+    +'<div class="note">購入するとこのゲームが遊べるようになるよ。<br>マニーはコード交換で増やせる🎟️</div>';
+  $("detailContent").innerHTML=
+    '<div class="thumb" style="background:'+g.bg+'"><span>'+g.emoji+'</span></div>'
+    +'<div class="body"><h3>'+g.name+'</h3><div class="genre">'+g.genre+(g.price===0?" ・ 無料":" ・ 💴 "+fmt(g.price)+" マニー")+'</div>'
+    +'<p class="desc">'+g.desc+'</p>'+btn+'</div>';
+  $("detailOverlay").classList.add("open");
+  const buy=$("buyGameBtn");
+  if(buy)buy.onclick=()=>{
+    if(state.money<g.price){insufficient(g.price);return;}
+    openConfirm(g.emoji,g.name+"を買う？",fmt(g.price)+"マニーで「"+g.name+"」を購入するよ。買ったらすぐ遊べる！",g.price,()=>{
+      if(state.money<g.price){insufficient(g.price);return;}
+      state.money-=g.price;
+      state.ownedGames.push(g.id);
+      save();renderAll();openDetail(g.id);
+      toast("🎉 "+g.name+"を買った！残り"+fmt(state.money)+"マニー");
+    });
+  };
+}
+function closeDetail(){$("detailOverlay").classList.remove("open");detailGame=null;}
+$("detailClose").onclick=closeDetail;
+$("detailOverlay").addEventListener("click",e=>{if(e.target===$("detailOverlay"))closeDetail();});
+$("confirmOverlay").addEventListener("click",e=>{if(e.target===$("confirmOverlay"))closeConfirm();});
+
+/* ================= コード交換 ================= */
+function redeemCode(){
+  const code=($("codeInput").value||"").trim().toUpperCase();
+  const msg=$("codeMsg");
+  if(!code){msg.className="msg ng";msg.textContent="コードを入力してね🎟️";return;}
+  if(state.usedCodes.includes(code)){
+    msg.className="msg ng";msg.textContent="⚠️ そのコードはもう使ったよ。同じコードは1回だけ使える。";return;
+  }
+  if(!(code in CODES)){
+    msg.className="msg ng";msg.textContent="❌ そのコードは使えないみたい。入力ミスがないか確認してね。";return;
+  }
+  const amt=CODES[code];
+  state.money+=amt;
+  state.usedCodes.push(code);
+  $("codeInput").value="";
+  save();renderAll();
+  msg.className="msg ok";
+  msg.textContent="🎉 "+fmt(amt)+"マニーをゲット！残高は"+fmt(state.money)+"マニーになったよ💴";
+  toast("💴 ＋"+fmt(amt)+" マニー！");
+}
+$("codeBtn").onclick=redeemCode;
+$("codeInput").addEventListener("keydown",e=>{if(e.key==="Enter")redeemCode();});
+
+/* ================= ナビ ================= */
+function showPage(name){
+  document.querySelectorAll("section.page").forEach(s=>s.classList.toggle("active",s.id==="page-"+name));
+  document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.getAttribute("data-page")===name));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("#bottomNav button").forEach(b=>{
+  b.onclick=()=>showPage(b.getAttribute("data-page"));
+});
+$("moneyChip").onclick=()=>showPage("money");
+$("goShopFromMoney").onclick=()=>showPage("shop");
+$("goHomeFromFriends").onclick=()=>showPage("home");
+$("homeSearch").addEventListener("input",renderHomeSearch);
+$("discSearch").addEventListener("input",renderDiscover);
+document.querySelectorAll("#shopTabs button").forEach(b=>{
+  b.onclick=()=>{
+    shopCat=b.getAttribute("data-cat");
+    document.querySelectorAll("#shopTabs button").forEach(x=>x.classList.toggle("active",x===b));
+    renderShop();
+  };
+});
+$("nameSave").onclick=()=>{
+  const v=($("nameInput").value||"").trim();
+  if(!v){toast("ユーザーネームを入力してね✏️");return;}
+  state.username=v;save();renderAvatar();
+  toast("✅ ユーザーネームを「"+v+"」にした！");
+};
+
+showPage("home");
+renderAll();
+
+if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
