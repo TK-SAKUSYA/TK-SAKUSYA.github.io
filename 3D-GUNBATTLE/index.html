@@ -631,8 +631,7 @@ window.addEventListener('error',function(ev){
   try{
     if(sessionStorage.getItem('br3d-recovered')) return;
     sessionStorage.setItem('br3d-recovered','1');
-    localStorage.removeItem('br3d-save'); // 壊れたセーブが原因なら消して再起動
-    location.reload();
+    location.reload(); // セーブ本体（アバター含む）は消さずに再起動だけする
   }catch(e){}
 });
 if(!window.THREE){
@@ -1112,7 +1111,7 @@ function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||
     if(!Array.isArray(saveStats.history)) saveStats.history=[];
     if(st.xmas2026===true) saveStats.xmas2026=true; if(st.xmasShown===true) saveStats.xmasShown=true;
   }
-}catch(e){ try{localStorage.removeItem('br3d-save');}catch(_){} } }
+}catch(e){ try{ const raw=localStorage.getItem('br3d-save'); if(raw&&!localStorage.getItem('br3d-save-backup'))localStorage.setItem('br3d-save-backup',raw); localStorage.removeItem('br3d-save'); }catch(_){} } } /* 壊れたセーブは br3d-save-backup に退避してから復旧する */
 
 // ===== ブロライプロフィール連動（オンライン表示＋プロフィール同期） =====
 (function(){
@@ -1130,7 +1129,7 @@ function loadGame(){ try{ const d=JSON.parse(localStorage.getItem('br3d-save')||
     window.__bpPublish=()=>{ try{
       const pf=saveStats.profile; if(!pf||!pf.name)return;
       const snap={name:pf.name,message:pf.message||'',
-        avatar:{skin:pf.skin,shirt:pf.shirt,pants:pf.pants,hair:pf.hair,hairColor:pf.hairColor,face:pf.face,headphones:!!pf.headphones,accessories:pf.accessories||[]},
+        avatar:{skin:pf.skin,shirt:pf.shirt,pants:pf.pants,hair:pf.hair,hairColor:pf.hairColor,face:pf.face,headphones:!!pf.headphones,accessories:pf.accessories||[],body:pf.body||'normal',outfit:pf.outfit||'plain',background:pf.background||'plain',bundle:pf.bundle||'normal',reactions:Array.isArray(pf.reactions)?pf.reactions:[]},
         stats:{wins:saveStats.wins||0,losses:saveStats.losses||0,kills:saveStats.kills||0,battles:saveStats.battles||0},
         history:Array.isArray(saveStats.history)?saveStats.history:[],joinedAt:joined};
       const json=JSON.stringify(snap); let h=0; for(let i=0;i<json.length;i++)h=((h<<5)-h+json.charCodeAt(i))|0;
@@ -1192,12 +1191,20 @@ function buildViewmodel(def){
     return m;
   }
   function hand(x,y,z,fromX){
+    /* アバター適用：一人称の手も肌の色・服（コーデ）の袖色にする */
+    const pf=(typeof saveStats!=='undefined'&&saveStats.profile)||{};
+    let skinC=(typeof pf.skin==='number'&&isFinite(pf.skin))?(pf.skin&0xffffff):0xf5cd30;
+    let armC=skinC;
+    let sleeveC=(typeof pf.shirt==='number'&&isFinite(pf.shirt))?(pf.shirt&0xffffff):0x2563eb;
+    try{ if(pf.outfit&&pf.outfit!=='plain')sleeveC=outfitDef(pf.outfit).sleeve; }catch(e){} /* 初回ビルド時はOUTFITS未初期化(TDZ)のため守る。applyProfile時の再ビルドで正しくなる */
+    if(pf.name==='TKSAKUSYA'){skinC=0xf5cd30;armC=0x111318;sleeveC=0x0b0d12;}
+    if(pf.name==='PCEwataame6229'){skinC=0xf8fafc;armC=0xf8fafc;sleeveC=0x111318;}
     const handPos=new THREE.Vector3(x,y,z);
     const elbow=new THREE.Vector3(fromX,-.68,.58);
-    tubeBetween(elbow,handPos,.085,0xf8fafc);
+    tubeBetween(elbow,handPos,.085,armC);
     const sleevePos=elbow.clone().lerp(handPos,.28);
-    tubeBetween(elbow,sleevePos,.105,0x2563eb);
-    const palm=part(new THREE.CapsuleGeometry(.095,.15,6,14),0xf8fafc,x,y,z,.35,0,0);
+    tubeBetween(elbow,sleevePos,.105,sleeveC);
+    const palm=part(new THREE.CapsuleGeometry(.095,.15,6,14),skinC,x,y,z,.35,0,0);
     palm.scale.set(1.05,1,.95);
   }
   function rail(y,z0,z1,c){
@@ -2732,12 +2739,12 @@ function buildAvatar3D(av,name){
     SPH(.055,0xf9a8d4,.19,2.88,.07,{sy:2.4,rz:-.14});
   }
   if(acc.has('cap')&&hair!=='cap'){B(.72,.2,.72,0x2563eb,0,2.56,0);B(.62,.07,.42,0x1e3a8a,0,2.5,.52);}
-  if(acc.has('crown')){
-    CYL(.3,.34,.18,0xfacc15,0,2.66,0);
+  if(acc.has('crown')){ const cy=hair==='afro'?.34:0; /* アフロに埋まらないよう上に乗せる */
+    CYL(.3,.34,.18,0xfacc15,0,2.66+cy,0);
     for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
-      CONE(.07,.22,0xfacc15,Math.sin(a)*.28,2.84,Math.cos(a)*.28);}
+      CONE(.07,.22,0xfacc15,Math.sin(a)*.28,2.84+cy,Math.cos(a)*.28);}
   }
-  if(acc.has('halo'))TOR(.26,.045,0xfacc15,0,2.92,0,{rx:Math.PI/2.3});
+  if(acc.has('halo'))TOR(.26,.045,0xfacc15,0,2.92+(hair==='afro'?.34:0),0,{rx:Math.PI/2.3});
   if(acc.has('bow')){
     CONE(.16,.3,0xec4899,.34,2.58,.18,{rz:Math.PI/2.4});
     CONE(.16,.3,0xec4899,.34,2.58,.18,{rz:-Math.PI/2.4});
@@ -6577,6 +6584,7 @@ function applyProfile(){
   if(parts&&parts.armR) parts.armR.add(hg);
   playerAvatar.visible=inLobby||emoteOn; scene.add(playerAvatar);
   window._playerAvatar=playerAvatar;
+  try{ buildViewmodel(curDef()); }catch(e){} /* 肌・袖色の変更を一人称の手にも反映 */
 }
 let pfDraft=null, pfPrev=null, pfReturnSettings=false;
 window._brState={get saveStats(){return saveStats;},get player(){return player;},get keys(){return keys;},
@@ -7060,7 +7068,7 @@ function beginOnlineGame(n,pid,total,mapId){ inRange=false; rangeGroup.visible=f
   onlineTimer=setInterval(()=>{ const pf=Object.assign(defaultProfile(),saveStats.profile||{});
     if(pf.name==='TKSAKUSYA')Object.assign(pf,{skin:0x050505,shirt:0x0b0d12,pants:0x5b3a29,hair:'none',face:'cube',headphones:false});
     if(pf.name==='PCEwataame6229')Object.assign(pf,{skin:0xf8fafc,shirt:0x111318,pants:0x111318,hair:'wataame',hairColor:0x9a4a1f,face:'wataame',headphones:false});
-    const st={t:'state',x:player.pos.x,y:player.pos.y-1.7,z:player.pos.z,yaw:yaw,hp:hp,name:myName(),weapon:curDef()?curDef().id:null,emote:!!emoteOn,emoteId:saveStats.emote||'dance',chat:window._lastChat||null,lobby:!!inLobby,deploy:!!deployOpen,look:{name:myName(),skin:pf.skin,shirt:pf.shirt,pants:pf.pants,face:pf.face,hair:pf.hair,hairColor:pf.hairColor,headphones:pf.headphones,body:pf.body,outfit:pf.outfit,accessories:pf.accessories,background:pf.background},inv:!!(window._invisUntil&&performance.now()<window._invisUntil)};
+    const st={t:'state',x:player.pos.x,y:player.pos.y-1.7,z:player.pos.z,yaw:yaw,hp:hp,name:myName(),weapon:curDef()?curDef().id:null,emote:!!emoteOn,emoteId:saveStats.emote||'dance',chat:window._lastChat||null,lobby:!!inLobby,deploy:!!deployOpen,look:{name:myName(),skin:pf.skin,shirt:pf.shirt,pants:pf.pants,face:pf.face,hair:pf.hair,hairColor:pf.hairColor,headphones:pf.headphones,body:pf.body,outfit:pf.outfit,accessories:pf.accessories,background:pf.background,bundle:pf.bundle},inv:!!(window._invisUntil&&performance.now()<window._invisUntil)};
     if(onlineHost){ Object.values(guestConns).forEach(c=>{ if(c.open){ try{c.send(Object.assign({},st,{from:0}));}catch(e){} } }); }
     else if(conn&&conn.open)conn.send(st); },100);
 }
