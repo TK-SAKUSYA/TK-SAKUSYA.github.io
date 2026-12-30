@@ -257,7 +257,7 @@ const BACKGROUNDS=[
 ];
 const REACTIONS=[
   ['banzai','バンザイ','🙌'],['peace','ピース','✌️'],['wave','手を振る','👋'],
-  ['clap','拍手','👏'],['takel','Lを取る','🤙'],['jump','ジャンプ','🦘'],
+  ['clap','拍手','👏'],['takel','Lを取る','🤙'],['gear2','ギア2','💨'],['inmu','インム王','👑'],['jump','ジャンプ','🦘'],
   ['dab','ダブ','💃'],['crouch','しゃがみ','🧎'],['sit','おすわり','🪑'],
   ['hero','ヒーロー着地','🦸'],['normal','ノーマル','🧍']
 ];
@@ -270,7 +270,8 @@ const BUNDLES=[
   ['ninja','ニンジャ','🥷',{amp:.55,speed:9.5,runAmp:.75,runSpeed:14,lean:.38,armBase:.85,armSpread:.18,bob:.03,idleAmp:.04,idleSpeed:2.4,sway:.02,step:0,jumpArm:1.2}],
   ['zombie','ゾンビ','🧟',{amp:.34,speed:3.6,runAmp:.5,runSpeed:6,lean:.2,armBase:-1.4,armSpread:.22,bob:.025,idleAmp:.1,idleSpeed:1.1,sway:.07,step:0,jumpArm:1.5}],
   ['hero','ヒーロー','🦸',{amp:1.05,speed:6.4,runAmp:1.3,runSpeed:10,lean:-.1,armBase:-.12,armSpread:.34,bob:.1,idleAmp:.09,idleSpeed:1.6,sway:.015,step:0,jumpArm:2.95}],
-  ['cat','ねこ','🐱',{amp:.7,speed:8.6,runAmp:.95,runSpeed:12.5,lean:.14,armBase:-.35,armSpread:.52,bob:.13,idleAmp:.13,idleSpeed:2.8,sway:.06,step:0,jumpArm:2.4}]
+  ['cat','ねこ','🐱',{amp:.7,speed:8.6,runAmp:.95,runSpeed:12.5,lean:.14,armBase:-.35,armSpread:.52,bob:.13,idleAmp:.13,idleSpeed:2.8,sway:.06,step:0,jumpArm:2.4}],
+  ['gear5','ギア5','☁️',{amp:1.25,speed:9,runAmp:1.55,runSpeed:13.5,lean:.02,armBase:-.2,armSpread:.75,bob:.22,idleAmp:.35,idleSpeed:4.2,sway:.1,step:0,jumpArm:3.05,nika:1}]
 ];
 const ANIM_STATES=[['idle','待機','🧍'],['walk','歩く','🚶'],['run','走る','🏃'],
   ['jump','ジャンプ','🦘'],['land','着地','🛬'],['swim','泳ぐ','🏊']];
@@ -615,8 +616,49 @@ const REACTION_DEF={
   dab:{armL:[-2.15,-.3],armR:[.95,-.5],legL:[.12,0],legR:[-.12,0],y:0,bounce:.05},
   crouch:{armL:[-.35,-.5],armR:[.35,-.5],legL:[0,-1.05],legR:[0,-1.05],y:-.34,bounce:0},
   sit:{armL:[-.3,-.35],armR:[.3,-.35],legL:[0,-1.5],legR:[0,-1.5],y:-.5,bounce:0},
-  hero:{armL:[-2.35,.25],armR:[.85,-.2],legL:[.3,-.25],legR:[-.15,-1.25],y:-.16,bounce:0}
+  hero:{armL:[-2.35,.25],armR:[.85,-.2],legL:[.3,-.25],legR:[-.15,-1.25],y:-.16,bounce:0},
+  gear2:{armL:[-.2,.3],armR:[.2,.3],legL:[0,-.6],legR:[0,-.6],y:-.2,bounce:0},
+  inmu:{armL:[-2.25,.85],armR:[2.25,.85],legL:[0,0],legR:[0,0],y:0,bounce:.06}
 };
+/* ギア2の蒸気パーティクル（スロットのシーンに置き、寿命で必ず消す） */
+function clearSteam(slot){
+  if(!slot||!slot.steam)return;
+  slot.steam.forEach(p=>{if(slot.scene)slot.scene.remove(p.mesh);
+    p.mesh.geometry.dispose();p.mesh.material.dispose();});
+  slot.steam=[];
+}
+function updateSteam(slot,now,spawning){
+  if(!slot.scene||typeof THREE==='undefined')return;
+  if(!slot.steam)slot.steam=[];
+  if(spawning&&now-(slot.lastSteam||0)>38&&slot.steam.length<60){
+    slot.lastSteam=now;
+    const a=Math.random()*Math.PI*2,r=.34+Math.random()*.3;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(.13+Math.random()*.09,10,8),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthWrite:false}));
+    m.position.set(Math.sin(a)*r,.55+Math.random()*1.5,Math.cos(a)*r);
+    slot.scene.add(m);
+    slot.steam.push({mesh:m,born:now,life:750+Math.random()*450,
+      vx:Math.sin(a)*.35,vz:Math.cos(a)*.35,vy:.9+Math.random()*.7});
+  }
+  const dt=1/60;
+  slot.steam=slot.steam.filter(p=>{
+    const age=now-p.born;
+    if(age>p.life){slot.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();return false;}
+    p.mesh.position.x+=p.vx*dt;p.mesh.position.z+=p.vz*dt;p.mesh.position.y+=p.vy*dt;
+    const k=age/p.life,sc=1+k*2.6;
+    p.mesh.scale.set(sc,sc,sc);
+    p.mesh.material.opacity=.9*(1-k);
+    return true;
+  });
+}
+function applyTint(slot,amount){
+  if(!slot.group)return;
+  if(Math.abs((slot.tintApplied||0)-amount)<.01)return;
+  slot.tintApplied=amount;
+  slot.group.traverse(o=>{
+    if(o.material&&o.material.emissive)o.material.emissive.setRGB(amount*.24,amount*.045,amount*.07);
+  });
+}
 function playReaction(slotName,id){
   const slot=avatarSlots[slotName];
   if(!slot||!slot.renderer)return false;
@@ -631,12 +673,42 @@ function applyAnim(slot,now){
   const t=now/1000;
   let aLz=-bp.armSpread,aLx=bp.armBase,aRz=bp.armSpread,aRx=bp.armBase;
   let lLz=.03,lLx=0,lRz=-.03,lRx=0,y=0,pitch=0,roll=0,headZ=0,zOff=0;
+  let scaleY=1,scaleXZ=1,spin=0,tint=0,steamOn=false;
+  const nika=!!bp.nika;
   const q=ph=>bp.step?Math.floor(ph*bp.step)/bp.step:ph;
   const react=slot.reaction;
-  if(react&&now-react.start<1900){
-    const pr=(now-react.start)/1900,env=Math.sin(Math.min(1,pr)*Math.PI);
+  const reactDur=react&&react.id==='gear2'?2100:1900;
+  if(react&&now-react.start<reactDur){
+    const pr=(now-react.start)/reactDur,env=Math.sin(Math.min(1,pr)*Math.PI);
     const d=REACTION_DEF[react.id]||REACTION_DEF.banzai;
     const mix=(base,target)=>base+(target-base)*env;
+    if(react.id==='inmu'){
+      /* ブロライ本体のインム王：両手を頭の後ろに組んで体を左右に揺らす */
+      const sw=Math.sin(t*4.5);
+      aLz=mix(aLz,-2.25+sw*.15);aRx=mix(aRx,.85);aLx=mix(aLx,.85);aRz=mix(aRz,2.25+sw*.15);
+      lLx=mix(lLx,sw*.3);lRx=mix(lRx,-sw*.3);
+      roll=sw*.16*env;headZ=sw*.1*env;
+      y=Math.abs(Math.sin(t*4.5))*.07*env;
+    }else if(react.id==='gear2'){
+      /* ギア2：しゃがむ→脚ポンプ→蒸気を噴いて構える */
+      const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+      const crouch=ss(pr/.22)*(1-ss((pr-.62)/.2));
+      const pump=ss((pr-.18)/.12)*(1-ss((pr-.6)/.14));
+      const ready=ss((pr-.66)/.18)*(1-ss((pr-.93)/.07));
+      const pumpPh=Math.sin(t*26);
+      y=-.38*crouch+Math.abs(pumpPh)*.05*pump+Math.abs(Math.sin(t*6))*.04*ready;
+      pitch=.5*crouch+.12*ready;
+      lLx=-1.0*crouch-.25*ready;lLz=.14*crouch+.1*ready;
+      lRx=(-.55+pumpPh*.6)*pump-1.0*crouch*(1-pump)-.45*ready;
+      lRz=-.14*crouch-.16*ready;
+      aLx=.55*crouch-.95*ready+Math.sin(t*26)*.12*pump;
+      aRx=.55*crouch-.95*ready-Math.sin(t*26)*.12*pump;
+      aLz=-(.35*crouch+.42*ready+.1);aRz=.35*crouch+.42*ready+.1;
+      headZ=Math.sin(t*26)*.03*pump;
+      scaleY=1-.1*crouch+.04*ready;scaleXZ=1+.05*crouch;
+      tint=Math.max(pump,ready)*.9;
+      steamOn=pr>.2&&pr<.97;
+    }else{
     aLz=mix(aLz,d.armL[0]);aLx=mix(aLx,d.armL[1]);
     aRz=mix(aRz,d.armR[0]);aRx=mix(aRx,d.armR[1]);
     lLz=mix(lLz,d.legL[0]);lLx=mix(lLx,d.legL[1]);
@@ -645,6 +717,7 @@ function applyAnim(slot,now){
     if(d.wave)aRz+=Math.sin(t*11)*.45*env;
     if(d.clap){const c=Math.sin(t*13)*.3*env;aLz+=c;aRz-=c;}
     roll=Math.sin(t*3.2)*.04*env;
+    }
   }else{
     if(react)slot.reaction=null;
     const st=slot.state||'idle';
@@ -658,6 +731,14 @@ function applyAnim(slot,now){
       pitch=bp.lean*(run?1.5:1);
       roll=Math.sin(ph)*.045;
       headZ=Math.sin(ph)*.04;
+      if(nika){ /* ギア5：スキップみたいに跳ねて腕グルグル */
+        y=Math.abs(Math.sin(ph))*(run?.42:.27);
+        aLx=-ph*(run?1:0)+sw*1.25;aRx=-ph*(run?1:0)-sw*1.25+(run?Math.PI:0);
+        aLz=-.85-Math.sin(ph)*.35;aRz=.85+Math.sin(ph)*.35;
+        lLx=-sw*1.3;lRx=sw*1.3;
+        pitch=run?-.06:.1;roll=Math.sin(ph)*.13;headZ=Math.sin(ph)*.14;
+        scaleY=1+Math.sin(ph*2)*.07;scaleXZ=1-Math.sin(ph*2)*.04;
+      }
     }else if(st==='jump'){
       const ph=(t%1.15)/1.15,air=Math.sin(ph*Math.PI);
       y=air*.6;
@@ -665,6 +746,13 @@ function applyAnim(slot,now){
       aLx=bp.armBase*(1-air);aRx=bp.armBase*(1-air);
       lLz=.1+.3*air;lRz=-.1-.3*air;lLx=-.25*air;lRx=.35*air;
       pitch=bp.lean*.5*air;
+      if(nika){ /* ギア5：でっかいバネ跳び＋空中スピン */
+        y=air*1.0;spin=ph*Math.PI*2;
+        aLz=-2.9*air;aRz=2.9*air;
+        aLx=Math.sin(t*13)*.7*air;aRx=-Math.sin(t*13)*.7*air;
+        lLx=Math.sin(t*11)*.85*air;lRx=-Math.sin(t*11)*.85*air;
+        scaleY=1+.16*air;scaleXZ=1-.08*air;roll=Math.sin(ph*Math.PI*2)*.12;
+      }
     }else if(st==='land'){
       const ph=(t%1.5)/1.5;
       const crouch=ph<.3?ph/.3:(ph<.55?1:Math.max(0,1-(ph-.55)/.45));
@@ -674,6 +762,14 @@ function applyAnim(slot,now){
       aLx=bp.armBase+.75*e;aRx=bp.armBase+.75*e;
       aLz=-(bp.armSpread+.4*e);aRz=bp.armSpread+.4*e;
       pitch=.32*e+bp.lean*.3;
+      if(nika){ /* ギア5：ゴムみたいに潰れて跳ね返る */
+        const spring=ph>.55?Math.sin((ph-.55)/.45*Math.PI)*.3:0;
+        y=-.46*e+spring;
+        scaleY=1-.2*e+.14*(spring/.3||0);scaleXZ=1+.13*e;
+        aLz=-(.4+2.3*(spring/.3||0));aRz=.4+2.3*(spring/.3||0);
+        aLx=.8*e-1.2*(spring/.3||0);aRx=.8*e-1.2*(spring/.3||0);
+        pitch=.4*e-.15*(spring/.3||0);
+      }
     }else if(st==='swim'){
       const ph=q(t*(bp.speed*.85));
       pitch=.95+Math.sin(ph)*.08;
@@ -682,6 +778,14 @@ function applyAnim(slot,now){
       aLz=-bp.armSpread-.15;aRz=bp.armSpread+.15;
       lLx=Math.sin(ph*2)*.55;lRx=-Math.sin(ph*2)*.55;
       roll=Math.sin(ph)*.12;
+      if(nika){ /* ギア5：バシャバシャ泳ぎ */
+        pitch=.72+Math.sin(ph)*.16;
+        y=.16+Math.abs(Math.sin(ph*2))*.16;
+        aLx=-ph*1.35;aRx=-ph*1.35+Math.PI;
+        aLz=-1.0;aRz=1.0;
+        lLx=Math.sin(ph*3.2)*.8;lRx=-Math.sin(ph*3.2)*.8;
+        roll=Math.sin(ph)*.22;headZ=Math.sin(ph*2)*.12;
+      }
     }else{ /* 待機 */
       const ph=q(t*bp.idleSpeed);
       const br=Math.sin(ph);
@@ -691,14 +795,29 @@ function applyAnim(slot,now){
       pitch=bp.lean*.35;
       roll=Math.sin(ph*.7)*bp.sway;
       headZ=Math.sin(ph*.55)*bp.sway*1.4;
+      if(nika){ /* ギア5：その場でぴょんぴょん、腕ぶんぶん */
+        const bp2=t*5.4;
+        y=Math.abs(Math.sin(bp2))*.24;
+        aLz=-2.35+Math.sin(bp2)*.65;aRz=2.35-Math.sin(bp2)*.65;
+        aLx=Math.sin(bp2*2)*.55;aRx=-Math.sin(bp2*2)*.55;
+        lLx=Math.sin(bp2)*.6;lRx=-Math.sin(bp2)*.6;
+        lLz=.16;lRz=-.16;
+        roll=Math.sin(bp2)*.13;headZ=Math.sin(bp2)*.16;pitch=Math.sin(bp2*2)*.07;
+        scaleY=1+Math.sin(bp2*2)*.08;scaleXZ=1-Math.sin(bp2*2)*.045;
+      }
     }
   }
   P.armL.rotation.set(aLx,0,aLz);P.armR.rotation.set(aRx,0,aRz);
   P.legL.rotation.set(lLx,0,lLz);P.legR.rotation.set(lRx,0,lRz);
   if(P.head)P.head.rotation.set(0,0,headZ);
   g.position.y=y;g.position.z=zOff;g.rotation.x=pitch;g.rotation.z=roll;
+  if(spin)g.rotation.y+=spin;
+  g.scale.set(scaleXZ,scaleY,scaleXZ);
+  updateSteam(slot,now,steamOn);
+  applyTint(slot,tint);
   slot.lastPose={armLx:aLx,armLz:aLz,armRx:aRx,armRz:aRz,legLx:lLx,legRx:lRx,y:y,pitch:pitch,roll:roll,
-    state:slot.reaction?'reaction':(slot.state||'idle'),bundle:av.bundle||'normal'};
+    scaleY:scaleY,spin:spin,tint:tint,steam:slot.steam?slot.steam.length:0,
+    state:slot.reaction?'reaction':(slot.state||'idle'),reaction:slot.reaction?slot.reaction.id:null,bundle:av.bundle||'normal'};
 }
 
 /* 3Dステージ管理：スロットごとにレンダラーを保持し、再描画でDOMが作り直されても
@@ -771,6 +890,7 @@ function mountAvatar(slotName,av,name){
   slot.reactionId=(av&&av.reaction)||(av&&av.pose)||'banzai';
   if(slotName==='me'||slotName==='person')slot.onTap=()=>playReaction(slotName);
   if(slot.key!==key){
+    clearSteam(slot);slot.tintApplied=0;
     if(slot.group){slot.scene.remove(slot.group);disposeGroup(slot.group);}
     slot.group=buildAvatar3D(av,name);
     slot.group.rotation.y=slot.angle;
@@ -860,6 +980,7 @@ function profileHTML(p,slot){
 
 /* ---------- ゲームアップデート情報（ここに足すだけで通知に出る） ---------- */
 const UPDATE_NEWS=[
+  {date:'2026-12-30',title:'☁️ バンドル「ギア5」とリアクション「ギア2」「インム王」追加！',body:'ギア5はニカみたいにぴょんぴょん跳ねる動きだよ☁️ ギア2は蒸気を噴くエモート💨 インム王は両手を頭の後ろに組んで揺れるよ👑'},
   {date:'2026-12-30',title:'🎬 アニメ追加！バンドルとリアクション',body:'編集画面の「アニメ」タブで、待機・歩く・走る・ジャンプ・着地・泳ぐの動きセット「バンドル」と、エモート「リアクション」が選べるようになったよ🙌 プロフィールのアバターをタップするとリアクションする！'},
   {date:'2026-12-30',title:'✏️ アバター編集画面がRoblox風にリニューアル！',body:'カテゴリタブ＋アイテムカードの画面になったよ🎨 背景🌈とアニメ🙌も選べるようになった！'},
   {date:'2026-12-30',title:'👤 ブロライプロフィールに3Dアバターと通知が追加！',body:'アバターがゲームと同じ3Dになって、ドラッグで回せるようになったよ🌀 通知ボタン🔔も追加！'},
