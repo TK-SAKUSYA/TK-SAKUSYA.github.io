@@ -13,110 +13,120 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#14532d;color:#fff;touch-action:none}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#14532d;color:#1f2937;touch-action:none}
 #game{position:fixed;inset:0}
 #game canvas{display:block}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:700}
-button:active{transform:scale(.96)}
-button:disabled{opacity:.45;cursor:default;transform:none}
-#topbar{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;display:flex;gap:8px;align-items:stretch;z-index:20;pointer-events:none}
-.chip{background:#052e16d9;border:2px solid #22c55e;border-radius:14px;padding:6px 12px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;box-shadow:0 3px 10px #0008}
-#shopNameChip{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#moneyChip{color:#fde68a}
-#repChip{color:#fbcfe8}
-.spacer{flex:1}
-#sideBtns{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 64px);display:flex;flex-direction:column;gap:10px;z-index:20}
-.bigBtn{background:linear-gradient(160deg,#22c55e,#15803d);color:#fff;font-size:16px;padding:14px 16px;border:2px solid #bbf7d0;box-shadow:0 4px 14px #0009;position:relative}
-.bigBtn.blue{background:linear-gradient(160deg,#0ea5e9,#0369a1);border-color:#bae6fd}
-.badge{position:absolute;top:-8px;right:-8px;background:#ef4444;color:#fff;border-radius:999px;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid #fff}
-#alert{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);z-index:40;background:#7f1d1dee;border:3px solid #fca5a5;border-radius:16px;padding:10px 14px;display:none;align-items:center;gap:12px;font-weight:800;box-shadow:0 6px 20px #000a;max-width:94vw}
-#alert button{background:#ef4444;color:#fff;font-size:16px;padding:10px 18px;border:2px solid #fff}
-#toast{position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:35;background:#052e16e6;border:2px solid #4ade80;border-radius:14px;padding:10px 18px;font-weight:800;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 16px #000a}
-#hint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 10px);left:50%;transform:translateX(-50%);z-index:15;background:#0009;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
-#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 52px);width:118px;height:118px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;z-index:18;display:none}
-#joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:#ffffffaa;transform:translate(-50%,-50%)}
+button{font-family:inherit;cursor:pointer;border:none;font-weight:700;color:inherit}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+
+/* ===== HUD：常時表示は「お金＋評判」の1ピルとボタン2つだけ ===== */
+#topbar{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:10px;z-index:20;pointer-events:none}
+#statusPill{background:#052e16e6;color:#fff;border-radius:999px;padding:10px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 4px 14px #0006}
+#moneyChip{color:#fde68a;font-weight:900;font-size:20px;white-space:nowrap}
+#repChip{color:#fff;font-weight:800;font-size:15px;white-space:nowrap;border-left:2px solid #ffffff44;padding-left:14px}
+#sideBtns{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:12px;z-index:20}
+.bigBtn{width:172px;height:60px;border-radius:18px;font-size:18px;font-weight:900;position:relative;box-shadow:0 5px 16px #0007}
+.bigBtn.green{background:#16a34a;color:#fff}
+.bigBtn.white{background:#ffffffee;color:#14532d}
+.badge{position:absolute;top:-9px;right:-9px;background:#ef4444;color:#fff;border-radius:999px;min-width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;border:3px solid #fff}
+#alert{position:fixed;top:calc(env(safe-area-inset-top) + 66px);left:10px;right:10px;z-index:40;background:#b91c1c;color:#fff;border-radius:16px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 6px 20px #0008}
+#alertText{flex:1;font-weight:800;font-size:15px;line-height:1.45}
+#alert button{background:#fff;color:#b91c1c;font-size:17px;font-weight:900;padding:12px 18px;border-radius:12px;white-space:nowrap}
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 66px);left:50%;transform:translateX(-50%);z-index:35;background:#111827e8;color:#fff;border-radius:999px;padding:10px 20px;font-weight:800;font-size:15px;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 16px #0007;line-height:1.45}
+#hint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;transform:translateX(-50%);z-index:15;background:#0008;color:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
+#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:108px;height:108px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;z-index:18;display:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:#ffffffb3;transform:translate(-50%,-50%)}
 @media(pointer:coarse){#joy{display:block}#hint{display:none}}
-.chip{white-space:nowrap}
-@media(max-width:560px){.chip{font-size:13px;padding:5px 9px}#shopNameChip{max-width:32vw}.bigBtn{font-size:14px;padding:12px 13px}}
-.overlay{position:fixed;inset:0;z-index:50;background:#052e16cc;display:none;align-items:center;justify-content:center;padding:14px}
-.panel{background:linear-gradient(165deg,#166534,#14532d);border:3px solid #4ade80;border-radius:22px;max-width:640px;width:100%;max-height:92dvh;overflow-y:auto;padding:20px;box-shadow:0 12px 40px #000c}
-.panel h1{margin:0 0 6px;font-size:30px;text-align:center}
-.panel h2{margin:0 0 10px;font-size:23px}
-.panel .sub{text-align:center;opacity:.92;font-weight:700;margin:0 0 16px;line-height:1.6}
-#shopNameInput{width:100%;font-size:19px;font-weight:800;padding:13px;border-radius:13px;border:3px solid #4ade80;text-align:center;margin-bottom:16px;color:#052e16}
-.cornerGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:16px}
-.cornerPick{background:#052e16;border:3px solid #22c55e;color:#fff;padding:14px 6px;font-size:16px;line-height:1.5}
-.cornerPick.sel{background:#f59e0b;border-color:#fff;color:#451a03}
-.cornerPick .em{font-size:34px;display:block}
-.primary{width:100%;background:linear-gradient(160deg,#f59e0b,#d97706);color:#fff;font-size:20px;padding:16px;border:3px solid #fde68a}
-.ghost{width:100%;background:transparent;color:#bbf7d0;font-size:15px;padding:12px;border:2px solid #22c55e;margin-top:10px}
-.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-.tab{flex:1;background:#052e16;color:#bbf7d0;padding:11px 4px;font-size:15px;border:2px solid #22c55e;min-width:70px}
-.tab.sel{background:#f59e0b;color:#451a03;border-color:#fde68a}
-.row{background:#052e16;border:2px solid #22c55e;border-radius:15px;padding:12px;margin-bottom:10px}
+@media(max-width:560px){.bigBtn{width:152px;height:56px;font-size:17px}#moneyChip{font-size:18px}}
+
+/* ===== パネル共通：白地・枠線なし・余白広め ===== */
+.overlay{position:fixed;inset:0;z-index:50;background:#052e16b8;display:none;align-items:center;justify-content:center;padding:12px}
+.panel{background:#fff;border-radius:24px;max-width:600px;width:100%;max-height:94dvh;overflow-y:auto;padding:22px 20px;box-shadow:0 14px 44px #0009}
+.panel h1{margin:0 0 8px;font-size:27px;text-align:center;color:#14532d;line-height:1.35}
+.panel h2{margin:0;font-size:21px;color:#14532d}
+.panelHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sub{text-align:center;color:#6b7280;font-weight:700;margin:0 0 18px;line-height:1.6;font-size:14px}
+.note{color:#6b7280;font-weight:700;font-size:13px;line-height:1.55;margin:0 0 14px}
+#shopNameInput{width:100%;font-size:18px;font-weight:800;padding:14px;border-radius:14px;border:2px solid #d1d5db;text-align:center;margin-bottom:18px;color:#1f2937;outline:none}
+#shopNameInput:focus{border-color:#16a34a}
+.cornerGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}
+.cornerPick{background:#f3f4f6;border:3px solid transparent;color:#1f2937;border-radius:16px;padding:12px 2px 10px;font-size:12px;font-weight:800;line-height:1.4;white-space:nowrap}
+.cornerPick.sel{background:#fef3c7;border-color:#f59e0b}
+.cornerPick .em{font-size:30px;display:block;margin-bottom:4px}
+.primary{width:100%;background:#f59e0b;color:#fff;font-size:19px;font-weight:900;padding:17px;border-radius:16px}
+.ghost{width:100%;background:transparent;color:#6b7280;font-size:15px;padding:13px;margin-top:6px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;background:#f3f4f6;color:#6b7280;padding:13px 2px;font-size:15px;font-weight:900;border-radius:999px;white-space:nowrap}
+.tab.sel{background:#16a34a;color:#fff}
+.row{background:#f3f4f6;border-radius:16px;padding:15px;margin-bottom:10px}
 .row .ttl{font-weight:900;font-size:17px}
-.row .desc{opacity:.9;font-size:14px;line-height:1.55;margin-top:3px}
-.row .foot{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.price{color:#fde68a;font-weight:900;font-size:17px}
-.buyBtn{background:linear-gradient(160deg,#22c55e,#15803d);color:#fff;padding:11px 18px;font-size:15px;border:2px solid #bbf7d0;margin-left:auto}
-.ownedTag{color:#4ade80;font-weight:900;margin-left:auto}
-input[type=number]{font-size:17px;font-weight:800;padding:9px;border-radius:10px;border:2px solid #4ade80;width:130px;color:#052e16}
-input[type=range]{width:100%;accent-color:#f59e0b;height:36px}
-.stars{color:#fbbf24;letter-spacing:2px}
-.negItem{text-align:center;font-size:19px;font-weight:900;line-height:1.7}
-.negItem .em{font-size:56px;display:block}
-.speech{background:#fff;color:#1f2937;border-radius:16px;padding:13px 16px;font-weight:800;font-size:17px;margin:14px 0;line-height:1.6;position:relative}
-.choiceBtn{width:100%;text-align:left;background:#052e16;color:#fff;border:2px solid #4ade80;padding:15px;font-size:16px;margin-bottom:10px;line-height:1.5}
-.closeX{float:right;background:#ef4444;color:#fff;width:40px;height:40px;border-radius:50%;font-size:19px;border:2px solid #fff}
+.row .desc{color:#6b7280;font-size:13px;line-height:1.6;margin-top:4px}
+.row .foot{display:flex;gap:10px;align-items:center;margin-top:12px}
+.price{color:#b45309;font-weight:900;font-size:17px;white-space:nowrap}
+.buyBtn{background:#16a34a;color:#fff;padding:12px 20px;font-size:15px;font-weight:900;border-radius:12px;margin-left:auto;white-space:nowrap}
+.lockTag{color:#9ca3af;font-weight:900;margin-left:auto;white-space:nowrap}
+.secTtl{font-size:15px;font-weight:900;color:#6b7280;margin:18px 0 10px}
+.secTtl:first-child{margin-top:0}
+input[type=number]{font-size:17px;font-weight:800;padding:11px;border-radius:12px;border:2px solid #d1d5db;width:128px;color:#1f2937;outline:none}
+input[type=number]:focus{border-color:#16a34a}
+input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
+.stars{color:#f59e0b;letter-spacing:2px}
+.negItem{text-align:center;font-size:17px;font-weight:800;line-height:1.65;color:#374151}
+.negItem .em{font-size:64px;display:block;line-height:1.25}
+.negItem .nm{font-size:23px;font-weight:900;color:#1f2937}
+.speech{background:#f0fdf4;border-radius:16px;padding:14px 16px;font-weight:800;font-size:16px;margin:16px 0;line-height:1.6;color:#1f2937}
+.offerLine{text-align:center;font-weight:800;color:#6b7280;font-size:14px}
+.offerLine .price{font-size:32px;display:block;margin-top:2px}
+.presetRow{display:flex;gap:8px;margin-bottom:14px}
+.presetRow button{flex:1;background:#f3f4f6;color:#374151;padding:12px 2px;font-size:14px;font-weight:900;border-radius:12px;white-space:nowrap}
+.choiceBtn{width:100%;text-align:left;background:#f3f4f6;color:#1f2937;border-radius:16px;padding:16px;font-size:16px;font-weight:800;margin-bottom:10px;line-height:1.55}
 .statGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.statBox{background:#052e16;border:2px solid #22c55e;border-radius:15px;padding:13px;text-align:center}
-.statBox .v{font-size:23px;font-weight:900;color:#fde68a}
-.statBox .k{font-size:13px;font-weight:700;opacity:.9}
-.empty{text-align:center;font-weight:800;opacity:.9;padding:22px 6px;line-height:1.7}
+.statBox{background:#f3f4f6;border-radius:16px;padding:15px 10px;text-align:center}
+.statBox .v{font-size:22px;font-weight:900;color:#14532d}
+.statBox .k{font-size:12px;font-weight:700;color:#6b7280;margin-top:3px}
+.empty{text-align:center;font-weight:800;color:#6b7280;padding:28px 6px;line-height:1.8}
+.closeX{background:#f3f4f6;color:#374151;width:42px;height:42px;border-radius:50%;font-size:18px;font-weight:900;flex:none}
 </style>
 </head>
 <body>
 <div id="game"></div>
 
 <div id="topbar">
-  <div class="chip" id="shopNameChip">♻️ あなたのお店</div>
-  <div class="chip" id="moneyChip">💴 0円</div>
-  <div class="spacer"></div>
-  <div class="chip" id="repChip">⭐ 評判 50</div>
+  <div id="statusPill"><span id="moneyChip">0円</span><span id="repChip">⭐ 50</span></div>
 </div>
 
 <div id="sideBtns">
-  <button class="bigBtn" id="appraiseBtn">🔍 今すぐ査定する<span class="badge" id="appraiseBadge" style="display:none">0</span></button>
-  <button class="bigBtn blue" id="manageBtn">📱 経営画面</button>
+  <button class="bigBtn green" id="appraiseBtn">査定する<span class="badge" id="appraiseBadge" style="display:none">0</span></button>
+  <button class="bigBtn white" id="manageBtn">経営画面</button>
 </div>
 
-<div id="alert"><span id="alertText">📹 監視カメラが反応しました！</span><button id="catchBtn">🏃 捕まえる！</button></div>
+<div id="alert"><span id="alertText">万引き犯が逃げています！</span><button id="catchBtn">捕まえる！</button></div>
 <div id="toast"></div>
-<div id="hint">🚶 WASD／矢印キーで移動　🖱️ ドラッグでカメラ回転</div>
+<div id="hint">WASD／矢印キーで移動　ドラッグでカメラ回転</div>
 <div id="joy"><div id="joyKnob"></div></div>
 
 <!-- スタート画面 -->
 <div class="overlay" id="startOverlay">
   <div class="panel">
     <h1>♻️ リサイクルショップ<br>タイクーン</h1>
-    <p class="sub">あなたのお店へようこそ！<br>商品を買い取り、値段を付けて、棚に並べて売ってください。<br>お店は無限に拡張することができます！</p>
-    <input id="shopNameInput" maxlength="16" placeholder="あなたのお店の名前を入力してください">
-    <p class="sub" style="margin-bottom:10px">👇 最初のコーナーを1つ選択してください</p>
+    <p class="sub">商品を買い取り、値段を付けて売る、あなたのお店です。</p>
+    <input id="shopNameInput" maxlength="16" placeholder="お店の名前を入力してください">
+    <p class="note" style="text-align:center">最初のコーナーを1つ選択してください</p>
     <div class="cornerGrid" id="cornerGrid"></div>
-    <button class="primary" id="startBtn">🏪 お店を開く！</button>
+    <button class="primary" id="startBtn">お店を開く！</button>
   </div>
 </div>
 
 <!-- 経営画面 -->
 <div class="overlay" id="manageOverlay">
   <div class="panel">
-    <button class="closeX" data-close="manageOverlay">✕</button>
-    <h2>📱 経営画面</h2>
+    <div class="panelHead"><h2>経営画面</h2><button class="closeX" data-close="manageOverlay">✕</button></div>
     <div class="tabs" id="manageTabs">
-      <button class="tab sel" data-tab="stock">📦 在庫と棚</button>
-      <button class="tab" data-tab="expand">🧱 拡張</button>
-      <button class="tab" data-tab="staff">🧑‍🤝‍🧑 スタッフ</button>
-      <button class="tab" data-tab="record">📊 記録</button>
+      <button class="tab sel" data-tab="stock">在庫</button>
+      <button class="tab" data-tab="expand">拡張</button>
+      <button class="tab" data-tab="staff">スタッフ</button>
+      <button class="tab" data-tab="record">記録</button>
     </div>
     <div id="manageBody"></div>
   </div>
@@ -125,17 +135,17 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:36px}
 <!-- 査定・交渉 -->
 <div class="overlay" id="negOverlay">
   <div class="panel">
-    <h2>🔍 査定コーナー</h2>
+    <div class="panelHead"><h2>査定</h2></div>
     <div class="negItem" id="negItem"></div>
     <div class="speech" id="negSpeech"></div>
-    <div style="font-weight:900;font-size:18px;text-align:center">あなたの提示価格：<span class="price" id="offerText">0円</span></div>
+    <div class="offerLine">あなたの提示価格<span class="price" id="offerText">0円</span></div>
     <input type="range" id="offerRange" min="5" max="130" value="60">
-    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-      <button class="buyBtn" data-offer="40" style="margin:0">相場の40%</button>
-      <button class="buyBtn" data-offer="60" style="margin:0">相場の60%</button>
-      <button class="buyBtn" data-offer="80" style="margin:0">相場の80%</button>
+    <div class="presetRow">
+      <button data-offer="40">相場の40%</button>
+      <button data-offer="60">相場の60%</button>
+      <button data-offer="80">相場の80%</button>
     </div>
-    <button class="primary" id="offerBtn" style="margin-top:14px">💴 この価格で提示する</button>
+    <button class="primary" id="offerBtn">この価格で提示する</button>
     <button class="ghost" id="rejectBtn">買い取らない</button>
   </div>
 </div>
@@ -143,7 +153,7 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:36px}
 <!-- クレーマー対応 -->
 <div class="overlay" id="claimOverlay">
   <div class="panel">
-    <h2>😤 クレーム対応</h2>
+    <div class="panelHead"><h2>クレーム対応</h2></div>
     <div class="speech" id="claimSpeech"></div>
     <div id="claimChoices"></div>
   </div>
@@ -530,7 +540,7 @@ function buildStore(){
   // 査定カウンター＆レジ
   box(storeGroup,5,1.15,1.4,0x92400e,COUNTER.x,.58,COUNTER.z);
   box(storeGroup,5.3,.16,1.7,0xf59e0b,COUNTER.x,1.22,COUNTER.z);
-  const cs=textSprite('🔍 査定コーナー',.95); cs.position.set(COUNTER.x,3.1,COUNTER.z);
+  const cs=textSprite('査定コーナー',.8); cs.position.set(COUNTER.x,3.1,COUNTER.z);
   storeGroup.add(cs);
   box(storeGroup,.9,.8,.9,0x1f2937,COUNTER.x-1.6,1.7,COUNTER.z);
   box(storeGroup,.7,.5,.1,0x4ade80,COUNTER.x-1.6,1.95,COUNTER.z-.46,{emissive:0x4ade80,emissiveIntensity:.5,noShadow:true});
@@ -557,8 +567,6 @@ function buildStore(){
       // 未解放の区画
       const p=CORNER_POS[i];
       box(storeGroup,5.6,.14,2.2,0x9ca3af,p.x,.07,p.z,{noShadow:true});
-      const t=textSprite('🚧 空き区画',.8,'#374151dd');
-      t.position.set(p.x,1.6,p.z); storeGroup.add(t);
     }
   });
   refreshItemMeshes();
@@ -574,7 +582,7 @@ function buildShelf(corner, pos){
     box(g,.16,3.1,1.5,corner.color,ox-.95,1.55,0);
     box(g,.16,3.1,1.5,corner.color,ox+.95,1.55,0);
   }
-  const sign=textSprite(corner.emoji+' '+corner.name+'コーナー'+(lv>0?' Lv'+(lv+1):''),1.05);
+  const sign=textSprite(corner.name+'コーナー'+(lv>0?' Lv'+(lv+1):''),.85);
   sign.position.set(0,3.85,0); g.add(sign);
   storeGroup.add(g);
   shelfGroups[corner.id]=g;
@@ -596,7 +604,7 @@ function refreshItemMeshes(){
       const hue=[0xef4444,0xf59e0b,0x22c55e,0x0ea5e9,0xa855f7,0xec4899][item.id%6];
       box(m,.72,.62,.72,hue,0,0,0);
       box(m,.76,.14,.76,0xffffff,0,.36,0);
-      const tag=textSprite(yen(item.sellPrice||0),.42,'#ffffffee','#b91c1c');
+      const tag=textSprite(yen(item.sellPrice||0),.38,'#ffffffee','#b91c1c');
       tag.position.set(0,.78,.2); m.add(tag);
       m.position.set(sx,sy,0);
       g.add(m); itemMeshes[item.id]=m;
@@ -608,7 +616,7 @@ function refreshItemMeshes(){
 const player = makePerson(PROFILE, {skin:0xf5cd30, shirt:0x16a34a, pants:0x1e3a5f});
 player.group.position.set(0,0,3.5);
 scene.add(player.group);
-const nameTag=textSprite('👑 '+(PROFILE?PROFILE.name:'店長'),.8);
+const nameTag=textSprite(PROFILE?PROFILE.name:'店長',.55);
 nameTag.position.y=3.85; player.group.add(nameTag);
 let playerYaw=0, camYaw=0, camPitch=.55, camDist=11;
 const keys={}; let joyVec={x:0,y:0};
@@ -683,7 +691,7 @@ function spawnNPC(kind, tag){
     shirt:pick(NPC_COLORS), pants:pick([0x1e3a5f,0x374151,0x78350f,0x111827])});
   person.group.position.set(ENTRANCE.x+rnd(-1.5,1.5),0,ENTRANCE.z+2);
   scene.add(person.group);
-  const t=textSprite(tag,.72); t.position.y=3.8; person.group.add(t);
+  if(tag){ const t=textSprite(tag,.58); t.position.y=3.8; person.group.add(t); }
   const npc={kind, person, tag, state:'enter', target:{x:0,z:8}, speed:rnd(2.6,3.4),
     wait:0, data:{}, bubble:null, bubbleT:0};
   npcs.push(npc);
@@ -729,7 +737,7 @@ function spawnSeller(forceType){
   const type=forceType||(Math.random()<.18?'vip':Math.random()<.3?'regular':'normal');
   const item=makeItemOffer();
   if(type==='vip') item.market=round100(item.market*1.3);
-  const tag=type==='vip'?'👑 VIPのお客様':type==='regular'?'😊 常連のお客様':'🛍️ 売りたいお客様';
+  const tag=type==='vip'?'👑 VIP':type==='regular'?'常連':null;
   const npc=spawnNPC('seller',tag);
   npc.data={type,item,patience:type==='vip'?2:3,waited:0,
     hope:round100(item.market*(type==='vip'?rnd(.95,1.2):rnd(.8,1.05))),
@@ -745,7 +753,7 @@ function spawnBuyer(){
   const onShelf=S.items.filter(i=>i.onShelf);
   if(!onShelf.length) return null;
   const item=pick(onShelf);
-  const npc=spawnNPC('buyer','🛒 買いたいお客様');
+  const npc=spawnNPC('buyer',null);
   const pos=CORNER_POS[CORNERS.findIndex(c=>c.id===item.corner)];
   npc.data={itemId:item.id};
   npc.target={x:pos.x+rnd(-1.6,1.6), z:pos.z+2.6};
@@ -758,7 +766,7 @@ function spawnThief(){
   const onShelf=S.items.filter(i=>i.onShelf);
   if(!onShelf.length||thief) return null;
   const item=pick(onShelf);
-  const npc=spawnNPC('thief','🧢 お客様');
+  const npc=spawnNPC('thief',null);
   const pos=CORNER_POS[CORNERS.findIndex(c=>c.id===item.corner)];
   npc.data={itemId:item.id, phase:'toShelf', timer:0};
   npc.target={x:pos.x+rnd(-1.2,1.2), z:pos.z+2.2};
@@ -770,7 +778,7 @@ function spawnThief(){
 let claimNPC=null, lastSalePrice=3000;
 function spawnClaimer(amount){
   if(claimNPC) return null;
-  const npc=spawnNPC('claimer','😤 クレームのお客様');
+  const npc=spawnNPC('claimer','クレーム');
   npc.data={amount:amount||Math.max(1000,lastSalePrice)};
   npc.target={x:COUNTER.x-3.4,z:COUNTER.z+2.2};
   npc.state='toClaim';
@@ -793,7 +801,7 @@ function updateNPCs(dt){
           if(npc.data.waited>75&&negTarget!==npc){
             npcBubble(npc,'⏰ 待ちきれません！');
             changeRep(-1); npc.state='leave'; npc.target={...ENTRANCE};
-            toast('⏰ お客様が待ちきれずに帰ってしまいました…');
+            toast('お客様が待ちきれずに帰ってしまいました…');
           }
         }
         else if(npc.state==='leave'&&arrived) removeNPC(npc);
@@ -820,7 +828,7 @@ function updateNPCs(dt){
             if(item&&item.onShelf){
               item.onShelf=false; item.stolen=true; save(); refreshItemMeshes();
               box(npc.person.group,.62,.62,.62,0x111827,0,1.15,-.62);
-              showAlert('📹 監視カメラが反応しました！万引き犯が「'+item.name+'」を持って逃げています！');
+              showAlert('万引き犯が「'+item.name+'」を持って逃げています！');
               npcBubble(npc,'💨 逃げろ！');
             }
             d.phase='escape'; npc.state='escape'; npc.target={x:ENTRANCE.x,z:ENTRANCE.z+3};
@@ -831,7 +839,7 @@ function updateNPCs(dt){
           if(item&&item.stolen){
             S.items=S.items.filter(i=>i.id!==item.id);
             S.stats.escaped++; changeRep(-3); save();
-            toast('😱 万引き犯に「'+item.name+'」を持ち逃げされました…');
+            toast('「'+item.name+'」を持ち逃げされました…');
           }
           hideAlert(); thief=null; removeNPC(npc);
         }
@@ -863,7 +871,7 @@ function buyerDecide(npc){
     changeRep(1); save(); refreshItemMeshes(); updateTopbar();
     floater(npc.person.group.position,'+'+yen(item.sellPrice));
     npcBubble(npc,'😊 買います！');
-    toast('💴 「'+item.name+'」が'+yen(item.sellPrice)+'で売れました！');
+    toast('「'+item.name+'」が'+yen(item.sellPrice)+'で売れました！');
     if(Math.random()<.12&&!claimNPC) setTimeout(()=>{ if(S) spawnClaimer(item.sellPrice); },2500);
   }else{
     npcBubble(npc,ratio>1.8?'😖 高すぎます…':'🤔 また今度にします');
@@ -879,8 +887,7 @@ function toast(msg){
 }
 function updateTopbar(){
   if(!S) return;
-  $('shopNameChip').textContent='♻️ '+S.shopName;
-  $('moneyChip').textContent='💴 '+yen(S.money);
+  $('moneyChip').textContent=yen(S.money);
   $('repChip').textContent='⭐ 評判 '+S.rep;
 }
 function changeRep(d){ S.rep=clamp(S.rep+d,0,100); }
@@ -905,17 +912,17 @@ let negTarget=null;
 function starText(n){ return '★'.repeat(n)+'☆'.repeat(5-n); }
 function openNegotiation(){
   const npc=sellersWaiting()[0];
-  if(!npc){ toast('🛍️ まだ売りに来たお客様はいません。お客様を待ってください！'); return; }
+  if(!npc){ toast('まだ売りに来たお客様はいません'); return; }
   negTarget=npc;
   const {item}=npc.data;
-  $('negItem').innerHTML='<span class="em">'+item.emoji+'</span>'+item.name+
+  $('negItem').innerHTML='<span class="em">'+item.emoji+'</span><span class="nm">'+item.name+'</span>'+
     '<br><span class="stars">'+starText(item.stars)+'</span> '+COND_LABEL[item.stars]+
     '<br>相場は約 <span class="price">'+yen(item.market)+'</span> です';
   $('negSpeech').textContent=npc.data.type==='vip'
-    ? '👑「良い品を持ってきました。'+yen(npc.data.hope)+'くらいで買い取ってください」'
+    ? '「良い品を持ってきました。'+yen(npc.data.hope)+'くらいで買い取ってください」'
     : npc.data.type==='regular'
-    ? '😊「いつもお世話になっています。'+yen(npc.data.hope)+'くらいでどうですか？」'
-    : '🛍️「これを売りたいです。'+yen(npc.data.hope)+'くらいで買い取ってくれますか？」';
+    ? '「いつもお世話になっています。'+yen(npc.data.hope)+'くらいでどうですか？」'
+    : '「これを売りたいです。'+yen(npc.data.hope)+'くらいで買い取ってくれますか？」';
   $('offerRange').value=60; updateOfferText();
   openOverlay('negOverlay');
 }
@@ -935,12 +942,12 @@ $('rejectBtn').addEventListener('click',()=>{
   negTarget.state='leave'; negTarget.target={...ENTRANCE};
   S.stats.refused++; save();
   negTarget=null; closeOverlay('negOverlay');
-  toast('🙇 買い取りをお断りしました');
+  toast('買い取りをお断りしました');
 });
 $('offerBtn').addEventListener('click',()=>{
   if(!negTarget) return;
   const npc=negTarget, {item}=npc.data, offer=currentOffer();
-  if(offer>S.money){ toast('💸 お金が足りません！所持金は'+yen(S.money)+'です'); return; }
+  if(offer>S.money){ toast('お金が足りません（所持金'+yen(S.money)+'）'); return; }
   if(offer>=npc.data.threshold){
     // 成立
     S.money-=offer;
@@ -953,7 +960,7 @@ $('offerBtn').addEventListener('click',()=>{
     floater(npc.person.group.position,'-'+yen(offer),'#fca5a5');
     npc.state='leave'; npc.target={...ENTRANCE};
     negTarget=null; closeOverlay('negOverlay');
-    toast('✅ 「'+item.name+'」を'+yen(offer)+'で買い取りました！経営画面で値段を付けて棚に並べてください');
+    toast('「'+item.name+'」を'+yen(offer)+'で買い取りました！');
   }else{
     npc.data.patience -= (offer<item.market*.35?2:1);
     if(npc.data.patience<=0){
@@ -961,12 +968,12 @@ $('offerBtn').addEventListener('click',()=>{
       changeRep(-2); S.stats.refused++; save(); updateTopbar();
       npc.state='leave'; npc.target={...ENTRANCE};
       negTarget=null; closeOverlay('negOverlay');
-      toast('💔 交渉が決裂しました…お客様が帰ってしまいました');
+      toast('交渉が決裂しました…');
     }else{
       const counter=round100(Math.max(npc.data.threshold,
         npc.data.hope-(npc.data.hope-offer)*.45));
       npc.data.hope=counter;
-      $('negSpeech').textContent='🤔「うーん、その価格では厳しいです。'+yen(counter)+
+      $('negSpeech').textContent='「うーん、その価格では厳しいです。'+yen(counter)+
         'なら売ります。あと'+npc.data.patience+'回まで交渉できます」';
       npcBubble(npc,'🤔 うーん…');
     }
@@ -985,7 +992,7 @@ $('catchBtn').addEventListener('click',()=>{
       S.money+=comp; S.stats.caught++; changeRep(2);
       save(); refreshItemMeshes(); updateTopbar();
       floater(thief.person.group.position,'+'+yen(comp));
-      toast('🚨 万引き犯を捕まえました！商品は棚に戻り、補償金'+yen(comp)+'を受け取りました！');
+      toast('万引き犯を捕まえました！補償金'+yen(comp));
     }
     npcBubble(thief,'😱 捕まった…');
     thief.state='leave'; thief.target={...ENTRANCE}; thief.data.phase='caught';
@@ -993,7 +1000,7 @@ $('catchBtn').addEventListener('click',()=>{
     setTimeout(()=>{ if(npcs.includes(t)) removeNPC(t); },6000);
     hideAlert();
   }else{
-    toast('💨 取り逃がしました！もう一度「捕まえる」を押してください！');
+    toast('取り逃がしました！もう一度押してください！');
     npcBubble(thief,'😏 甘い！');
   }
 });
@@ -1001,22 +1008,22 @@ $('catchBtn').addEventListener('click',()=>{
 /* ================= クレーマー対応 ================= */
 function openClaim(npc){
   const amt=npc.data.amount;
-  $('claimSpeech').textContent='😤「この前買った商品、すぐに壊れたじゃないですか！'+
+  $('claimSpeech').textContent='「この前買った商品、すぐに壊れたじゃないですか！'+
     yen(amt)+'返してください！店長が直接対応してください！」';
   const boxEl=$('claimChoices'); boxEl.innerHTML='';
   const choices=[
-    {label:'🙇 謝って全額返金する（-'+yen(amt)+'、評判アップ）', fn:()=>{
+    {label:'謝って全額返金する（-'+yen(amt)+'、評判アップ）', fn:()=>{
         const pay=Math.min(S.money,amt); S.money-=pay; changeRep(3);
         npcBubble(npc,'😌 まあ、いいでしょう');
-        toast('🙇 返金して謝りました。評判が上がりました！'); }},
-    {label:'🗣️ 丁寧に説明して納得してもらう（成功率60%）', fn:()=>{
+        toast('返金して謝りました。評判アップ！'); }},
+    {label:'丁寧に説明して納得してもらう（成功率60%）', fn:()=>{
         if(Math.random()<.6){ changeRep(1); npcBubble(npc,'🤔 わかりました…');
-          toast('🗣️ 説明に納得してもらえました！'); }
+          toast('説明に納得してもらえました！'); }
         else{ changeRep(-4); npcBubble(npc,'😡 納得できません！');
-          toast('😡 納得してもらえませんでした…評判が下がりました'); } }},
-    {label:'🚪 突っぱねて帰ってもらう（評判ダウン）', fn:()=>{
+          toast('納得してもらえませんでした…評判ダウン'); } }},
+    {label:'突っぱねて帰ってもらう（評判ダウン）', fn:()=>{
         changeRep(-8); npcBubble(npc,'😡 二度と来ません！');
-        toast('🚪 クレーマーを帰しました。評判が大きく下がりました'); }},
+        toast('クレーマーを帰しました。評判が大きくダウン'); }},
   ];
   for(const ch of choices){
     const b=document.createElement('button');
@@ -1046,25 +1053,24 @@ function rowHTML(ttl,desc,foot){
 function renderManage(){
   const body=$('manageBody');
   if(manageTab==='stock'){
-    let html='<p class="sub" style="text-align:left;margin-bottom:12px">📦 在庫の商品に値段を付けて、棚に並べてください。値段が高いほど儲かりますが、売れにくくなります。</p>';
+    let html='<p class="note">値段を付けて棚に並べてください。高いほど儲かりますが、売れにくくなります。</p>';
     const stock=S.items.filter(i=>!i.onShelf&&!i.stolen);
     if(!stock.length&&!S.items.some(i=>i.onShelf))
-      html+='<div class="empty">まだ商品がありません。<br>🔍 査定コーナーでお客様から商品を買い取ってください！</div>';
+      html+='<div class="empty">まだ商品がありません。<br>お客様から商品を買い取ってください！</div>';
     for(const item of stock){
       const cap=shelfCap(item.corner), used=shelfItems(item.corner).length;
       const def=item.sellPrice||round100(item.buyPrice*1.6);
       html+=rowHTML(item.emoji+' '+item.name+' <span class="stars">'+starText(item.stars)+'</span>',
-        cornerById(item.corner).name+'コーナー／相場 '+yen(item.market)+'／買取価格 '+yen(item.buyPrice)+
-        '<br>棚の空き：'+used+'／'+cap,
+        cornerById(item.corner).name+'　相場 '+yen(item.market)+'　買取 '+yen(item.buyPrice)+'　棚 '+used+'／'+cap,
         '<input type="number" id="price-'+item.id+'" value="'+def+'" min="100" step="100">'+
-        '<button class="buyBtn" data-shelf="'+item.id+'" '+(used>=cap?'disabled':'')+'>🏷️ 棚に並べる</button>');
+        '<button class="buyBtn" data-shelf="'+item.id+'" '+(used>=cap?'disabled':'')+'>棚に並べる</button>');
     }
     const onShelf=S.items.filter(i=>i.onShelf);
     if(onShelf.length){
-      html+='<h2 style="margin-top:18px">🛍️ 棚に並んでいる商品</h2>';
+      html+='<div class="secTtl">棚に並んでいる商品</div>';
       for(const item of onShelf){
         html+=rowHTML(item.emoji+' '+item.name+' <span class="stars">'+starText(item.stars)+'</span>',
-          cornerById(item.corner).name+'コーナー／相場 '+yen(item.market)+'／買取価格 '+yen(item.buyPrice),
+          cornerById(item.corner).name+'　相場 '+yen(item.market)+'　買取 '+yen(item.buyPrice),
           '<span class="price">販売価格 '+yen(item.sellPrice)+'</span>'+
           '<button class="buyBtn" data-unshelf="'+item.id+'">棚から下ろす</button>');
       }
@@ -1075,7 +1081,7 @@ function renderManage(){
       const price=Math.max(100,Math.round(Number($('price-'+item.id).value)||100));
       item.sellPrice=price; item.onShelf=true;
       save(); refreshItemMeshes(); renderManage();
-      toast('🏷️ 「'+item.name+'」を'+yen(price)+'で棚に並べました！');
+      toast('「'+item.name+'」を'+yen(price)+'で棚に並べました！');
     }));
     body.querySelectorAll('[data-unshelf]').forEach(b=>b.addEventListener('click',()=>{
       const item=S.items.find(i=>i.id===Number(b.dataset.unshelf));
@@ -1083,25 +1089,25 @@ function renderManage(){
     }));
   }
   else if(manageTab==='expand'){
-    let html='<p class="sub" style="text-align:left;margin-bottom:12px">🧱 拡張を購入すると、3Dのお店の中に新しいコーナーや棚が生えます。拡張は無限に購入することができます！</p>';
+    let html='<p class="note">購入すると、お店の中に新しいコーナーや棚が生えます。拡張は無限にできます。</p>';
     for(const c of CORNERS){
       if(S.corners.includes(c.id)){
         const lv=S.shelfLv[c.id]||0, cost=shelfCost(c.id);
         html+=rowHTML(c.emoji+' '+c.name+'コーナー Lv'+(lv+1),
-          '棚の容量：'+shelfCap(c.id)+'個（今は'+shelfItems(c.id).length+'個並んでいます）<br>棚を拡張すると容量が4個増えます。',
+          '棚の容量 '+shelfCap(c.id)+'個（今は'+shelfItems(c.id).length+'個）／拡張で+4個',
           '<span class="price">'+yen(cost)+'</span>'+
           '<button class="buyBtn" data-shelfup="'+c.id+'" '+(S.money<cost?'disabled':'')+'>棚を拡張する</button>');
       }else{
         const cost=cornerCost();
-        html+=rowHTML(c.emoji+' '+c.name+'コーナー（未解放）',
-          '新しいコーナーを開くと、このジャンルの商品を買い取って売ることができます。',
+        html+=rowHTML(c.emoji+' '+c.name+'コーナー',
+          'このジャンルの商品を扱えるようになります。',
           '<span class="price">'+yen(cost)+'</span>'+
           '<button class="buyBtn" data-corner="'+c.id+'" '+(S.money<cost?'disabled':'')+'>コーナーを開く</button>');
       }
     }
     const sc=storeCost();
-    html+=rowHTML('🏪 店舗拡張 Lv'+S.storeLv,
-      'お店が大きくなり、お客様が来る速さが上がります。何回でも購入することができます！',
+    html+=rowHTML('店舗拡張 Lv'+S.storeLv,
+      'お店が大きくなり、お客様が来る速さが上がります。',
       '<span class="price">'+yen(sc)+'</span>'+
       '<button class="buyBtn" data-storeup="1" '+(S.money<sc?'disabled':'')+'>お店を拡張する</button>');
     body.innerHTML=html;
@@ -1109,31 +1115,31 @@ function renderManage(){
       const cost=cornerCost(); if(S.money<cost) return;
       S.money-=cost; S.corners.push(b.dataset.corner);
       save(); buildStore(); updateTopbar(); renderManage();
-      toast('🎉 '+cornerById(b.dataset.corner).emoji+' '+cornerById(b.dataset.corner).name+'コーナーが生えました！');
+      toast(cornerById(b.dataset.corner).name+'コーナーが生えました！');
     }));
     body.querySelectorAll('[data-shelfup]').forEach(b=>b.addEventListener('click',()=>{
       const cid=b.dataset.shelfup, cost=shelfCost(cid); if(S.money<cost) return;
       S.money-=cost; S.shelfLv[cid]=(S.shelfLv[cid]||0)+1;
       save(); buildStore(); updateTopbar(); renderManage();
-      toast('🧱 棚が拡張されました！容量は'+shelfCap(cid)+'個です');
+      toast('棚が拡張されました！容量は'+shelfCap(cid)+'個です');
     }));
     body.querySelectorAll('[data-storeup]').forEach(b=>b.addEventListener('click',()=>{
       const cost=storeCost(); if(S.money<cost) return;
       S.money-=cost; S.storeLv++;
       save(); buildStore(); updateTopbar(); renderManage();
-      toast('🏪 お店が大きくなりました！店舗拡張 Lv'+S.storeLv+'です');
+      toast('お店が大きくなりました！店舗拡張 Lv'+S.storeLv);
     }));
   }
   else if(manageTab==='staff'){
-    let html='<p class="sub" style="text-align:left;margin-bottom:12px">🧑‍🤝‍🧑 お店が大きくなるとスタッフを雇うことができます。スタッフは自動で仕事をします。クレーム対応だけは、店長のあなたが直接やってください！</p>';
+    let html='<p class="note">スタッフは自動で仕事をします。クレーム対応だけは店長のあなたが直接やってください。</p>';
     for(const st of STAFF){
       const lv=S.staff[st.id], cost=staffCost(st);
       const unlocked=S.corners.length>=st.needCorners;
       html+=rowHTML(st.emoji+' '+st.name+(lv>0?' Lv'+lv:''),
-        st.desc+(unlocked?'':'<br>🔒 コーナーが'+st.needCorners+'つになると雇うことができます（今は'+S.corners.length+'つ）'),
+        st.desc+(unlocked?'':'<br>コーナーが'+st.needCorners+'つになると雇えます（今は'+S.corners.length+'つ）'),
         unlocked
           ? '<span class="price">'+yen(cost)+'</span><button class="buyBtn" data-staff="'+st.id+'" '+(S.money<cost?'disabled':'')+'>'+(lv>0?'レベルアップ':'雇う')+'</button>'
-          : '<span class="ownedTag">🔒 まだ雇えません</span>');
+          : '<span class="lockTag">まだ雇えません</span>');
     }
     body.innerHTML=html;
     body.querySelectorAll('[data-staff]').forEach(b=>b.addEventListener('click',()=>{
@@ -1141,25 +1147,24 @@ function renderManage(){
       if(S.money<cost) return;
       S.money-=cost; S.staff[st.id]++;
       save(); updateTopbar(); renderManage(); refreshStaffNPCs();
-      toast('🎉 '+st.emoji+' '+st.name+' Lv'+S.staff[st.id]+'になりました！');
+      toast(st.name+' Lv'+S.staff[st.id]+'になりました！');
     }));
   }
   else{ // record
     const st=S.stats;
     body.innerHTML='<div class="statGrid">'+
-      '<div class="statBox"><div class="v">'+yen(S.money)+'</div><div class="k">💴 所持金</div></div>'+
-      '<div class="statBox"><div class="v">'+S.rep+'</div><div class="k">⭐ お店の評判</div></div>'+
-      '<div class="statBox"><div class="v">'+st.bought+'個</div><div class="k">🔍 買い取った商品</div></div>'+
-      '<div class="statBox"><div class="v">'+st.sold+'個</div><div class="k">🛍️ 売れた商品</div></div>'+
-      '<div class="statBox"><div class="v">'+yen(st.sales)+'</div><div class="k">💰 売上の合計</div></div>'+
-      '<div class="statBox"><div class="v">'+yen(st.profit)+'</div><div class="k">📈 利益の合計</div></div>'+
-      '<div class="statBox"><div class="v">'+S.corners.length+'／10</div><div class="k">🧱 解放したコーナー</div></div>'+
-      '<div class="statBox"><div class="v">Lv'+S.storeLv+'</div><div class="k">🏪 店舗拡張</div></div>'+
-      '<div class="statBox"><div class="v">'+st.caught+'回</div><div class="k">🚨 捕まえた万引き犯</div></div>'+
-      '<div class="statBox"><div class="v">'+st.claims+'回</div><div class="k">😤 対応したクレーム</div></div>'+
+      '<div class="statBox"><div class="v">'+yen(S.money)+'</div><div class="k">所持金</div></div>'+
+      '<div class="statBox"><div class="v">'+S.rep+'</div><div class="k">お店の評判</div></div>'+
+      '<div class="statBox"><div class="v">'+st.bought+'個</div><div class="k">買い取った商品</div></div>'+
+      '<div class="statBox"><div class="v">'+st.sold+'個</div><div class="k">売れた商品</div></div>'+
+      '<div class="statBox"><div class="v">'+yen(st.sales)+'</div><div class="k">売上の合計</div></div>'+
+      '<div class="statBox"><div class="v">'+yen(st.profit)+'</div><div class="k">利益の合計</div></div>'+
+      '<div class="statBox"><div class="v">'+S.corners.length+'／10</div><div class="k">解放したコーナー</div></div>'+
+      '<div class="statBox"><div class="v">Lv'+S.storeLv+'</div><div class="k">店舗拡張</div></div>'+
+      '<div class="statBox"><div class="v">'+st.caught+'回</div><div class="k">捕まえた万引き犯</div></div>'+
+      '<div class="statBox"><div class="v">'+st.claims+'回</div><div class="k">対応したクレーム</div></div>'+
       '</div>'+
-      '<p class="sub" style="margin-top:16px">あなたのお店にゴールはありません。<br>無限に拡張して、大きなお店にしてください！♻️</p>'+
-      '<button class="ghost" id="resetBtn">🗑️ 最初からやり直す</button>';
+      '<button class="ghost" id="resetBtn">最初からやり直す</button>';
     $('resetBtn').addEventListener('click',()=>{
       if(confirm('本当に最初からやり直しますか？あなたのお店のデータは消えてしまいます。')){
         localStorage.removeItem(SAVE_KEY); location.reload();
@@ -1180,7 +1185,7 @@ function refreshStaffNPCs(){
       const person=makePerson(null,{skin:0xf1c27d,shirt:shirts[st.id],pants:0x1e3a5f});
       person.group.position.set(spots[st.id].x,0,spots[st.id].z);
       person.group.rotation.y=Math.PI;
-      const t=textSprite(st.emoji+' '+st.name+' Lv'+S.staff[st.id],.72);
+      const t=textSprite(st.name+' Lv'+S.staff[st.id],.58);
       t.position.y=3.8; person.group.add(t);
       scene.add(person.group);
       staffNPCs[st.id]={person};
@@ -1207,9 +1212,9 @@ function staffWork(dt){
         S.stats.bought++; save(); updateTopbar();
         npcBubble(npc,'😊 成立です！');
         npc.state='leave'; npc.target={...ENTRANCE};
-        toast('🔍 査定スタッフが「'+item.name+'」を'+yen(offer)+'で買い取りました！');
+        toast('査定スタッフが「'+item.name+'」を'+yen(offer)+'で買い取りました');
       }else if(offer> S.money){
-        toast('💸 査定スタッフ：お金が足りないので買い取れません');
+        toast('査定スタッフ：お金が足りません');
       }else{
         npc.data.patience--;
         if(npc.data.patience<=0){
@@ -1225,7 +1230,7 @@ function staffWork(dt){
     if(item){
       if(!item.sellPrice) item.sellPrice=round100(item.buyPrice*1.6);
       item.onShelf=true; save(); refreshItemMeshes();
-      toast('📦 品出しスタッフが「'+item.name+'」を'+yen(item.sellPrice)+'で棚に並べました！');
+      toast('品出しスタッフが「'+item.name+'」を棚に並べました');
     }
   }
 }
@@ -1262,7 +1267,7 @@ $('startBtn').addEventListener('click',()=>{
   const name=$('shopNameInput').value.trim()||'あなたのお店';
   S=newState(name,selectedCorner);
   save(); startGame();
-  toast('🏪 「'+name+'」がオープンしました！売りに来たお客様を査定してください！');
+  toast('「'+name+'」がオープンしました！');
 });
 function startGame(){
   started=true;
