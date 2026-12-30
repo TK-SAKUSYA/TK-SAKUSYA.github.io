@@ -79,7 +79,6 @@ nav.bottom button.active .ic{transform:scale(1.12)}
 .sheet-wrap{position:relative}
 .big-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px;border-radius:13px;font-size:18px;font-weight:900;margin-top:14px}
 .big-btn.play{background:#00b46e;color:#fff}
-.big-btn.buy{background:#23272c;color:#fff}
 .big-btn:disabled{opacity:.55}
 .big-btn .bill{width:42px;height:24px;font-size:9.5px}
 .note{font-size:12.5px;color:#8a939c;text-align:center;margin-top:10px;line-height:1.6}
@@ -100,14 +99,6 @@ nav.bottom button.active .ic{transform:scale(1.12)}
 .msg{margin-top:12px;font-weight:800;font-size:14.5px;line-height:1.55;display:none}
 .msg.ok{display:block;color:#1d9e4b}
 .msg.ng{display:block;color:#d93a2b}
-/* ===== shop ===== */
-.icard{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(20,30,40,.10);text-align:center;padding:0 0 12px}
-.icard .iname{font-weight:800;font-size:14.5px;margin:10px 8px 2px}
-.icard .icat{font-size:11.5px;color:#8a939c;font-weight:700}
-.icard .ibtn{margin:10px 12px 0;width:calc(100% - 24px);padding:10px;border-radius:10px;font-weight:900;font-size:14.5px;background:#23272c;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px}
-.icard .ibtn .bill{width:34px;height:19px;font-size:7.5px}
-.icard .ibtn.equip{background:#eef2f4;color:#23272c}
-.icard .ibtn.poor{background:#f3d9d6;color:#b03a2e}
 /* ===== avatar ===== */
 .name-row{display:flex;gap:9px;margin-top:12px}
 .name-row input{flex:1;min-width:0;border:1.5px solid #dde2e6;border-radius:12px;padding:13px 14px;font-size:16px;font-weight:700;outline:none}
@@ -133,9 +124,6 @@ body.profile-open main{max-width:none;padding:0}
 #profileLoading a{color:#0074bd;font-weight:900;text-decoration:underline}
 nav.bottom button{position:relative}
 .nav-badge{position:absolute;top:3px;right:calc(50% - 24px);min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#e2231a;color:#fff;font-size:11.5px;font-weight:900;display:none;align-items:center;justify-content:center}
-/* ===== ショップの有料ゲーム欄 ===== */
-.icard .gthumb{aspect-ratio:1/.82;display:flex;align-items:center;justify-content:center;font-size:60px;position:relative;overflow:hidden}
-.icard .gthumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 20%,rgba(255,255,255,.35),transparent 55%)}
 /* ===== アカウント同期 ===== */
 .sync-code{font-size:23px;font-weight:900;letter-spacing:.14em;text-align:center;background:#eef6ff;border:1.5px dashed #0074bd;border-radius:12px;padding:13px 6px;margin:12px 0;word-break:break-all}
 .sync-warn{background:#fff4e5;border:1.5px solid #f2a007;border-radius:12px;padding:11px 13px;font-size:13.5px;font-weight:700;line-height:1.6;margin-top:12px}
@@ -205,16 +193,9 @@ nav.bottom button{position:relative}
     <div class="card">
       <h3>💴 マニーの使用方法</h3>
       <p>すべてのゲームは無料でプレイすることができます🎮 マニーは、将来の有料コンテンツのために貯めておくことができます。あなたのアバターの見た目は「アバター」タブで変更することができます。</p>
-      <button class="big-btn buy" id="goShopFromMoney">🛍️ ショップへ移動する</button>
     </div>
   </section>
 
-  <!-- ===== ショップ ===== -->
-  <section class="page" id="page-shop">
-    <h2 class="sec">🛍️ ショップ</h2>
-    <p style="color:#8a939c;font-weight:700;margin:0 2px 12px">ここは有料ゲームが並ぶ場所です。しかし今は…</p>
-    <div class="grid" id="shopGames"></div>
-  </section>
 
   <!-- ===== プロフィール（アバター／フレンド共通・ブロライプロフィール統合） ===== -->
   <section class="page" id="page-profile">
@@ -230,7 +211,6 @@ nav.bottom button{position:relative}
   <button data-page="home" class="active"><span class="ic">🏠</span>ホーム</button>
   <button data-page="discover"><span class="ic">🎮</span>見つける</button>
   <button data-page="avatar"><span class="ic">👤</span>アバター</button>
-  <button data-page="shop"><span class="ic">🛍️</span>ショップ</button>
   <button data-page="friends"><span class="ic">👥</span>フレンド<span class="nav-badge" id="friendBadge">0</span></button>
 </nav>
 
@@ -364,13 +344,7 @@ function bindGameCards(){
     el.onclick=()=>openDetail(el.getAttribute("data-game"));
   });
 }
-function renderShopGames(){
-  /* 全ゲーム無料化。有料ゲームが無いので、全部無料の案内を出す */
-  $("shopGames").innerHTML='<div class="empty-msg" style="grid-column:1/-1;font-size:17px;line-height:1.8">🎉 すべてのゲームは無料です！<br>購入することなく、ホームから今すぐプレイすることができます🎮<br><button class="big-btn play" id="shopGoHome" style="max-width:320px;margin:14px auto 4px">🏠 ホームへ移動する</button></div>';
-  const b=$("shopGoHome");if(b)b.onclick=()=>showPage("home");
-}
-function renderShop(){renderShopGames();}
-function renderAll(){renderMoney();renderGames();renderShop();}
+function renderAll(){renderMoney();renderGames();}
 
 /* ================= ゲーム詳細 ================= */
 let detailGame=null;
@@ -807,7 +781,6 @@ document.querySelectorAll("#bottomNav button").forEach(b=>{
   b.onclick=()=>showPage(b.getAttribute("data-page"));
 });
 $("moneyChip").onclick=()=>showPage("money");
-$("goShopFromMoney").onclick=()=>showPage("shop");
 $("homeSearch").addEventListener("input",renderHomeSearch);
 $("discSearch").addEventListener("input",renderDiscover);
 showPage("home");
