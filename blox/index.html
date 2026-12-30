@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ブロックス</title>
-<meta name="description" content="ブロックスは、ブロライなどのゲームが集まるプラットフォーム。マニーでゲームやアバターアイテムが買える。">
+<meta name="description" content="ブロックスは、ブロライなどのゲームが集まるプラットフォーム。マニーで有料ゲームが買える。">
 <meta name="theme-color" content="#23272c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -99,56 +99,17 @@ nav.bottom button.active .ic{transform:scale(1.12)}
 .msg.ok{display:block;color:#1d9e4b}
 .msg.ng{display:block;color:#d93a2b}
 /* ===== shop ===== */
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;background:#fff;border:1.5px solid #dde2e6;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px;color:#5b656e}
-.tabs button.active{background:#23272c;color:#fff;border-color:#23272c}
 .icard{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(20,30,40,.10);text-align:center;padding:0 0 12px}
-.icard .ithumb{aspect-ratio:1/.82;display:flex;align-items:center;justify-content:center;font-size:60px;background:linear-gradient(160deg,#eef6ff,#e4f7ec)}
 .icard .iname{font-weight:800;font-size:14.5px;margin:10px 8px 2px}
 .icard .icat{font-size:11.5px;color:#8a939c;font-weight:700}
 .icard .ibtn{margin:10px 12px 0;width:calc(100% - 24px);padding:10px;border-radius:10px;font-weight:900;font-size:14.5px;background:#23272c;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px}
 .icard .ibtn .bill{width:34px;height:19px;font-size:7.5px}
 .icard .ibtn.equip{background:#eef2f4;color:#23272c}
-.icard .ibtn.equipped{background:#00b46e;color:#fff}
 .icard .ibtn.poor{background:#f3d9d6;color:#b03a2e}
 /* ===== avatar ===== */
-.avatar-stage{background:linear-gradient(180deg,#bfe6ff,#e8f7ee);border-radius:18px;padding:26px 10px 18px;display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}
-.avatar-stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44px;background:linear-gradient(180deg,rgba(0,180,110,.0),rgba(0,180,110,.28))}
-.avatar{position:relative;width:170px;height:250px;z-index:1}
-.av-wings{position:absolute;top:78px;left:0;right:0;z-index:0;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
-.av-wings span{position:absolute;font-size:84px;line-height:1}
-.av-wings .wl{left:-38px;transform:rotate(-18deg)}
-.av-wings .wr{right:-38px;transform:scaleX(-1) rotate(-18deg)}
-.av-head{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:74px;height:66px;background:#f5cd30;border-radius:10px;z-index:3;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
-.av-eye{position:absolute;top:26px;width:8px;height:13px;border-radius:4px;background:#23272c}
-.av-eye.l{left:19px}.av-eye.r{right:19px}
-.av-mouth{position:absolute;left:50%;top:40px;width:30px;height:16px;transform:translateX(-50%);border-bottom:4.5px solid #23272c;border-radius:50%}
-.av-glasses{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:56px;z-index:5;line-height:1}
-.av-hat{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-size:62px;z-index:6;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
-.av-scarf{position:absolute;top:80px;left:50%;transform:translateX(-50%);font-size:52px;z-index:5;line-height:1}
-.av-torso{position:absolute;top:92px;left:50%;transform:translateX(-50%);width:92px;height:86px;background:#0d69ac;border-radius:8px;z-index:2;display:flex;align-items:center;justify-content:center;font-size:44px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.12)}
-.av-badge{position:absolute;top:104px;left:calc(50% + 22px);font-size:26px;z-index:5;line-height:1}
-.av-arm{position:absolute;top:94px;width:30px;height:84px;background:#f5cd30;border-radius:8px;z-index:1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
-.av-arm.l{left:8px;transform:rotate(5deg)}.av-arm.r{right:8px;transform:rotate(-5deg)}
-.av-leg{position:absolute;top:182px;width:42px;height:64px;background:#a4bd47;border-radius:7px;z-index:1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.10)}
-.av-leg.l{left:40px}.av-leg.r{right:40px}
-.av-name{margin-top:14px;font-weight:900;font-size:19px;z-index:1;background:rgba(255,255,255,.85);border-radius:999px;padding:4px 16px}
 .name-row{display:flex;gap:9px;margin-top:12px}
 .name-row input{flex:1;min-width:0;border:1.5px solid #dde2e6;border-radius:12px;padding:13px 14px;font-size:16px;font-weight:700;outline:none}
 .name-row button{background:#23272c;color:#fff;font-weight:900;border-radius:12px;padding:0 20px;font-size:15px}
-.link-btn{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 4px rgba(20,30,40,.08);margin-top:12px;text-align:left}
-.link-btn .ic{font-size:28px}
-.link-btn .tt{font-weight:900;font-size:16px}
-.link-btn .ds{font-size:13px;color:#8a939c;margin-top:2px;line-height:1.5}
-.link-btn .arr{margin-left:auto;font-size:20px;color:#b6bec6;font-weight:900}
-.owned-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #edf0f2}
-.owned-row:last-child{border-bottom:none}
-.owned-row .em{font-size:32px;width:44px;text-align:center}
-.owned-row .nm{font-weight:800}
-.owned-row .ct{font-size:12px;color:#8a939c;font-weight:700}
-.owned-row button{margin-left:auto;background:#eef2f4;border-radius:999px;padding:8px 16px;font-weight:900;font-size:13.5px}
-.owned-row button.on{background:#00b46e;color:#fff}
 /* ===== toast ===== */
 #toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);z-index:120;background:#23272c;color:#fff;font-weight:800;font-size:15px;border-radius:999px;padding:13px 22px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -181,9 +142,6 @@ nav.bottom button{position:relative}
 .sync-row .primary{background:#0074bd;color:#fff}
 .sync-row .secondary{background:#eef2f4;color:#23272c}
 .sync-status{font-size:13px;color:#8a939c;font-weight:700;margin-top:10px;line-height:1.6}
-.shop-preview{padding:10px 10px 6px;margin-bottom:14px}
-.shop-preview .avatar{transform:scale(.66);margin:-42px 0 -48px}
-.shop-preview .av-name{margin-top:2px;font-size:15px}
 </style>
 </head>
 <body>
@@ -225,9 +183,13 @@ nav.bottom button{position:relative}
       <div class="amt"><span id="walletAmt">0</span> <small>マニー</small></div>
       <span class="bill-big">💴 マニー</span>
     </div>
+    <div class="card" id="refundNotice" style="display:none;background:#e8f7ee">
+      <h3>💴 返金のお知らせ</h3>
+      <p id="refundNoticeText"></p>
+    </div>
     <div class="card">
       <h3>🎟️ コード交換</h3>
-      <p>コードを入力するとマニーがもらえるよ。マニーはコード交換でだけ増えて、ゲームやアバターアイテムを買うのに使える。同じコードは1回だけ使えるよ。</p>
+      <p>コードを入力するとマニーがもらえるよ。マニーはコード交換でだけ増えて、有料ゲームを買うのに使える。同じコードは1回だけ使えるよ。</p>
       <div class="code-row">
         <input id="codeInput" type="text" placeholder="コードを入力" autocomplete="off" autocapitalize="characters">
         <button id="codeBtn">交換</button>
@@ -240,32 +202,16 @@ nav.bottom button{position:relative}
     </div>
     <div class="card">
       <h3>💴 マニーの使いみち</h3>
-      <p>有料ゲームの購入と、ショップのアバターアイテム（帽子・服・アクセサリー）に使えるよ。</p>
+      <p>有料ゲームの購入に使えるよ。アバターの見た目は「アバター」タブで変えられるよ。</p>
       <button class="big-btn buy" id="goShopFromMoney">🛍️ ショップへ行く</button>
     </div>
   </section>
 
   <!-- ===== ショップ ===== -->
   <section class="page" id="page-shop">
-    <h2 class="sec">🛍️ カタログ</h2>
-    <div class="avatar-stage shop-preview">
-      <div class="avatar" id="avatarPreview"></div>
-      <div class="av-name" id="avNameLabel">プレイヤー</div>
-    </div>
-    <div class="card" style="margin:0 0 14px">
-      <h3>🎒 持っているアイテム</h3>
-      <div id="ownedItems"></div>
-    </div>
-    <h2 class="sec">🎮 有料ゲーム</h2>
+    <h2 class="sec">🛍️ ショップ</h2>
+    <p style="color:#8a939c;font-weight:700;margin:0 2px 12px">未購入の有料ゲームだけが並ぶよ。買うとここから消えて、ホームから遊べるようになる🎮</p>
     <div class="grid" id="shopGames"></div>
-    <h2 class="sec">👕 アバターアイテム</h2>
-    <div class="tabs" id="shopTabs">
-      <button data-cat="all" class="active">全部</button>
-      <button data-cat="hat">🎩 帽子</button>
-      <button data-cat="outfit">👕 服</button>
-      <button data-cat="acc">✨ アクセサリー</button>
-    </div>
-    <div class="grid" id="shopGrid"></div>
   </section>
 
   <!-- ===== プロフィール（アバター／フレンド共通・ブロライプロフィール統合） ===== -->
@@ -333,27 +279,30 @@ const GAMES=[
  {id:"typing",name:"タイピングゲーム",emoji:"⌨️",genre:"タイピング",price:0,url:"https://tk-sakusya.github.io/typing-game/",bg:"linear-gradient(150deg,#f2a007,#b96e00)",desc:"ローマ字タイピングゲーム。どの式のローマ字でも打てるよ。速く正確に打ってスコアを伸ばそう。",rec:false},
  {id:"gakushu",name:"学習ゲーム",emoji:"📚",genre:"学習",price:0,url:"https://tk-sakusya.github.io/gakushu-game/",bg:"linear-gradient(150deg,#00a2a8,#005f63)",desc:"勉強しながら遊べる学習ゲーム。XPをためてクリアを目指そう。",rec:false}
 ];
-const ITEMS=[
- {id:"cap",name:"キャップ",emoji:"🧢",cat:"hat",catName:"帽子",price:100},
- {id:"helmet",name:"ヘルメット",emoji:"⛑️",cat:"hat",catName:"帽子",price:200},
- {id:"crown",name:"王冠",emoji:"👑",cat:"hat",catName:"帽子",price:500},
- {id:"parka",name:"赤パーカー",emoji:"👕",cat:"outfit",catName:"服",price:150,color:"#e2231a"},
- {id:"kimono",name:"着物",emoji:"👘",cat:"outfit",catName:"服",price:350,color:"#7b4bb7"},
- {id:"armor",name:"よろい",emoji:"🛡️",cat:"outfit",catName:"服",price:400,color:"#8a939c"},
- {id:"badge",name:"星バッジ",emoji:"⭐",cat:"acc",catName:"アクセサリー",price:60,slot:"badge"},
- {id:"scarf",name:"マフラー",emoji:"🧣",cat:"acc",catName:"アクセサリー",price:80,slot:"scarf"},
- {id:"glasses",name:"サングラス",emoji:"🕶️",cat:"acc",catName:"アクセサリー",price:120,slot:"glasses"},
- {id:"wings",name:"翼",emoji:"🪽",cat:"acc",catName:"アクセサリー",price:600,slot:"wings"}
-];
+/* 削除したアバターアイテムの旧価格表。購入済み端末への返金計算にだけ使う */
+const LEGACY_ITEM_PRICES={"cap":100,"helmet":200,"crown":500,"parka":150,"kimono":350,"armor":400,"badge":60,"scarf":80,"glasses":120,"wings":600};
+function legacyItemRefund(s){
+  if(!s||!Array.isArray(s.ownedItems))return 0;
+  return [...new Set(s.ownedItems)].reduce((sum,id)=>sum+(LEGACY_ITEM_PRICES[id]||0),0);
+}
 const CODES={"BLOXSTART":2000,"MANEYGET":1000,"BLOX2026":1000};
 const PROFILE_URL="https://tk-sakusya.github.io/burorai-profile/";
 
 /* ================= 状態 ================= */
 const LS_KEY="blox-v1";
-let state={money:0,ownedGames:[],ownedItems:[],equipped:{hat:null,outfit:null,acc:[]},usedCodes:[],username:"プレイヤー"};
+let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false};
+let pendingRefund=0;
 try{
   const raw=localStorage.getItem(LS_KEY);
-  if(raw){const s=JSON.parse(raw);state=Object.assign(state,s);state.equipped=Object.assign({hat:null,outfit:null,acc:[]},s.equipped||{});}
+  if(raw){
+    const s=JSON.parse(raw);
+    pendingRefund=legacyItemRefund(s);
+    state=sanitizeBlox(s);
+    if(pendingRefund>0||s.ownedItems||s.equipped){
+      /* 旧アイテムデータを整理して保存（同期初期化前なので直接書く） */
+      try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
+    }
+  }
 }catch(e){}
 function save(){
   try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
@@ -367,13 +316,7 @@ function toast(text){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
 }
 function gameById(id){return GAMES.find(g=>g.id===id);}
-function itemById(id){return ITEMS.find(i=>i.id===id);}
 function ownsGame(g){return g.price===0||state.ownedGames.includes(g.id);}
-function isEquipped(item){
-  if(item.cat==="hat")return state.equipped.hat===item.id;
-  if(item.cat==="outfit")return state.equipped.outfit===item.id;
-  return state.equipped.acc.includes(item.id);
-}
 
 /* ================= 描画 ================= */
 function renderMoney(){
@@ -415,7 +358,6 @@ function bindGameCards(){
     el.onclick=()=>openDetail(el.getAttribute("data-game"));
   });
 }
-let shopCat="all";
 function renderShopGames(){
   /* ショップの有料ゲーム欄: 未購入の有料ゲームだけ並べる */
   const list=GAMES.filter(g=>g.price>0&&!state.ownedGames.includes(g.id));
@@ -430,66 +372,10 @@ function renderShopGames(){
     el.onclick=()=>buyGame(gameById(el.getAttribute("data-shopgame")));
   });
 }
-function renderShop(){
-  renderShopGames();
-  const list=ITEMS.filter(i=>shopCat==="all"||i.cat===shopCat);
-  $("shopGrid").innerHTML=list.map(item=>{
-    const owned=state.ownedItems.includes(item.id);
-    const eq=isEquipped(item);
-    let btn;
-    if(eq)btn='<button class="ibtn equipped" data-item="'+item.id+'">✅ 装備中（はずす）</button>';
-    else if(owned)btn='<button class="ibtn equip" data-item="'+item.id+'">👕 装備する</button>';
-    else if(state.money<item.price)btn='<button class="ibtn poor" data-item="'+item.id+'"><span class="bill">マニー</span>'+fmt(item.price)+'（足りない）</button>';
-    else btn='<button class="ibtn" data-item="'+item.id+'"><span class="bill">マニー</span>'+fmt(item.price)+'</button>';
-    return '<div class="icard"><div class="ithumb">'+item.emoji+'</div>'
-      +'<div class="iname">'+item.name+'</div><div class="icat">'+item.catName+'</div>'+btn+'</div>';
-  }).join("");
-  document.querySelectorAll("[data-item]").forEach(el=>{
-    el.onclick=()=>onItemTap(el.getAttribute("data-item"));
-  });
-}
-function renderAvatar(){
-  const hat=state.equipped.hat?itemById(state.equipped.hat):null;
-  const outfit=state.equipped.outfit?itemById(state.equipped.outfit):null;
-  const acc=state.equipped.acc.map(itemById).filter(Boolean);
-  const has=slot=>acc.find(a=>a.slot===slot);
-  let html="";
-  if(has("wings"))html+='<div class="av-wings"><span class="wl">🪽</span><span class="wr">🪽</span></div>';
-  html+='<div class="av-arm l"></div><div class="av-arm r"></div>';
-  html+='<div class="av-leg l"></div><div class="av-leg r"></div>';
-  html+='<div class="av-torso" style="background:'+(outfit?outfit.color:"#0d69ac")+'">'+(outfit?outfit.emoji:"")+'</div>';
-  if(has("badge"))html+='<div class="av-badge">⭐</div>';
-  html+='<div class="av-head"><div class="av-eye l"></div><div class="av-eye r"></div><div class="av-mouth"></div></div>';
-  if(has("glasses"))html+='<div class="av-glasses">🕶️</div>';
-  if(has("scarf"))html+='<div class="av-scarf">🧣</div>';
-  if(hat)html+='<div class="av-hat">'+hat.emoji+'</div>';
-  $("avatarPreview").innerHTML=html;
-  $("avNameLabel").textContent=profileName();
-  const owned=ITEMS.filter(i=>state.ownedItems.includes(i.id));
-  $("ownedItems").innerHTML=owned.length?owned.map(item=>{
-    const eq=isEquipped(item);
-    return '<div class="owned-row"><span class="em">'+item.emoji+'</span>'
-      +'<span><span class="nm">'+item.name+'</span><div class="ct">'+item.catName+'</div></span>'
-      +'<button data-owned="'+item.id+'" class="'+(eq?"on":"")+'">'+(eq?"装備中":"装備する")+'</button></div>';
-  }).join(""):'<p>まだアイテムを持っていないよ。ショップでマニーを使って買おう！🛍️</p>';
-  document.querySelectorAll("[data-owned]").forEach(el=>{
-    el.onclick=()=>toggleEquip(itemById(el.getAttribute("data-owned")));
-  });
-}
-function renderAll(){renderMoney();renderGames();renderShop();renderAvatar();}
+function renderShop(){renderShopGames();}
+function renderAll(){renderMoney();renderGames();renderShop();}
 
-/* ================= 装備・購入 ================= */
-function toggleEquip(item){
-  if(!item)return;
-  if(item.cat==="hat")state.equipped.hat=(state.equipped.hat===item.id)?null:item.id;
-  else if(item.cat==="outfit")state.equipped.outfit=(state.equipped.outfit===item.id)?null:item.id;
-  else{
-    const i=state.equipped.acc.indexOf(item.id);
-    if(i>=0)state.equipped.acc.splice(i,1);else state.equipped.acc.push(item.id);
-  }
-  save();renderShop();renderAvatar();
-  toast(isEquipped(item)?item.emoji+" "+item.name+"を装備した！":item.emoji+" "+item.name+"をはずした");
-}
+/* ================= 購入 ================= */
 let confirmAction=null;
 function openConfirm(emoji,title,text,price,action){
   $("confirmEmoji").textContent=emoji;
@@ -505,20 +391,6 @@ $("confirmOk").onclick=()=>{const a=confirmAction;closeConfirm();if(a)a();};
 function insufficient(price){
   toast("💴 マニーが足りない！（あと"+fmt(price-state.money)+"マニー）コード交換で増やそう🎟️");
 }
-function onItemTap(id){
-  const item=itemById(id);if(!item)return;
-  if(state.ownedItems.includes(id)){toggleEquip(item);return;}
-  if(state.money<item.price){insufficient(item.price);return;}
-  openConfirm(item.emoji,item.name+"を買う？",fmt(item.price)+"マニーで「"+item.name+"」を購入するよ。買ったらすぐ装備できる！",item.price,()=>{
-    if(state.money<item.price){insufficient(item.price);return;}
-    state.money-=item.price;
-    state.ownedItems.push(item.id);
-    save();renderAll();
-    toggleEquip(item);
-    toast("🎉 "+item.name+"を買った！残り"+fmt(state.money)+"マニー");
-  });
-}
-
 function buyGame(g,after){
   if(!g||ownsGame(g))return;
   if(state.money<g.price){insufficient(g.price);return;}
@@ -580,14 +452,6 @@ $("codeBtn").onclick=redeemCode;
 $("codeInput").addEventListener("keydown",e=>{if(e.key==="Enter")redeemCode();});
 
 /* ================= プロフィール統合 ================= */
-function profileName(){
-  try{
-    const save=JSON.parse(localStorage.getItem("br3d-save")||"null");
-    const nm=save&&save.stats&&save.stats.profile&&save.stats.profile.name;
-    if(nm)return nm;
-  }catch(e){}
-  return state.username;
-}
 let profileView="avatar",profileLoaded=false;
 function sendProfileView(){
   const f=$("profileFrame");
@@ -612,6 +476,15 @@ window.addEventListener("message",e=>{
   }
 });
 
+function showRefundNotice(amount){
+  const n=$("refundNotice"),t=$("refundNoticeText");
+  if(n&&t){
+    t.textContent="アバターアイテムがなくなったので、購入に使った "+fmt(amount)+" マニーを返金したよ💴 残高に戻っているよ。";
+    n.style.display="";
+  }
+  toast("💴 アバターアイテム分 "+fmt(amount)+" マニーを返金したよ！");
+}
+
 /* ================= アカウント同期 =================
    CENTIと同じFirebase RTDB・同期コード方式。
    コード（16文字）がそのまま部屋名になり、seenへ追記専用で
@@ -634,17 +507,17 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function lsRemove(k){try{localStorage.removeItem(k);}catch(e){}}
 function escHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function sanitizeBlox(s){
-  const b={money:0,ownedGames:[],ownedItems:[],equipped:{hat:null,outfit:null,acc:[]},usedCodes:[],username:"プレイヤー"};
+  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false};
   if(!s||typeof s!=="object")return b;
   b.money=Math.max(0,Math.floor(Number(s.money)||0));
   if(Array.isArray(s.ownedGames))b.ownedGames=[...new Set(s.ownedGames.filter(id=>{const g=gameById(id);return g&&g.price>0;}))];
-  if(Array.isArray(s.ownedItems))b.ownedItems=[...new Set(s.ownedItems.filter(id=>itemById(id)))];
   if(Array.isArray(s.usedCodes))b.usedCodes=[...new Set(s.usedCodes.filter(c=>c in CODES))];
   if(typeof s.username==="string"&&s.username)b.username=s.username.slice(0,40);
-  const eq=(s.equipped&&typeof s.equipped==="object")?s.equipped:{};
-  if(eq.hat&&b.ownedItems.includes(eq.hat)&&(itemById(eq.hat)||{}).cat==="hat")b.equipped.hat=eq.hat;
-  if(eq.outfit&&b.ownedItems.includes(eq.outfit)&&(itemById(eq.outfit)||{}).cat==="outfit")b.equipped.outfit=eq.outfit;
-  if(Array.isArray(eq.acc))b.equipped.acc=[...new Set(eq.acc.filter(id=>b.ownedItems.includes(id)&&(itemById(id)||{}).cat==="acc"))];
+  /* 旧アバターアイテムは削除済み。購入に使ったマニーは1回だけ返金する。
+     返金後は ownedItems が消えるので、再読み込みや同期マージで二重返金にならない */
+  const refund=legacyItemRefund(s);
+  if(refund>0)b.money+=refund;
+  b.itemsRefunded=!!s.itemsRefunded||refund>0;
   return b;
 }
 function derivedMoney(b){
@@ -653,7 +526,6 @@ function derivedMoney(b){
   let m=0;
   b.usedCodes.forEach(c=>{m+=CODES[c]||0;});
   b.ownedGames.forEach(id=>{const g=gameById(id);if(g)m-=g.price;});
-  b.ownedItems.forEach(id=>{const i=itemById(id);if(i)m-=i.price;});
   return Math.max(0,m);
 }
 function mergeBlox(remoteB,localB,localNewer){
@@ -661,9 +533,8 @@ function mergeBlox(remoteB,localB,localNewer){
   const merged={
     money:0,
     ownedGames:[...new Set([...r.ownedGames,...l.ownedGames])],
-    ownedItems:[...new Set([...r.ownedItems,...l.ownedItems])],
     usedCodes:[...new Set([...r.usedCodes,...l.usedCodes])],
-    equipped:(localNewer?l:r).equipped,
+    itemsRefunded:r.itemsRefunded||l.itemsRefunded,
     username:(localNewer?l:r).username
   };
   merged.money=derivedMoney(merged);
@@ -703,7 +574,10 @@ function reloadProfileFrame(){
 }
 function applySnap(snap,fromLink){
   syncApplying=true;
+  const refund=legacyItemRefund(snap.blox);
+  const alreadyRefunded=state.itemsRefunded;
   state=sanitizeBlox(snap.blox);
+  if(refund>0&&!alreadyRefunded)showRefundNotice(refund);
   try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}
   if(snap.profileId)lsSet(PROFILE_ID_KEY,snap.profileId);
   if(snap.profileJoined)lsSet(PROFILE_JOINED_KEY,String(snap.profileJoined));
@@ -762,7 +636,7 @@ function renderSync(){
   const body=$("syncBody");if(!body)return;
   if(syncMeta.code){
     body.innerHTML=
-      "<p>✅ 同期中だよ。マニー・購入・装備・プロフィールが他の端末と自動で同期されるよ📱💻</p>"
+      "<p>✅ 同期中だよ。マニー・購入・プロフィールが他の端末と自動で同期されるよ📱💻</p>"
       +'<div class="sync-code">'+groupCode(syncMeta.code)+"</div>"
       +'<div class="sync-warn">⚠️ このコードはアカウントの鍵と同じ！！知っている人はこのアカウントに入れるから、知らない人に教えないでね🛡️</div>'
       +'<div class="sync-row"><button class="primary" id="syncCopy">コードをコピー📋</button>'
@@ -785,7 +659,7 @@ function renderSync(){
     };
   }else{
     body.innerHTML=
-      "<p>同期コードを作ると、スマホとPCなど別の端末でも同じマニー・購入・装備・プロフィール（フレンド含む）が使えるよ📱💻</p>"
+      "<p>同期コードを作ると、スマホとPCなど別の端末でも同じマニー・購入・プロフィール（フレンド含む）が使えるよ📱💻</p>"
       +'<div class="sync-row"><button class="primary" id="syncCreate">同期コードを作る🔄</button></div>'
       +'<p style="margin-top:14px">すでにコードがある端末はこっち👇</p>'
       +'<div class="code-row"><input id="syncInput" type="text" placeholder="同期コードを入力" autocomplete="off" autocapitalize="characters">'
@@ -862,9 +736,9 @@ async function linkSync(raw){
   let profName="";
   try{profName=(snap.br3d&&snap.br3d.stats&&snap.br3d.stats.profile&&snap.br3d.stats.profile.name)||"";}catch(e){}
   openSyncConfirm("このアカウントで同期する？",
-    "同期先のアカウント: マニー "+fmt(b.money)+"／購入済みゲーム "+b.ownedGames.length+"個／アイテム "+b.ownedItems.length+"個"
+    "同期先のアカウント: マニー "+fmt(b.money)+"／購入済みゲーム "+b.ownedGames.length+"個"
     +(profName?"／プロフィール「"+profName+"」":"")
-    +"。⚠️ この端末のマニー・購入・装備・プロフィールは、同期先の内容に上書きされるよ。元には戻せないよ。",
+    +"。⚠️ この端末のマニー・購入・プロフィールは、同期先の内容に上書きされるよ。元には戻せないよ。",
     "上書きして同期する",()=>{
       syncMeta.code=code;
       syncMeta.profileId=snap.profileId||"";
@@ -961,7 +835,6 @@ function showPage(name){
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.getAttribute("data-page")===name));
   window.scrollTo(0,0);
   if(isProfile)sendProfileView();
-  if(name==="shop")renderAvatar();
 }
 document.querySelectorAll("#bottomNav button").forEach(b=>{
   b.onclick=()=>showPage(b.getAttribute("data-page"));
@@ -970,16 +843,13 @@ $("moneyChip").onclick=()=>showPage("money");
 $("goShopFromMoney").onclick=()=>showPage("shop");
 $("homeSearch").addEventListener("input",renderHomeSearch);
 $("discSearch").addEventListener("input",renderDiscover);
-document.querySelectorAll("#shopTabs button").forEach(b=>{
-  b.onclick=()=>{
-    shopCat=b.getAttribute("data-cat");
-    document.querySelectorAll("#shopTabs button").forEach(x=>x.classList.toggle("active",x===b));
-    renderShop();
-  };
-});
 showPage("home");
 renderAll();
 renderSync();
+if(pendingRefund>0){
+  showRefundNotice(pendingRefund);
+  if(syncMeta.code){syncMeta.dirty=true;syncMeta.dirtyTs=Date.now();saveSyncMeta();queueSyncPush();}
+}
 if(syncMeta.code)pullSync(false);
 setInterval(()=>{if(!document.hidden)pullSync(false);},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pullSync(false);});
