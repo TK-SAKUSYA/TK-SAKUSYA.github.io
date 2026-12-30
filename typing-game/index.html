@@ -21,7 +21,18 @@
   }
   h1{ font-size:clamp(26px,6vw,40px); letter-spacing:.04em; text-align:center; margin:6px 0 2px; }
   h1 .zap{ color:var(--accent); }
-  .sub{ color:var(--muted); font-size:14px; text-align:center; margin-bottom:14px; }
+  .sub{ color:var(--muted); font-size:14px; text-align:center; margin-bottom:10px; }
+  /* ブロックスアバター */
+  .avatar-bar{
+    display:flex; align-items:center; gap:10px; width:fit-content; max-width:100%;
+    margin:0 auto 14px; padding:5px 16px 5px 6px;
+    background:rgba(27,31,61,.72); border:1px solid #343a75; border-radius:16px;
+  }
+  .avatar-bar .av-svg{ width:64px; height:64px; flex:none; animation:av-bob 2.2s ease-in-out infinite; }
+  @keyframes av-bob{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+  @media (prefers-reduced-motion: reduce){ .avatar-bar .av-svg{ animation:none; } }
+  .avatar-bar .av-name{ font-size:17px; font-weight:900; max-width:52vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .avatar-bar .av-msg{ color:var(--muted); font-size:12px; max-width:52vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .wrap{ width:min(860px,100%); }
   .card{
     background:linear-gradient(180deg,var(--card2),var(--card));
@@ -132,6 +143,13 @@
 <div class="wrap">
   <h1>⌨️ タイピング<span class="zap">ゲーム</span> ⚡</h1>
   <p class="sub">ローマ字を打って、スコアを稼ごう！🔥</p>
+  <div class="avatar-bar" id="avatar-bar" aria-label="あなたのアバター">
+    <div class="av-svg" id="avatar-svg"></div>
+    <div>
+      <div class="av-name" id="avatar-name">YOU</div>
+      <div class="av-msg" id="avatar-message"></div>
+    </div>
+  </div>
 
   <!-- スタート画面 -->
   <section id="screen-start" class="card">
@@ -204,6 +222,280 @@
   <footer>キーボードでも、画面のキーでも遊べるよ⌨️✨</footer>
 </div>
 
+<script>
+/* ブロックスアバター表示（br3d-save を読み取り専用で参照。壊れていてもゲームは通常通り動く） */
+(function(){
+  try{
+    var DEF = { name:"YOU", message:"", skin:0xf5cd30, shirt:0x2563eb, pants:0x1e3a5f,
+                hair:"spiky", hairColor:0x111827, face:"smile", headphones:false,
+                accessories:[], background:"plain", body:"normal", outfit:"plain" };
+    var p = null;
+    try{
+      var raw = localStorage.getItem("br3d-save");
+      if (raw){
+        var save = JSON.parse(raw);
+        if (save && save.stats && save.stats.profile && typeof save.stats.profile === "object")
+          p = save.stats.profile;
+      }
+    }catch(_){ p = null; }
+    var hasProfile = !!p;
+    p = p || {};
+    function pickEnum(v, list, dflt){ return list.indexOf(v) >= 0 ? v : dflt; }
+    function col(v, dflt){
+      var n = (typeof v === "number" && isFinite(v)) ? (v & 0xffffff) : dflt;
+      return "#" + ("000000" + n.toString(16)).slice(-6);
+    }
+    var name = (typeof p.name === "string" && p.name.trim()) ? p.name.trim().slice(0, 40) : DEF.name;
+    var message = (typeof p.message === "string") ? p.message.trim().slice(0, 60) : "";
+    var skin = col(p.skin, DEF.skin), shirt = col(p.shirt, DEF.shirt),
+        pants = col(p.pants, DEF.pants), hairColor = col(p.hairColor, DEF.hairColor);
+    var hair = pickEnum(p.hair, ["spiky","messy","cap","flat","mohawk","long","bun","afro","twintail","ponytail","buzz","none"], DEF.hair);
+    var face = pickEnum(p.face, ["smile","angry","cool","wink","surprised","cat","sleepy"], DEF.face);
+    var body = pickEnum(p.body, ["normal","macho","slim","chibi","robot","skeleton","zombie","golem","slime","alien"], DEF.body);
+    var outfit = pickEnum(p.outfit, ["plain","hoodie","jacket","suit","armor","kimono","soccer","camo","stripe","pirate","ninja","school","hero"], DEF.outfit);
+    var ACC = ["cap","crown","halo","catEars","bunnyEars","glasses","sunglasses","eyepatch","headphones","scarfRed","scarfBlue","wingsAngel","wingsDevil","capeRed","capeBlack","tail","backpack","bow","flower","star","sword","shield"];
+    var acc = {};
+    if (Array.isArray(p.accessories))
+      p.accessories.forEach(function(a){ if (ACC.indexOf(a) >= 0) acc[a] = true; });
+    if (p.headphones === true) acc.headphones = true;
+
+    /* 背景（名前が分からないものは中立色） */
+    var BG = { plain:["#2a2f5c","#1b1f3d"], sky:["#7dd3fc","#e0f2fe"], ocean:["#0ea5e9","#164e63"],
+               sunset:["#fb923c","#db2777"], night:["#1e1b4b","#312e81"], space:["#111827","#4c1d95"],
+               forest:["#166534","#052e16"], sakura:["#fbcfe8","#f9a8d4"], city:["#475569","#1e293b"],
+               lava:["#7f1d1d","#f97316"], snow:["#e0f2fe","#ffffff"], gold:["#f59e0b","#fde68a"] };
+    var bg = BG[p.background] || BG.plain;
+    if (typeof p.background === "number" && isFinite(p.background)){
+      var bc = col(p.background, 0x2a2f5c); bg = [bc, bc];
+    } else if (typeof p.background === "string" && /^#[0-9a-fA-F]{6}$/.test(p.background)){
+      bg = [p.background, p.background];
+    }
+
+    /* 体型ごとの寸法 */
+    var head = { x:38, y:14, w:44, h:40 }, torso = { x:40, y:56, w:40, h:34 },
+        armW = 12, legY = 90, legH = 24, headRx = 5, headFill = skin, headOpacity = 1;
+    if (body === "macho"){ torso = { x:33, y:56, w:54, h:34 }; armW = 16; }
+    if (body === "slim"){ torso = { x:45, y:56, w:30, h:34 }; armW = 9; }
+    if (body === "chibi"){ head = { x:29, y:5, w:62, h:54 }; torso = { x:42, y:61, w:36, h:27 }; armW = 10; legY = 88; legH = 20; }
+    if (body === "golem"){ torso = { x:34, y:56, w:52, h:34 }; armW = 15; headFill = "#a8a29e"; }
+    if (body === "robot") headFill = "#cbd5e1";
+    if (body === "skeleton") headFill = "#f8fafc";
+    if (body === "zombie") headFill = "#86efac";
+    if (body === "alien"){ headFill = "#a3e635"; head = { x:36, y:12, w:48, h:42 }; }
+    if (body === "slime"){ headRx = 18; headOpacity = .8; }
+    var cx = 60, tx = torso.x, tw = torso.w, ty = torso.y, th = torso.h;
+    var armLX = tx - armW, armRX = tx + tw, legW = Math.min(16, tw / 2 - 2);
+    var s = "";
+
+    /* 背中側アクセサリー */
+    if (acc.wingsAngel)
+      s += '<path d="M42 62 Q8 40 12 18 Q30 30 40 44 Q24 40 16 30 Q30 52 42 56 Z" fill="#f8fafc" stroke="#cbd5e1"/>' +
+           '<path d="M78 62 Q112 40 108 18 Q90 30 80 44 Q96 40 104 30 Q90 52 78 56 Z" fill="#f8fafc" stroke="#cbd5e1"/>';
+    if (acc.wingsDevil)
+      s += '<path d="M42 66 L10 34 L26 40 L16 22 L44 48 Z" fill="#450a0a" stroke="#991b1b"/>' +
+           '<path d="M78 66 L110 34 L94 40 L104 22 L76 48 Z" fill="#450a0a" stroke="#991b1b"/>';
+    if (acc.capeRed || acc.capeBlack){
+      var cape = acc.capeRed ? "#dc2626" : "#1f2430";
+      s += '<path d="M' + (tx-4) + ' ' + ty + ' L' + (tx+tw+4) + ' ' + ty + ' L' + (tx+tw+9) + ' 112 L' + (tx-9) + ' 112 Z" fill="' + cape + '"/>';
+    }
+    if (acc.backpack)
+      s += '<rect x="' + (tx+tw-2) + '" y="' + (ty+4) + '" width="13" height="26" rx="4" fill="#f59e0b" stroke="rgba(0,0,0,.25)"/>';
+    if (acc.tail)
+      s += '<path d="M' + (tx+tw-2) + ' ' + (ty+th-2) + ' Q112 96 104 76" fill="none" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>' +
+           '<circle cx="104" cy="74" r="5" fill="#fbbf24"/>';
+
+    /* 脚・胴・腕 */
+    s += '<rect x="' + (cx-legW-1) + '" y="' + legY + '" width="' + legW + '" height="' + legH + '" fill="' + pants + '"/>' +
+         '<rect x="' + (cx+1) + '" y="' + legY + '" width="' + legW + '" height="' + legH + '" fill="' + pants + '"/>' +
+         '<rect x="' + (cx-legW-3) + '" y="' + (legY+legH-5) + '" width="' + (legW+3) + '" height="6" rx="2" fill="#1f2430"/>' +
+         '<rect x="' + cx + '" y="' + (legY+legH-5) + '" width="' + (legW+3) + '" height="6" rx="2" fill="#1f2430"/>';
+    s += '<rect x="' + armLX + '" y="' + ty + '" width="' + armW + '" height="' + (th-4) + '" rx="4" fill="' + shirt + '"/>' +
+         '<rect x="' + armRX + '" y="' + ty + '" width="' + armW + '" height="' + (th-4) + '" rx="4" fill="' + shirt + '"/>' +
+         '<rect x="' + armLX + '" y="' + (ty+th-13) + '" width="' + armW + '" height="11" rx="4" fill="' + skin + '"/>' +
+         '<rect x="' + armRX + '" y="' + (ty+th-13) + '" width="' + armW + '" height="11" rx="4" fill="' + skin + '"/>';
+    s += '<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="' + th + '" rx="4" fill="' + shirt + '"/>';
+
+    /* コーデの柄 */
+    var dk = 'fill="rgba(0,0,0,.22)"', wt = 'fill="rgba(255,255,255,.9)"';
+    if (outfit === "hoodie")
+      s += '<rect x="' + (cx-10) + '" y="' + (ty+th-13) + '" width="20" height="10" rx="3" ' + dk + '/>' +
+           '<path d="M' + (cx-5) + ' ' + (ty+3) + ' v8 M' + (cx+5) + ' ' + (ty+3) + ' v8" stroke="rgba(255,255,255,.85)" stroke-width="2.5" stroke-linecap="round"/>';
+    else if (outfit === "jacket")
+      s += '<path d="M' + cx + ' ' + ty + ' v' + th + '" stroke="rgba(0,0,0,.4)" stroke-width="3"/>' +
+           '<path d="M' + (cx-11) + ' ' + ty + ' L' + cx + ' ' + (ty+12) + ' L' + (cx+11) + ' ' + ty + ' Z" ' + dk + '/>';
+    else if (outfit === "suit" || outfit === "school")
+      s += '<path d="M' + (cx-11) + ' ' + ty + ' L' + cx + ' ' + (ty+15) + ' L' + (cx+11) + ' ' + ty + ' Z" ' + wt + '/>' +
+           '<path d="M' + cx + ' ' + (ty+6) + ' l-3.5 5 3.5 ' + (th-16) + ' 3.5 -' + (th-16) + ' Z" fill="' + (outfit === "suit" ? "#dc2626" : "#2563eb") + '"/>';
+    else if (outfit === "armor")
+      s += '<rect x="' + (tx+4) + '" y="' + (ty+3) + '" width="' + (tw-8) + '" height="' + (th-10) + '" rx="6" fill="#cbd5e1" stroke="#94a3b8"/>' +
+           '<path d="M' + cx + ' ' + (ty+4) + ' v' + (th-12) + '" stroke="#94a3b8" stroke-width="2.5"/>';
+    else if (outfit === "kimono")
+      s += '<path d="M' + (cx-13) + ' ' + ty + ' L' + cx + ' ' + (ty+16) + ' L' + (cx+13) + ' ' + ty + '" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="4"/>' +
+           '<rect x="' + tx + '" y="' + (ty+th-10) + '" width="' + tw + '" height="7" fill="#fbbf24"/>';
+    else if (outfit === "soccer")
+      s += '<rect x="' + tx + '" y="' + (ty+11) + '" width="' + tw + '" height="8" ' + wt + '/>' +
+           '<circle cx="' + cx + '" cy="' + (ty+15) + '" r="6" fill="#1f2430"/><text x="' + cx + '" y="' + (ty+18.5) + '" font-size="9" font-weight="900" fill="#fff" text-anchor="middle">7</text>';
+    else if (outfit === "camo")
+      s += '<ellipse cx="' + (tx+10) + '" cy="' + (ty+9) + '" rx="8" ry="5" fill="rgba(0,0,0,.28)"/>' +
+           '<ellipse cx="' + (tx+tw-11) + '" cy="' + (ty+18) + '" rx="9" ry="5" fill="rgba(255,255,255,.18)"/>' +
+           '<ellipse cx="' + (cx-4) + '" cy="' + (ty+th-8) + '" rx="8" ry="4.5" fill="rgba(0,0,0,.28)"/>';
+    else if (outfit === "stripe")
+      s += '<rect x="' + tx + '" y="' + (ty+8) + '" width="' + tw + '" height="5" ' + wt + '/>' +
+           '<rect x="' + tx + '" y="' + (ty+18) + '" width="' + tw + '" height="5" ' + wt + '/>';
+    else if (outfit === "pirate")
+      s += '<rect x="' + tx + '" y="' + (ty+th-9) + '" width="' + tw + '" height="7" fill="#78350f"/>' +
+           '<rect x="' + (cx-5) + '" y="' + (ty+th-9) + '" width="10" height="7" fill="#fbbf24"/>' +
+           '<text x="' + cx + '" y="' + (ty+17) + '" font-size="15" text-anchor="middle">☠</text>';
+    else if (outfit === "ninja")
+      s += '<path d="M' + tx + ' ' + (ty+th-4) + ' L' + (tx+tw) + ' ' + (ty+4) + ' l0 9 L' + tx + ' ' + (ty+th+5) + ' Z" ' + dk + '/>' +
+           '<rect x="' + tx + '" y="' + (ty+th-8) + '" width="' + tw + '" height="6" fill="#dc2626"/>';
+    else if (outfit === "hero")
+      s += '<circle cx="' + cx + '" cy="' + (ty+14) + '" r="9" fill="#fde047" stroke="#f59e0b" stroke-width="2"/>' +
+           '<text x="' + cx + '" y="' + (ty+19) + '" font-size="13" text-anchor="middle">⭐</text>' +
+           '<rect x="' + tx + '" y="' + (ty+th-8) + '" width="' + tw + '" height="6" fill="#f59e0b"/>';
+
+    /* 耳アクセサリー（髪の下） */
+    var hx = head.x, hy = head.y, hw = head.w, hh = head.h;
+    if (acc.catEars)
+      s += '<path d="M' + (hx+3) + ' ' + (hy+8) + ' L' + (hx+6) + ' ' + (hy-9) + ' L' + (hx+17) + ' ' + (hy+3) + ' Z" fill="' + hairColor + '"/>' +
+           '<path d="M' + (hx+hw-3) + ' ' + (hy+8) + ' L' + (hx+hw-6) + ' ' + (hy-9) + ' L' + (hx+hw-17) + ' ' + (hy+3) + ' Z" fill="' + hairColor + '"/>' +
+           '<path d="M' + (hx+7) + ' ' + (hy+3) + ' L' + (hx+8) + ' ' + (hy-4) + ' L' + (hx+13) + ' ' + (hy+2) + ' Z" fill="#f9a8d4"/>' +
+           '<path d="M' + (hx+hw-7) + ' ' + (hy+3) + ' L' + (hx+hw-8) + ' ' + (hy-4) + ' L' + (hx+hw-13) + ' ' + (hy+2) + ' Z" fill="#f9a8d4"/>';
+    if (acc.bunnyEars)
+      s += '<ellipse cx="' + (hx+11) + '" cy="' + (hy-9) + '" rx="6" ry="15" fill="#f8fafc" transform="rotate(-10 ' + (hx+11) + ' ' + (hy-9) + ')"/>' +
+           '<ellipse cx="' + (hx+hw-11) + '" cy="' + (hy-9) + '" rx="6" ry="15" fill="#f8fafc" transform="rotate(10 ' + (hx+hw-11) + ' ' + (hy-9) + ')"/>' +
+           '<ellipse cx="' + (hx+11) + '" cy="' + (hy-9) + '" rx="2.6" ry="9" fill="#f9a8d4" transform="rotate(-10 ' + (hx+11) + ' ' + (hy-9) + ')"/>' +
+           '<ellipse cx="' + (hx+hw-11) + '" cy="' + (hy-9) + '" rx="2.6" ry="9" fill="#f9a8d4" transform="rotate(10 ' + (hx+hw-11) + ' ' + (hy-9) + ')"/>';
+
+    /* 頭 */
+    s += '<rect x="' + hx + '" y="' + hy + '" width="' + hw + '" height="' + hh + '" rx="' + headRx + '" fill="' + headFill + '" opacity="' + headOpacity + '"/>';
+    if (body === "robot")
+      s += '<path d="M' + cx + ' ' + hy + ' v-9" stroke="#94a3b8" stroke-width="3"/><circle cx="' + cx + '" cy="' + (hy-12) + '" r="4" fill="#ef4444"/>' +
+           '<rect x="' + (hx-4) + '" y="' + (hy+16) + '" width="5" height="12" rx="2" fill="#94a3b8"/><rect x="' + (hx+hw-1) + '" y="' + (hy+16) + '" width="5" height="12" rx="2" fill="#94a3b8"/>';
+    if (body === "skeleton")
+      s += '<path d="M' + (cx-8) + ' ' + (hy+hh-4) + ' v-6 M' + cx + ' ' + (hy+hh-4) + ' v-6 M' + (cx+8) + ' ' + (hy+hh-4) + ' v-6" stroke="#94a3b8" stroke-width="2"/>';
+
+    /* 髪 */
+    var H = 'fill="' + hairColor + '"';
+    if (hair === "spiky")
+      s += '<path d="M' + hx + ' ' + (hy+14) + ' L' + (hx+3) + ' ' + (hy-4) + ' L' + (hx+11) + ' ' + (hy+7) + ' L' + (hx+17) + ' ' + (hy-7) + ' L' + (hx+24) + ' ' + (hy+6) + ' L' + (hx+31) + ' ' + (hy-6) + ' L' + (hx+37) + ' ' + (hy+7) + ' L' + (hx+hw-2) + ' ' + (hy-3) + ' L' + (hx+hw) + ' ' + (hy+14) + ' Q' + cx + ' ' + (hy+4) + ' ' + hx + ' ' + (hy+14) + ' Z" ' + H + '/>';
+    else if (hair === "messy")
+      s += '<path d="M' + (hx-2) + ' ' + (hy+16) + ' Q' + (hx-4) + ' ' + (hy-6) + ' ' + (hx+12) + ' ' + (hy-4) + ' Q' + cx + ' ' + (hy-10) + ' ' + (hx+hw-10) + ' ' + (hy-3) + ' Q' + (hx+hw+4) + ' ' + (hy+2) + ' ' + (hx+hw+1) + ' ' + (hy+17) + ' L' + (hx+hw-9) + ' ' + (hy+10) + ' L' + (hx+hw-16) + ' ' + (hy+17) + ' L' + (cx+4) + ' ' + (hy+10) + ' L' + (cx-5) + ' ' + (hy+17) + ' L' + (hx+14) + ' ' + (hy+10) + ' L' + (hx+7) + ' ' + (hy+17) + ' Z" ' + H + '/>';
+    else if (hair === "cap")
+      s += '<path d="M' + (hx-1) + ' ' + (hy+13) + ' Q' + cx + ' ' + (hy-16) + ' ' + (hx+hw+1) + ' ' + (hy+13) + ' Z" ' + H + '/>' +
+           '<rect x="' + (hx+hw-16) + '" y="' + (hy+10) + '" width="24" height="6" rx="3" ' + H + '/>';
+    else if (hair === "flat")
+      s += '<path d="M' + hx + ' ' + (hy+13) + ' L' + hx + ' ' + (hy+4) + ' Q' + cx + ' ' + (hy-5) + ' ' + (hx+hw) + ' ' + (hy+4) + ' L' + (hx+hw) + ' ' + (hy+13) + ' Q' + cx + ' ' + (hy+7) + ' ' + hx + ' ' + (hy+13) + ' Z" ' + H + '/>';
+    else if (hair === "mohawk")
+      s += '<path d="M' + (cx-7) + ' ' + (hy+12) + ' L' + (cx-9) + ' ' + (hy-8) + ' L' + (cx-3) + ' ' + (hy+1) + ' L' + cx + ' ' + (hy-13) + ' L' + (cx+4) + ' ' + (hy+1) + ' L' + (cx+9) + ' ' + (hy-7) + ' L' + (cx+7) + ' ' + (hy+12) + ' Z" ' + H + '/>';
+    else if (hair === "long")
+      s += '<rect x="' + (hx-5) + '" y="' + (hy+4) + '" width="11" height="' + (hh+22) + '" rx="5" ' + H + '/>' +
+           '<rect x="' + (hx+hw-6) + '" y="' + (hy+4) + '" width="11" height="' + (hh+22) + '" rx="5" ' + H + '/>' +
+           '<path d="M' + (hx-3) + ' ' + (hy+15) + ' Q' + cx + ' ' + (hy-14) + ' ' + (hx+hw+3) + ' ' + (hy+15) + ' Q' + cx + ' ' + (hy+5) + ' ' + (hx-3) + ' ' + (hy+15) + ' Z" ' + H + '/>';
+    else if (hair === "bun")
+      s += '<circle cx="' + cx + '" cy="' + (hy-7) + '" r="10" ' + H + '/>' +
+           '<path d="M' + hx + ' ' + (hy+14) + ' Q' + cx + ' ' + (hy-12) + ' ' + (hx+hw) + ' ' + (hy+14) + ' Q' + cx + ' ' + (hy+5) + ' ' + hx + ' ' + (hy+14) + ' Z" ' + H + '/>';
+    else if (hair === "afro"){
+      var circles = [[hx+4,hy+8,13],[hx+14,hy-3,15],[cx,hy-7,16],[hx+hw-14,hy-3,15],[hx+hw-4,hy+8,13],[hx+9,hy+13,11],[hx+hw-9,hy+13,11]];
+      circles.forEach(function(c){ s += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" ' + H + '/>'; });
+    }
+    else if (hair === "twintail")
+      s += '<ellipse cx="' + (hx-7) + '" cy="' + (hy+26) + '" rx="9" ry="22" ' + H + '/>' +
+           '<ellipse cx="' + (hx+hw+7) + '" cy="' + (hy+26) + '" rx="9" ry="22" ' + H + '/>' +
+           '<path d="M' + hx + ' ' + (hy+14) + ' Q' + cx + ' ' + (hy-13) + ' ' + (hx+hw) + ' ' + (hy+14) + ' Q' + cx + ' ' + (hy+5) + ' ' + hx + ' ' + (hy+14) + ' Z" ' + H + '/>';
+    else if (hair === "ponytail")
+      s += '<ellipse cx="' + (hx+hw+6) + '" cy="' + (hy+24) + '" rx="9" ry="24" ' + H + ' transform="rotate(12 ' + (hx+hw+6) + ' ' + (hy+24) + ')"/>' +
+           '<path d="M' + hx + ' ' + (hy+14) + ' Q' + cx + ' ' + (hy-13) + ' ' + (hx+hw) + ' ' + (hy+14) + ' Q' + cx + ' ' + (hy+5) + ' ' + hx + ' ' + (hy+14) + ' Z" ' + H + '/>';
+    else if (hair === "buzz")
+      s += '<path d="M' + hx + ' ' + (hy+10) + ' Q' + cx + ' ' + (hy-7) + ' ' + (hx+hw) + ' ' + (hy+10) + ' Q' + cx + ' ' + (hy+3) + ' ' + hx + ' ' + (hy+10) + ' Z" ' + H + ' opacity=".85"/>';
+
+    /* 顔 */
+    var ey = hy + hh * 0.55, my = hy + hh * 0.8, ex = hw * 0.24;
+    var ink = 'stroke="#1f2430" stroke-width="3" stroke-linecap="round" fill="none"';
+    function eyeDot(x){ return '<circle cx="' + x + '" cy="' + ey + '" r="3.2" fill="#1f2430"/>'; }
+    if (face === "smile")
+      s += eyeDot(cx-ex) + eyeDot(cx+ex) + '<path d="M' + (cx-7) + ' ' + my + ' Q' + cx + ' ' + (my+7) + ' ' + (cx+7) + ' ' + my + '" ' + ink + '/>';
+    else if (face === "angry")
+      s += '<path d="M' + (cx-ex-6) + ' ' + (ey-8) + ' L' + (cx-ex+5) + ' ' + (ey-3) + ' M' + (cx+ex+6) + ' ' + (ey-8) + ' L' + (cx+ex-5) + ' ' + (ey-3) + '" ' + ink + '/>' +
+           eyeDot(cx-ex) + eyeDot(cx+ex) +
+           '<path d="M' + (cx-6) + ' ' + (my+5) + ' Q' + cx + ' ' + (my-2) + ' ' + (cx+6) + ' ' + (my+5) + '" ' + ink + '/>';
+    else if (face === "cool")
+      s += '<path d="M' + (cx-ex-6) + ' ' + ey + ' h12 M' + (cx+ex-6) + ' ' + ey + ' h12" ' + ink + '/>' +
+           '<path d="M' + (cx-2) + ' ' + (my+2) + ' Q' + (cx+6) + ' ' + (my+5) + ' ' + (cx+9) + ' ' + (my-2) + '" ' + ink + '/>';
+    else if (face === "wink")
+      s += eyeDot(cx-ex) + '<path d="M' + (cx+ex-6) + ' ' + ey + ' Q' + (cx+ex) + ' ' + (ey+4) + ' ' + (cx+ex+6) + ' ' + ey + '" ' + ink + '/>' +
+           '<path d="M' + (cx-7) + ' ' + my + ' Q' + cx + ' ' + (my+7) + ' ' + (cx+7) + ' ' + my + '" ' + ink + '/>';
+    else if (face === "surprised")
+      s += '<circle cx="' + (cx-ex) + '" cy="' + ey + '" r="4.6" fill="#fff" stroke="#1f2430" stroke-width="2"/>' +
+           '<circle cx="' + (cx+ex) + '" cy="' + ey + '" r="4.6" fill="#fff" stroke="#1f2430" stroke-width="2"/>' +
+           eyeDot(cx-ex) + eyeDot(cx+ex) +
+           '<ellipse cx="' + cx + '" cy="' + (my+2) + '" rx="4.5" ry="5.5" fill="#1f2430"/>';
+    else if (face === "cat")
+      s += '<path d="M' + (cx-ex-6) + ' ' + (ey+2) + ' Q' + (cx-ex) + ' ' + (ey-5) + ' ' + (cx-ex+6) + ' ' + (ey+2) + ' M' + (cx+ex-6) + ' ' + (ey+2) + ' Q' + (cx+ex) + ' ' + (ey-5) + ' ' + (cx+ex+6) + ' ' + (ey+2) + '" ' + ink + '/>' +
+           '<path d="M' + (cx-8) + ' ' + my + ' Q' + (cx-4) + ' ' + (my+5) + ' ' + cx + ' ' + my + ' Q' + (cx+4) + ' ' + (my+5) + ' ' + (cx+8) + ' ' + my + '" ' + ink + '/>';
+    else if (face === "sleepy")
+      s += '<path d="M' + (cx-ex-6) + ' ' + ey + ' Q' + (cx-ex) + ' ' + (ey+4) + ' ' + (cx-ex+6) + ' ' + ey + ' M' + (cx+ex-6) + ' ' + ey + ' Q' + (cx+ex) + ' ' + (ey+4) + ' ' + (cx+ex+6) + ' ' + ey + '" ' + ink + '/>' +
+           '<circle cx="' + cx + '" cy="' + (my+2) + '" r="3.4" fill="none" stroke="#1f2430" stroke-width="2.5"/>' +
+           '<text x="' + (hx+hw+2) + '" y="' + (hy+12) + '" font-size="13" font-weight="900" fill="#93c5fd">Z</text>';
+
+    /* 前側アクセサリー */
+    if (acc.scarfRed || acc.scarfBlue){
+      var sc = acc.scarfRed ? "#dc2626" : "#2563eb";
+      s += '<rect x="' + (cx-17) + '" y="' + (ty-6) + '" width="34" height="10" rx="5" fill="' + sc + '"/>' +
+           '<rect x="' + (cx+6) + '" y="' + (ty+2) + '" width="10" height="20" rx="3" fill="' + sc + '"/>';
+    }
+    if (acc.glasses)
+      s += '<g fill="rgba(255,255,255,.14)" stroke="#1f2430" stroke-width="2.6">' +
+           '<rect x="' + (cx-ex-8) + '" y="' + (ey-8) + '" width="16" height="15" rx="4"/>' +
+           '<rect x="' + (cx+ex-8) + '" y="' + (ey-8) + '" width="16" height="15" rx="4"/>' +
+           '<path d="M' + (cx-ex+8) + ' ' + (ey-2) + ' h' + (ex*2-16) + '" fill="none"/></g>';
+    if (acc.sunglasses)
+      s += '<g fill="#111827"><rect x="' + (cx-ex-9) + '" y="' + (ey-8) + '" width="18" height="14" rx="4"/>' +
+           '<rect x="' + (cx+ex-9) + '" y="' + (ey-8) + '" width="18" height="14" rx="4"/>' +
+           '<rect x="' + (cx-4) + '" y="' + (ey-5) + '" width="8" height="3.4"/></g>' +
+           '<path d="M' + (cx-ex-5) + ' ' + (ey+3) + ' l6 -8 M' + (cx+ex-5) + ' ' + (ey+3) + ' l6 -8" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round"/>';
+    if (acc.eyepatch)
+      s += '<path d="M' + hx + ' ' + (hy+8) + ' L' + (hx+hw) + ' ' + (ey+4) + '" stroke="#1f2430" stroke-width="3"/>' +
+           '<circle cx="' + (cx+ex) + '" cy="' + ey + '" r="8.5" fill="#1f2430"/>';
+    if (acc.headphones)
+      s += '<path d="M' + (hx-3) + ' ' + (ey+6) + ' Q' + cx + ' ' + (hy-24) + ' ' + (hx+hw+3) + ' ' + (ey+6) + '" fill="none" stroke="#1f2430" stroke-width="5"/>' +
+           '<rect x="' + (hx-9) + '" y="' + (ey-4) + '" width="11" height="20" rx="5" fill="#1f2430"/>' +
+           '<rect x="' + (hx+hw-2) + '" y="' + (ey-4) + '" width="11" height="20" rx="5" fill="#1f2430"/>' +
+           '<rect x="' + (hx-9) + '" y="' + (ey+2) + '" width="11" height="5" fill="#ef4444"/>' +
+           '<rect x="' + (hx+hw-2) + '" y="' + (ey+2) + '" width="11" height="5" fill="#ef4444"/>';
+    if (acc.halo)
+      s += '<ellipse cx="' + cx + '" cy="' + Math.max(7, hy-14) + '" rx="15" ry="4.6" fill="none" stroke="#fde047" stroke-width="4"/>';
+    if (acc.crown)
+      s += '<text x="' + cx + '" y="' + (hy+3) + '" font-size="27" text-anchor="middle">👑</text>';
+    if (acc.cap)
+      s += '<text x="' + cx + '" y="' + (hy+8) + '" font-size="34" text-anchor="middle">🧢</text>';
+    if (acc.bow)
+      s += '<text x="' + (hx+hw-2) + '" y="' + (hy+6) + '" font-size="21" text-anchor="middle">🎀</text>';
+    if (acc.flower)
+      s += '<text x="' + (hx+3) + '" y="' + (hy+9) + '" font-size="19" text-anchor="middle">🌸</text>';
+    if (acc.star)
+      s += '<text x="' + (hx+hw) + '" y="' + (hy+16) + '" font-size="18" text-anchor="middle">⭐</text>';
+    if (acc.sword)
+      s += '<text x="106" y="88" font-size="30" text-anchor="middle" transform="rotate(18 106 78)">⚔️</text>';
+    if (acc.shield)
+      s += '<text x="14" y="88" font-size="29" text-anchor="middle">🛡️</text>';
+
+    document.getElementById("avatar-svg").innerHTML =
+      '<svg viewBox="0 0 120 120" width="64" height="64" role="img" aria-label="アバター">' +
+      '<defs><linearGradient id="tg-av-bg" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' + bg[0] + '"/><stop offset="1" stop-color="' + bg[1] + '"/>' +
+      '</linearGradient></defs>' +
+      '<rect x="1" y="1" width="118" height="118" rx="18" fill="url(#tg-av-bg)"/>' +
+      '<g transform="translate(4.8 11) scale(0.92)">' + s + '</g></svg>';
+    document.getElementById("avatar-name").textContent = name;
+    document.getElementById("avatar-message").textContent =
+      message || (hasProfile ? "ブロックスのアバター" : "デフォルトアバター");
+  }catch(_){
+    var bar = document.getElementById("avatar-bar");
+    if (bar) bar.style.display = "none";
+  }
+})();
+</script>
 <script>
 "use strict";
 const WORDS = {
