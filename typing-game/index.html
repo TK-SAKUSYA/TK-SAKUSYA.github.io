@@ -138,6 +138,269 @@
   footer{ margin-top:20px; color:#5d66a3; font-size:12px; text-align:center; }
   .confetti{ position:fixed; top:-12px; width:10px; height:16px; z-index:50; pointer-events:none; border-radius:3px; }
 </style>
+<script>
+/* ブロックス ゲームセーブ同期
+   ブロックスで同期コードを設定済みの端末では、このゲームのセーブ
+   （下記キー）をブロックスと同じ同期部屋へ自動で同期する。
+   未設定の端末では何もしない（従来通りローカルのみ）。
+   競合はゲームごとに新しい方を優先する。 */
+(function () {
+  'use strict';
+  var GAME = 'typing';
+  var EXACT = [];
+  var PREFIX = ['typing-best-'];
+  var DB = 'https://centi-83e4b-default-rtdb.firebaseio.com';
+  var META_KEY = 'blox-game-sync-v1:' + GAME;
+  var code = '';
+  try {
+    var m = JSON.parse(localStorage.getItem('blox-sync-v1') || 'null');
+    if (m && m.code) code = String(m.code);
+  } catch (e) {}
+  if (!code) return;
+
+  var meta = { code: code, baseTs: 0, dirtyTs: 0, hash: '' };
+  try {
+    var mm = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+    if (mm && mm.code === code) meta = Object.assign(meta, mm);
+  } catch (e) {}
+
+  var proto = Object.getPrototypeOf(localStorage);
+  var origSet = proto.setItem;
+  var origRemove = proto.removeItem;
+  var ready = false;
+  var queue = [];
+  var pushing = false;
+  var pushTimer = null;
+  var badge = null;
+
+  function isKey(k) {
+    k = String(k);
+    if (EXACT.indexOf(k) >= 0) return true;
+    for (var i = 0; i < PREFIX.length; i++) if (k.indexOf(PREFIX[i]) === 0) return true;
+    return false;
+  }
+  function snapshot() {
+    var o = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && isKey(k)) o[k] = localStorage.getItem(k);
+    }
+    return o;
+  }
+  function hashOf(o) {
+    var s = JSON.stringify(o), h = 5381;
+    for (var i = 0; i < s.length; i++) h = (((h << 5) + h) + s.charCodeAt(i)) >>> 0;
+    return h.toString(36) + ':' + s.length;
+  }
+  function isEmpty(o) { return Object.keys(o).length === 0; }
+  function saveMeta() {
+    try { origSet.call(localStorage, META_KEY, JSON.stringify(meta)); } catch (e) {}
+  }
+  function showBadge() {
+    if (badge || !document.body) return;
+    badge = document.createElement('div');
+    badge.textContent = '🔄 同期しています…';
+    badge.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483647;' +
+      'background:rgba(0,0,0,.75);color:#fff;font:13px sans-serif;padding:6px 12px;' +
+      'border-radius:999px;pointer-events:none';
+    document.body.appendChild(badge);
+  }
+  function hideBadge() { if (badge) { badge.remove(); badge = null; } }
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', function () { if (!ready) showBadge(); });
+  else showBadge();
+
+  function markDirty() {
+    if (!meta.dirtyTs) { meta.dirtyTs = Date.now(); saveMeta(); }
+    schedulePush();
+  }
+  proto.setItem = function (k, v) {
+    if (this === localStorage && isKey(k)) {
+      if (!ready) { queue.push([String(k), String(v)]); return; }
+      var r = origSet.apply(this, arguments);
+      markDirty();
+      return r;
+    }
+    return origSet.apply(this, arguments);
+  };
+  proto.removeItem = function (k) {
+    if (this === localStorage && isKey(k)) {
+      if (!ready) { queue.push([String(k), null]); return; }
+      var r = origRemove.apply(this, arguments);
+      markDirty();
+      return r;
+    }
+    return origRemove.apply(this, arguments);
+  };
+  function flushQueue() {
+    var q = queue; queue = [];
+    q.forEach(function (pair) {
+      try {
+        if (pair[1] === null) origRemove.call(localStorage, pair[0]);
+        else origSet.call(localStorage, pair[0], pair[1]);
+      } catch (e) {}
+    });
+  }
+
+  async function encodePayload(obj) {
+    var s = JSON.stringify(obj);
+    if (s.length > 40000 && window.CompressionStream) {
+      try {
+        var stream = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
+        var buf = await new Response(stream).arrayBuffer();
+        var bytes = new Uint8Array(buf), bin = '';
+        for (var i = 0; i < bytes.length; i += 0x8000)
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        return 'gz:' + btoa(bin);
+      } catch (e) {}
+    }
+    return s;
+  }
+  async function decodePayload(s) {
+    if (typeof s !== 'string') return null;
+    if (s.indexOf('gz:') === 0) {
+      var bin = atob(s.slice(3));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      s = await new Response(stream).text();
+    }
+    return JSON.parse(s);
+  }
+  async function fetchRemote() {
+    var r = await fetch(DB + '/centi/rooms/' + code + '.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var room = await r.json();
+    if (!room || !room.seen) return null;
+    var best = null;
+    Object.values(room.seen).forEach(function (ev) {
+      if (ev && ev.kind === 'blox-game' && ev.game === GAME && ev.snap &&
+          (!best || ev.ts > best.ts)) best = ev;
+    });
+    if (!best) return null;
+    var data = await decodePayload(best.snap);
+    if (!data || typeof data.keys !== 'object' || !data.keys) return null;
+    return { ts: best.ts, keys: data.keys };
+  }
+  async function putEvent(ts, keys) {
+    var payload = await encodePayload({ v: 1, game: GAME, ts: ts, keys: keys });
+    var from = 'blox';
+    try { from = String(localStorage.getItem('burorai-profile-id') || 'blox').slice(0, 40); } catch (e) {}
+    var key = 'ev' + from + '_' + ts + '_' + Math.random().toString(36).slice(2, 8);
+    var body = JSON.stringify({
+      from: from, upTo: 0, ts: ts, kind: 'blox-game', game: GAME, snap: payload
+    });
+    var r = await fetch(DB + '/centi/rooms/' + code + '/seen/' + key + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: body,
+      keepalive: body.length < 60000
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  }
+  function applyRemote(remote) {
+    var cur = snapshot();
+    Object.keys(cur).forEach(function (k) {
+      if (!(k in remote.keys)) { try { origRemove.call(localStorage, k); } catch (e) {} }
+    });
+    Object.keys(remote.keys).forEach(function (k) {
+      if (isKey(k)) { try { origSet.call(localStorage, k, String(remote.keys[k])); } catch (e) {} }
+    });
+    meta.baseTs = remote.ts;
+    meta.hash = hashOf(snapshot());
+    meta.dirtyTs = 0;
+    saveMeta();
+    queue = [];
+    /* ゲームが新しいセーブを読み直せるよう1回だけ再読み込みする */
+    var guard = 'blox-game-sync-reloaded:' + GAME;
+    try {
+      if (sessionStorage.getItem(guard) === String(remote.ts)) { ready = true; hideBadge(); return; }
+      sessionStorage.setItem(guard, String(remote.ts));
+    } catch (e) {}
+    location.reload();
+  }
+  function schedulePush() {
+    if (!ready) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { push(); }, 2500);
+  }
+  async function push() {
+    if (pushing || !ready) return;
+    var snap = snapshot(), h = hashOf(snap);
+    if (isEmpty(snap) && !meta.baseTs && !meta.hash) {
+      if (meta.dirtyTs) { meta.dirtyTs = 0; saveMeta(); }
+      return;
+    }
+    if (h === meta.hash) {
+      if (meta.dirtyTs) { meta.dirtyTs = 0; saveMeta(); }
+      return;
+    }
+    pushing = true;
+    try {
+      var remote = null;
+      try { remote = await fetchRemote(); } catch (e) {}
+      if (remote && remote.ts > meta.baseTs && !isEmpty(remote.keys) &&
+          !(meta.dirtyTs && meta.dirtyTs > remote.ts)) {
+        pushing = false;
+        applyRemote(remote);
+        return;
+      }
+      var ts = Math.max(Date.now(), meta.baseTs + 1, remote ? remote.ts + 1 : 0);
+      await putEvent(ts, snap);
+      meta.baseTs = ts;
+      meta.hash = hashOf(snapshot());
+      /* 送信中にさらに変更されていたら dirty のまま次回送る */
+      if (meta.hash === h) meta.dirtyTs = 0;
+      saveMeta();
+      if (meta.dirtyTs) schedulePush();
+    } catch (e) {
+      /* オフライン等。dirty のまま残し、後で再試行する */
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(function () { push(); }, 30000);
+    }
+    pushing = false;
+  }
+  async function pullCheck() {
+    if (!ready || pushing) return;
+    try {
+      var remote = await fetchRemote();
+      if (!remote || remote.ts <= meta.baseTs) return;
+      if (isEmpty(remote.keys) && !isEmpty(snapshot())) return;
+      var h = hashOf(snapshot());
+      var localChanged = meta.dirtyTs > 0 && h !== meta.hash;
+      if (localChanged && meta.dirtyTs > remote.ts) { push(); return; }
+      if (!localChanged) applyRemote(remote);
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { if (meta.dirtyTs) push(); }
+    else pullCheck();
+  });
+  window.addEventListener('pagehide', function () { if (meta.dirtyTs) push(); });
+
+  (async function init() {
+    var remote = null, timedOut = false;
+    try {
+      remote = await Promise.race([
+        fetchRemote(),
+        new Promise(function (res) { setTimeout(function () { timedOut = true; res(null); }, 6000); })
+      ]);
+    } catch (e) {}
+    if (!timedOut && remote && remote.ts > meta.baseTs &&
+        !(isEmpty(remote.keys) && !isEmpty(snapshot()))) {
+      var h = hashOf(snapshot());
+      var localChanged = meta.dirtyTs > 0 && h !== meta.hash;
+      if (!(localChanged && meta.dirtyTs > remote.ts)) { applyRemote(remote); return; }
+      ready = true; hideBadge(); flushQueue(); push(); return;
+    }
+    ready = true; hideBadge(); flushQueue();
+    if (hashOf(snapshot()) !== meta.hash) {
+      if (!meta.dirtyTs) { meta.dirtyTs = Date.now(); saveMeta(); }
+      schedulePush();
+    }
+  })();
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
