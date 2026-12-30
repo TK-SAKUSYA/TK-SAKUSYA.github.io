@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#38bdf8"/>
+<rect y="400" width="512" height="112" fill="#22c55e"/>
+<g stroke="#ffffff" stroke-width="7">
+<rect x="44" y="150" width="104" height="254" rx="18" fill="#38bdf8" fill-opacity=".45"/>
+<rect x="204" y="150" width="104" height="254" rx="18" fill="#f59e0b" fill-opacity=".45"/>
+<rect x="364" y="150" width="104" height="254" rx="18" fill="#22c55e" fill-opacity=".45"/>
+</g>
+<g fill="#0284c7"><rect x="34" y="116" width="124" height="36" rx="12"/></g>
+<g fill="#d97706"><rect x="194" y="116" width="124" height="36" rx="12"/></g>
+<g fill="#16a34a"><rect x="354" y="116" width="124" height="36" rx="12"/></g>
+<rect x="222" y="334" width="68" height="74" fill="#2563eb"/>
+<rect x="222" y="408" width="28" height="62" fill="#1e3a5f"/>
+<rect x="262" y="408" width="28" height="62" fill="#1e3a5f"/>
+<rect x="220" y="260" width="72" height="72" fill="#f5cd30"/>
+<path d="M220 262 L238 224 L252 262 L266 224 L280 262 L292 230 L292 262 Z" fill="#111827"/>
+<circle cx="242" cy="296" r="7" fill="#111827"/><circle cx="270" cy="296" r="7" fill="#111827"/>
+<path d="M242 314 Q256 326 270 314" stroke="#111827" stroke-width="6" fill="none" stroke-linecap="round"/>
+</svg>
