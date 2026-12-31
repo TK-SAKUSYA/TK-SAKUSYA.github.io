@@ -3113,6 +3113,70 @@ const BUNDLE_ANIM={
 function bundleAnim(){ const id=saveStats&&saveStats.profile&&saveStats.profile.bundle;
   return BUNDLE_ANIM[id]||BUNDLE_ANIM.normal; }
 window._bundleAnim=bundleAnim;
+function bundleAnimFor(id){ return BUNDLE_ANIM[id]||BUNDLE_ANIM.normal; }
+/* バンドルの状態は7つ：待機/歩く/走る/ジャンプ/落ちる/登る/泳ぐ。
+   「落ちる」の内部IDは従来の 'land' のまま（保存・同期互換）、「登る」は 'climb' を
+   「落ちる」の次に追加する。ブロライには壁張り付き・はしご等の登る動作が無いため、
+   登るはポーズ定義（applyClimbPose）だけ用意し、実際の動作には当てていない。 */
+const BUNDLE_STATES=[
+  {id:'idle',label:'待機',icon:'🧍'},{id:'walk',label:'歩く',icon:'🚶'},
+  {id:'run',label:'走る',icon:'🏃'},{id:'jump',label:'ジャンプ',icon:'🦘'},
+  {id:'land',label:'落ちる',icon:'🪂'},{id:'climb',label:'登る',icon:'🧗'},
+  {id:'swim',label:'泳ぐ',icon:'🏊'}];
+window._bundleStates=BUNDLE_STATES;
+/* 空中の状態判定：上昇中=ジャンプ、下降中=落ちる（land）。頂点付近のちらつき防止に
+   下降速度が少し付いてから「落ちる」にする。 */
+function bundleAirState(onGround,velY){
+  if(onGround)return null;
+  return (typeof velY==='number'&&velY<=-.35)?'land':'jump';
+}
+window._bundleAirState=bundleAirState;
+/* 「落ちる」ポーズ：両腕を上げてバタバタ、脚が開いて交互にバタつき、少し後傾。
+   バンドルの速さ（speed）・振り幅（amp）・腕の開き（armSpread）で個性を出す。
+   武器を持つ armR は顔まで上げず外へ開く（銃が顔に刺さらない配慮。ギア5待機と同じ考え方）。
+   ギア5は笑いながら落ちる感じ：バタつき大きめ・速め、頭を傾けて後傾と左右の揺れも強め。 */
+function applyFallPose(parts,group,t,ba,opts){
+  if(!parts)return 0;
+  ba=ba||BUNDLE_ANIM.normal; opts=opts||{};
+  const g5=!!opts.gear5;
+  const amp=Math.max(.35,Math.min(1.5,ba.amp||.85))*(g5?1.2:1);
+  const spd=(ba.speed||10)*(g5?1.25:1.1);
+  const flap=Math.sin(t*spd), flap2=Math.cos(t*spd);
+  const spread=Math.min(.95,(ba.armSpread||0)+.55);
+  /* 腕は頭の上まで上げて前後にバタつかせる（三人称の後ろ姿でも見える）。
+     武器を持つ armR は顔に近づけないよう少し低め＋外へ開く */
+  if(parts.armL)parts.armL.rotation.set(2.8+flap*.4*amp,0,spread+flap2*.3*amp);
+  if(parts.armR)parts.armR.rotation.set(2.15-flap*.3*amp,0,-(spread+.45)-flap2*.3*amp);
+  const kick=g5?-.6:-.35, legAmp=.55*Math.min(amp,1.2);
+  if(parts.legL)parts.legL.rotation.set(kick+flap*legAmp,0,-.32);
+  if(parts.legR)parts.legR.rotation.set(kick-flap*legAmp,0,.32);
+  if(parts.headMesh&&parts.head)
+    parts.head.rotation.set(g5?-.38:-.2,0,g5?Math.sin(t*5)*.28:flap*.06);
+  const lean=g5?-.4+Math.sin(t*4.2)*.06:-.28;
+  if(group){ group.rotation.x=lean; group.rotation.z=g5?Math.sin(t*2.8)*.14:flap*.045; }
+  return lean;
+}
+window._applyFallPose=applyFallPose;
+/* 「登る」ポーズ（定義のみ）：腕を交互に上へ、脚を交互に上げ、少し前傾。
+   バンドルの速さ・振り幅を反映する。武器を持つ armR は上げすぎず外へ開く。 */
+function applyClimbPose(parts,group,t,ba,opts){
+  if(!parts)return 0;
+  ba=ba||BUNDLE_ANIM.normal; opts=opts||{};
+  const g5=!!opts.gear5;
+  const amp=Math.max(.35,Math.min(1.5,ba.amp||.85))*(g5?1.15:1);
+  const cyc=Math.sin(t*(ba.speed||10)*.8);
+  const upL=cyc*.5+.5, upR=1-upL;
+  const spread=(ba.armSpread||0)*.5+.25;
+  if(parts.armL)parts.armL.rotation.set(-1.5-upL*1.1*amp,0,spread);
+  if(parts.armR)parts.armR.rotation.set(-1.35-upR*.85*amp,0,-(spread+.3));
+  if(parts.legL)parts.legL.rotation.set(-.15-upR*.9*amp,0,-.22);
+  if(parts.legR)parts.legR.rotation.set(-.15-upL*.9*amp,0,.22);
+  if(parts.headMesh&&parts.head)
+    parts.head.rotation.set(-.22,0,g5?Math.sin(t*5)*.18:cyc*.05);
+  if(group){ group.rotation.x=.26; group.rotation.z=cyc*.05; }
+  return .26;
+}
+window._applyClimbPose=applyClimbPose;
 /* ギア5の待機だけ専用ポーズ：体を後ろに倒して浮いたまま上下に弾み、両脚を高く蹴り上げて
    足裏を前に向け交互にバタバタ、片手（武器を持たないarmL）は顔の前、もう片手（武器を持つarmR）は
    お腹の前へ寄せ、頭を傾けて笑い転げる。腕・脚は肘／膝なしの単一ブロックなので角度だけで再現する。
@@ -3691,17 +3755,21 @@ function updateFoe(dt){
         o.g.rotation.y+=Math.max(-dt*3.2,Math.min(dt*3.2,dd)); }
       o.walk+=dt*10; const sw=Math.sin(o.walk)*.8;
       const parts=o.parts||o;
-      if(!o.onGround){ if(parts.armL)parts.armL.rotation.set(2.6,0,.5); if(parts.legL)parts.legL.rotation.x=-.7; if(parts.legR)parts.legR.rotation.x=.5; }
-      else { if(parts.legL)parts.legL.rotation.x=-sw; if(parts.legR)parts.legR.rotation.x=sw;
+      if(!o.onGround&&o.velY<=-.35){ applyFallPose(parts,o.g,performance.now()/1000,BUNDLE_ANIM.normal,{}); } // 下降中＝「落ちる」
+      else if(!o.onGround){ o.g.rotation.x=0; o.g.rotation.z=0;
+        if(parts.armL)parts.armL.rotation.set(2.6,0,.5); if(parts.legL)parts.legL.rotation.set(-.7,0,0); if(parts.legR)parts.legR.rotation.set(.5,0,0); }
+      else { o.g.rotation.x=0; o.g.rotation.z=0;
+        if(parts.legL)parts.legL.rotation.set(-sw,0,0); if(parts.legR)parts.legR.rotation.set(sw,0,0);
         if(parts.armL)parts.armL.rotation.set(sw,0,.08); }
-      if(parts.armR)parts.armR.rotation.x=-1.45;
+      if(parts.armR)parts.armR.rotation.set(-1.45,0,0); // 武器の腕は構えたまま
       if(parts.torso)parts.torso.rotation.z=Math.sin(o.walk)*.06;
       return d;
     };
     // 追加敵：一番近い味方／プレイヤーを狙う
     enemies.forEach(e=>{
       if(e.hp>0)e.g.visible=true;
-      if(e.remote&&e._g5idle&&e.hp>0)applyGear5Idle(e,e.g,performance.now()/1000,dt,e._g5baseY||0);
+      if(e.remote&&e._falling&&e.hp>0)applyFallPose(e.parts||e,e.g,performance.now()/1000,bundleAnimFor(e._remoteBundle),{gear5:e._remoteBundle==='gear5'});
+      else if(e.remote&&e._g5idle&&e.hp>0)applyGear5Idle(e,e.g,performance.now()/1000,dt,e._g5baseY||0);
       if((e===foeRef&&!window._raidBoss)||e.hp<=0||e.remote)return;
       if(e.stun>0){ e.stun-=dt; return; }
       let tx=player.pos.x,tz=player.pos.z,targetAlly=null,bestD=window._playerDead?1e9:Math.hypot(tx-e.g.position.x,tz-e.g.position.z);
@@ -3732,7 +3800,8 @@ function updateFoe(dt){
     // 味方：一番近い敵を狙って撃つ
     (window._allies||[]).forEach(a=>{
       if(a.hp>0)a.g.visible=true;
-      if(a.remote&&a._g5idle&&a.hp>0&&a.parts)applyGear5Idle(a.parts,a.g,performance.now()/1000,dt,a._g5baseY||0);
+      if(a.remote&&a._falling&&a.hp>0&&a.parts)applyFallPose(a.parts,a.g,performance.now()/1000,bundleAnimFor(a._remoteBundle),{gear5:a._remoteBundle==='gear5'});
+      else if(a.remote&&a._g5idle&&a.hp>0&&a.parts)applyGear5Idle(a.parts,a.g,performance.now()/1000,dt,a._g5baseY||0);
       if(a.hp<=0||a.remote)return;
       let target=null,bestD=1e9;
       enemies.forEach(e=>{ if(e.hp>0){ const d=Math.hypot(e.g.position.x-a.g.position.x,e.g.position.z-a.g.position.z); if(d<bestD){ bestD=d; target=e; } } });
@@ -3759,7 +3828,8 @@ function updateFoe(dt){
       }
     });
   }
-  if(window._online){ if(foeRef){ if(foeRef._g5idle&&foeRef.hp>0)applyGear5Idle(foeRef,foeRef.g,performance.now()/1000,dt,foeRef._g5baseY||0);
+  if(window._online){ if(foeRef){ if(foeRef._falling&&foeRef.hp>0)applyFallPose(foeRef.parts||foeRef,foeRef.g,performance.now()/1000,bundleAnimFor(foeRef._remoteBundle),{gear5:foeRef._remoteBundle==='gear5'});
+    else if(foeRef._g5idle&&foeRef.hp>0)applyGear5Idle(foeRef,foeRef.g,performance.now()/1000,dt,foeRef._g5baseY||0);
     else { foeRef.walk+=dt*7; const sw=Math.sin(foeRef.walk)*.4; foeRef.legL.rotation.x=-sw; foeRef.legR.rotation.x=sw; } } return; }
   const e=foeRef; if(!e) return;
   const spectateTarget=(window._playerDead&&window._spectateAlly&&window._spectateAlly.hp>0)?window._spectateAlly:null;
@@ -3847,9 +3917,11 @@ function updateFoe(dt){
   }
   // 見た目：走り・構え・しゃがみ／スライディングで縮む
   e.walk+=dt*(moved>.001?10:2); const sw=Math.sin(e.walk)*(moved>.001?.8:.08);
-  if(!e.onGround){ e.armL.rotation.set(2.6,0,.5); e.legL.rotation.x=-.7; e.legR.rotation.x=.5; } else { e.legL.rotation.x=-sw; e.legR.rotation.x=sw; e.armL.rotation.set(sw,0,.08); }
+  if(!e.onGround&&e.velY<=-.35){ applyFallPose(e,e.g,performance.now()/1000,BUNDLE_ANIM.normal,{}); } // 下降中＝「落ちる」
+  else if(!e.onGround){ e.g.rotation.x=0; e.g.rotation.z=0; e.armL.rotation.set(2.6,0,.5); e.legL.rotation.set(-.7,0,0); e.legR.rotation.set(.5,0,0); }
+  else { e.g.rotation.x=0; e.g.rotation.z=0; e.legL.rotation.set(-sw,0,0); e.legR.rotation.set(sw,0,0); e.armL.rotation.set(sw,0,.08); }
   const aimPitch=Math.atan2((targetEye.y-.2)-(e.g.position.y+1.25),dist);
-  e.armR.rotation.x=-1.57+aimPitch+(e.slideT>0?.5:0);
+  e.armR.rotation.set(-1.57+aimPitch+(e.slideT>0?.5:0),0,0); // 武器の腕は構えたまま
   if(e.head)e.head.rotation.x=Math.max(-.7,Math.min(.7,-aimPitch));
   const targetScaleY=(e.slideT>0||e.crouchT>0)?.72:1;
   e.g.scale.y+=(targetScaleY-e.g.scale.y)*Math.min(1,dt*12);
@@ -5175,7 +5247,8 @@ function animate(){
       playerAvatar.rotation.order='YXZ';
       playerAvatar.rotation.set(isSliding?-.85:0,isSliding?Math.atan2(slideDirX,slideDirZ):yaw+Math.PI,0);
       const mv=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.active);
-      if(window._playerHead&&!(isGear5Bundle()&&!mv&&player.onGround&&!isSliding&&!isCrouching))
+      if(window._playerHead&&!(isGear5Bundle()&&!mv&&player.onGround&&!isSliding&&!isCrouching)
+        &&bundleAirState(player.onGround,player.vel.y)!=='land')
         window._playerHead.rotation.x=Math.max(-.7,Math.min(.7,pitch));
       playerAvatar.scale.setScalar(.86); if(isCrouching&&!isSliding)playerAvatar.scale.y=.86*.78;
       const parts2=playerAvatar.userData.parts, tt=performance.now()/1000;
@@ -5184,25 +5257,27 @@ function animate(){
         if(player.onGround&&!_wasGround)_landT=.32; _wasGround=!!player.onGround;
         if(_landT>0)_landT-=dt;
         const g5idle=isGear5Bundle()&&!mv&&player.onGround&&!isSliding&&!isCrouching&&_landT<=0;
-        playerAvatar.position.y+=mv?Math.abs(Math.sin(tt*ba.speed*(runL?1.45:1)))*ba.bob:(g5idle?0:Math.sin(tt*1.8)*.015);
+        const falling2=bundleAirState(player.onGround,player.vel.y)==='land'&&!isSliding; // 下降中＝「落ちる」
+        playerAvatar.position.y+=falling2?0:(mv?Math.abs(Math.sin(tt*ba.speed*(runL?1.45:1)))*ba.bob:(g5idle?0:Math.sin(tt*1.8)*.015));
         if(g5idle){ applyGear5Idle(parts2,playerAvatar,tt,dt,playerAvatar.position.y); }
         else if(isSliding){ // 足を前に投げ出して後ろへ倒れるスライド姿勢
           parts2.armL.rotation.set(.85,0,.35); parts2.armR.rotation.set(.85,0,-.35);
           parts2.legL.rotation.set(-1.25,0,.08); parts2.legR.rotation.set(-1.1,0,-.08);
-        } else if(_landT>0&&player.onGround){ const le=Math.sin(Math.min(1,(.32-_landT)/.32)*Math.PI); // 着地
+        } else if(_landT>0&&player.onGround){ const le=Math.sin(Math.min(1,(.32-_landT)/.32)*Math.PI); // 接地スクワッシュ（バンドル状態の「落ちる」とは別）
           parts2.armL.rotation.set(ba.armBase+.75*le,0,ba.armSpread+.4*le);
           parts2.armR.rotation.set(ba.armBase+.75*le,0,-ba.armSpread-.4*le);
           parts2.legL.rotation.set(-1.0*le,0,.14*le); parts2.legR.rotation.set(-1.0*le,0,-.14*le);
           playerAvatar.position.y-=.26*le;
         } else {
-          if(!player.onGround){ parts2.armL.rotation.set(ba.jumpArm,0,ba.armSpread+.45); parts2.armR.rotation.set(ba.jumpArm,0,-ba.armSpread-.45); parts2.legL.rotation.set(-.75,0,.1); parts2.legR.rotation.set(.55,0,-.1); }
+          if(falling2){ applyFallPose(parts2,playerAvatar,tt,ba,{gear5:isGear5Bundle()}); }
+          else if(!player.onGround){ parts2.armL.rotation.set(ba.jumpArm,0,ba.armSpread+.45); parts2.armR.rotation.set(ba.jumpArm,0,-ba.armSpread-.45); parts2.legL.rotation.set(-.75,0,.1); parts2.legR.rotation.set(.55,0,-.1); }
           else { parts2.armL.rotation.set(ba.armBase+sw,0,ba.armSpread);
           parts2.armR.rotation.set(ba.armBase-sw,0,-ba.armSpread);
           parts2.legL.rotation.set(-sw,0,0); parts2.legR.rotation.set(sw,0,0); }
         }
         if(!g5idle){ clearGear5Idle(parts2);
-          playerAvatar.rotation.x=(isSliding?-.85:(mv?ba.lean*(runL?1.5:1):ba.lean*.35));
-          if(parts2.head) parts2.head.rotation.set(0,0,0); } }
+          if(!falling2){ playerAvatar.rotation.x=(isSliding?-.85:(mv?ba.lean*(runL?1.5:1):ba.lean*.35));
+            if(parts2.head) parts2.head.rotation.set(0,0,0); } } }
       const back2=4.3;
       const side2=.55;
       camera.position.set(player.pos.x+Math.sin(yaw)*Math.cos(pitch)*back2+Math.cos(yaw)*side2,
@@ -5332,8 +5407,11 @@ function animate(){
         const parts3=playerAvatar.userData.parts, tt3=performance.now()/1000;
         const mv3=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.active);
         if(parts3){ const ba3=bundleAnim(); const sw3=mv3?Math.sin(tt3*ba3.speed)*ba3.amp*.8:Math.sin(tt3*1.8)*ba3.idleAmp;
+          const falling3=bundleAirState(player.onGround,player.vel.y)==='land'&&!isSliding; // 下降中＝「落ちる」
           if(isGear5Bundle()&&!mv3&&player.onGround&&!isSliding&&!isCrouching){
             applyGear5Idle(parts3,playerAvatar,tt3,dt,playerAvatar.position.y);
+          } else if(falling3){ clearGear5Idle(parts3);
+            applyFallPose(parts3,playerAvatar,tt3,ba3,{gear5:isGear5Bundle()});
           } else { clearGear5Idle(parts3);
             parts3.armL.rotation.set(ba3.armBase+sw3,0,ba3.armSpread); parts3.armR.rotation.set(-.35-sw3*.5,0,-ba3.armSpread);
             parts3.legL.rotation.set(-sw3,0,0); parts3.legR.rotation.set(sw3,0,0);
@@ -7100,7 +7178,7 @@ function beginOnlineGame(n,pid,total,mapId){ inRange=false; rangeGroup.visible=f
   onlineTimer=setInterval(()=>{ const pf=Object.assign(defaultProfile(),saveStats.profile||{});
     if(pf.name==='TKSAKUSYA')Object.assign(pf,{skin:0x050505,shirt:0x0b0d12,pants:0x5b3a29,hair:'none',face:'cube',headphones:false});
     if(pf.name==='PCEwataame6229')Object.assign(pf,{skin:0xf8fafc,shirt:0x111318,pants:0x111318,hair:'wataame',hairColor:0x9a4a1f,face:'wataame',headphones:false});
-    const st={t:'state',x:player.pos.x,y:player.pos.y-1.7,z:player.pos.z,yaw:yaw,hp:hp,name:myName(),weapon:curDef()?curDef().id:null,emote:!!emoteOn,emoteId:saveStats.emote||'dance',chat:window._lastChat||null,lobby:!!inLobby,deploy:!!deployOpen,look:{name:myName(),skin:pf.skin,shirt:pf.shirt,pants:pf.pants,face:pf.face,hair:pf.hair,hairColor:pf.hairColor,headphones:pf.headphones,body:pf.body,outfit:pf.outfit,accessories:pf.accessories,background:pf.background,bundle:pf.bundle},inv:!!(window._invisUntil&&performance.now()<window._invisUntil)};
+    const st={t:'state',x:player.pos.x,y:player.pos.y-1.7,z:player.pos.z,yaw:yaw,hp:hp,vy:player.vel.y,ground:!!player.onGround,air:bundleAirState(player.onGround,player.vel.y),name:myName(),weapon:curDef()?curDef().id:null,emote:!!emoteOn,emoteId:saveStats.emote||'dance',chat:window._lastChat||null,lobby:!!inLobby,deploy:!!deployOpen,look:{name:myName(),skin:pf.skin,shirt:pf.shirt,pants:pf.pants,face:pf.face,hair:pf.hair,hairColor:pf.hairColor,headphones:pf.headphones,body:pf.body,outfit:pf.outfit,accessories:pf.accessories,background:pf.background,bundle:pf.bundle},inv:!!(window._invisUntil&&performance.now()<window._invisUntil)};
     if(onlineHost){ Object.values(guestConns).forEach(c=>{ if(c.open){ try{c.send(Object.assign({},st,{from:0}));}catch(e){} } }); }
     else if(conn&&conn.open)conn.send(st); },100);
 }
@@ -7133,12 +7211,18 @@ function applyRemoteState(pid,d){ if(pid===undefined||pid===myPid)return;
     if(d.look&&la._lookKey!==JSON.stringify(d.look)){ la._lookKey=JSON.stringify(d.look);
       while(la.children.length)la.remove(la.children[0]);
       la.userData.parts=makeRobloxAvatar(la,Object.assign({accent:0xff3d2e},d.look)); }
-    la.visible=!!inLobby; la.position.set(d.x,0,d.z); la.rotation.y=d.yaw+Math.PI;
+    la.visible=!!inLobby; la.position.set(d.x,typeof d.y==='number'?d.y:0,d.z); la.rotation.y=d.yaw+Math.PI;
     { const lp=la.userData.parts, lprev=la._g5prev;
       const lMoved=lprev?Math.hypot(d.x-lprev.x,d.z-lprev.z):0; la._g5prev={x:d.x,z:d.z};
-      if(lp&&d.look&&d.look.bundle==='gear5'&&!d.emote&&lMoved<.08){
-        applyGear5Idle(lp,la,performance.now()/1000,.1,0); la._g5was=true;
-      } else if(la._g5was){ la._g5was=false; clearGear5Idle(lp); la.rotation.x=0; la.rotation.z=0;
+      const lPrevY=la._prevY; la._prevY=d.y;
+      /* 下降中＝「落ちる」。air が無い旧クライアントは y の下がり方で推定する */
+      const lFall=!d.emote&&(d.air==='land'||(d.air===undefined&&typeof d.y==='number'&&lPrevY!==undefined&&d.y>.2&&(d.y-lPrevY)<-.02));
+      la._falling=lFall; la._remoteBundle=d.look&&d.look.bundle;
+      if(lp&&lFall){ clearGear5Idle(lp); la._g5was=false; la._fallWas=true;
+        applyFallPose(lp,la,performance.now()/1000,bundleAnimFor(la._remoteBundle),{gear5:la._remoteBundle==='gear5'});
+      } else if(lp&&d.look&&d.look.bundle==='gear5'&&!d.emote&&lMoved<.08){
+        applyGear5Idle(lp,la,performance.now()/1000,.1,typeof d.y==='number'?d.y:0); la._g5was=true;
+      } else if(la._g5was||la._fallWas){ la._g5was=false; la._fallWas=false; clearGear5Idle(lp); la.rotation.x=0; la.rotation.z=0;
         if(lp){ if(lp.armL)lp.armL.rotation.set(0,0,.08); if(lp.armR)lp.armR.rotation.set(0,0,-.08);
           if(lp.legL)lp.legL.rotation.set(0,0,0); if(lp.legR)lp.legR.rotation.set(0,0,0);
           if(lp.headMesh&&lp.head)lp.head.rotation.set(0,0,0); } } }
@@ -7168,12 +7252,18 @@ function applyRemoteState(pid,d){ if(pid===undefined||pid===myPid)return;
        動き出し・エモート・死亡で通常の構え／歩行へ戻す（他バンドルの見た目は変えない） */
     const rp=e.parts||e, rprev=e._g5prev;
     const rMoved=rprev?Math.hypot(d.x-rprev.x,d.z-rprev.z):0; e._g5prev={x:d.x,z:d.z};
+    const rPrevY=e._prevY; e._prevY=d.y;
+    /* 下降中＝「落ちる」。air が無い旧クライアントは y の下がり方で推定する */
+    const rFall=!d.emote&&e.hp>0&&(d.air==='land'||(d.air===undefined&&typeof d.y==='number'&&rPrevY!==undefined&&d.y>.2&&(d.y-rPrevY)<-.02));
+    e._falling=rFall; e._remoteBundle=d.look&&d.look.bundle;
     e._g5baseY=d.y;
-    if(d.look&&d.look.bundle==='gear5'&&!d.emote&&rMoved<.08&&e.hp>0){
+    if(rFall){ e._g5idle=false; e._fallWas=true; clearGear5Idle(rp);
+      applyFallPose(rp,e.g,performance.now()/1000,bundleAnimFor(e._remoteBundle),{gear5:e._remoteBundle==='gear5'});
+    } else if(d.look&&d.look.bundle==='gear5'&&!d.emote&&rMoved<.08&&e.hp>0){
       e._g5idle=true; e._g5was=true;
       applyGear5Idle(rp,e.g,performance.now()/1000,.1,d.y);
     } else { e._g5idle=false;
-      if(e._g5was){ e._g5was=false; clearGear5Idle(rp);
+      if(e._g5was||e._fallWas){ e._g5was=false; e._fallWas=false; clearGear5Idle(rp);
         if(e.hp>0){ e.g.rotation.x=0; e.g.rotation.z=0;
           if(rp.armL)rp.armL.rotation.set(0,0,.08);
           if(rp.armR)rp.armR.rotation.set(-1.45,0,0);
