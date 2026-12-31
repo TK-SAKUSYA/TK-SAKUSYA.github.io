@@ -108,6 +108,19 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
 .voiceRow .vic{font-size:27px;line-height:1.25;flex:none}
 .voiceRow .vstars{color:#f59e0b;font-size:13px;letter-spacing:1px}
 .voiceRow .vtext{font-weight:800;font-size:14.5px;line-height:1.55;color:#1f2937}
+#questPill{position:fixed;top:calc(env(safe-area-inset-top) + 66px);left:10px;z-index:19;background:#fff7edee;color:#9a3412;border-radius:999px;padding:8px 15px;font-weight:900;font-size:13.5px;box-shadow:0 4px 14px #0005;display:none;max-width:min(430px,calc(100vw - 20px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#buildBar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:45;background:#052e16f2;border-radius:20px;padding:12px;display:none;gap:9px;align-items:center;box-shadow:0 10px 34px #0009;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+#buildBar .blabel{color:#fff;font-weight:900;font-size:14px;width:100%;text-align:center;line-height:1.45}
+#buildBar button{background:#fff;color:#14532d;border-radius:13px;padding:13px 16px;font-size:15px;font-weight:900;white-space:nowrap}
+#buildBar button.main{background:#f59e0b;color:#fff}
+#buildBar button:disabled{opacity:.4}
+.tabs .tab{font-size:14px}
+.questRow{display:flex;gap:10px;align-items:center;background:#f3f4f6;border-radius:16px;padding:13px 15px;margin-bottom:9px}
+.questRow.done{background:#dcfce7}
+.questRow .qic{font-size:25px;flex:none}
+.questRow .qname{font-weight:900;font-size:15px}
+.questRow .qprog{color:#6b7280;font-weight:800;font-size:13px;margin-top:2px}
+.questRow .qrew{margin-left:auto;color:#b45309;font-weight:900;white-space:nowrap;font-size:14px}
 </style>
 <script>
 /* ブロックス ゲームセーブ同期
@@ -380,8 +393,10 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
   <div id="statusPill"><span id="moneyChip">0円</span><span id="repChip">⭐ 50</span></div>
 </div>
 
+<div id="questPill"></div>
 <div id="sideBtns">
   <button class="bigBtn green" id="appraiseBtn">査定する<span class="badge" id="appraiseBadge" style="display:none">0</span></button>
+  <button class="bigBtn white" id="buildBtn">🔨 建築する</button>
   <button class="bigBtn white" id="manageBtn">経営画面</button>
 </div>
 
@@ -395,7 +410,7 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
 <div id="emoteMenu"><div class="ttl">リアクション</div><div id="emoteGrid"></div></div>
 
 <div id="interactPrompt"></div>
-<div id="hint">WASD／矢印キーで移動　スペースでジャンプ　Eでゴミを拾う・捨てる　Tでリアクション　ドラッグでカメラ回転</div>
+<div id="hint">WASD／矢印キーで移動　スペースでジャンプ　Eで仕事をする（運ぶ・レジ・ゴミ）　Tでリアクション　ドラッグでカメラ回転</div>
 <div id="joy"><div id="joyKnob"></div></div>
 
 <!-- スタート画面 -->
@@ -410,6 +425,24 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
   </div>
 </div>
 
+<div id="buildBar">
+  <div class="blabel" id="buildLabel">建築モード</div>
+  <button class="main" id="buildPlaceBtn">ここに置く</button>
+  <button id="buildRotateBtn">回す</button>
+  <button id="buildSelectBtn">置いたものを選ぶ</button>
+  <button id="buildStoreBtn" style="display:none">しまう</button>
+  <button id="buildDoneBtn">終わる</button>
+</div>
+
+<!-- 建築カタログ -->
+<div class="overlay" id="buildOverlay">
+  <div class="panel">
+    <div class="panelHead"><h2>🔨 建築する</h2><button class="closeX" data-close="buildOverlay">✕</button></div>
+    <p class="note">買ったものは店内の好きな場所に置けます。棚を置くと陳列できる数が増え、装飾を置くとお店の見た目が良くなります。置いたものは、あとから動かしたり、回したり、しまったりできます。</p>
+    <div id="buildCatalog"></div>
+  </div>
+</div>
+
 <!-- 経営画面 -->
 <div class="overlay" id="manageOverlay">
   <div class="panel">
@@ -417,6 +450,7 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
     <div class="tabs" id="manageTabs">
       <button class="tab sel" data-tab="stock">在庫</button>
       <button class="tab" data-tab="expand">拡張</button>
+      <button class="tab" data-tab="research">研究</button>
       <button class="tab" data-tab="staff">スタッフ</button>
       <button class="tab" data-tab="record">記録</button>
     </div>
@@ -492,14 +526,16 @@ const allrounderBuyBonus = () => .02*allrounderLv();                    // 購�
 const allrounderClaimP = () => { const lv=allrounderLv();
   return lv<=0?0:Math.min(.8,.45+.12*(lv-1)); };                        // クレーム対応成功率 Lv1=45%→Lv4で80%上限
 const allrounderCleanTime = () => Math.max(1.1,2.6-.45*(allrounderLv()-1)); // 1か所の掃除時間（秒）
-const registerWaitTime = () => S.staff.clerk>0&&allrounderLv()>0 ? .5
-  : S.staff.clerk>0 ? .6
-  : allrounderLv()>0 ? Math.max(.7,1.1-.12*allrounderLv()) : 1.1;       // レジ支払いの速さ
+const registerWaitTime = () => Math.max(.8,
+  (S.staff.clerk>0&&allrounderLv()>0 ? 1.2
+  : S.staff.clerk>0 ? 1.6
+  : allrounderLv()>0 ? Math.max(1.4,2.4-.2*allrounderLv()) : 4.5)
+  - .3*Math.max(0,placedCount('register'))); // レジ支払いの速さ（店長がEキーで手伝うと速くなる）
 /* セキュリティの効果（ランクで発見・反応・自動捕獲が良くなる） */
 const securityDetectDelay = lv => Math.max(.35, 1.25-.3*(lv-1));   // 盗み始めてから発見まで（秒）
 const securityReactDelay  = lv => Math.max(.6, 1.7-.35*(lv-1));    // 発見から自動捕獲を試みるまで（秒）
 const securityCatchP = () => { const lv=S.staff.security;
-  return lv<=0?0:Math.min(.98, Math.min(.97,.68+.1*(lv-1)) + .02*(S.staff.clerk||0)); };
+  return lv<=0?0:Math.min(.98, Math.min(.97,.68+.1*(lv-1)) + .02*(S.staff.clerk||0) + .03*researchLv('safety')); };
 const SAVE_KEY = 'recycle-shop-tycoon-v1';
 const START_MONEY = 100000;
 
@@ -507,9 +543,11 @@ let S = null; // セーブ状態
 function newState(shopName, cornerId){
   return { v:1, shopName, money:START_MONEY, rep:50,
     corners:[cornerId], shelfLv:{}, storeLv:0, counterLv:0, staffRoomLv:0, voices:[], dirt:[],
-    items:[], nextItemId:1,
+    items:[], nextItemId:1, build:[], buildStock:{}, nextBuildId:1,
+    questsDone:[], research:{}, researching:null,
     staff:{appraiser:0, stocker:0, clerk:0, security:0, allrounder:0},
-    stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0, cleaned:0, littered:0, binned:0} };
+    stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0, cleaned:0, littered:0, binned:0,
+      shelved:0, register:0, built:0, quest:0} };
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function loadSave(){
@@ -528,20 +566,108 @@ function loadSave(){
       if(!Number.isFinite(s.stats.binned)) s.stats.binned=0;
       if(!Array.isArray(s.items)) s.items=[];
       if(!Number.isFinite(s.nextItemId)) s.nextItemId=1;
+      if(!Array.isArray(s.build)) s.build=[];              // 旧セーブは固定配置の店から開始
+      if(!s.buildStock||typeof s.buildStock!=='object') s.buildStock={};
+      if(!Number.isFinite(s.nextBuildId)) s.nextBuildId=1;
+      if(!Array.isArray(s.questsDone)) s.questsDone=[];
+      if(!s.research||typeof s.research!=='object') s.research={};
+      if(s.researching&&(!s.researching.id||!Number.isFinite(s.researching.remain))) s.researching=null;
+      for(const k of ['shelved','register','built','quest'])
+        if(!Number.isFinite(s.stats[k])) s.stats[k]=0;
       return s;
     }
   }catch(e){}
   return null;
 }
-const shelfCap = cid => 6 + (S.shelfLv[cid]||0)*4;
+const shelfCap = cid => 6 + (S.shelfLv[cid]||0)*4 + placedCount('shelf',cid)*4; // 置いた棚1つで+4個
 const shelfItems = cid => S.items.filter(i=>i.onShelf && i.corner===cid);
 const cornerCost = () => 30000 * S.corners.length;             // 2つ目3万、3つ目6万…
 const shelfCost = cid => 15000 * ((S.shelfLv[cid]||0)+1);     // 無限に買える
 const storeCost = () => 50000 * (S.storeLv+1);                // 無限に買える
 const staffCost = st => st.base * Math.max(1, S.staff[st.id]); // 雇用=base、強化はレベル比例
-const counterCount = () => 1 + (S.counterLv||0);               // 査定コーナーの数
+const counterCount = () => 1 + (S.counterLv||0) + placedCount('counter'); // 査定コーナーの数（置いた分も含む）
 const counterCost = () => 40000 * counterCount();             // 2つ目4万、3つ目8万…無限に買える
 const staffRoomCost = () => (S.staffRoomLv||0)===0 ? 80000 : 60000*(S.staffRoomLv||0); // 建設8万、強化は6万×Lv
+
+/* ================= 建築（自由配置） =================
+   棚・カウンター・レジ・ゴミ箱・装飾を買って店内の好きな場所に置ける。
+   置いた棚は陳列容量+4、カウンターは列が分散、レジは支払いが速く、
+   ゴミ箱はポイ捨てが減り、装飾は店舗☆の外観が上がる。 */
+const BUILD_CATALOG=[
+ {type:'shelf',   name:'棚',           emoji:'🗄️', price:12000, w:2.2, d:1.9, top:3.3, desc:'選んだコーナーの棚です。陳列できる商品が4個増えます。まだ開いていないコーナーの棚を置くと、そのコーナーが開きます。'},
+ {type:'counter', name:'査定カウンター',emoji:'🔍', price:40000, w:5.3, d:1.7, top:1.3, desc:'売りに来たお客様の列が分散して、同時に複数人を査定できます。'},
+ {type:'register',name:'レジ',         emoji:'🧾', price:30000, w:3.6, d:1.55,top:1.25,desc:'買い物客の列が分散して、支払いが速くなります。'},
+ {type:'bin',     name:'ゴミ箱',       emoji:'🗑️', price:3000,  w:.95, d:.95, top:1.05,desc:'近くのお客様がポイ捨てしにくくなります。'},
+ {type:'plant',   name:'植木',         emoji:'🪴', price:5000,  w:1.0, d:1.0, top:1.9, decor:true, desc:'お店の見た目が良くなります。'},
+ {type:'sign',    name:'看板',         emoji:'🪧', price:8000,  w:2.2, d:.6,  top:2.2, decor:true, desc:'お店の見た目が良くなります。'},
+ {type:'carpet',  name:'カーペット',   emoji:'🟥', price:4000,  w:3.0, d:2.2, top:0,   decor:true, flat:true, desc:'床に敷くカーペットです。お店の見た目が良くなります。'},
+ {type:'bench',   name:'ベンチ',       emoji:'🪑', price:6000,  w:2.4, d:.9,  top:.9,  decor:true, desc:'お客様が休めるベンチです。お店の見た目が良くなります。'},
+ {type:'statue',  name:'金の像',       emoji:'🏆', price:60000, w:1.6, d:1.6, top:2.75,decor:true, desc:'立派な金の像です。お店の見た目が大きく良くなります。'},
+];
+const buildDef=type=>BUILD_CATALOG.find(b=>b.type===type);
+const placedList=(type,corner)=> (S&&Array.isArray(S.build)?S.build:[])
+  .filter(b=>b.type===type&&(!corner||b.corner===corner));
+const placedCount=(type,corner)=>placedList(type,corner).length;
+const decorCount=()=> (S&&Array.isArray(S.build)?S.build:[])
+  .filter(b=>buildDef(b.type)&&buildDef(b.type).decor).length;
+const buildStockKey=(type,corner)=>type+(corner?':'+corner:'');
+const buildStockCount=(type,corner)=> (S&&S.buildStock&&S.buildStock[buildStockKey(type,corner)])||0;
+
+/* ================= 研究・開発 =================
+   お金と時間を使って段階的に解放する。1つずつ研究が進む。 */
+const RESEARCH=[
+ {id:'appraisal', name:'査定の目利き', emoji:'🔍', max:3, cost:20000, time:25,
+  desc:'Lv2でお客様が譲れる下限の価格が見えるようになります。査定スタッフも安く買い取れるようになります。'},
+ {id:'negotiation',name:'交渉術',     emoji:'🤝', max:3, cost:25000, time:30,
+  desc:'お客様が価格を譲ってくれやすくなります。Lv2で交渉できる回数が1回増えます。'},
+ {id:'premium',   name:'高額商品の仕入れ',emoji:'💎',max:3,cost:40000,time:45,
+  desc:'高く売れる商品や、状態の良い商品が持ち込まれやすくなります。'},
+ {id:'newitems',  name:'新しい商品の研究',emoji:'📦',max:3,cost:30000,time:35,
+  desc:'各コーナーで扱える商品の種類が増えます（Lv1とLv2で新しい商品、Lv3でさらに高額な商品）。'},
+ {id:'attract',   name:'集客の研究',   emoji:'📣', max:3, cost:30000, time:35,
+  desc:'お客様が来る速さが上がり、商品が売れやすくなります。'},
+ {id:'safety',    name:'防犯と衛生の研究',emoji:'📹',max:3,cost:25000,time:30,
+  desc:'ポイ捨てが減り、セキュリティの自動捕獲率が上がります。'},
+];
+const researchDef=id=>RESEARCH.find(r=>r.id===id);
+const researchLv=id=> (S&&S.research&&S.research[id])||0;
+const researchCost=r=>r.cost*(researchLv(r.id)+1);          // Lvが上がるほど高い
+const researchTime=r=>r.time*(researchLv(r.id)+1);          // 秒
+/* 研究「新しい商品」で増える商品（各コーナー2種） */
+const EXTRA_ITEMS={
+ game:[['最新ゲーム機',55000],['VRゴーグル',48000]],
+ gadget:[['折りたたみスマートフォン',90000],['ドローン',65000]],
+ hobby:[['限定フィギュア',45000],['レアカード',60000]],
+ clothes:[['ブランドバッグ',55000],['限定スニーカー',38000]],
+ books:[['初版マンガ',30000],['古い写真集',22000]],
+ cd:[['限定レコード盤',28000],['サイン入りCD',18000]],
+ music:[['プロ用ギター',120000],['グランドピアノ',180000]],
+ furniture:[['大型テレビ',90000],['マッサージチェア',110000]],
+ sports:[['カーボン自転車用ヘルメット',15000],['高級キャンプ用品セット',45000]],
+ bike:[['電動ロードバイク',150000],['ビンテージ自転車',70000]],
+};
+
+/* ================= クエストと目標 =================
+   こなすと報酬（お金・評判）がもらえる。今の目標は画面の左上に1つだけ出る。 */
+const QUESTS=[
+ {id:'buy1',    emoji:'📦', name:'はじめての買取',   target:1,   reward:3000,  rep:1, prog:()=>S.stats.bought,        unit:'個買い取る'},
+ {id:'shelve3', emoji:'🗄️', name:'自分で棚に並べる', target:3,   reward:5000,  rep:1, prog:()=>S.stats.shelved||0,   unit:'個、箱を運んで並べる'},
+ {id:'sell5',   emoji:'💰', name:'商品を5個売る',    target:5,   reward:8000,  rep:1, prog:()=>S.stats.sold,          unit:'個売る'},
+ {id:'register5',emoji:'🧾',name:'レジ打ちの達人',   target:5,   reward:6000,  rep:1, prog:()=>S.stats.register||0,  unit:'回レジを手伝う'},
+ {id:'build3',  emoji:'🔨', name:'お店を建築する',   target:3,   reward:10000, rep:1, prog:()=>S.stats.built||0,     unit:'個、家具を置く'},
+ {id:'clean5',  emoji:'🧹', name:'きれいなお店',     target:5,   reward:5000,  rep:2, prog:()=>S.stats.cleaned||0,   unit:'個ゴミを拾う'},
+ {id:'corner3', emoji:'🏪', name:'コーナーを増やす', target:3,   reward:15000, rep:1, prog:()=>S.corners.length,      unit:'コーナー開く'},
+ {id:'buy20',   emoji:'🤝', name:'交渉の名人',       target:20,  reward:20000, rep:2, prog:()=>S.stats.bought,        unit:'個買い取る'},
+ {id:'research2',emoji:'🔬',name:'研究をはじめる',   target:2,   reward:15000, rep:1, prog:()=>RESEARCH.reduce((a,r)=>a+researchLv(r.id),0), unit:'回研究する'},
+ {id:'catch2',  emoji:'👮', name:'万引きを捕まえる', target:2,   reward:20000, rep:3, prog:()=>S.stats.caught,        unit:'回捕まえる'},
+ {id:'rating35',emoji:'⭐', name:'評判のお店',       target:3.5, reward:30000, rep:2, prog:()=>Math.round(storeRating().total*10)/10, unit:'店舗☆に到達する'},
+ {id:'sell50',  emoji:'🏆', name:'売れっ子のお店',   target:50,  reward:60000, rep:3, prog:()=>S.stats.sold,          unit:'個売る'},
+ {id:'sales500k',emoji:'💎',name:'売上50万円',       target:500000,reward:80000,rep:3,prog:()=>S.stats.sales,         unit:'円売り上げる'},
+ {id:'build15', emoji:'🏗️', name:'大きなお店づくり', target:15,  reward:50000, rep:2, prog:()=>S.stats.built||0,     unit:'個、家具を置く'},
+];
+const questDone=id=>S&&Array.isArray(S.questsDone)&&S.questsDone.includes(id);
+const nextQuest=()=>QUESTS.find(q=>!questDone(q.id))||null;
+
 /* スタッフのランク（Lv1=見習い、Lv2=一人前、Lv3以上=ベテラン） */
 const rankName = lv => lv<=0?'':lv===1?'見習い':lv===2?'一人前':'ベテラン';
 /* ---- タブレット図鑑: 商品の状態の内訳 ----
@@ -587,7 +713,7 @@ function storeRating(){
   if(!S) return {total:3,parts:{}};
   const onShelf=S.items.filter(i=>i.onShelf);
   const capTotal=S.corners.reduce((a,cid)=>a+shelfCap(cid),0)||1;
-  const appearance=clamp(1.4+Math.min(1.6,S.storeLv*.45)+((S.staffRoomLv||0)>0?.9:0)+Math.min(.8,S.corners.length*.08),1,5);
+  const appearance=clamp(1.4+Math.min(1.6,S.storeLv*.45)+((S.staffRoomLv||0)>0?.9:0)+Math.min(.8,S.corners.length*.08)+Math.min(1.1,decorCount()*.14),1,5); // 装飾を置くと外観アップ
   const assortment=clamp(.9+S.corners.length/10*2.1+(onShelf.length/capTotal)*1.7,1,5);
   let price=3;
   if(onShelf.length){
@@ -971,12 +1097,20 @@ const REGISTER = {x:-5.4, z:10.3};       // レジ（買い客はここで支払
 const STAFF_ROOM = {x:13.4, z:9.4};      // スタッフルーム（経営者管理室）の中心
 const COUNTER = {x:8.5, z:5.5};          // 最初の査定カウンター
 /* ゴミ箱の配置。入口・レジ・コーナーの通路に置き、店が広がると増える */
-function trashBins(){
+function trashBinsBase(){
   const bins=[{x:3.4,z:11.1},{x:-8.9,z:11.1},{x:-10.5,z:-5.4},{x:10.5,z:-5.4}];
   if(S&&S.corners.length>=3) bins.push({x:0,z:-5.4});
   if(S&&S.corners.length>=6) bins.push({x:-15.2,z:2.8});
   if(S&&S.storeLv>=2) bins.push({x:14.8,z:-5.4});
   return bins;
+}
+function trashBins(){ // 建築で置いたゴミ箱も含む
+  return trashBinsBase().concat(placedList('bin').map(b=>({x:b.x,z:b.z})));
+}
+/* レジの一覧（最初のレジ＋建築で置いたレジ） */
+function registers(){
+  return [{x:REGISTER.x,z:REGISTER.z,rot:0}]
+    .concat(placedList('register').map(b=>({x:b.x,z:b.z,rot:b.rot||0})));
 }
 function nearestTrashBin(x,z){
   let best=null,bestD=Infinity;
@@ -991,9 +1125,14 @@ const COUNTER_SPOTS = [
   {x:11,z:1.4},{x:5.5,z:1.4},{x:0,z:1.4},{x:-5.5,z:1.4},{x:-11,z:1.4},{x:-15.5,z:1.4},
 ];
 function counterPos(i){
+  const fixed=1+(S?S.counterLv||0:0);
+  if(i>=fixed){ // 建築で置いた査定カウンター
+    const b=placedList('counter')[i-fixed];
+    if(b) return {x:b.x,z:b.z,rot:b.rot||0};
+  }
   const base=COUNTER_SPOTS[i%COUNTER_SPOTS.length];
   const lap=Math.floor(i/COUNTER_SPOTS.length);
-  return {x:base.x+lap*.7, z:base.z-lap*.5};
+  return {x:base.x+lap*.7, z:base.z-lap*.5, rot:0};
 }
 const queueSpot=(counterIdx,queueIdx)=>{
   const c=counterPos(counterIdx);
@@ -1002,7 +1141,8 @@ const queueSpot=(counterIdx,queueIdx)=>{
     ? [[0,1.8],[-1.3,1.8],[1.3,1.8],[0,2.75]]   // 奥の列：手前のカウンターにぶつからない範囲
     : [[0,1.8],[0,3.5],[-1.3,4.4],[1.3,4.4]];  // 手前の列：入口側の植木にぶつからない範囲
   const s=spots[Math.min(queueIdx,3)];
-  return {x:c.x+s[0], z:c.z+s[1]};
+  const rot=c.rot||0, cos=Math.cos(rot), sin=Math.sin(rot);
+  return {x:c.x+s[0]*cos+s[1]*sin, z:c.z-s[0]*sin+s[1]*cos};
 };
 let storeGroup=null, shelfGroups={}, itemMeshes={}, dirtGroup=null;
 const bounds = ()=>({ x:16.5+Math.min(S?S.storeLv:0,6)*.8, zMin:-11.2, zMax:11.2 });
@@ -1012,7 +1152,7 @@ const bounds = ()=>({ x:16.5+Math.min(S?S.storeLv:0,6)*.8, zMin:-11.2, zMax:11.2
    すり抜けないようにする。topは上面の高さ（カウンターはジャンプで乗れる）。 */
 let obstacles=[];
 function addObstacle(cx,cz,halfW,halfD,top){
-  obstacles.push({x1:cx-halfW,x2:cx+halfW,z1:cz-halfD,z2:cz+halfD,top});
+  obstacles.push({x1:cx-halfW,x2:cx+halfW,z1:cz-halfD,z2:cz+halfD,top,cx,cz});
 }
 /* 円（半径r）が障害物にめり込んでいたら押し出す。feetYが上面以上なら乗り越え可 */
 function resolveObstacles(pos,r,feetY){
@@ -1143,7 +1283,7 @@ function buildStore(){
   sign.position.set(0,5.9,D/2+.4); storeGroup.add(sign);
   box(storeGroup,W*.7,.35,.4,trimC,0,5.1,D/2+.2);
   // 査定カウンター＆レジ（拡張で増える）
-  const nCounters=S?counterCount():1;
+  const nCounters=S?1+(S.counterLv||0):1; // 置いたカウンターは buildPlaced で描く
   for(let i=0;i<Math.min(nCounters,12);i++){
     const c=counterPos(i);
     addObstacle(c.x,c.z,2.65,.85,1.3); // カウンター（ジャンプで上に乗れる）
@@ -1197,7 +1337,7 @@ function buildStore(){
   box(storeGroup,.7,.35,.5,0xf59e0b,REGISTER.x+.9,1.42,REGISTER.z,{noShadow:true}); // お買い物かご
   const rs=textSprite('レジ',.72); rs.position.set(REGISTER.x,3.0,REGISTER.z); storeGroup.add(rs);
   // ゴミ箱（入口・レジ・通路。店が広がると増える）
-  for(const b of trashBins()){
+  for(const b of trashBinsBase()){
     addObstacle(b.x,b.z,.4,.4,1.05); // すり抜け防止（ジャンプで上に乗れる）
     cyl(storeGroup,.42,1.0,0x16a34a,b.x,.5,b.z);
     cyl(storeGroup,.46,.14,0x14532d,b.x,1.02,b.z);              // ふち
@@ -1255,8 +1395,92 @@ function buildStore(){
       box(storeGroup,.18,.1,2.85,0x6b7280,p.x+3.05,.09,p.z,{noShadow:true});
     }
   });
+  buildPlaced();
   refreshItemMeshes();
   refreshDirt();
+}
+/* 建築で置いた家具を描く（棚・カウンター・レジ・ゴミ箱・装飾） */
+let placedGroup=null;
+function placedFootprint(b){
+  const d=buildDef(b.type); if(!d) return {w:1,d:1};
+  const rot=((b.rot||0)%Math.PI+Math.PI)%Math.PI;
+  const swap=Math.abs(rot-Math.PI/2)<.01;
+  return swap?{w:d.d,d:d.w}:{w:d.w,d:d.d};
+}
+function drawCounterMesh(g,x,z,label){
+  box(g,5,1.15,1.4,0x92400e,x,.58,z);
+  box(g,5.3,.16,1.7,0xf59e0b,x,1.22,z);
+  box(g,5,.5,.12,0x15803d,x,.85,z+.72,{noShadow:true});
+  const cs=textSprite(label,.8); cs.position.set(x,3.1,z); g.add(cs);
+  box(g,.9,.8,.9,0x1f2937,x-1.6,1.7,z);
+  box(g,.7,.5,.1,0x4ade80,x-1.6,1.95,z-.46,{emissive:0x4ade80,emissiveIntensity:.5,noShadow:true});
+  box(g,.85,.08,.6,0x111827,x+.9,1.36,z,{rx:-.35,noShadow:true});
+  box(g,.75,.05,.5,0xbae6fd,x+.9,1.39,z,{rx:-.35,emissive:0xbae6fd,emissiveIntensity:.35,noShadow:true});
+  box(g,.8,.14,.8,0xd1d5db,x+2,1.37,z,{noShadow:true});
+}
+function drawRegisterMesh(g,x,z){
+  box(g,3.4,1.1,1.3,0x14532d,x,.55,z);
+  box(g,3.65,.15,1.55,0xf3f4f6,x,1.16,z);
+  box(g,.85,.75,.85,0x1f2937,x-.9,1.62,z);
+  box(g,.65,.45,.08,0x4ade80,x-.9,1.85,z+.45,{emissive:0x4ade80,emissiveIntensity:.5,noShadow:true});
+  box(g,.7,.35,.5,0xf59e0b,x+.9,1.42,z,{noShadow:true});
+  const rs=textSprite('レジ',.72); rs.position.set(x,3.0,z); g.add(rs);
+}
+function drawBinMesh(g,x,z){
+  cyl(g,.42,1.0,0x16a34a,x,.5,z);
+  cyl(g,.46,.14,0x14532d,x,1.02,z);
+  cyl(g,.34,.06,0x111827,x,1.08,z,{noShadow:true});
+  box(g,.5,.34,.05,0xffffff,x,.62,z-.43,{noShadow:true});
+  const bs=textSprite('🗑️ ゴミ箱',.5); bs.position.set(x,1.85,z); g.add(bs);
+}
+function buildPlaced(){
+  placedGroup=new THREE.Group(); storeGroup.add(placedGroup);
+  if(!S||!Array.isArray(S.build)) return;
+  for(const b of S.build){
+    const def=buildDef(b.type); if(!def) continue;
+    const g=new THREE.Group(); g.position.set(b.x,0,b.z); g.rotation.y=b.rot||0;
+    g.userData.buildId=b.id;
+    const fp=placedFootprint(b);
+    if(!def.flat) addObstacle(b.x,b.z,fp.w/2,fp.d/2,def.top);
+    if(b.type==='shelf'){
+      const corner=cornerById(b.corner)||CORNERS[0];
+      box(g,2.6,.07,2.6,corner.color,0,.035,.35,{noShadow:true});
+      cornerUnit(corner,g,0,1);
+      const sign=textSprite(corner.emoji+' '+corner.name+'の棚',.8);
+      sign.position.set(0,3.95,0); g.add(sign);
+    }else if(b.type==='counter'){
+      drawCounterMesh(g,0,0,'査定コーナー');
+    }else if(b.type==='register'){
+      drawRegisterMesh(g,0,0);
+    }else if(b.type==='bin'){
+      drawBinMesh(g,0,0);
+    }else if(b.type==='plant'){
+      cyl(g,.42,.7,0xb45309,0,.35,0);
+      ball(g,.65,0x16a34a,0,1.25,0);
+      ball(g,.4,0x22c55e,.3,1.65,.15,{noShadow:true});
+    }else if(b.type==='sign'){
+      box(g,.16,2.0,.16,0x92400e,-.8,1.0,0);
+      box(g,.16,2.0,.16,0x92400e,.8,1.0,0);
+      box(g,2.2,.95,.14,0x15803d,0,1.75,0);
+      const st=textSprite('♻️ '+(S?S.shopName:'お店'),.72,'#ffffffee','#14532d');
+      st.position.set(0,1.78,.12); g.add(st);
+    }else if(b.type==='carpet'){
+      box(g,3.0,.05,2.2,0xdc2626,0,.075,0,{noShadow:true});
+      box(g,2.6,.055,1.8,0xf59e0b,0,.08,0,{noShadow:true});
+      box(g,2.2,.06,1.4,0xdc2626,0,.085,0,{noShadow:true});
+    }else if(b.type==='bench'){
+      box(g,2.4,.16,.85,0xb45309,0,.62,0);
+      box(g,2.4,.7,.14,0x92400e,0,1.05,-.38);
+      for(const sx of [-1,1]) box(g,.16,.62,.75,0x374151,sx*1.0,.31,0);
+    }else if(b.type==='statue'){
+      cyl(g,.7,.5,0x92400e,0,.25,0);
+      ball(g,.62,0xfbbf24,0,1.35,0);
+      cone(g,.4,.9,0xfbbf24,0,2.3,0);
+      const st=textSprite('🏆',.6); st.position.set(0,3.15,0); g.add(st);
+    }
+    g.traverse(o=>{ o.userData.buildId=b.id; });
+    placedGroup.add(g);
+  }
 }
 /* ================= コーナーの見た目 =================
    ジャンルごとに棚の形・並ぶ小物・看板を変えて、一目で分かるようにする。
@@ -1740,7 +1964,7 @@ addEventListener('keydown',e=>{
   keys[e.key.toLowerCase()]=true;
   if(e.code==='Space'){ e.preventDefault(); if(!e.repeat) tryJump(); }
   if((e.key==='t'||e.key==='T')&&!e.repeat) toggleEmoteMenu();
-  if((e.key==='e'||e.key==='E')&&!e.repeat&&!anyOverlayOpen()) playerClean();
+  if((e.key==='e'||e.key==='E')&&!e.repeat&&!anyOverlayOpen()) playerAction();
   const num=parseInt(e.key,10);
   if(num>=1&&num<=8&&equippedReactions[num-1]&&!anyOverlayOpen())
     playReaction(equippedReactions[num-1]);
@@ -1768,7 +1992,7 @@ function toggleEmoteMenu(force){
 $('emoteBtn').addEventListener('click',()=>toggleEmoteMenu());
 /* カメラドラッグ */
 let drag=null;
-renderer.domElement.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY}; });
+renderer.domElement.addEventListener('pointerdown',e=>{ if(buildMode) return; drag={x:e.clientX,y:e.clientY}; });
 addEventListener('pointermove',e=>{
   if(!drag) return;
   camYaw -= (e.clientX-drag.x)*.006;
@@ -2187,10 +2411,18 @@ function refreshDirt(){
 function updateCleanBtn(){
   const b=$('cleanBtn'), pr=$('interactPrompt'); if(!b) return;
   let label=null, btn=null;
-  if(started&&S){
+  if(started&&S&&!buildMode){
     const pp=player.group.position;
     const nd=nearestDirt(pp.x,pp.z), nb=nearestTrashBin(pp.x,pp.z);
-    if(playerCarry>0&&nb.dist<=2.3){ label='E：ゴミ箱に捨てる（持ってるゴミ'+playerCarry+'個）'; btn='🗑️'; }
+    const paying=payingBuyerNear(pp.x,pp.z);
+    const carryItem=carryItemId?S.items.find(i=>i.id===carryItemId):null;
+    if(paying){ label='E：レジ打ちを手伝う！'; btn='🧾'; }
+    else if(carryItem&&nearShelfOf(carryItem.corner,pp.x,pp.z)){
+      label='E：「'+carryItem.name+'」を棚に並べる'; btn='📦'; }
+    else if(carryItem){ label='「'+carryItem.name+'」を運んでいます。'+cornerById(carryItem.corner).name+'コーナーの棚へ！'; }
+    else if(stockItems().length&&nearCounter(pp.x,pp.z)){
+      label='E：商品の箱を持つ（在庫'+stockItems().length+'個）'; btn='📦'; }
+    else if(playerCarry>0&&nb.dist<=2.3){ label='E：ゴミ箱に捨てる（持ってるゴミ'+playerCarry+'個）'; btn='🗑️'; }
     else if(nd.dirt&&nd.dist<=2.4&&playerCarry<3){ label='E：ゴミを拾う'; btn='🧹'; }
     else if(nd.dirt&&nd.dist<=2.4){ label='ゴミがいっぱい！ゴミ箱へ行こう'; btn='🗑️'; }
     else if(playerCarry>0){ label='ゴミを持ってる（'+playerCarry+'個）ゴミ箱へ行こう'; }
@@ -2243,7 +2475,7 @@ function playerClean(){
     S.stats.binned=(S.stats.binned||0)+playerCarry;
     floater({x:nb.bin.x,y:0,z:nb.bin.z},'🗑️ ポイッ！');
     toast('ゴミ箱に捨てました！'+(dirtCount()>0?'ゴミは残り'+dirtCount()+'個です':'店内はきれいです✨'));
-    playerCarry=0; refreshCarryMesh(); save(); updateCleanBtn();
+    playerCarry=0; refreshCarryMesh(); save(); updateCleanBtn(); checkQuests();
     return true;
   }
   const nd=nearestDirt(pp.x,pp.z);
@@ -2258,7 +2490,7 @@ function playerClean(){
   else if(dirtCount()>0) toast('ゴミの近くでEキーを押してください（ゴミ'+dirtCount()+'個）');
   return false;
 }
-$('cleanBtn').addEventListener('click',playerClean);
+$('cleanBtn').addEventListener('click',playerAction);
 /* お客様のポイ捨て。ゴミ箱が近い客はゴミ箱に入れることが多い */
 const litterLog=[]; // テスト・確認用
 function maybeLitter(npc,force){
@@ -2269,8 +2501,9 @@ function maybeLitter(npc,force){
   let act=force||null;
   if(!act){
     const r=Math.random();
-    if(nearBin) act=r<.62?'bin':(r<.74?'litter':null);   // 近いと大半はゴミ箱へ
-    else act=r<.36?'litter':(r<.42?'bin':null);          // 遠いとポイ捨てしがち
+    const litterDown=.05*researchLv('safety');            // 研究「防犯と衛生」でポイ捨てが減る
+    if(nearBin) act=r<.62+litterDown?'bin':(r<.74?'litter':null); // 近いと大半はゴミ箱へ
+    else act=r<.36-litterDown?'litter':(r<.42?'bin':null);        // 遠いとポイ捨てしがち
   }
   if(act==='bin'){
     npcBubble(npc,'ゴミ箱にポイッ！',1.8);
@@ -2331,9 +2564,16 @@ function rebalanceQueues(){
 /* ---- 売りに来たお客様 ---- */
 function makeItemOffer(){
   const cid=pick(S.corners), corner=cornerById(cid);
-  const [name,base]=pick(corner.items);
-  const stars=pick([1,2,2,3,3,3,4,4,5]);
-  const market=round100(base*COND_MUL[stars]*rnd(.9,1.1));
+  // 研究「新しい商品」で扱える商品が増える
+  const pool=corner.items.slice();
+  const ex=EXTRA_ITEMS[cid]||[];
+  if(researchLv('newitems')>=1&&ex[0]) pool.push(ex[0]);
+  if(researchLv('newitems')>=2&&ex[1]) pool.push(ex[1]);
+  const [name,base]=pick(pool);
+  let stars=pick([1,2,2,3,3,3,4,4,5]);
+  // 研究「高額商品の仕入れ」で状態の良い・高額な商品が出やすくなる
+  if(Math.random()<.12*researchLv('premium')) stars=Math.min(5,stars+1);
+  const market=round100(base*COND_MUL[stars]*rnd(.9,1.1)*(1+.12*researchLv('premium')));
   return {corner:cid, name, emoji:corner.emoji, stars, market, detail:makeDetail(cid,stars)};
 }
 /* 子連れ客の子供NPC（親について歩き、にぎやかに話す） */
@@ -2361,9 +2601,11 @@ function spawnSeller(forceType){
   if(type==='vip') item.market=round100(item.market*1.3);
   const tag=type==='vip'?'👑 VIP':type==='regular'?'常連':type==='family'?'子連れ':null;
   const npc=spawnNPC('seller',tag);
-  npc.data={type,item,patience:type==='vip'?2:3,waited:0,counter:shortestCounter(),
+  npc.data={type,item,patience:(type==='vip'?2:3)+(researchLv('negotiation')>=2?1:0),waited:0,counter:shortestCounter(),
     hope:round100(item.market*(type==='vip'?rnd(.95,1.2):rnd(.8,1.05))),
-    threshold:round100(item.market*(type==='vip'?rnd(.7,.9):type==='regular'?rnd(.45,.62):rnd(.52,.75)))};
+    // 研究「交渉術」でお客様が譲ってくれやすくなる
+    threshold:round100(item.market*(type==='vip'?rnd(.7,.9):type==='regular'?rnd(.45,.62):rnd(.52,.75))
+      *Math.pow(.95,researchLv('negotiation')))};
   // 持ち込み商品の箱
   box(npc.person.group,.62,.62,.62,cornerById(item.corner).color,0,1.15,-.62);
   npc.state='toQueue';
@@ -2600,16 +2842,29 @@ function updateNPCs(dt){
 }
 /* レジの列の位置（先頭が支払い場所） */
 function registerSpot(npc){
-  const line=npcs.filter(n=>n.kind==='buyer'&&(n.state==='toRegister'||n.state==='paying'));
+  const regs=registers();
+  if(npc.data.registerIdx==null||npc.data.registerIdx>=regs.length){
+    // 一番近いレジへ（建築で置いたレジにも列が分散する）
+    const pp=npc.person.group.position;
+    let best=0,bestD=Infinity;
+    regs.forEach((r,i)=>{ const d=Math.hypot(r.x-pp.x,r.z-pp.z);
+      if(d<bestD){bestD=d;best=i;} });
+    npc.data.registerIdx=best;
+  }
+  const reg=regs[npc.data.registerIdx];
+  const line=npcs.filter(n=>n.kind==='buyer'&&(n.state==='toRegister'||n.state==='paying')
+    &&(n.data.registerIdx||0)===npc.data.registerIdx);
   const i=Math.max(0,line.indexOf(npc));
-  return {x:REGISTER.x+(i%3-1)*1.5, z:REGISTER.z+1.75+Math.floor(i/3)*1.5};
+  const rot=reg.rot||0, cos=Math.cos(rot), sin=Math.sin(rot);
+  const ox=(i%3-1)*1.5, oz=1.75+Math.floor(i/3)*1.5;
+  return {x:reg.x+ox*cos+oz*sin, z:reg.z-ox*sin+oz*cos};
 }
 function buyerDecide(npc){
   const item=S.items.find(i=>i.id===npc.data.itemId);
   if(!item||!item.onShelf){ npc.state='leave'; npc.target={...ENTRANCE}; return; }
   const ratio=(item.sellPrice||item.market)/item.market;
   const p=Math.min(.97,clamp(1.25-ratio*.5,.05,.95)
-    +(S.staff.clerk>0?.04*S.staff.clerk:0)+allrounderBuyBonus()); // 接客専門+4%/Lv、あれこれ+2%/Lv
+    +(S.staff.clerk>0?.04*S.staff.clerk:0)+allrounderBuyBonus()+.02*researchLv('attract')); // 接客+4%/Lv、あれこれ+2%/Lv、集客研究+2%/Lv
   if(Math.random()<p){
     // 棚から商品を取って、レジへ持って行く
     item.onShelf=false; item.carried=true; save(); refreshItemMeshes();
@@ -2629,7 +2884,8 @@ function buyerPay(npc){
   npc.state='leave'; npc.target={...ENTRANCE};
   if(!item) return;
   S.items=S.items.filter(i=>i.id!==item.id);
-  S.money+=item.sellPrice;
+  const tip=npc.data.playerRegister?round100(item.sellPrice*.05):0; // 店長がレジを手伝うとチップ
+  S.money+=item.sellPrice+tip;
   S.stats.sold++; S.stats.sales+=item.sellPrice;
   S.stats.profit+=item.sellPrice-item.buyPrice;
   lastSalePrice=item.sellPrice;
@@ -2638,8 +2894,381 @@ function buyerPay(npc){
   save(); refreshItemMeshes(); updateTopbar();
   floater(npc.person.group.position,'+'+yen(item.sellPrice));
   npcBubble(npc,'😊 ありがとう！');
-  toast('「'+item.name+'」が'+yen(item.sellPrice)+'で売れました！');
+  toast('「'+item.name+'」が'+yen(item.sellPrice)+'で売れました！'+(tip?' レジのお手伝いでチップ'+yen(tip)+'！':''));
+  checkQuests();
   if(Math.random()<.12&&!claimNPC) setTimeout(()=>{ if(S) spawnClaimer(item.sellPrice); },2500);
+}
+
+
+/* ================= 建築モード =================
+   カタログで選んで、店内をタップ/ドラッグして置く場所を決め、「ここに置く」。
+   置いたものは選んで、動かす・回す・しまうことができる。 */
+let buildMode=null; // {type,corner,rot,x,z,moveId,selecting,selectedId}
+let buildGhost=null;
+const snapGrid=v=>Math.round(v/.7)*.7;
+function buildGhostMesh(){
+  if(buildGhost) scene.remove(buildGhost);
+  buildGhost=null;
+  if(!buildMode) return;
+  const def=buildDef(buildMode.type);
+  const fp=placedFootprint({type:buildMode.type,rot:buildMode.rot});
+  buildGhost=new THREE.Group();
+  const ok=buildSpotOk(buildMode.type,buildMode.x,buildMode.z,buildMode.rot,buildMode.moveId||buildMode.selectedId);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(fp.w,Math.max(.25,def.top||.25),fp.d),
+    new THREE.MeshBasicMaterial({color:ok?0x22c55e:0xef4444,transparent:true,opacity:.45,depthWrite:false}));
+  m.position.y=Math.max(.25,def.top||.25)/2;
+  buildGhost.add(m);
+  const label=textSprite((ok?'✅ ':'❌ ')+def.emoji+' '+def.name,.66,ok?'#14532dee':'#991b1bee');
+  label.position.y=(def.top||.3)+.75; buildGhost.add(label);
+  buildGhost.position.set(buildMode.x,0,buildMode.z);
+  scene.add(buildGhost);
+}
+function buildSpotOk(type,x,z,rot,moveId){
+  const def=buildDef(type); if(!def) return false;
+  const fp=placedFootprint({type,rot});
+  const b=bounds();
+  if(Math.abs(x)+fp.w/2>b.x+.4||z-fp.d/2<-11.0||z+fp.d/2>11.0) return false;
+  if(Math.abs(x)<3.2&&z>8.6) return false;                    // 入口を塞がない
+  if(S&&(S.staffRoomLv||0)>0&&x>9.9&&z>6.4) return false;     // スタッフルームの中
+  if(def.flat) return true;                                   // カーペットは下に敷ける
+  const x1=x-fp.w/2,x2=x+fp.w/2,z1=z-fp.d/2,z2=z+fp.d/2;
+  const moving=moveId?S.build.find(o=>o.id===moveId):null;
+  for(const o of obstacles){
+    if(moving&&Math.abs((o.cx??0)-moving.x)<.01&&Math.abs((o.cz??0)-moving.z)<.01) continue;
+    if(x1<o.x2-.05&&x2>o.x1+.05&&z1<o.z2-.05&&z2>o.z1+.05) return false;
+  }
+  return true;
+}
+function updateBuildBar(){
+  const bar=$('buildBar');
+  if(!buildMode){ bar.style.display='none'; return; }
+  bar.style.display='flex';
+  const def=buildDef(buildMode.type);
+  const stock=buildStockCount(buildMode.type,buildMode.corner);
+  const cost=buildMode.moveId?0:(stock>0?0:def.price);
+  $('buildLabel').textContent=buildMode.selecting
+    ? '置いたものをタップして選んでください'
+    : buildMode.moveId
+      ? def.emoji+' '+def.name+'を動かしています。場所を決めて「ここに置く」'
+      : def.emoji+' '+def.name+(buildMode.corner?'（'+cornerById(buildMode.corner).name+'）':'')+
+        '　'+(stock>0?'しまったものが'+stock+'個あります':'価格 '+yen(def.price))+
+        '　タップ/ドラッグで場所を決めてください';
+  $('buildPlaceBtn').style.display=buildMode.selecting?'none':'';
+  $('buildPlaceBtn').disabled=!buildSpotOk(buildMode.type,buildMode.x,buildMode.z,buildMode.rot,buildMode.moveId||buildMode.selectedId)
+    ||(!buildMode.moveId&&stock<=0&&S.money<def.price);
+  $('buildSelectBtn').textContent=buildMode.selecting?'置くモードに戻る':'置いたものを選ぶ';
+  $('buildStoreBtn').style.display=(buildMode.selectedId&&!buildMode.moveId)?'':'none';
+  buildGhostMesh();
+}
+function enterBuild(type,corner){
+  const pp=player.group.position;
+  buildMode={type,corner:corner||null,rot:0,moveId:null,selecting:false,selectedId:null,
+    x:snapGrid(clamp(pp.x,-13,13)), z:snapGrid(clamp(pp.z-3.5,-9,8))};
+  closeOverlay('buildOverlay');
+  updateBuildBar();
+  toast('建築モードです。置く場所をタップしてください🔨');
+}
+function exitBuild(){
+  buildMode=null;
+  if(buildGhost){ scene.remove(buildGhost); buildGhost=null; }
+  $('buildBar').style.display='none';
+}
+function placeBuild(){
+  if(!buildMode||buildMode.selecting) return false;
+  const def=buildDef(buildMode.type);
+  if(!buildSpotOk(buildMode.type,buildMode.x,buildMode.z,buildMode.rot,buildMode.moveId)){
+    toast('そこには置けません。赤くない場所を選んでください'); return false; }
+  if(buildMode.moveId){
+    const b=S.build.find(o=>o.id===buildMode.moveId);
+    if(b){ b.x=buildMode.x; b.z=buildMode.z; b.rot=buildMode.rot; }
+    buildMode.moveId=null; buildMode.selectedId=b?b.id:null;
+    save(); buildStore(); updateBuildBar();
+    toast(def.name+'を動かしました！');
+    return true;
+  }
+  const key=buildStockKey(buildMode.type,buildMode.corner);
+  if(buildStockCount(buildMode.type,buildMode.corner)>0){
+    S.buildStock[key]--;
+  }else{
+    if(S.money<def.price){ toast('お金が足りません（'+yen(def.price)+'必要です）'); return false; }
+    S.money-=def.price;
+  }
+  const b={id:S.nextBuildId++,type:buildMode.type,corner:buildMode.corner||undefined,
+    x:buildMode.x,z:buildMode.z,rot:buildMode.rot};
+  S.build.push(b);
+  S.stats.built=(S.stats.built||0)+1;
+  let extra='';
+  if(b.type==='shelf'&&b.corner&&!S.corners.includes(b.corner)){
+    S.corners.push(b.corner);
+    extra=' '+cornerById(b.corner).name+'コーナーが開きました！';
+  }
+  save(); buildStore(); updateTopbar(); updateBuildBar(); checkQuests();
+  floater({x:b.x,y:0,z:b.z},def.emoji+' 置きました！');
+  toast(def.name+'を置きました！'+extra);
+  return true;
+}
+/* テスト・確認用に直接置く（同じ判定を通る） */
+function placeBuildAt(type,x,z,rot,corner){
+  const keep=buildMode;
+  buildMode={type,corner:corner||null,rot:rot||0,moveId:null,selecting:false,selectedId:null,x,z};
+  const ok=placeBuild();
+  buildMode=keep; updateBuildBar();
+  return ok;
+}
+function selectPlaced(id){
+  const b=S.build.find(o=>o.id===id); if(!b) return false;
+  buildMode={type:b.type,corner:b.corner||null,rot:b.rot||0,moveId:null,selecting:false,
+    selectedId:b.id,x:b.x,z:b.z};
+  updateBuildBar();
+  toast(buildDef(b.type).name+'を選びました。「動かす」は場所を決めて置く、回す・しまうもできます');
+  $('buildPlaceBtn').textContent='ここへ動かす';
+  return true;
+}
+function rotateBuild(){
+  if(!buildMode) return;
+  if(buildMode.selectedId&&!buildMode.moveId){
+    const b=S.build.find(o=>o.id===buildMode.selectedId);
+    if(b){
+      const nr=((b.rot||0)+Math.PI/2)%(Math.PI*2);
+      if(buildSpotOk(b.type,b.x,b.z,nr,b.id)){ b.rot=nr; buildMode.rot=nr;
+        save(); buildStore(); toast(buildDef(b.type).name+'を回しました'); }
+      else toast('回すとぶつかってしまいます');
+      updateBuildBar(); return;
+    }
+  }
+  buildMode.rot=((buildMode.rot||0)+Math.PI/2)%(Math.PI*2);
+  updateBuildBar();
+}
+function storePlaced(){
+  if(!buildMode||!buildMode.selectedId) return false;
+  const i=S.build.findIndex(o=>o.id===buildMode.selectedId);
+  if(i<0) return false;
+  const b=S.build[i];
+  if(b.type==='counter') rebalanceQueuesSoon=true;
+  S.build.splice(i,1);
+  const key=buildStockKey(b.type,b.corner);
+  S.buildStock[key]=(S.buildStock[key]||0)+1;
+  buildMode.selectedId=null; buildMode.moveId=null;
+  save(); buildStore(); rebalanceQueues(); updateBuildBar();
+  toast(buildDef(b.type).name+'をしまいました。建築カタログから無料で置き直せます');
+  return true;
+}
+let rebalanceQueuesSoon=false;
+function renderBuildCatalog(){
+  const el=$('buildCatalog');
+  let html='';
+  for(const def of BUILD_CATALOG){
+    if(def.type==='shelf'){
+      html+='<div class="secTtl">🗄️ 棚（コーナーごとに置けます）</div>';
+      for(const c of CORNERS){
+        const stock=buildStockCount('shelf',c.id);
+        const opened=S.corners.includes(c.id);
+        html+=rowHTML(c.emoji+' '+c.name+'の棚'+(opened?'':'（置くとコーナーが開きます）'),
+          '陳列できる商品が4個増えます。今は棚 '+shelfItems(c.id).length+'／'+shelfCap(c.id)+'個'+
+          (stock?'　しまった棚が'+stock+'個あります':''),
+          '<span class="price">'+(stock?'無料':yen(def.price))+'</span>'+
+          '<button class="buyBtn" data-build="shelf" data-corner="'+c.id+'" '+
+          (!stock&&S.money<def.price?'disabled':'')+'>置く</button>');
+      }
+      continue;
+    }
+    const stock=buildStockCount(def.type);
+    html+=rowHTML(def.emoji+' '+def.name,def.desc+(stock?'　しまったものが'+stock+'個あります':''),
+      '<span class="price">'+(stock?'無料':yen(def.price))+'</span>'+
+      '<button class="buyBtn" data-build="'+def.type+'" '+
+      (!stock&&S.money<def.price?'disabled':'')+'>置く</button>');
+  }
+  el.innerHTML=html;
+  el.querySelectorAll('[data-build]').forEach(b=>b.addEventListener('click',()=>{
+    $('buildPlaceBtn').textContent='ここに置く';
+    enterBuild(b.dataset.build,b.dataset.corner||null);
+  }));
+}
+$('buildBtn').addEventListener('click',()=>{ if(!started)return; renderBuildCatalog(); openOverlay('buildOverlay'); });
+$('buildPlaceBtn').addEventListener('click',()=>{
+  if(buildMode&&buildMode.selectedId&&!buildMode.moveId){
+    buildMode.moveId=buildMode.selectedId; // 選んだものを動かすモードへ
+    $('buildPlaceBtn').textContent='ここに置く';
+    updateBuildBar(); return;
+  }
+  placeBuild();
+});
+$('buildRotateBtn').addEventListener('click',rotateBuild);
+$('buildStoreBtn').addEventListener('click',storePlaced);
+$('buildSelectBtn').addEventListener('click',()=>{
+  if(!buildMode) return;
+  buildMode.selecting=!buildMode.selecting;
+  updateBuildBar();
+});
+$('buildDoneBtn').addEventListener('click',exitBuild);
+/* 建築モードのタップ/ドラッグ（床の位置を決める・置いたものを選ぶ） */
+const buildRay=new THREE.Raycaster();
+function buildPointer(e){
+  if(!buildMode||anyOverlayOpen()) return;
+  const r=renderer.domElement.getBoundingClientRect();
+  const nx=((e.clientX-r.left)/r.width)*2-1, ny=-((e.clientY-r.top)/r.height)*2+1;
+  buildRay.setFromCamera(new THREE.Vector2(nx,ny),camera);
+  if(buildMode.selecting){
+    if(e.type!=='pointerdown') return;
+    const hits=placedGroup?buildRay.intersectObjects(placedGroup.children,true):[];
+    const hit=hits.find(h=>h.object.userData.buildId);
+    if(hit) selectPlaced(hit.object.userData.buildId);
+    else toast('置いたものをタップしてください');
+    return;
+  }
+  const o=buildRay.ray.origin, d=buildRay.ray.direction;
+  if(Math.abs(d.y)<1e-4) return;
+  const t=-o.y/d.y; if(t<0) return;
+  buildMode.x=snapGrid(clamp(o.x+d.x*t,-16,16));
+  buildMode.z=snapGrid(clamp(o.z+d.z*t,-10.5,10.5));
+  updateBuildBar();
+}
+renderer.domElement.addEventListener('pointerdown',buildPointer);
+renderer.domElement.addEventListener('pointermove',e=>{ if(e.buttons) buildPointer(e); });
+
+/* ================= クエスト ================= */
+function updateQuestPill(){
+  const pill=$('questPill'); if(!pill) return;
+  if(!started||!S){ pill.style.display='none'; return; }
+  const q=nextQuest();
+  if(!q){ pill.style.display='block'; pill.textContent='🎯 クエストを全部クリアしました！🏆'; return; }
+  const cur=Math.min(q.prog(),q.target);
+  const fmt=v=>q.target>=10000?yen(v):(Math.round(v*10)/10);
+  pill.style.display='block';
+  pill.textContent='🎯 '+q.emoji+' '+q.name+'　'+fmt(cur)+'／'+fmt(q.target)+' '+q.unit+'　報酬 '+yen(q.reward);
+}
+let questCheckT=0;
+function checkQuests(){
+  if(!S||!started) return [];
+  const newly=[];
+  for(const q of QUESTS){
+    if(questDone(q.id)) continue;
+    if(q.prog()>=q.target){
+      S.questsDone.push(q.id);
+      S.money+=q.reward; changeRep(q.rep);
+      S.stats.quest=(S.stats.quest||0)+1;
+      newly.push(q);
+    }
+  }
+  if(newly.length){
+    save(); updateTopbar();
+    const total=newly.reduce((a,q)=>a+q.reward,0);
+    toast('🎯 クエストクリア！'+newly.map(q=>q.emoji+q.name).join('、')+'　報酬 '+yen(total));
+    floater(player.group.position,'🎯 +'+yen(total));
+  }
+  updateQuestPill();
+  return newly;
+}
+$('questPill').addEventListener('click',()=>{
+  manageTab='record';
+  document.querySelectorAll('#manageTabs .tab').forEach(x=>x.classList.toggle('sel',x.dataset.tab==='record'));
+  renderManage(); openOverlay('manageOverlay');
+});
+
+/* ================= 研究 ================= */
+function startResearch(id){
+  const r=researchDef(id); if(!r||!S) return false;
+  if(researchLv(id)>=r.max){ toast(r.name+'は研究が終わっています'); return false; }
+  if(S.researching){ toast('今は「'+researchDef(S.researching.id).name+'」を研究中です'); return false; }
+  const cost=researchCost(r);
+  if(S.money<cost){ toast('お金が足りません（'+yen(cost)+'必要です）'); return false; }
+  S.money-=cost;
+  S.researching={id,remain:researchTime(r),total:researchTime(r)};
+  save(); updateTopbar();
+  toast('🔬 「'+r.name+'」の研究をはじめました（約'+researchTime(r)+'秒）');
+  return true;
+}
+function updateResearch(dt){
+  if(!S||!S.researching) return;
+  S.researching.remain-=dt;
+  if(S.researching.remain>0) return;
+  const r=researchDef(S.researching.id);
+  S.research[r.id]=researchLv(r.id)+1;
+  S.researching=null;
+  save(); updateTopbar(); checkQuests();
+  toast('🔬 研究が終わりました！「'+r.name+'」Lv'+S.research[r.id]);
+  floater(player.group.position,'🔬 '+r.name+' Lv'+S.research[r.id]);
+  if($('manageOverlay').style.display==='flex'&&manageTab==='research') renderManage();
+}
+
+/* ================= 店長の仕事アクション =================
+   買い取った商品を箱で運んで棚に並べる、レジ打ちを手伝う。
+   ゴミ拾いも同じEキー／ボタンでやる。 */
+let carryItemId=null, carryBoxMesh=null;
+function refreshCarryBox(){
+  if(carryBoxMesh){ player.group.remove(carryBoxMesh); carryBoxMesh=null; }
+  if(!carryItemId||!S) return;
+  const item=S.items.find(i=>i.id===carryItemId);
+  if(!item){ carryItemId=null; return; }
+  carryBoxMesh=new THREE.Group();
+  box(carryBoxMesh,.78,.78,.78,cornerById(item.corner).color,0,0,0);
+  box(carryBoxMesh,.82,.16,.82,0xf59e0b,0,.42,0,{noShadow:true});
+  const tag=textSprite(item.emoji+' '+item.name,.5);
+  tag.position.y=.95; carryBoxMesh.add(tag);
+  carryBoxMesh.position.set(0,1.15,-.72);
+  player.group.add(carryBoxMesh);
+}
+const stockItems=()=>S.items.filter(i=>!i.onShelf&&!i.stolen&&!i.carried&&i.id!==carryItemId);
+function nearCounter(x,z){
+  for(let i=0;i<counterCount();i++){
+    const c=counterPos(i);
+    if(Math.hypot(c.x-x,c.z-z)<=3.6) return true;
+  }
+  return false;
+}
+function nearShelfOf(corner,x,z){
+  const pos=CORNER_POS[CORNERS.findIndex(c=>c.id===corner)];
+  if(pos&&Math.hypot(pos.x-x,pos.z+1.6-z)<=3.4) return true;
+  return placedList('shelf',corner).some(b=>Math.hypot(b.x-x,b.z-z)<=3.2);
+}
+function payingBuyerNear(x,z){
+  return npcs.find(n=>n.kind==='buyer'&&n.state==='paying'&&
+    Math.hypot(n.person.group.position.x-x,n.person.group.position.z-z)<=4.2)||null;
+}
+function playerAction(){
+  if(!S||!started||buildMode) return false;
+  const pp=player.group.position;
+  // 1) レジ打ちを手伝う
+  const buyer=payingBuyerNear(pp.x,pp.z);
+  if(buyer){
+    buyer.data.playerRegister=true;
+    buyer.wait-=1.4;
+    S.stats.register=(S.stats.register||0)+1;
+    floater(buyer.person.group.position,'🧾 ピッ！');
+    if(buyer.wait<=0) buyerPay(buyer);
+    else toast('レジ打ちを手伝っています！あと少しです🧾');
+    save(); checkQuests(); updateCleanBtn();
+    return true;
+  }
+  // 2) 箱を棚に並べる
+  if(carryItemId){
+    const item=S.items.find(i=>i.id===carryItemId);
+    if(!item){ carryItemId=null; refreshCarryBox(); return false; }
+    if(nearShelfOf(item.corner,pp.x,pp.z)){
+      if(shelfItems(item.corner).length>=shelfCap(item.corner)){
+        toast('棚がいっぱいです！棚を拡張するか、建築で棚を置いてください🗄️'); return false; }
+      if(!item.sellPrice) item.sellPrice=round100(item.buyPrice*1.6);
+      item.onShelf=true;
+      carryItemId=null; refreshCarryBox();
+      S.stats.shelved=(S.stats.shelved||0)+1;
+      save(); refreshItemMeshes(); updateCleanBtn(); checkQuests();
+      floater(pp,'📦 並べました！');
+      toast('「'+item.name+'」を'+yen(item.sellPrice)+'で棚に並べました！');
+      return true;
+    }
+    toast(cornerById(item.corner).name+'コーナーの棚の近くでEキーを押してください📦');
+    return false;
+  }
+  // 3) 商品の箱を持つ（査定カウンターの近く）
+  const stock=stockItems();
+  if(stock.length&&nearCounter(pp.x,pp.z)){
+    const item=stock[0];
+    carryItemId=item.id; refreshCarryBox(); updateCleanBtn();
+    toast('「'+item.name+'」の箱を持ちました。'+cornerById(item.corner).name+'コーナーの棚へ運んでください📦');
+    return true;
+  }
+  // 4) ゴミ拾い・ゴミ箱
+  return playerClean();
 }
 
 /* ================= UI 共通 ================= */
@@ -2656,7 +3285,7 @@ function updateTopbar(){
 }
 function changeRep(d){ S.rep=clamp(S.rep+d,0,100); updateTopbar(); }
 function anyOverlayOpen(){
-  return ['startOverlay','manageOverlay','negOverlay','claimOverlay']
+  return ['startOverlay','manageOverlay','negOverlay','claimOverlay','buildOverlay']
     .some(id=>$(id).style.display==='flex');
 }
 function openOverlay(id){ $(id).style.display='flex'; }
@@ -2695,6 +3324,8 @@ function openNegotiation(){
     : npc.data.type==='regular'
     ? '「いつもお世話になっています。'+yen(npc.data.hope)+'くらいでどうですか？」'
     : '「これを売りたいです。'+yen(npc.data.hope)+'くらいで買い取ってくれますか？」';
+  if(researchLv('appraisal')>=2)
+    $('negSpeech').textContent+='（目利き：'+yen(npc.data.threshold)+'くらいまでなら譲ってくれそうです）';
   $('offerRange').value=60; updateOfferText();
   openOverlay('negOverlay');
 }
@@ -2733,7 +3364,8 @@ $('offerBtn').addEventListener('click',()=>{
     floater(npc.person.group.position,'-'+yen(offer),'#fca5a5');
     npc.state='leave'; npc.target={...ENTRANCE};
     negTarget=null; closeOverlay('negOverlay');
-    toast('「'+item.name+'」を'+yen(offer)+'で買い取りました！');
+    toast('「'+item.name+'」を'+yen(offer)+'で買い取りました！箱を運んで棚に並べましょう📦');
+    checkQuests();
   }else{
     npc.data.patience -= (offer<item.market*.35?2:1);
     if(npc.data.patience<=0){
@@ -2811,7 +3443,7 @@ function catchThief(npc,bySecurity){
   npcBubble(npc,'😱 捕まった…ごめんなさい！',2.4);
   toast(bySecurity?'セキュリティが万引き犯を捕まえました！':'万引き犯を捕まえました！');
   if(thief===npc) thief=null;
-  hideAlert();
+  hideAlert(); checkQuests();
 }
 $('catchBtn').addEventListener('click',()=>{
   if(!thief) return;
@@ -2889,7 +3521,7 @@ function rowHTML(ttl,desc,foot){
 function renderManage(){
   const body=$('manageBody');
   if(manageTab==='stock'){
-    let html='<p class="note">値段を付けて棚に並べてください。高いほど儲かりますが、売れにくくなります。</p>';
+    let html='<p class="note">値段を付けて棚に並べてください。高いほど儲かりますが、売れにくくなります。査定カウンターの近くでEキーを押すと、商品の箱を運んで自分で並べることもできます📦</p>';
     const stock=S.items.filter(i=>!i.onShelf&&!i.stolen&&!i.carried);
     if(!stock.length&&!S.items.some(i=>i.onShelf))
       html+='<div class="empty">まだ商品がありません。<br>お客様から商品を買い取ってください！</div>';
@@ -2991,6 +3623,29 @@ function renderManage(){
       toast('お店が大きくなりました！店舗拡張 Lv'+S.storeLv);
     }));
   }
+  else if(manageTab==='research'){
+    let html='<p class="note">お金と時間を使って研究します。研究は1つずつ進み、終わると効果がずっと続きます。</p>';
+    if(S.researching){
+      const r=researchDef(S.researching.id);
+      const pct=Math.round((1-S.researching.remain/S.researching.total)*100);
+      html+=rowHTML('🔬 研究中：'+r.emoji+' '+r.name+' Lv'+(researchLv(r.id)+1),
+        'あと約'+Math.max(0,Math.ceil(S.researching.remain))+'秒で終わります（'+pct+'%）','');
+    }
+    for(const r of RESEARCH){
+      const lv=researchLv(r.id), cost=researchCost(r);
+      const doing=S.researching&&S.researching.id===r.id;
+      html+=rowHTML(r.emoji+' '+r.name+' Lv'+lv+'／'+r.max,
+        r.desc+'<br>研究時間 約'+researchTime(r)+'秒',
+        lv>=r.max?'<span class="lockTag">研究が終わっています</span>'
+        :doing?'<span class="lockTag">研究中です…</span>'
+        :'<span class="price">'+yen(cost)+'</span><button class="buyBtn" data-research="'+r.id+'" '+
+          (S.money<cost||S.researching?'disabled':'')+'>研究する</button>');
+    }
+    body.innerHTML=html;
+    body.querySelectorAll('[data-research]').forEach(b=>b.addEventListener('click',()=>{
+      if(startResearch(b.dataset.research)) renderManage();
+    }));
+  }
   else if(manageTab==='staff'){
     let html='<p class="note">スタッフは自動で仕事をします。クレームは「断片的なもの、寄せ集め、あれこれ」も対応できます。失敗したら店長のあなたが対応してください。</p>';
     for(const st of STAFF){
@@ -3067,6 +3722,15 @@ function renderManage(){
         rowHTML('まだスタッフルームがありません',
           '拡張タブでスタッフルーム（経営者管理室）を建てると、監視カメラ・客の声・スタッフ情報をここで確認できるようになります。','');
     }
+    html+='<div class="secTtl">🎯 クエスト（報酬がもらえる目標）</div>'+
+      QUESTS.map(q=>{
+        const done=questDone(q.id), cur=Math.min(q.prog(),q.target);
+        const fmt=v=>q.target>=10000?yen(v):(Math.round(v*10)/10);
+        return '<div class="questRow'+(done?' done':'')+'"><div class="qic">'+q.emoji+'</div><div>'+
+          '<div class="qname">'+q.name+(done?' ✅':'')+'</div>'+
+          '<div class="qprog">'+fmt(cur)+'／'+fmt(q.target)+' '+q.unit+'</div></div>'+
+          '<div class="qrew">'+yen(q.reward)+'</div></div>';
+      }).join('');
     html+='<button class="ghost" id="resetBtn">最初からやり直す</button>';
     body.innerHTML=html;
     $('resetBtn').addEventListener('click',()=>{
@@ -3143,7 +3807,7 @@ function endStaffTalk(){
 }
 function startStaffTalk(npc){
   const {item}=npc.data;
-  const rate=Math.max(.5,.62-.02*(S.staff.appraiser-1));
+  const rate=Math.max(.45,.62-.02*(S.staff.appraiser-1)-.015*researchLv('appraisal')); // 研究「目利き」でも安く
   staffTalk={npc, step:0, timer:.1, offer:round100(item.market*rate), raised:false};
   npc.data.staffTalk=true;
   staffSay('いらっしゃいませ！査定しますね');
@@ -3199,6 +3863,7 @@ function staffTalkStep(){
     staffSay('ありがとうございます！');
     floater(npc.person.group.position,'-'+yen(t.offer),'#fca5a5');
     toast('査定スタッフが「'+item.name+'」を'+yen(t.offer)+'で買い取りました');
+    checkQuests();
     npc.state='leave'; npc.target={...ENTRANCE};
     endStaffTalk();
   }
@@ -3419,7 +4084,7 @@ let staffTimer2=0;
 /* ================= お客様の来店タイマー ================= */
 let sellerTimer=2, buyerTimer=5, thiefTimer=rnd(45,80);
 function spawnTimers(dt){
-  const rate=(1+.15*S.storeLv+.12*(S.corners.length-1))*(0.7+S.rep/100);
+  const rate=(1+.15*S.storeLv+.12*(S.corners.length-1)+.12*researchLv('attract'))*(0.7+S.rep/100); // 研究「集客」
   sellerTimer-=dt*rate;
   if(sellerTimer<=0){ sellerTimer=rnd(7,12); spawnSeller(); }
   buyerTimer-=dt*rate;
@@ -3453,7 +4118,7 @@ $('startBtn').addEventListener('click',()=>{
 function startGame(){
   started=true;
   closeOverlay('startOverlay');
-  buildStore(); refreshStaffNPCs(); updateTopbar(); updateCleanBtn();
+  buildStore(); refreshStaffNPCs(); updateTopbar(); updateCleanBtn(); updateQuestPill();
   document.title=S.shopName+'｜リサイクルショップタイクーン';
 }
 const saved=loadSave();
@@ -3477,6 +4142,9 @@ function loop(now){
     spawnTimers(dt);
     updateDirt(dt);
     staffWork(dt);
+    updateResearch(dt);
+    questCheckT-=dt;
+    if(questCheckT<=0){ questCheckT=1; checkQuests(); }
     for(const id in staffNPCs){
       const person=staffNPCs[id].person;
       if(person._bubbleT>0){ person._bubbleT-=dt;
@@ -3536,6 +4204,12 @@ window.RST={
     reaction:reaction?reaction.id:null,pose:player.lastPose||null}; },
   get obstacles(){ return obstacles; },
   tryJump, playReaction, toggleEmoteMenu,
+  get buildMode(){return buildMode;}, enterBuild, exitBuild, placeBuild, placeBuildAt, updateBuildBar,
+  selectPlaced, rotateBuild, storePlaced, renderBuildCatalog,
+  get buildCatalog(){return BUILD_CATALOG;},
+  get quests(){return QUESTS;}, checkQuests, get nextQuest(){return nextQuest();},
+  get research(){return RESEARCH;}, researchLv, startResearch,
+  playerAction, get carryItemId(){return carryItemId;}, stockItems,
   giveItem(corner,price){ if(!S)return null;
     const c=cornerById(corner||S.corners[0]);
     const item={id:S.nextItemId++,corner:c.id,name:c.items[0][0],emoji:c.emoji,stars:3,
