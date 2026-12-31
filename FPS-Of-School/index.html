@@ -381,10 +381,13 @@ input[type=text]{background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.35
 .pvEye.happy{height:7px;top:46px}
 .pvEye.sleepy{height:5px;top:48px;width:16px}
 .pvEye.winkR{height:5px;top:48px;width:16px}
-.pvMouth{position:absolute;left:23px;top:64px;width:40px;height:16px;border-bottom:6px solid #1a1a1a;border-radius:0 0 40px 40px;z-index:2}
+.pvMouth{position:absolute;left:27px;top:60px;width:32px;height:14px;border-bottom:5px solid #1a1a1a;border-radius:0 0 32px 32px;z-index:2}
 .pvMouth.open{width:26px;height:22px;left:30px;top:60px;background:#7d2a35;border:4px solid #1a1a1a;border-radius:6px 6px 16px 16px}
-.pvMouth.flat{height:0;border-bottom-width:6px;border-radius:0;top:70px}
-.pvMouth.cat{width:30px;left:28px;height:12px}
+.pvMouth.flat{height:0;width:24px;left:31px;border-bottom-width:5px;border-radius:0;top:66px}
+.pvMouth.cat{width:26px;left:30px;top:58px;height:12px;border-bottom:none;border-radius:0}
+.pvMouth.cat::before,.pvMouth.cat::after{content:"";position:absolute;top:0;width:12px;height:10px;border-bottom:4px solid #1a1a1a;border-radius:0 0 12px 12px}
+.pvMouth.cat::before{left:0}
+.pvMouth.cat::after{right:0}
 .pvTorso{position:absolute;left:27px;top:90px;width:96px;height:64px;border-radius:8px;overflow:hidden}
 .pvStripe{position:absolute;left:0;width:100%;height:11px;background:rgba(255,255,255,.9)}
 .pvTie{position:absolute;left:39px;top:0;width:18px;height:52px;background:#c81e3a;clip-path:polygon(0 0,100% 0,78% 78%,50% 100%,22% 78%)}
@@ -1261,14 +1264,14 @@ function buildFace(gr,eyes,mouth){
  if(mouth==="open"){
   box(0.3,0.34,0.05,new THREE.MeshBasicMaterial({color:0x7d2a35}),0,2.74,0.49,gr).castShadow=false;
  }else if(mouth==="flat"){
-  box(0.42,0.08,0.05,eyeM,0,2.78,0.49,gr).castShadow=false;
+  box(0.24,0.06,0.05,eyeM,0,2.78,0.49,gr).castShadow=false;
  }else if(mouth==="cat"){
-  const a=box(0.24,0.07,0.05,eyeM,-0.11,2.8,0.49,gr);a.rotation.z=-0.5;a.castShadow=false;
-  const b=box(0.24,0.07,0.05,eyeM,0.11,2.8,0.49,gr);b.rotation.z=0.5;b.castShadow=false;
+  [[-0.05,0.5],[-0.14,-0.5],[0.05,-0.5],[0.14,0.5]].forEach(([mx,rz])=>{
+   const a=box(0.1,0.055,0.05,eyeM,mx,2.78,0.49,gr);a.rotation.z=rz;a.castShadow=false;});
  }else{ // smile
-  box(0.34,0.08,0.05,eyeM,0,2.74,0.49,gr).castShadow=false;
-  const a=box(0.16,0.07,0.05,eyeM,-0.22,2.8,0.49,gr);a.rotation.z=0.6;a.castShadow=false;
-  const b=box(0.16,0.07,0.05,eyeM,0.22,2.8,0.49,gr);b.rotation.z=-0.6;b.castShadow=false;
+  box(0.18,0.06,0.05,eyeM,0,2.72,0.49,gr).castShadow=false;
+  const a=box(0.12,0.06,0.05,eyeM,-0.145,2.755,0.49,gr);a.rotation.z=-0.45;a.castShadow=false;
+  const b=box(0.12,0.06,0.05,eyeM,0.145,2.755,0.49,gr);b.rotation.z=0.45;b.castShadow=false;
  }
 }
 function buildPattern(gr,pattern){
@@ -1746,9 +1749,9 @@ function buildProfileAvatar(av,name){
     B(.6,.05,.03,0x9a4a1f,0,2.36,.33);
     B(.24,.2,.03,0x3b2d6b,-.16,2.24,.33);B(.24,.2,.03,0x3b2d6b,.16,2.24,.33);
     B(.08,.04,.03,0x9a4a1f,0,2.3,.33);
-    B(.22,.05,.03,0x111827,0,1.97,.33);
-    B(.14,.05,.03,0x111827,-.16,2.02,.33,{rz:.55});
-    B(.14,.05,.03,0x111827,.16,2.02,.33,{rz:-.55});
+    B(.13,.04,.03,0x111827,0,1.95,.33);
+    B(.09,.04,.03,0x111827,-.105,1.975,.33,{rz:-.45});
+    B(.09,.04,.03,0x111827,.105,1.975,.33,{rz:.45});
   }else{
     if(face==='cool'||acc.has('sunglasses')){
       B(.56,.16,.03,0x111827,0,2.24,.33);
@@ -1768,18 +1771,21 @@ function buildProfileAvatar(av,name){
     if(face==='angry'){
       B(.2,.05,.03,0x111827,-.15,2.4,.33,{rz:-.5});
       B(.2,.05,.03,0x111827,.15,2.4,.33,{rz:.5});
-      B(.26,.05,.03,0x111827,0,1.98,.33);
+      B(.09,.04,.03,0x111827,-.045,1.97,.33,{rz:.4});
+      B(.09,.04,.03,0x111827,.045,1.97,.33,{rz:-.4});
     }else if(face==='cat'){
-      B(.13,.04,.03,0x111827,-.07,2.0,.33,{rz:-.5});
-      B(.13,.04,.03,0x111827,.07,2.0,.33,{rz:.5});
+      B(.055,.035,.03,0x111827,-.028,1.985,.33,{rz:.5});
+      B(.055,.035,.03,0x111827,-.078,1.985,.33,{rz:-.5});
+      B(.055,.035,.03,0x111827,.028,1.985,.33,{rz:-.5});
+      B(.055,.035,.03,0x111827,.078,1.985,.33,{rz:.5});
     }else if(face==='surprised'){
       CYL(.06,.06,.03,0x111827,0,1.98,.33,{rx:Math.PI/2});
     }else if(face==='sleepy'){
       CYL(.045,.045,.03,0x111827,0,1.98,.33,{rx:Math.PI/2});
     }else{
-      B(.22,.05,.03,0x111827,0,1.97,.33);
-      B(.14,.05,.03,0x111827,-.16,2.02,.33,{rz:.55});
-      B(.14,.05,.03,0x111827,.16,2.02,.33,{rz:-.55});
+      B(.13,.04,.03,0x111827,0,1.95,.33);
+      B(.09,.04,.03,0x111827,-.105,1.975,.33,{rz:-.45});
+      B(.09,.04,.03,0x111827,.105,1.975,.33,{rz:.45});
     }
     if(acc.has('glasses')&&face!=='cool'&&!acc.has('sunglasses')){
       TOR(.13,.022,0x191b1e,-.15,2.24,.35);
