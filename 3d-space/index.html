@@ -494,7 +494,7 @@ function showBubble(p,text,now){p.bubble.userData.setText(text);p.bubbleUntil=no
 const WORLDS={};
 function makeWorld(id,name,emoji,spawn){
   const group=new THREE.Group();group.visible=false;scene.add(group);
-  const w={id,name,emoji,group,obstacles:[],gates:[],spawn,kills:[],checkpoints:[],movers:[],bounds:60,ground:0};
+  const w={id,name,emoji,group,obstacles:[],camObs:[],gates:[],spawn,kills:[],checkpoints:[],movers:[],bounds:60,ground:0};
   WORLDS[id]=w;return w;
 }
 function addObs(w,cx,cz,hw,hd,top,bottom=0,itemId=null){
@@ -549,7 +549,8 @@ function makeGate(w,x,z,to,label,emoji,color,ry=0){
   const sign=textSprite(emoji+' '+label,1.05);sign.position.set(0,7.1,0);g.add(sign);
   /* ゲートの柱はすり抜け不可 */
   const c=Math.cos(ry),s=Math.sin(ry);
-  for(const lx of[-2.1,2.1])addObs(w,x+lx*c,z-lx*s,.42,.42,5.6);
+  for(const lx of[-2.1,2.1]){addObs(w,x+lx*c,z-lx*s,.42,.42,5.6);
+    w.camObs.push({x1:x+lx*c-.45,x2:x+lx*c+.45,z1:z-lx*s-.45,z2:z-lx*s+.45,top:6.2});}
   w.gates.push({x,z,to,label,portal});
   return g;
 }
@@ -597,10 +598,8 @@ function buildLobby(){
   makeBench(w,-6.5,7,Math.PI);makeBench(w,6.5,7,Math.PI);
   makeLamp(w,-14,-10);makeLamp(w,14,-10);makeLamp(w,-14,14);makeLamp(w,14,14);
   /* 外周の低い壁（見た目＋衝突） */
-  for(let i=-4;i<=4;i++){
-    if(i!==0){box(w.group,4.6,1.1,.5,0xf8fafc,i*5.2,.55,-21);box(w.group,4.6,1.1,.5,0xf8fafc,i*5.2,.55,21);}
-    box(w.group,.5,1.1,4.6,0xf8fafc,-21,.55,i*5.2);box(w.group,.5,1.1,4.6,0xf8fafc,21,.55,i*5.2);
-  }
+  box(w.group,42,1.1,.5,0xf8fafc,0,.55,-21);box(w.group,42,1.1,.5,0xf8fafc,0,.55,21);
+  box(w.group,.5,1.1,41.5,0xf8fafc,-21,.55,0);box(w.group,.5,1.1,41.5,0xf8fafc,21,.55,0);
   borderWalls(w,21.4,4);
 }
 
@@ -624,6 +623,8 @@ function buildObby(){
   box(w.group,7,1,7,0x38bdf8,0,.5,5);
   addObs(w,0,5,3.5,3.5,1);
   const startSign=textSprite('🧗 スタート',1.1);startSign.position.set(0,4.4,7.5);w.group.add(startSign);
+  box(w.group,6,1,7,0x38bdf8,6.5,.5,5);
+  addObs(w,6.5,5,3,3.5,1);
   makeGate(w,7.5,5,'lobby','ロビーへ戻る','🚪',0x64748b,Math.PI/2);
   w.checkpoints.push({x:0,y:1.05,z:5,stage:0});
   let z=5,prevD=7,prevY=1;
@@ -860,18 +861,19 @@ function itemObstacleSize(def){
 
 /* ---------- シティ ---------- */
 const CITY={buildings:0,npcs:0,cars:0};
+let CITY_LAYOUT=null;
 const npcs=[],cityCars=[];
 function interiorFor(theme){
   const F=(id,x,z,ry=0)=>({id,x,z,ry});
   switch(theme){
-    case 'shop': return[F('shelf',-3.4,-2.6,0),F('shelf',0,-2.9,0),F('shelf',3.4,-2.6,0),F('table',-3.2,1.6,0),F('table',3.2,1.6,0),F('plant',4.4,3.2,0)];
-    case 'cafe': return[F('table',-3.2,-1.6,0),F('table',3.2,-1.6,0),F('table',-3.2,2.2,0),F('chair',-1.6,-1.6,Math.PI/2),F('chair',1.6,-1.6,-Math.PI/2),F('plant',4.4,3.2,0)];
+    case 'shop': return[F('shelf',-3.4,-2.6,0),F('shelf',0,-2.9,0),F('shelf',3.4,-2.6,0),F('table',-3.2,1.6,0),F('table',3.2,1.6,0),F('plant',4.4,-0.2,0)];
+    case 'cafe': return[F('table',-3.2,-1.6,0),F('table',3.2,-1.6,0),F('table',-3.2,2.2,0),F('chair',-1.35,-1.6,Math.PI/2),F('chair',1.35,-1.6,-Math.PI/2),F('plant',4.4,3.2,0)];
     case 'school': return[F('table',-3,-2.2,0),F('table',0,-2.2,0),F('table',3,-2.2,0),F('table',-3,.6,0),F('table',3,.6,0),F('shelf',0,-3.4,0)];
     case 'hospital': return[F('bed',-3.4,-1.8,0),F('bed',3.4,-1.8,0),F('table',0,1.8,0),F('plant',-4.4,3.2,0),F('plant',4.4,3.2,0)];
     case 'library': return[F('shelf',-3.6,-2.4,Math.PI/2),F('shelf',3.6,-2.4,-Math.PI/2),F('shelf',0,-3.2,0),F('table',0,.8,0),F('chair',-1.8,.8,Math.PI/2),F('chair',1.8,.8,-Math.PI/2)];
     case 'office': return[F('table',-3.2,-2,0),F('table',3.2,-2,0),F('table',-3.2,1.4,0),F('table',3.2,1.4,0),F('tv',0,-3.4,0),F('plant',4.4,3.2,0)];
     case 'game': return[F('tv',0,-3.3,0),F('sofa',0,-.6,Math.PI),F('shelf',-3.8,-2.2,Math.PI/2),F('shelf',3.8,-2.2,-Math.PI/2),F('rug',0,1.8,0),F('lamp',4.3,2.8,0)];
-    case 'restaurant': return[F('table',-3.4,-1.8,0),F('table',0,-2.2,0),F('table',3.4,-1.8,0),F('table',-3.4,2,0),F('table',3.4,2,0),F('plant',0,3.2,0)];
+    case 'restaurant': return[F('table',-3.4,-1.8,0),F('table',0,-2.2,0),F('table',3.4,-1.8,0),F('table',-3.4,2,0),F('table',3.4,2,0),F('plant',-4.4,-3.4,0)];
     default: return[F('bed',-3.4,-2,0),F('sofa',2.8,-2.4,0),F('table',0,1.2,0),F('tv',3.6,1.6,-Math.PI/2),F('rug',-.6,2.6,0),F('lamp',-4.4,2.8,0)];
   }
 }
@@ -913,76 +915,143 @@ function buildBuilding(w,b){
   obsLocal((doorW/2+seg/2),D/2,seg/2,t/2+.1,H);
   for(const f of interiorFor(b.theme)){
     const def=itemDef('furniture',f.id);if(!def)continue;
-    const lx=clamp(f.x,-W/2+1.6,W/2-1.6),lz=clamp(f.z,-D/2+1.5,D/2-1.6);
-    const mesh=buildItemMesh(def);mesh.position.set(lx,0,lz);mesh.rotation.y=f.ry;g.add(mesh);
     const[hw,hd,top]=itemObstacleSize(def);
     const fswap=Math.abs(Math.sin(f.ry))>.5;
+    const lx=clamp(f.x,-(W/2-.5-(fswap?hd:hw)),W/2-.5-(fswap?hd:hw));
+    const lz=clamp(f.z,-(D/2-.5-(fswap?hw:hd)),D/2-.5-(fswap?hw:hd));
+    const mesh=buildItemMesh(def);mesh.position.set(lx,0,lz);mesh.rotation.y=f.ry;g.add(mesh);
     obsLocal(lx,lz,fswap?hd:hw,fswap?hw:hd,top);
   }
-  /* 玄関マット＋植木 */
-  box(g,2.6,.08,1.4,0x0ea5e9,0,.05,D/2+1,{noShadow:true});
+  const chw=(swap?D:W)/2,chd=(swap?W:D)/2;
+  w.camObs.push({x1:b.x-chw-.3,x2:b.x+chw+.3,z1:b.z-chd-.3,z2:b.z+chd+.3,top:H+.65});
   CITY.buildings++;
 }
 function buildCity(){
-  const w=makeWorld('city','シティ','🏙️',{x:0,y:0,z:13,yaw:Math.PI});
-  w.bounds=45;
-  groundPlane(w,96,groundTexture('#86c06c','#7ab55f',32),24);
-  /* 道路（十字＋外周） */
+  /* city-layout-v3: 区画グリッド方式。建物・道路・歩道・小物・経路が
+     平面で重ならないよう座標を設計し、CITY_LAYOUTに全占有範囲を記録する */
+  const w=makeWorld('city','シティ','🏙️',{x:15.5,y:0,z:9.8,yaw:0});
+  w.bounds=54;
+  groundPlane(w,116,groundTexture('#86c06c','#7ab55f',32),29);
+  const L=CITY_LAYOUT={buildings:[],roads:[],sidewalks:[],entrances:[],props:[],npcLoops:[],plaza:null,park:null,gate:null};
+  const rect=(list,name,cx,cz,ww,dd)=>{list.push({name,x1:cx-ww/2,z1:cz-dd/2,x2:cx+ww/2,z2:cz+dd/2});};
+  /* 道路: 十字（幅9）＋外周（中心±38・幅8）。交差部も区切って
+     同じ高さの道路同士が重ならない（ちらつき・めり込み防止） */
   const roadC=0x3f4756;
-  const road=(ww,dd,x,z)=>{const m=box(w.group,ww,.1,dd,roadC,x,.05,z,{noShadow:true});m.castShadow=false;};
-  road(9,92,0,0);road(92,9,0,0);
-  road(8,72,-32,0);road(8,72,32,0);road(72,8,0,-32);road(72,8,0,32);
-  /* 中央線 */
-  for(let i=-42;i<=42;i+=4){
-    if(Math.abs(i)>6){box(w.group,.35,.06,2,0xfde68a,0,.12,i,{noShadow:true}).castShadow=false;
-      box(w.group,2,.06,.35,0xfde68a,i,.12,0,{noShadow:true}).castShadow=false;}
+  const road=(name,ww,dd,x,z)=>{const m=box(w.group,ww,.1,dd,roadC,x,.05,z,{noShadow:true});
+    m.castShadow=false;rect(L.roads,name,x,z,ww,dd);};
+  road('十字縦・北',9,12,0,-48);road('十字縦・中央',9,68,0,0);road('十字縦・南',9,12,0,48);
+  road('十字横・西外',12,9,-48,0);road('十字横・西',29.5,9,-19.25,0);
+  road('十字横・東',29.5,9,19.25,0);road('十字横・東外',12,9,48,0);
+  road('外周西',8,84,-38,0);road('外周東',8,84,38,0);
+  road('外周北',68,8,0,-38);road('外周南',68,8,0,38);
+  /* 歩道: 十字道路沿い（幅3）と外周道路の内側（幅2.5）。区画の周りを一周できる */
+  const walkC=0xd8dee6;
+  const walk=(name,ww,dd,x,z)=>{const m=box(w.group,ww,.16,dd,walkC,x,.08,z,{noShadow:true});
+    m.castShadow=false;m.receiveShadow=true;rect(L.sidewalks,name,x,z,ww,dd);};
+  for(const sx of[-1,1])for(const sz of[-1,1]){
+    walk('十字縦歩道',3,26.5,sx*6,sz*20.75);
+    walk('十字横歩道',26.5,3,sx*20.75,sz*6);
+    walk('角歩道',3,3,sx*6,sz*6);
+    walk('外周縦歩道',2.5,24,sx*32.75,sz*19.5);
+    walk('外周横歩道',24,2.5,sx*19.5,sz*32.75);
+    walk('外周角歩道',2.5,2.5,sx*32.75,sz*32.75);
   }
-  /* 横断歩道 */
+  /* 中央線（交差点と横断歩道の上には引かない） */
+  for(let i=-50;i<=50;i+=4){
+    if(Math.abs(i)<=8||Math.abs(Math.abs(i)-38)<=6)continue;
+    box(w.group,.35,.06,2,0xfde68a,0,.13,i,{noShadow:true}).castShadow=false;
+    box(w.group,2,.06,.35,0xfde68a,i,.13,0,{noShadow:true}).castShadow=false;
+  }
+  /* 横断歩道（十字の4方向） */
   for(let i=-3;i<=3;i++){
-    box(w.group,.8,.06,3.4,0xffffff,i*1.25,.12,-7.5,{noShadow:true}).castShadow=false;
-    box(w.group,.8,.06,3.4,0xffffff,i*1.25,.12,7.5,{noShadow:true}).castShadow=false;
-    box(w.group,3.4,.06,.8,0xffffff,-7.5,.12,i*1.25,{noShadow:true}).castShadow=false;
-    box(w.group,3.4,.06,.8,0xffffff,7.5,.12,i*1.25,{noShadow:true}).castShadow=false;
+    box(w.group,.8,.06,3.4,0xffffff,i*1.25,.13,-7.5,{noShadow:true}).castShadow=false;
+    box(w.group,.8,.06,3.4,0xffffff,i*1.25,.13,7.5,{noShadow:true}).castShadow=false;
+    box(w.group,3.4,.06,.8,0xffffff,-7.5,.13,i*1.25,{noShadow:true}).castShadow=false;
+    box(w.group,3.4,.06,.8,0xffffff,7.5,.13,i*1.25,{noShadow:true}).castShadow=false;
   }
-  /* 広場＋ゲート */
-  const plaza=cyl(w.group,7,.14,0xfef3c7,11,.07,13);plaza.receiveShadow=true;
-  makeGate(w,11,20,'lobby','ロビーへ戻る','🚪',0x64748b);
-  const sign=textSprite('🏙️ シティ',1.5,'#082f49e6','#ffffff','#22c55e');
-  sign.position.set(11,8.6,20);w.group.add(sign);
-  /* 建物12棟（全部中に入れる） */
+  /* 建物12棟（全部中に入れる）。区画: 内側の列x=±15.5（ドアは十字道路側）、
+     外側の列x=±27（ドアは外周道路側）、行z=±13/±25.5。
+     本体9x11・屋根の張り出し込みでも道路・歩道・隣の建物に食い込まない */
   const B=[
-    {x:-16,z:-14,ry:Math.PI/2,name:'コンビニ',emoji:'🏪',theme:'shop',color:0xf8fafc,roof:0x0ea5e9,h:5.5},
-    {x:-16,z:-26,ry:Math.PI/2,name:'パン屋',emoji:'🍞',theme:'shop',color:0xfde68a,roof:0xb45309,h:5.5},
-    {x:16,z:-14,ry:-Math.PI/2,name:'カフェ',emoji:'☕',theme:'cafe',color:0xfbcfe8,roof:0x9d174d,h:5.5},
-    {x:16,z:-26,ry:-Math.PI/2,name:'ゲーム屋',emoji:'🎮',theme:'game',color:0xbfdbfe,roof:0x1d4ed8,h:6.5},
-    {x:-16,z:14,ry:Math.PI/2,name:'病院',emoji:'🏥',theme:'hospital',color:0xffffff,roof:0xdc2626,h:7},
-    {x:-16,z:26,ry:Math.PI/2,name:'学校',emoji:'🏫',theme:'school',color:0xfed7aa,roof:0x9a3412,h:7,w:13},
-    {x:24,z:-14,ry:-Math.PI/2,name:'図書館',emoji:'📚',theme:'library',color:0xd6c7a8,roof:0x78350f,h:6.5},
-    {x:-24,z:14,ry:Math.PI/2,name:'警察署',emoji:'🚓',theme:'office',color:0xdbeafe,roof:0x1e3a8a,h:6},
-    {x:14,z:26,ry:Math.PI,name:'レストラン',emoji:'🍽️',theme:'restaurant',color:0xfecaca,roof:0x991b1b,h:5.5},
-    {x:-14,z:-40,ry:0,name:'マンション',emoji:'🏢',theme:'home',color:0xe0e7ff,roof:0x4338ca,h:10},
-    {x:16,z:-40,ry:0,name:'オフィスビル',emoji:'🏙️',theme:'office',color:0xcbd5e1,roof:0x334155,h:11},
-    {x:-26,z:-40,ry:0,name:'おうち',emoji:'🏠',theme:'home',color:0xfef3c7,roof:0xdc2626,h:5.5}
+    {x:-15.5,z:-13,ry:Math.PI/2,name:'コンビニ',emoji:'🏪',theme:'shop',color:0xf8fafc,roof:0x0ea5e9,h:5.5},
+    {x:-15.5,z:-25.5,ry:Math.PI/2,name:'パン屋',emoji:'🍞',theme:'shop',color:0xfde68a,roof:0xb45309,h:5.5},
+    {x:-27,z:-13,ry:-Math.PI/2,name:'警察署',emoji:'🚓',theme:'office',color:0xdbeafe,roof:0x1e3a8a,h:6},
+    {x:15.5,z:-13,ry:-Math.PI/2,name:'カフェ',emoji:'☕',theme:'cafe',color:0xfbcfe8,roof:0x9d174d,h:5.5},
+    {x:15.5,z:-25.5,ry:-Math.PI/2,name:'ゲーム屋',emoji:'🎮',theme:'game',color:0xbfdbfe,roof:0x1d4ed8,h:6.5},
+    {x:27,z:-13,ry:Math.PI/2,name:'図書館',emoji:'📚',theme:'library',color:0xd6c7a8,roof:0x78350f,h:6.5},
+    {x:27,z:-25.5,ry:Math.PI/2,name:'オフィスビル',emoji:'🏙️',theme:'office',color:0xcbd5e1,roof:0x334155,h:11},
+    {x:-15.5,z:13,ry:Math.PI/2,name:'病院',emoji:'🏥',theme:'hospital',color:0xffffff,roof:0xdc2626,h:7},
+    {x:-15.5,z:25.75,ry:Math.PI/2,name:'学校',emoji:'🏫',theme:'school',color:0xfed7aa,roof:0x9a3412,h:7,w:11.5},
+    {x:-27,z:13,ry:-Math.PI/2,name:'おうち',emoji:'🏠',theme:'home',color:0xfef3c7,roof:0xdc2626,h:5.5},
+    {x:15.5,z:25.5,ry:-Math.PI/2,name:'レストラン',emoji:'🍽️',theme:'restaurant',color:0xfecaca,roof:0x991b1b,h:5.5},
+    {x:27,z:25.5,ry:Math.PI/2,name:'マンション',emoji:'🏢',theme:'home',color:0xe0e7ff,roof:0x4338ca,h:10}
   ];
-  B.forEach(b=>buildBuilding(w,b));
-  /* 公園（南東） */
-  const park=cyl(w.group,8,.12,0x4ade80,26,.06,26);park.receiveShadow=true;
-  cyl(w.group,3,.3,0x38bdf8,26,.16,26,{transparent:true,opacity:.9});
-  addObs(w,26,26,3,3,.32);
-  for(const[x,z]of[[20,21],[32,21],[20,31],[32,31],[-8,-8],[8,-8],[-8,8],[-38,-8],[38,8],[-38,20],[38,-20]])
-    makeTree(w,x,z,1.05);
-  makeBench(w,21,26,Math.PI/2);makeBench(w,31,26,-Math.PI/2);
-  for(const[x,z]of[[-6,-12],[6,-12],[-6,12],[6,12],[-12,-6],[12,6],[-28,-28],[28,28],[-28,28],[28,-28]])
-    makeLamp(w,x,z);
-  borderWalls(w,46,10);
-  /* NPC（歩道を歩く） */
+  for(const b of B){
+    buildBuilding(w,b);
+    const bw=b.w||11,bd=b.d||9,swap=Math.abs(Math.sin(b.ry))>.5;
+    const hw=(swap?bd:bw)/2,hd=(swap?bw:bd)/2;
+    /* 屋根の張り出し0.55込みの占有範囲を記録 */
+    L.buildings.push({name:b.name,x:b.x,z:b.z,ry:b.ry,
+      x1:b.x-hw-.55,z1:b.z-hd-.55,x2:b.x+hw+.55,z2:b.z+hd+.55,
+      body:{x1:b.x-hw,z1:b.z-hd,x2:b.x+hw,z2:b.z+hd}});
+    /* 内側の列は歩道からドアまでの入口通路を敷く（外側の列はドア前がそのまま歩道） */
+    if(Math.abs(b.x)<20){
+      const sx=Math.sign(b.x),px=sx*9.25;
+      const m=box(w.group,3.5,.14,2.6,0xe8dcc0,px,.07,b.z,{noShadow:true});
+      m.castShadow=false;m.receiveShadow=true;
+      rect(L.entrances,b.name+'入口',px,b.z,3.5,2.6);
+    }
+  }
+  /* 広場（南東の内側区画）＋ロビーへのゲート。ゲートは広場とレストランの間の空き地 */
+  const plaza=cyl(w.group,5,.14,0xfef3c7,15.5,.07,12.5);plaza.receiveShadow=true;
+  L.plaza={name:'広場',x:15.5,z:12.5,r:5};
+  cyl(w.group,2.2,.7,0x94a3b8,15.5,.35,12.5);
+  cyl(w.group,1.9,.22,0x38bdf8,15.5,.72,12.5,{transparent:true,opacity:.85});
+  cyl(w.group,.28,1.9,0x94a3b8,15.5,1.4,12.5);
+  ball(w.group,.48,0x7dd3fc,15.5,2.6,12.5,{transparent:true,opacity:.9});
+  addObs(w,15.5,12.5,2.3,2.3,.85);
+  rect(L.props,'噴水',15.5,12.5,4.6,4.6);
+  makeGate(w,15.5,17.8,'lobby','ロビーへ戻る','🚪',0x64748b);
+  L.gate={name:'ロビーゲート',x:15.5,z:17.8};
+  const sign=textSprite('🏙️ シティ',1.5,'#082f49e6','#ffffff','#22c55e');
+  sign.position.set(15.5,8.6,17.8);w.group.add(sign);
+  /* 公園（南東の外側区画） */
+  const park=cyl(w.group,4.5,.12,0x4ade80,27,.06,12.5);park.receiveShadow=true;
+  L.park={name:'公園',x:27,z:12.5,r:4.5};
+  cyl(w.group,2,.3,0x38bdf8,27,.16,12.5,{transparent:true,opacity:.9});
+  addObs(w,27,12.5,2,2,.32);
+  rect(L.props,'池',27,12.5,4,4);
+  /* 空き区画2つ（北西・南西の外側）は緑地 */
+  for(const gz of[-25.5,25.5]){
+    const g=cyl(w.group,4.5,.1,0x65b84f,-27,.05,gz);g.receiveShadow=true;
+  }
+  /* 木・ベンチ・街灯（道路・建物・NPC経路に重ならない位置だけ） */
+  const tree=(x,z)=>{makeTree(w,x,z,1.05);rect(L.props,'木',x,z,.9,.9);};
+  const bench=(x,z,ry)=>{makeBench(w,x,z,ry);
+    const swap=Math.abs(Math.sin(ry))>.5;rect(L.props,'ベンチ',x,z,swap?1:2.7,swap?2.7:1);};
+  const lamp=(x,z)=>{makeLamp(w,x,z);rect(L.props,'街灯',x,z,.3,.3);};
+  tree(24,9.5);tree(30,9.5);tree(24,15.5);tree(30,15.5);   /* 公園 */
+  tree(12,9.8);                                                  /* 広場 */
+  tree(-29.5,-22.5);tree(-24.5,-28.5);tree(-29.5,22.5);tree(-24.5,28.5); /* 緑地 */
+  for(const[x,z]of[[46,18],[46,-18],[-46,18],[-46,-18],[18,46],[-18,46],[18,-46],[-18,-46]])
+    tree(x,z);                                                     /* 外周道路の外側 */
+  bench(24,12.5,Math.PI/2);bench(30,12.5,-Math.PI/2);              /* 公園 */
+  bench(12,15.3,0);                                                /* 広場 */
+  bench(-27,-25.5,0);bench(-27,25.5,0);                            /* 緑地 */
+  for(const s of[-1,1]){
+    lamp(s*7.2,18);lamp(s*7.2,-18);lamp(18,s*7.2);lamp(-18,s*7.2);
+    lamp(s*33.4,18);lamp(s*33.4,-18);lamp(18,s*33.4);lamp(-18,s*33.4);
+  }
+  borderWalls(w,55,10);
+  /* NPC（区画を一周する歩道ループ。道路にも建物にも入らない） */
   const npcCols=[0xef4444,0x3b82f6,0x22c55e,0xf59e0b,0xa855f7,0xec4899,0x14b8a6,0xf97316,0x6366f1,0x84cc16];
   const loops=[
-    [[-6.5,-20],[-6.5,20],[6.5,20],[6.5,-20]],
-    [[-20,-6.5],[20,-6.5],[20,6.5],[-20,6.5]],
-    [[-27,-27],[27,-27],[27,27],[-27,27]],
-    [[-6.5,-27],[-6.5,27],[-27,27],[-27,-27]]
+    [[-6,-6],[-6,-32.75],[-32.75,-32.75],[-32.75,-6]],
+    [[6,-6],[32.75,-6],[32.75,-32.75],[6,-32.75]],
+    [[-6,6],[-32.75,6],[-32.75,32.75],[-6,32.75]],
+    [[6,6],[6,32.75],[32.75,32.75],[32.75,6]]
   ];
+  L.npcLoops=loops;
   for(let i=0;i<10;i++){
     const prof={name:'NPC',skin:pick([0xf5cd30,0xffd9b3,0xf0b98a,0xc68642]),shirt:npcCols[i],pants:pick([0x1e3a5f,0x374151,0x78350f]),
       hair:pick(['spiky','flat','cap','messy','ponytail']),hairColor:pick([0x111827,0x4a2c14,0xd6c08a]),
@@ -996,15 +1065,15 @@ function buildCity(){
     npcs.push({p,loop,seg:(seg+1)%4,speed:1.7+((i*37)%10)/9,phase:i*1.7});
   }
   CITY.npcs=npcs.length;
-  /* 車（外周道路を走る） */
+  /* 車（外周道路を走る。車線は道路の内側/外側で分け、角でも途切れない四角形経路） */
   const carCols=[0xef4444,0x3b82f6,0xfacc15,0x22c55e,0xf8fafc,0xa855f7];
   for(let i=0;i<6;i++){
     const def=itemDef('vehicle',i===4?'bus':'car');
     const mesh=buildItemMesh(def);
     if(i!==4)mesh.traverse(m=>{if(m.isMesh&&m.material&&m.material.color&&m.material.color.getHex()===0xef4444)m.material=m.material.clone(),m.material.color.setHex(carCols[i]);});
     w.group.add(mesh);
-    const dir=i%2?1:-1,lane=dir>0?29.8:-29.8;
-    cityCars.push({mesh,dir,t:i/6,speed:.016+((i*29)%7)*.0016,lane});
+    const dir=i%2?1:-1;
+    cityCars.push({mesh,dir,t:i/6,speedU:7+((i*29)%7)*.55,laneOff:dir>0?-2.1:2.1});
   }
   CITY.cars=cityCars.length;
 }
@@ -1014,21 +1083,24 @@ function updateCity(dt,now){
     const target=n.loop[n.seg];
     const pos=n.p.group.position;
     const dx=target[0]-pos.x,dz=target[1]-pos.z,d=Math.hypot(dx,dz);
-    if(d<.4){n.seg=(n.seg+1)%n.loop.length;continue;}
+    if(d<=Math.max(.4,n.speed*dt)){pos.x=target[0];pos.z=target[1];
+      n.seg=(n.seg+1)%n.loop.length;continue;} /* 角で斜めにショートカットせず歩道上を曲がる */
     pos.x+=dx/d*n.speed*dt;pos.z+=dz/d*n.speed*dt;
     n.p.group.rotation.y=Math.atan2(dx,dz)+Math.PI;
     animatePerson(n.p,'walk',dt,now);
   }
   for(const c of cityCars){
-    c.t=(c.t+c.speed*dt*c.dir+1)%1;
-    /* 外周四角形（±32の道路、車線オフセット） */
-    const R=32,lane=c.dir>0?-2.1:2.1;
-    const per=c.t*4,side=Math.floor(per)%4,f=per-Math.floor(per);
+    /* 外周道路（中心±38・幅8）上の四角形。車線オフセット込みでも道路からはみ出さない */
+    const H=38+c.laneOff,per=8*H;
+    c.t=(c.t+c.speedU*dt/per+1)%1;
+    let s=c.dir>0?c.t*per:(1-c.t)*per;
+    const side=Math.floor(s/(2*H))%4,f=(s-side*2*H)/(2*H);
     let x,z,yaw;
-    if(side===0){x=-R+f*2*R;z=-R+lane;yaw=Math.PI/2;}
-    else if(side===1){x=R-lane;z=-R+f*2*R;yaw=0;}
-    else if(side===2){x=R-f*2*R;z=R-lane;yaw=-Math.PI/2;}
-    else{x=-R+lane;z=R-f*2*R;yaw=Math.PI;}
+    if(side===0){x=-H+f*2*H;z=-H;yaw=Math.PI/2;}
+    else if(side===1){x=H;z=-H+f*2*H;yaw=0;}
+    else if(side===2){x=H-f*2*H;z=H;yaw=-Math.PI/2;}
+    else{x=-H;z=H-f*2*H;yaw=Math.PI;}
+    if(c.dir<0)yaw+=Math.PI;
     c.mesh.position.set(x,0,z);
     c.mesh.rotation.y=yaw+Math.PI;
   }
@@ -1754,6 +1826,18 @@ function loop(){
     Math.sin(camPitchS),
     -Math.cos(camYawS)*Math.cos(camPitchS)).multiplyScalar(camDistS);
   camera.position.copy(target).add(offset);
+  { /* カメラが建物やゲート柱にめり込まないよう、手前で止める（Roblox風） */
+    const obs=world().camObs;
+    if(obs&&obs.length){
+      for(let i=1;i<=28;i++){
+        const t=i/28,px=target.x+offset.x*t,py=target.y+offset.y*t,pz=target.z+offset.z*t;
+        if(obs.some(o=>px>o.x1&&px<o.x2&&pz>o.z1&&pz<o.z2&&py<o.top)){
+          camera.position.copy(target).addScaledVector(offset,Math.max(0,(i-1)/28));
+          break;
+        }
+      }
+    }
+  }
   if(camera.position.y<.7&&target.y>.7){
     /* 地面にめり込まないよう、視線の角度を保ったままカメラを近づける */
     const t=(target.y-.7)/(target.y-camera.position.y);
@@ -1795,8 +1879,11 @@ window.SPACE={
   get chatOpen(){return $('chatBox').classList.contains('open');},
   myId:MY_ID,room:ROOM,
   get obbyGoal(){return WORLDS.obby.goal;},
+  get cityLayout(){return CITY_LAYOUT;},
   get cityState(){return{npc:npcs[0]?{x:npcs[0].p.group.position.x,z:npcs[0].p.group.position.z}:null,
-    car:cityCars[0]?{x:cityCars[0].mesh.position.x,z:cityCars[0].mesh.position.z}:null};}
+    car:cityCars[0]?{x:cityCars[0].mesh.position.x,z:cityCars[0].mesh.position.z}:null,
+    npcs:npcs.map(n=>({x:n.p.group.position.x,z:n.p.group.position.z})),
+    cars:cityCars.map(c=>({x:c.mesh.position.x,z:c.mesh.position.z,dir:c.dir}))};}
 };
 </script>
 </body>
