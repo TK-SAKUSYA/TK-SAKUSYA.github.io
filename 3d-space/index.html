@@ -127,6 +127,14 @@ const BUNDLES=[
   ['gear5','ギア5','☁️',{amp:1.25,speed:9,runAmp:1.55,runSpeed:13.5,lean:.02,armBase:-.2,armSpread:.75,bob:.22,idleAmp:.35,idleSpeed:4.2,sway:.1,step:0,jumpArm:3.05,nika:1}]
 ];
 const bundleParams=id=>(BUNDLES.find(x=>x[0]===id)||BUNDLES[0])[3];
+/* バンドルの状態（表示順）。「落ちる」は旧「着地」の改名で、内部IDは互換のため 'land' のまま。
+   「登る」は落ちるの次。3D空間にははしご・壁登りが無いため登るはポーズ定義のみで、
+   オンラインで受け取った 'climb' もそのまま表示できるよう状態として通す。 */
+const BUNDLE_STATES=[
+  ['idle','待機','🧍'],['walk','歩く','🚶'],['run','走る','🏃'],['jump','ジャンプ','🦘'],
+  ['land','落ちる','🪂'],['climb','登る','🧗'],['swim','泳ぐ','🏊']
+];
+const bundleState=id=>BUNDLE_STATES.some(st=>st[0]===id)?id:'idle';
 const REACTION_DEF={
   banzai:{armL:[-2.85,0],armR:[2.85,0],legL:[.08,0],legR:[-.08,0],y:.04,bounce:.14},
   peace:{armL:[-.1,0],armR:[2.7,0],legL:[.05,0],legR:[-.05,0],y:0,bounce:.06},
@@ -422,7 +430,8 @@ function makePerson(prof, colors){
 }
 
 /* バンドル＋リアクションを適用するアニメーション。
-   state: idle / walk / run / jump / land / swim、reaction中はポーズ優先 */
+   state: idle(待機) / walk(歩く) / run(走る) / jump(ジャンプ) / land(落ちる) / climb(登る) / swim(泳ぐ)、
+   reaction中はポーズ優先 */
 function animatePerson(p,state,dt,now){
   const bp=bundleParams(p.bundle||'normal');
   const g=p.group,inner=p.inner;
@@ -461,12 +470,35 @@ function animatePerson(p,state,dt,now){
     lerp(p.armL.rotation,'x',bp.armBase,.2);lerp(p.armR.rotation,'x',bp.armBase,.2);
     lerp(p.legL.rotation,'z',0,.25);lerp(p.legR.rotation,'z',0,.25); /* ギア5待機の開脚を残さない */
     inner.position.y=0;inner.rotation.x=bp.lean*.6;inner.rotation.z=0;
-  }else if(state==='land'){
-    lerp(p.legL.rotation,'x',-.5,.4);lerp(p.legR.rotation,'x',-.5,.4);
-    lerp(p.legL.rotation,'z',0,.4);lerp(p.legR.rotation,'z',0,.4);
-    lerp(p.armL.rotation,'z',-.9,.4);lerp(p.armR.rotation,'z',.9,.4);
-    lerp(p.armL.rotation,'x',bp.armBase,.4);lerp(p.armR.rotation,'x',bp.armBase,.4);
-    inner.position.y=-.24;inner.rotation.x=.32;inner.rotation.z=0;
+  }else if(state==='land'){ /* 落ちる（落下中。内部IDは旧・着地の 'land'）: 両腕を上げてバタバタ、脚を開いて交互にバタつかせ、少し後傾して上下に揺れる */
+    const t=now/1000;
+    let flap=Math.sin(t*(6+bp.speed*.7)+(bp.nika?Math.sin(t*5.2)*.6:0));
+    if(bp.step)flap=Math.round(flap*bp.step)/bp.step; /* ロボットはカクカク */
+    const armUp=Math.max(2.55,bp.jumpArm*.98),flapAmp=.16+bp.amp*.16+(bp.nika?.12:0);
+    lerp(p.armL.rotation,'z',-Math.min(3.0,armUp+flap*flapAmp),.5);
+    lerp(p.armR.rotation,'z',Math.min(3.0,armUp+(bp.nika?Math.sin(t*12.3)*flapAmp:flap*flapAmp)),.5);
+    lerp(p.armL.rotation,'x',flap*.3,.45);lerp(p.armR.rotation,'x',-flap*.3,.45);
+    const legAmp=.34+bp.amp*.34+(bp.nika?.18:0),spread=.44+bp.amp*.2+(bp.nika?.1:0);
+    lerp(p.legL.rotation,'x',flap*legAmp,.5);lerp(p.legR.rotation,'x',-flap*legAmp,.5);
+    lerp(p.legL.rotation,'z',-spread,.45);lerp(p.legR.rotation,'z',spread,.45);
+    inner.position.y=Math.sin(t*(6+bp.speed*.7))*(bp.nika?.13:.06)
+      +(bp.nika?Math.abs(Math.sin(t*5.2))*.12:0); /* ギア5は笑いながら弾むように落ちる */
+    inner.rotation.x=.2+bp.lean*.3; /* 少し後傾（正面-Zなので正） */
+    inner.rotation.z=Math.sin(t*(bp.nika?5.2:3.4))*(bp.sway+(bp.nika?.1:.03));
+  }else if(state==='climb'){ /* 登る: 腕を交互に上へ伸ばし、脚を交互に上げて少し前傾（はしご等が無いため定義のみ） */
+    const t=now/1000;
+    let ph=Math.sin(t*(4.5+bp.speed*.55));
+    if(bp.step)ph=Math.round(ph*bp.step)/bp.step; /* ロボットはカクカク */
+    const armAmp=.55+bp.amp*.45,legAmp=.34+bp.amp*.34;
+    lerp(p.armL.rotation,'x',1.65+ph*armAmp,.45);lerp(p.armR.rotation,'x',1.65-ph*armAmp,.45);
+    const raise=.28+bp.amp*.14; /* 上げる側の腕は少し横にも開いて、正面からも上へ伸びて見えるように（開きすぎると横向きになる） */
+    lerp(p.armL.rotation,'z',-(.22+bp.armSpread*.4+Math.max(0,ph)*raise),.4);
+    lerp(p.armR.rotation,'z',.22+bp.armSpread*.4+Math.max(0,-ph)*raise,.4);
+    lerp(p.legL.rotation,'x',.35-ph*legAmp,.45);lerp(p.legR.rotation,'x',.35+ph*legAmp,.45);
+    lerp(p.legL.rotation,'z',-.13,.4);lerp(p.legR.rotation,'z',.13,.4);
+    inner.position.y=Math.abs(Math.cos(t*(4.5+bp.speed*.55)))*.05;
+    inner.rotation.x=-.16-bp.lean*.2; /* 少し前傾（正面-Zなので負） */
+    inner.rotation.z=ph*(bp.sway+.02);
   }else if(bp.nika){ /* ギア5待機：後ろに倒れて浮いたまま大笑い。両脚を高く蹴り上げ足裏を前に向け交互にバタバタ、片手は鼻/顔、もう片手はお腹（参考ポーズ）。
        正面は-Zなので脚・腕のx回転はプロフィールと符号が逆。頭は胴体と一体（髪・顔も胴体直付け）で単独では傾けられないため、体全体の左右揺れで代用 */
     const t2=now/1000,laugh=Math.sin(t2*5.2),kick=Math.sin(t2*10.5);
@@ -1145,7 +1177,7 @@ function updateCity(dt,now){
 
 /* ================= プレイヤーと操作 ================= */
 let currentWorld='lobby';
-const player={pos:new THREE.Vector3(0,0,11),yaw:Math.PI,vy:0,grounded:true,landUntil:0,
+const player={pos:new THREE.Vector3(0,0,11),yaw:Math.PI,vy:0,grounded:true,
   person:null,riding:null,equip:new Set(),state:'idle',checkpoint:null,goalDone:false};
 /* カメラ（Roblox風）: camPitchはカメラの高さの角度。正=カメラが上から見下ろす、負=下から見上げる */
 const CAM_PITCH_MIN=-1.35,CAM_PITCH_MAX=1.45; /* 見上げ約77度〜見下ろし約83度 */
@@ -1555,12 +1587,10 @@ function updatePlayer(dt,now){
       player.pos.y+=player.vy*dt;
       const g2=supportY(w,player.pos.x,player.pos.z,player.pos.y+.62);
       if(player.vy<=0&&player.pos.y<=g2){
-        if(player.vy<-9)player.landUntil=now+260;
         player.pos.y=g2;player.vy=0;player.grounded=true;
       }
-      if(!player.grounded)player.state='jump';
+      if(!player.grounded)player.state=player.vy>0?'jump':'land'; /* 上昇中=ジャンプ、下降中=落ちる */
     }
-    if(player.landUntil>now&&player.grounded)player.state='land';
     /* 道具の効果（トランポリン等） */
     if(canInventory())for(const rec of placed.values()){
       if(rec.world!==currentWorld)continue;
@@ -1573,6 +1603,7 @@ function updatePlayer(dt,now){
         player.vy=Math.min(player.vy+42*dt,7.5);player.grounded=false;
       }
     }
+    if(!player.grounded)player.state=player.vy>0?'jump':'land'; /* 上昇中=ジャンプ、下降中=落ちる */
   }
   /* ゲート */
   if(now>gateCooldown)for(const g of w.gates){
@@ -1809,7 +1840,7 @@ async function pollOnline(){
       if(ev.kind==='pos'){
         const r=ensureRemote(ev.from,ev);
         r.pos.set(ev.x||0,ev.y||0,ev.z||0);r.yaw=ev.yaw||0;
-        r.world=ev.world||'lobby';r.state=ev.state||'idle';
+        r.world=ev.world||'lobby';r.state=bundleState(ev.state); /* 落ちる('land')・登る('climb')も伝わる */
         r.riding=ev.riding||null;r.lastSeen=ev.ts||now;
         processedEv.add(key);continue;
       }
@@ -1957,6 +1988,7 @@ window.SPACE={
     grounded:player.grounded,riding:player.riding?player.riding.id:null,
     checkpoint:player.checkpoint?player.checkpoint.stage:null,goalDone:player.goalDone};},
   get profile(){return PROFILE;},
+  bundleStates:BUNDLE_STATES,
   get placed(){return[...placed.values()].map(r=>({id:r.id,owner:r.owner,ownerName:r.ownerName||null,world:r.world,cat:r.cat,type:r.type,x:r.x,y:r.y,z:r.z,visible:r.mesh.visible}));},
   get remotes(){return[...remotes.entries()].map(([id,r])=>({id,world:r.world,x:r.pos.x,y:r.pos.y,z:r.pos.z,lastSeen:r.lastSeen}));},
   counts:{items:Object.fromEntries(Object.entries(ITEMS).map(([k,v])=>[k,v.length])),
