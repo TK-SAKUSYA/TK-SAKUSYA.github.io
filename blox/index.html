@@ -288,7 +288,7 @@ const PROFILE_URL="https://tk-sakusya.github.io/burorai-profile/";
 
 /* ================= 状態 ================= */
 const LS_KEY="blox-v12";
-let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false};
+let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],purchases:[]};
 let pendingRefund=0,pendingRefundLabel="";
 try{
   const raw=localStorage.getItem(LS_KEY);
@@ -418,6 +418,15 @@ $("profileFrame").addEventListener("load",()=>{
 });
 window.addEventListener("message",e=>{
   if(e.origin!==location.origin)return;
+  if(e.data&&e.data.type==="blox-money-changed"){
+    /* プロフィール側でギア5バンドルを購入した等、残高が変わった */
+    try{
+      const raw=localStorage.getItem(LS_KEY);
+      if(raw){state=sanitizeBlox(JSON.parse(raw));renderAll();}
+    }catch(err){}
+    if(typeof onBloxStateSaved==="function")onBloxStateSaved();
+    return;
+  }
   if(e.data&&e.data.type==="blox-profile-badge"){
     const b=$("friendBadge"),n=Number(e.data.count)||0;
     b.textContent=n;b.style.display=n?"inline-flex":"none";
@@ -456,7 +465,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function lsRemove(k){try{localStorage.removeItem(k);}catch(e){}}
 function escHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function sanitizeBlox(s){
-  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false};
+  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],purchases:[]};
   if(!s||typeof s!=="object")return b;
   b.money=Math.max(0,Math.floor(Number(s.money)||0));
   /* 全ゲーム無料化。購入済みだった分のマニーは1回だけ返金し、ownedGamesは整理する。
@@ -472,13 +481,24 @@ function sanitizeBlox(s){
   const refund=legacyItemRefund(s);
   if(refund>0)b.money+=refund;
   b.itemsRefunded=!!s.itemsRefunded||refund>0;
+  /* ギア5バンドル購入：所持と購入記録を保持する。購入記録は残高再計算で引かれる */
+  if(Array.isArray(s.ownedBundles))b.ownedBundles=[...new Set(s.ownedBundles.filter(id=>typeof id==="string"))];
+  if(Array.isArray(s.purchases)){
+    const seen=new Set();
+    s.purchases.forEach(p=>{
+      if(p&&p.id==="bundle-gear5"&&!seen.has(p.id)){seen.add(p.id);b.purchases.push({id:p.id,price:300});}
+    });
+  }
+  if(b.purchases.length&&!b.ownedBundles.includes("gear5"))b.ownedBundles.push("gear5");
   return b;
 }
 function derivedMoney(b){
-  /* マニーはコード交換でだけ増える（ゲームは全部無料・旧購入分は返金済み）ので、
-     残高はコード交換の合計で決まる。競合マージ時も二重返金・二重使用にならない。 */
+  /* マニーはコード交換で増え、ギア5バンドル購入（300マニー）で減る。
+     残高はコード交換の合計−購入記録の合計で決まるので、競合マージ時も
+     二重引き・残高の復活にならない。無償で所持済みになった人は購入記録が無いので引かれない。 */
   let m=0;
   b.usedCodes.forEach(c=>{m+=CODES[c]||0;});
+  [...new Map((b.purchases||[]).map(p=>[p.id,p])).values()].forEach(p=>{m-=Number(p.price)||0;});
   return Math.max(0,m);
 }
 function mergeBlox(remoteB,localB,localNewer){
@@ -489,7 +509,9 @@ function mergeBlox(remoteB,localB,localNewer){
     usedCodes:[...new Set([...r.usedCodes,...l.usedCodes])],
     itemsRefunded:r.itemsRefunded||l.itemsRefunded,
     gamesRefunded:r.gamesRefunded||l.gamesRefunded,
-    username:(localNewer?l:r).username
+    username:(localNewer?l:r).username,
+    ownedBundles:[...new Set([...(r.ownedBundles||[]),...(l.ownedBundles||[])])],
+    purchases:[...r.purchases,...l.purchases]
   };
   merged.money=derivedMoney(merged);
   return sanitizeBlox(merged);
@@ -715,6 +737,12 @@ function onBloxStateSaved(){
   queueSyncPush();
 }
 window.addEventListener("storage",e=>{
+  if(e.key===LS_KEY&&!syncApplying){
+    try{
+      const raw=localStorage.getItem(LS_KEY);
+      if(raw){state=sanitizeBlox(JSON.parse(raw));renderAll();}
+    }catch(err){}
+  }
   if(syncApplying||!syncMeta.code)return;
   if(e.key===PROFILE_SAVE_KEY||e.key===PROFILE_ID_KEY||e.key===PROFILE_JOINED_KEY){
     syncMeta.dirty=true;syncMeta.dirtyTs=Date.now();saveSyncMeta();
