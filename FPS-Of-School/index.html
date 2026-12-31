@@ -377,15 +377,20 @@ input[type=text]{background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.35
 .pvHair.spiky{height:20px;top:8px;clip-path:polygon(0 100%,8% 0,20% 85%,34% 0,48% 85%,62% 0,76% 85%,90% 0,100% 100%)}
 .pvHair.cap{height:26px;border-radius:46px 46px 4px 4px}
 .pvBrim{position:absolute;left:20px;top:26px;width:110px;height:12px;border-radius:8px;z-index:4}
-.pvEye{position:absolute;top:40px;width:10px;height:20px;background:#1a1a1a;border-radius:4px;z-index:2}
-.pvEye.happy{height:7px;top:46px}
-.pvEye.sleepy{height:5px;top:48px;width:16px}
-.pvEye.winkR{height:5px;top:48px;width:16px}
-.pvMouth{position:absolute;left:27px;top:60px;width:32px;height:14px;border-bottom:5px solid #1a1a1a;border-radius:0 0 32px 32px;z-index:2}
-.pvMouth.open{width:26px;height:22px;left:30px;top:60px;background:#7d2a35;border:4px solid #1a1a1a;border-radius:6px 6px 16px 16px}
+.pvEye{position:absolute;top:36px;width:9px;height:18px;background:#1a1a1a;border-radius:50%;z-index:2}
+.pvEye.happy{height:7px;top:44px;border-radius:4px}
+.pvEye.sleepy{height:5px;top:44px;width:16px;border-radius:4px}
+.pvEye.winkR{height:5px;top:44px;width:16px;border-radius:4px}
+.pvMouth{position:absolute;left:19px;top:50px;width:48px;height:24px;border-bottom:6px solid #1a1a1a;border-radius:0 0 48px 48px;z-index:2}
+.pvMouth.angry{border-bottom:none;height:14px;top:62px}
+.pvMouth.angry::before,.pvMouth.angry::after{content:"";position:absolute;top:4px;width:22px;height:5px;background:#1a1a1a;border-radius:4px}
+.pvMouth.angry::before{left:0;transform:rotate(-24deg)}
+.pvMouth.angry::after{right:0;transform:rotate(24deg)}
+.pvMouth.sleepy{width:14px;height:14px;left:36px;top:62px;background:#1a1a1a;border:none;border-radius:50%}
+.pvMouth.open{width:24px;height:24px;left:31px;top:56px;background:#7d2a35;border:4px solid #1a1a1a;border-radius:50%}
 .pvMouth.flat{height:0;width:24px;left:31px;border-bottom-width:5px;border-radius:0;top:66px}
-.pvMouth.cat{width:26px;left:30px;top:58px;height:12px;border-bottom:none;border-radius:0}
-.pvMouth.cat::before,.pvMouth.cat::after{content:"";position:absolute;top:0;width:12px;height:10px;border-bottom:4px solid #1a1a1a;border-radius:0 0 12px 12px}
+.pvMouth.cat{width:30px;left:28px;top:60px;height:13px;border-bottom:none;border-radius:0}
+.pvMouth.cat::before,.pvMouth.cat::after{content:"";position:absolute;top:0;width:14px;height:11px;border-bottom:4px solid #1a1a1a;border-radius:0 0 14px 14px}
 .pvMouth.cat::before{left:0}
 .pvMouth.cat::after{right:0}
 .pvTorso{position:absolute;left:27px;top:90px;width:96px;height:64px;border-radius:8px;overflow:hidden}
@@ -706,11 +711,11 @@ function avatarPreviewHTML(){
   hair=`<div class="pvHair ${A.hair}" style="background:${A.hair==="cap"?"#dc2626":hairC}"></div>`;
   if(A.hair==="cap")hair+=`<div class="pvBrim" style="background:#991b1b"></div>`;
  }
- const eyeCls=A.face==="cat"?"happy":A.face==="sleepy"||A.face==="cool"?"sleepy":"";
+ const eyeCls=A.face==="sleepy"||A.face==="cool"?"sleepy":"";
  const eyeRCls=A.face==="wink"?"winkR":eyeCls;
- const mouthCls=A.face==="surprised"?"open":A.face==="cat"?"cat":(A.face==="angry"||A.face==="sleepy"||A.face==="cool")?"flat":"smile";
+ const mouthCls=A.face==="surprised"?"open":A.face==="cat"?"cat":A.face==="angry"?"angry":A.face==="sleepy"?"sleepy":"smile";
  if(A.face==="angry")faceExtra=`<div style="position:absolute;left:14px;top:30px;width:30px;height:7px;background:#1a1a1a;border-radius:4px;transform:rotate(24deg)"></div><div style="position:absolute;right:14px;top:30px;width:30px;height:7px;background:#1a1a1a;border-radius:4px;transform:rotate(-24deg)"></div>`;
- if(A.face==="cat")faceExtra=`<div style="position:absolute;left:-4px;top:56px;width:34px;height:3px;background:#1a1a1a;transform:rotate(-8deg)"></div><div style="position:absolute;right:-4px;top:56px;width:34px;height:3px;background:#1a1a1a;transform:rotate(8deg)"></div>`;
+ if(A.face==="cat")faceExtra=`<div style="position:absolute;left:-2px;top:64px;width:26px;height:3px;background:#1a1a1a;transform:rotate(-8deg)"></div><div style="position:absolute;right:-2px;top:64px;width:26px;height:3px;background:#1a1a1a;transform:rotate(8deg)"></div>`;
  let pattern="";
  if(A.body==="skeleton")pattern=[8,26,44].map(y=>`<div style="position:absolute;left:4px;top:${y}px;width:calc(100% - 8px);height:7px;background:#f8fafc;border-radius:4px"></div>`).join("");
  else if(!hasOutfit&&!special)pattern=`<div style="position:absolute;left:24%;top:18%;width:52%;height:52%;background:#fff;border-radius:6px"><div style="position:absolute;left:22%;top:22%;width:56%;height:56%;background:${shirt};border-radius:4px"></div></div><div style="position:absolute;left:0;bottom:0;width:100%;height:9px;background:#111827"></div>`;
@@ -1256,22 +1261,22 @@ function buildFace(gr,eyes,mouth){
   }else if(kind==="sleepy"||kind==="wink"){
    box(0.26,0.07,0.05,eyeM,x,3.1,0.49,gr).castShadow=false;
   }else{
-   box(0.13,0.26,0.05,eyeM,x,3.12,0.49,gr).castShadow=false;
+   const e=new THREE.Mesh(new THREE.SphereGeometry(0.065,20,16),eyeM);
+   e.scale.set(1,2,0.35);e.position.set(x,3.12,0.49);gr.add(e);
   }
  }
- eye(-0.24,eyes);
+ eye(-0.24,eyes==="wink"?"normal":eyes);
  eye(0.24,eyes==="wink"?"wink":eyes);
  if(mouth==="open"){
   box(0.3,0.34,0.05,new THREE.MeshBasicMaterial({color:0x7d2a35}),0,2.74,0.49,gr).castShadow=false;
  }else if(mouth==="flat"){
   box(0.24,0.06,0.05,eyeM,0,2.78,0.49,gr).castShadow=false;
  }else if(mouth==="cat"){
-  [[-0.05,0.5],[-0.14,-0.5],[0.05,-0.5],[0.14,0.5]].forEach(([mx,rz])=>{
-   const a=box(0.1,0.055,0.05,eyeM,mx,2.78,0.49,gr);a.rotation.z=rz;a.castShadow=false;});
- }else{ // smile
-  box(0.18,0.06,0.05,eyeM,0,2.72,0.49,gr).castShadow=false;
-  const a=box(0.12,0.06,0.05,eyeM,-0.145,2.755,0.49,gr);a.rotation.z=-0.45;a.castShadow=false;
-  const b=box(0.12,0.06,0.05,eyeM,0.145,2.755,0.49,gr);b.rotation.z=0.45;b.castShadow=false;
+  [[-0.06,0.5],[-0.17,-0.5],[0.06,-0.5],[0.17,0.5]].forEach(([mx,rz])=>{
+   const a=box(0.13,0.06,0.05,eyeM,mx,2.78,0.49,gr);a.rotation.z=rz;a.castShadow=false;});
+ }else{ // smile（ROBLOX風の大きく開いた∪型。幅0.47＝頭幅1.05の約45%）
+  const m=new THREE.Mesh(new THREE.TorusGeometry(0.235,0.035,12,36,Math.PI),eyeM);
+  m.position.set(0,2.85,0.49);m.rotation.z=Math.PI;gr.add(m);
  }
 }
 function buildPattern(gr,pattern){
@@ -1635,12 +1640,12 @@ function buildProfileAvatar(av,name){
     m.castShadow=true;parOf(o).add(m);return m;
   }
   function SPH(r,c,x,y,z,o){o=o||{};const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat(c));
-    m.position.set(x,yOf(o,y),z);if(o.sy)m.scale.y=o.sy;if(o.rz)m.rotation.z=o.rz;m.castShadow=true;parOf(o).add(m);return m;}
+    m.position.set(x,yOf(o,y),z);if(o.sx||o.sy||o.sz)m.scale.set(o.sx||1,o.sy||1,o.sz||1);if(o.rz)m.rotation.z=o.rz;m.castShadow=true;parOf(o).add(m);return m;}
   function CYL(rt,rb,h,c,x,y,z,o){o=o||{};const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),mat(c));
     m.position.set(x,yOf(o,y),z);if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;m.castShadow=true;parOf(o).add(m);return m;}
   function CONE(r,h,c,x,y,z,o){o=o||{};const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,16),mat(c));
     m.position.set(x,yOf(o,y),z);if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;m.castShadow=true;parOf(o).add(m);return m;}
-  function TOR(r,t,c,x,y,z,o){o=o||{};const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,12,28),mat(c));
+  function TOR(r,t,c,x,y,z,o){o=o||{};const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,12,36,o.arc||Math.PI*2),mat(c));
     m.position.set(x,yOf(o,y),z);if(o.rx)m.rotation.x=o.rx;if(o.ry)m.rotation.y=o.ry;if(o.rz)m.rotation.z=o.rz;m.castShadow=true;parOf(o).add(m);return m;}
 
   /* 背中側アクセサリー（体より先に置く） */
@@ -1757,7 +1762,7 @@ function buildProfileAvatar(av,name){
       B(.56,.16,.03,0x111827,0,2.24,.33);
       B(.18,.05,.035,0x38bdf8,-.14,2.27,.33);
     }else if(face==='wink'){
-      B(.08,.14,.03,0x111827,-.15,2.24,.33);
+      SPH(.045,0x111827,-.15,2.24,.325,{sy:2,sz:.35});
       B(.16,.04,.03,0x111827,.15,2.24,.33);
     }else if(face==='sleepy'){
       B(.16,.04,.03,0x111827,-.15,2.24,.33,{rz:.3});
@@ -1766,26 +1771,24 @@ function buildProfileAvatar(av,name){
       [-.15,.15].forEach(x=>{CYL(.075,.075,.03,0xffffff,x,2.24,.33,{rx:Math.PI/2});
         CYL(.035,.035,.04,0x111827,x,2.24,.33,{rx:Math.PI/2});});
     }else{
-      B(.08,.14,.03,0x111827,-.15,2.24,.33);B(.08,.14,.03,0x111827,.15,2.24,.33);
+      SPH(.045,0x111827,-.15,2.24,.325,{sy:2,sz:.35});SPH(.045,0x111827,.15,2.24,.325,{sy:2,sz:.35});
     }
     if(face==='angry'){
       B(.2,.05,.03,0x111827,-.15,2.4,.33,{rz:-.5});
       B(.2,.05,.03,0x111827,.15,2.4,.33,{rz:.5});
-      B(.09,.04,.03,0x111827,-.045,1.97,.33,{rz:.4});
-      B(.09,.04,.03,0x111827,.045,1.97,.33,{rz:-.4});
+      B(.15,.045,.03,0x111827,-.068,1.97,.33,{rz:.45});
+      B(.15,.045,.03,0x111827,.068,1.97,.33,{rz:-.45});
     }else if(face==='cat'){
-      B(.055,.035,.03,0x111827,-.028,1.985,.33,{rz:.5});
-      B(.055,.035,.03,0x111827,-.078,1.985,.33,{rz:-.5});
-      B(.055,.035,.03,0x111827,.028,1.985,.33,{rz:-.5});
-      B(.055,.035,.03,0x111827,.078,1.985,.33,{rz:.5});
+      B(.07,.04,.03,0x111827,-.035,1.985,.33,{rz:.5});
+      B(.07,.04,.03,0x111827,-.098,1.985,.33,{rz:-.5});
+      B(.07,.04,.03,0x111827,.035,1.985,.33,{rz:-.5});
+      B(.07,.04,.03,0x111827,.098,1.985,.33,{rz:.5});
     }else if(face==='surprised'){
       CYL(.06,.06,.03,0x111827,0,1.98,.33,{rx:Math.PI/2});
     }else if(face==='sleepy'){
       CYL(.045,.045,.03,0x111827,0,1.98,.33,{rx:Math.PI/2});
     }else{
-      B(.13,.04,.03,0x111827,0,1.95,.33);
-      B(.09,.04,.03,0x111827,-.105,1.975,.33,{rz:-.45});
-      B(.09,.04,.03,0x111827,.105,1.975,.33,{rz:.45});
+      TOR(.155,.023,0x111827,0,2.03,.33,{arc:Math.PI,rz:Math.PI});
     }
     if(acc.has('glasses')&&face!=='cool'&&!acc.has('sunglasses')){
       TOR(.13,.022,0x191b1e,-.15,2.24,.35);
