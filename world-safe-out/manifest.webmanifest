@@ -1,0 +1,14 @@
+{
+  "name": "World Safe Out",
+  "short_name": "World Safe Out",
+  "description": "島まるごとグランデで自由に暮らすことができる、ブロックスのオープンワールドです。真面目に働くことも、暴れることも、組織のボスになることもできます！",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#38bdf8",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
