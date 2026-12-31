@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>3D空間</title>
-<meta name="description" content="ロビーのゲートから、フラット・オービー・シティ・Remaining Worldの4つのワールドへ行くことができるオンラインの3D空間です。Remaining Worldに置いた物は一生残ります。みんなで歩いて、物を置いて、街を探検してください。">
+<meta name="description" content="あなたはロビーのゲートから、フラット・オービー・シティ・Remaining Worldの4つのワールドへ行くことができます。Remaining Worldにあなたが置いた物は、一生残ります。みんなで歩いて、物を置いて、街を探検してください。">
 <meta name="theme-color" content="#0ea5e9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -56,44 +56,46 @@ button:active{transform:scale(.96)}
 #loading .big{font-size:56px;font-weight:900;letter-spacing:2px}
 #loading .sub{font-size:17px;font-weight:800}
 @media(pointer:coarse){#joy{display:block}#hint{display:none}}
-@media(max-width:560px){#worldPill{font-size:15px;padding:9px 14px}.topBtn{width:56px;height:56px;font-size:26px}#jumpBtn{width:76px;height:76px}#chatBox{width:calc(100vw - 92px)}}
+#chatInput::placeholder{font-size:13.5px}
+@media(max-width:560px){#worldPill{font-size:13.5px;padding:8px 11px}#worldPill .on{font-size:11.5px;margin-left:6px}#topBtns{gap:8px}.topBtn{width:50px;height:50px;font-size:24px}#jumpBtn{width:76px;height:76px}#chatBox{width:calc(100vw - 92px)}}
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="loading"><div class="big">🌌 3D空間</div><div class="sub">読み込んでいます…</div></div>
-<div id="worldPill">🚪 ロビー<span class="on" id="onlineChip">👥 1人</span></div>
+<div id="loading"><div class="big">🌌 3D空間</div><div class="sub">読み込みをしています…</div></div>
+<div id="worldPill">🚪 ロビー<span class="on" id="onlineChip">👥 1人のプレイヤー</span></div>
 <div id="topBtns">
-  <button class="topBtn" id="chatBtn" title="チャット">💬</button>
-  <button class="topBtn" id="emoteBtn" title="リアクション">🎭</button>
-  <button class="topBtn" id="invBtn" title="インベントリ（E）">🎒</button>
+  <button class="topBtn" id="chatBtn" title="チャットを開く">💬</button>
+  <button class="topBtn" id="emoteBtn" title="リアクションを選択する">🎭</button>
+  <button class="topBtn" id="invBtn" title="インベントリを開く（E）">🎒</button>
 </div>
 <div id="toast"></div>
 <div id="chatBox">
   <div id="chatList"></div>
-  <div id="chatRow"><input id="chatInput" maxlength="80" placeholder="メッセージを入力"><button id="chatSend">送る</button></div>
+  <div id="chatRow"><input id="chatInput" maxlength="80" placeholder="メッセージを入力してください"><button id="chatSend">送信する</button></div>
 </div>
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="rightBtns">
-  <button id="delBtn" title="けすモード">🗑️</button>
+  <button id="delBtn" title="物を削除する">🗑️</button>
   <button id="actionBtn"></button>
-  <button id="jumpBtn" title="ジャンプ">⬆️</button>
+  <button id="jumpBtn" title="ジャンプする">⬆️</button>
 </div>
-<div id="hint">WASDで歩く・スペースでジャンプ・Eでインベントリ・ドラッグで視点</div>
+<div id="hint">あなたはWASDで歩くことができます。スペースでジャンプし、Eでインベントリを開くことができます。ドラッグで視点を動かしてください</div>
 
 <div class="sheet" id="invSheet">
-  <div class="ttl"><span>🎒 インベントリ</span><button class="closeX" id="invClose">✕</button></div>
+  <div class="ttl"><span>🎒 あなたのインベントリ</span><button class="closeX" id="invClose">✕</button></div>
   <div class="tabs" id="invTabs"></div>
   <div class="itemGrid" id="invGrid"></div>
 </div>
 <div class="sheet" id="emoteSheet">
-  <div class="ttl"><span>🎭 リアクション</span><button class="closeX" id="emoteClose">✕</button></div>
+  <div class="ttl"><span>🎭 あなたのリアクション</span><button class="closeX" id="emoteClose">✕</button></div>
   <div id="emoteGrid"></div>
 </div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 'use strict';
+/* translation-keigo-v8: ゲーム内文章は日本語に翻訳したみたいな敬語（ブロックスと同じトーン） */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -107,7 +109,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';cle
 const REACTIONS=[
   ['banzai','バンザイ','🙌'],['peace','ピース','✌️'],['wave','手を振る','👋'],
   ['clap','拍手','👏'],['takel','Lを取る','🤙'],['gear2','ギア2','💨'],['inmu','インム王','👑'],['jump','ジャンプ','🦘'],
-  ['dab','ダブ','💃'],['crouch','しゃがみ','🧎'],['sit','おすわり','🪑'],
+  ['dab','ダブ','💃'],['crouch','しゃがむ','🧎'],['sit','座る','🪑'],
   ['hero','ヒーロー着地','🦸'],['normal','ノーマル','🧍']
 ];
 const reactionDef=id=>REACTIONS.find(r=>r[0]===id)||null;
@@ -1444,7 +1446,7 @@ function buildRemaining(){
   const plaza=cyl(w.group,9,.14,0xfef3c7,0,.07,10);plaza.receiveShadow=true;
   const sign=textSprite('🌍 Remaining World',1.5,'#3b0764e6','#ffffff','#a855f7');
   sign.position.set(0,8.6,10);w.group.add(sign);
-  const sign2=textSprite('置いた物は一生残るよ！',1.0,'#3b0764cc','#fde68a','#a855f7');
+  const sign2=textSprite('あなたが置いた物は、一生残ります！',1.0,'#3b0764cc','#fde68a','#a855f7');
   sign2.position.set(0,6.7,10);w.group.add(sign2);
   makeGate(w,0,27,'lobby','ロビーへ戻る','🚪',0x64748b);
   /* 遠くの目印の柱（広い世界で迷わないため、100ごとに小さく） */
@@ -1510,7 +1512,7 @@ function buildObby(){
   addObs(w,0,gz,4.5,4,prevY);
   cyl(w.group,.5,1.1,0xfbbf24,0,prevY+.55,gz-1.6,{emissive:0xf59e0b,emissiveIntensity:.4});
   ball(w.group,.85,0xfde68a,0,prevY+1.75,gz-1.6,{emissive:0xf59e0b,emissiveIntensity:.65});
-  const gs=textSprite('🏆 ゴール！',1.35,'#451a03e6','#fde68a','#f59e0b');
+  const gs=textSprite('🏆 ゴールです！',1.35,'#451a03e6','#fde68a','#f59e0b');
   gs.position.set(0,prevY+4.6,gz-1.6);w.group.add(gs);
   w.goal={x:0,z:gz-1.6,r:3.4,y:prevY};
   makeGate(w,0,gz+2.6,'lobby','ロビーへ戻る','🚪',0x64748b);
@@ -1984,7 +1986,7 @@ function teleport(to,quiet){
   if(to==='obby'){player.checkpoint=w.checkpoints[0];player.goalDone=false;}
   gateCooldown=performance.now()+900;
   updateWorldUI();updateGhost();
-  if(!quiet)toast(w.emoji+' '+w.name+'に来たよ！');
+  if(!quiet)toast('あなたは'+w.emoji+' '+w.name+'に来ました！');
   postPos(true);
 }
 let gateCooldown=0;
@@ -2043,7 +2045,7 @@ function placeTarget(){
 function placeSelected(){
   if(!selected||!canInventory())return false;
   const mine=[...placed.values()].filter(r=>r.owner===MY_ID&&r.world===currentWorld).length;
-  if(mine>=200){toast('このワールドに置けるのは1人200個までだよ！');return false;}
+  if(mine>=200){toast('あなたがこのワールドに置くことができる物は、1人200個までです！');return false;}
   const t=placeTarget();
   const rec={id:'i'+MY_ID+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
     owner:MY_ID,ownerName:PROFILE.name,world:currentWorld,cat:selected.cat,type:selected.id,x:t.x,y:t.y,z:t.z,ry:t.ry};
@@ -2051,7 +2053,7 @@ function placeSelected(){
   if(rec.cat!=='block'){selected=null;updateGhost();}
   postItemEvent(rec,'place',{item:{id:rec.id,owner:rec.owner,ownerName:rec.ownerName,world:rec.world,
     cat:rec.cat,type:rec.type,x:rec.x,y:rec.y,z:rec.z,ry:rec.ry}});
-  toast(itemDef(rec.cat,rec.type).emoji+(rec.world==='remaining'?' 置いたよ！一生残るよ🌍':' 置いたよ！'));
+  toast(itemDef(rec.cat,rec.type).emoji+(rec.world==='remaining'?' 置きました！それは一生残ります🌍':' 置きました！'));
   return true;
 }
 function nearestPlaced(maxD,filter){
@@ -2066,11 +2068,11 @@ function nearestPlaced(maxD,filter){
 }
 function deleteNearest(){
   const rec=nearestPlaced(5.5);
-  if(!rec){toast('近くに消せる物がないよ');return false;}
-  if(rec.owner!==MY_ID){toast('他の人の物は消せないよ！');return false;}
+  if(!rec){toast('近くに、あなたが削除することができる物はありません');return false;}
+  if(rec.owner!==MY_ID){toast('他の人の物を削除することはできません！');return false;}
   removePlaced(rec.id);
   postItemEvent(rec,'del',{itemId:rec.id});
-  toast('🗑️ 消したよ！');
+  toast('🗑️ 削除しました！');
   return true;
 }
 function updateGhost(){
@@ -2087,7 +2089,7 @@ function rideNearest(){
   if(!rec)return false;
   player.riding=rec;rec.obs.forEach(o=>o.disabled=true);
   rec.speedNow=0;
-  toast(itemDef(rec.cat,rec.type).emoji+' 乗ったよ！WASDで運転、ボタンで降りる');
+  toast(itemDef(rec.cat,rec.type).emoji+' 乗りました！あなたはWASDで運転することができます。ボタンで降りることができます');
   postPos(true);return true;
 }
 function exitVehicle(){
@@ -2133,7 +2135,7 @@ function toggleEquip(id){
   if(player.equip.has(id)){
     player.equip.delete(id);
     if(equipMeshes[id]){player.person.group.remove(equipMeshes[id]);delete equipMeshes[id];}
-    toast(def.emoji+' '+def.name+'を外したよ');
+    toast(def.emoji+' '+def.name+'を外しました');
   }else{
     player.equip.add(id);
     const g=new THREE.Group();
@@ -2149,7 +2151,7 @@ function toggleEquip(id){
       box(g,.5,.24,.78,0xef4444,-.26,.14,-.06);box(g,.5,.24,.78,0xef4444,.26,.14,-.06);
     }
     player.person.group.add(g);equipMeshes[id]=g;
-    toast(def.emoji+' '+def.name+'を使っているよ！');
+    toast(def.emoji+' '+def.name+'を使用しています！');
   }
   renderInventory();
 }
@@ -2171,11 +2173,11 @@ function renderInventory(){
     if(it.cat==='tool'&&it.tool.kind==='equip'){toggleEquip(it.id);return;}
     selected=it;deleteMode=false;$('delBtn').classList.remove('on');
     closeSheet('invSheet');updateGhost();
-    toast(it.emoji+' '+it.name+'：置きたい場所で「置く」ボタンを押してね');
+    toast(it.emoji+' '+it.name+'：あなたが置きたい場所で、「今すぐ置く」ボタンを押してください');
   });
 }
 function openInventory(){
-  if(!canInventory()){toast('🎒 インベントリはフラット・シティ・Remaining Worldで使えるよ！');return false;}
+  if(!canInventory()){toast('🎒 インベントリは、フラット・シティ・Remaining Worldで使用することができます！');return false;}
   closeSheet('emoteSheet');renderInventory();
   $('invSheet').style.display='block';return true;
 }
@@ -2230,7 +2232,7 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key===' ')keys
 function toggleDelete(){
   deleteMode=!deleteMode;
   $('delBtn').classList.toggle('on',deleteMode);
-  if(deleteMode){selected=null;updateGhost();toast('🗑️ けすモード：自分の物の近くで「けす」を押してね');}
+  if(deleteMode){selected=null;updateGhost();toast('🗑️ 削除モードです。あなたの物の近くで、「今すぐ削除する」ボタンを押してください');}
 }
 function actionPress(){
   if(player.riding){exitVehicle();return;}
@@ -2324,7 +2326,7 @@ function readInput(){
 function respawnObby(){
   const cp=player.checkpoint||world().checkpoints[0];
   player.pos.set(cp.x,cp.y,cp.z);player.vy=0;player.yaw=Math.PI;camYaw=Math.PI;snapCam();
-  toast('🚩 チェックポイントから再開！');
+  toast('🚩 チェックポイントから再開します！');
 }
 function updatePlayer(dt,now){
   const w=world(),input=readInput();
@@ -2370,9 +2372,9 @@ function updatePlayer(dt,now){
       if(rec.world!==currentWorld)continue;
       const d=Math.hypot(rec.x-player.pos.x,rec.z-player.pos.z);
       if(rec.type==='trampoline'&&d<1.5&&player.pos.y<rec.y+1&&player.vy<=0){
-        player.vy=15.5;player.grounded=false;toast('🤸 ぴょーん！');
+        player.vy=15.5;player.grounded=false;toast('🤸 ぴょーんです！');
       }else if(rec.type==='launchpad'&&d<1.15&&player.pos.y<rec.y+.9&&player.vy<=0){
-        player.vy=22;player.grounded=false;toast('🚀 どーん！');
+        player.vy=22;player.grounded=false;toast('🚀 どーんです！');
       }else if(rec.type==='fan'&&d<1.7&&player.pos.y>rec.y&&player.pos.y<rec.y+10){
         player.vy=Math.min(player.vy+42*dt,7.5);player.grounded=false;
       }
@@ -2398,7 +2400,7 @@ function updatePlayer(dt,now){
       if(Math.hypot(cp.x-player.pos.x,cp.z-player.pos.z)<2.1&&Math.abs(cp.y-player.pos.y)<1.6){
         if(!player.checkpoint||cp.stage>player.checkpoint.stage){
           player.checkpoint=cp;
-          if(cp.stage>0)toast('🚩 チェックポイント '+cp.stage+' / 30');
+          if(cp.stage>0)toast('🚩 あなたはチェックポイント '+cp.stage+' / 30 に到達しました');
         }
       }
     }
@@ -2407,7 +2409,7 @@ function updatePlayer(dt,now){
       player.goalDone=true;
       let clears=0;try{clears=(parseInt(localStorage.getItem('3d-space-obby-clears')||'0',10)||0)+1;
         localStorage.setItem('3d-space-obby-clears',String(clears));}catch(e){}
-      toast('🏆 ゴール！クリア '+clears+'回目！すごい！');
+      toast('🏆 ゴールです！あなたは'+clears+'回クリアしました！すごいです！');
       playReaction('banzai');
       confetti(player.pos);
     }
@@ -2426,10 +2428,10 @@ function updatePlayer(dt,now){
   }
   /* アクションボタン */
   const btn=$('actionBtn');let label='';
-  if(player.riding)label='🚪 降りる';
-  else if(deleteMode)label='🗑️ けす';
-  else if(selected&&canInventory())label=selected.emoji+' 置く';
-  else if(canInventory()&&nearestPlaced(5,r=>r.cat==='vehicle'))label='🚗 乗る';
+  if(player.riding)label='🚪 今すぐ降りる';
+  else if(deleteMode)label='🗑️ 今すぐ削除する';
+  else if(selected&&canInventory())label=selected.emoji+' 今すぐ置く';
+  else if(canInventory()&&nearestPlaced(5,r=>r.cat==='vehicle'))label='🚗 今すぐ乗る';
   btn.style.display=label?'block':'none';
   if(label&&btn.textContent!==label)btn.textContent=label;
 }
@@ -2679,7 +2681,7 @@ function updateRemotes(dt,now){
       }
     }
   }
-  $('onlineChip').textContent='👥 '+count+'人';
+  $('onlineChip').textContent='👥 '+count+'人のプレイヤー';
 }
 
 /* ================= メインループと初期化 ================= */
@@ -2752,7 +2754,7 @@ function loop(){
   sun.target.position.copy(player.pos);
   renderer.render(scene,camera);
   if(firstFrame){firstFrame=false;$('loading').style.display='none';
-    toast('🌌 3D空間へようこそ！ゲートに入ってね');}
+    toast('🌌 3D空間へようこそ！ゲートに入ってください');}
 }
 loop();
 
