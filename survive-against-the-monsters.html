@@ -769,6 +769,8 @@ function drawAvatar(cv,p){
   }
   /* 顔（7種＋ボディ固有＋特殊） */
   var ey=hy+hh*.52,ex1=cx-hw*.24,ex2=cx+hw*.24,my=hy+hh*.78,ink='#111827';
+  var E=function(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();};
+  var smileMouth=function(){ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(cx,my-3.2,hw*.24,.25,Math.PI-.25);ctx.stroke();};
   if(sp.special){
     ctx.strokeStyle='#9ca3af';ctx.lineWidth=1;ctx.strokeRect(hx+.5,hy-.6,hw-1,hh+1.2);
     R(cx+1.4,ey-3.4,5.4,5.4,'#22d3ee');R(cx-7.4,my-1,6.4,2,'#22d3ee');
@@ -793,18 +795,18 @@ function drawAvatar(cv,p){
     ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.lineCap='round';
     if(sp.face==='cool'||has('sunglasses')){
       R(hx+2.6,ey-2.4,hw-5.2,4.6,'#111827');R(hx+4.4,ey-1.6,5,1.4,'#38bdf8');
-      ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx-2.7,my-.2);ctx.quadraticCurveTo(cx,my+1.7,cx+3,my-.8);ctx.stroke();
+      smileMouth();
     }else{
       switch(sp.face){
         case 'angry':
           ctx.beginPath();ctx.moveTo(ex1-2.6,ey-3.6);ctx.lineTo(ex1+2.2,ey-1.8);
           ctx.moveTo(ex2+2.6,ey-3.6);ctx.lineTo(ex2-2.2,ey-1.8);ctx.stroke();
-          R(ex1-1.2,ey,2.4,3,eyeC);R(ex2-1.2,ey,2.4,3,eyeC);
-          ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(cx,my+2.4,2.8,1.8,0,Math.PI+.5,Math.PI*2-.5);ctx.stroke();break;
+          E(ex1,ey+.6,1.3,2.6,eyeC);E(ex2,ey+.6,1.3,2.6,eyeC);
+          ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(cx,my+3.4,3.6,2.2,0,Math.PI+.45,Math.PI*2-.45);ctx.stroke();break;
         case 'wink':
-          R(ex1-1.2,ey-1.4,2.4,3.2,eyeC);
+          E(ex1,ey,1.3,2.6,eyeC);
           ctx.beginPath();ctx.moveTo(ex2-2.2,ey);ctx.lineTo(ex2+2.2,ey);ctx.stroke();
-          ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,my-2.4,3.4,.45,Math.PI-.45);ctx.stroke();break;
+          smileMouth();break;
         case 'surprised':
           C(ex1,ey,2.8,'#ffffff');C(ex2,ey,2.8,'#ffffff');
           ctx.strokeStyle=ink;ctx.lineWidth=1.1;
@@ -812,9 +814,9 @@ function drawAvatar(cv,p){
           C(ex1,ey,1.2,ink);C(ex2,ey,1.2,ink);
           ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(cx,my+.8,2,2.6,0,0,7);ctx.fill();break;
         case 'cat':
-          R(ex1-1.2,ey-1.4,2.4,3.2,eyeC);R(ex2-1.2,ey-1.4,2.4,3.2,eyeC);
-          ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx-1.3,my-.9,1.4,.2,Math.PI-.2);ctx.stroke();
-          ctx.beginPath();ctx.arc(cx+1.3,my-.9,1.4,.2,Math.PI-.2);ctx.stroke();break;
+          E(ex1,ey,1.3,2.6,eyeC);E(ex2,ey,1.3,2.6,eyeC);
+          ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(cx-1.6,my-1.1,1.7,.2,Math.PI-.2);ctx.stroke();
+          ctx.beginPath();ctx.arc(cx+1.6,my-1.1,1.7,.2,Math.PI-.2);ctx.stroke();break;
         case 'sleepy':
           ctx.beginPath();ctx.moveTo(ex1-2.4,ey-.8);ctx.lineTo(ex1+2.4,ey+.8);
           ctx.moveTo(ex2+2.4,ey-.8);ctx.lineTo(ex2-2.4,ey+.8);ctx.stroke();
@@ -822,8 +824,8 @@ function drawAvatar(cv,p){
           ctx.fillStyle='#60a5fa';ctx.font='bold 6px sans-serif';ctx.textAlign='left';
           ctx.fillText('Z',hx+hw-.6,hy+3.4);break;
         default:
-          R(ex1-1.2,ey-1.6,2.4,3.4,eyeC);R(ex2-1.2,ey-1.6,2.4,3.4,eyeC);
-          ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,my-2.4,3.4,.45,Math.PI-.45);ctx.stroke();
+          E(ex1,ey,1.3,2.6,eyeC);E(ex2,ey,1.3,2.6,eyeC);
+          smileMouth();
       }
     }
     if(body==='zombie'){ctx.strokeStyle='#365314';ctx.lineWidth=1.3;ctx.beginPath();
