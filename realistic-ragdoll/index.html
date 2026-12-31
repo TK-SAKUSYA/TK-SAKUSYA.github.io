@@ -984,7 +984,7 @@ function peopleInRadius(x,z,r){
 }
 
 /* ===== プレイヤー（ブロックスのアバター・無敵） ===== */
-const player={pos:new THREE.Vector3(0,0,14),heading:Math.PI,vy:0,onGround:true,speed:7.2};
+const player={pos:new THREE.Vector3(0,0,14),heading:0,vy:0,onGround:true,speed:7.2};
 let avatar=null,heldMesh=null;
 let reactionT=0,reactionKind=null;
 function buildAvatar(){
@@ -1640,7 +1640,7 @@ function stepPlayer(dt){
    const sp=player.speed*run*Math.min(1,m);
    // カメラ基準の移動
    const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
-   const wx=(mx*cos-mz*sin),wz=(-mx*sin-mz*cos);
+   const wx=(mx*cos+mz*sin),wz=(-mx*sin+mz*cos);
    const wm=Math.max(0.001,Math.hypot(wx,wz));
    let nx=player.pos.x+wx/wm*sp*dt;
    let nz=player.pos.z+wz/wm*sp*dt;
