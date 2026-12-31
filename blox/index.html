@@ -192,7 +192,7 @@ nav.bottom button{position:relative}
     </div>
     <div class="card">
       <h3>💴 マニーの使用方法</h3>
-      <p>すべてのゲームは無料でプレイすることができます🎮 マニーは、アバターのギア5バンドルを購入するために使用することができます。ギア5バンドルは300マニーです！「アバター」タブの編集から、アニメーションのバンドルを選択してください☁️</p>
+      <p>すべてのゲームは無料でプレイすることができます🎮 マニーは、アバターのギア5バンドルと服装を購入するために使用することができます。ギア5バンドルは300マニーです！服装はベーシックとパーカーが無料で、その他の服装は25〜75マニーです👕「アバター」タブの編集から、服装とアニメーションのバンドルを選択してください☁️</p>
     </div>
   </section>
 
@@ -284,11 +284,12 @@ function legacyGameRefund(s){
   return [...new Set(s.ownedGames)].reduce((sum,id)=>sum+(LEGACY_GAME_PRICES[id]||0),0);
 }
 const CODES={"BLOXSTART":2000,"MANEYGET":1000,"BLOX2026":1000};
+const OUTFIT_PRICES={stripe:25,soccer:25,camo:50,school:50,jacket:50,suit:50,pirate:50,ninja:50,kimono:75,armor:75,hero:75};
 const PROFILE_URL="https://tk-sakusya.github.io/burorai-profile/";
 
 /* ================= 状態 ================= */
 const LS_KEY="blox-v12";
-let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],purchases:[]};
+let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],ownedOutfits:[],purchases:[]};
 let pendingRefund=0,pendingRefundLabel="";
 try{
   const raw=localStorage.getItem(LS_KEY);
@@ -465,7 +466,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function lsRemove(k){try{localStorage.removeItem(k);}catch(e){}}
 function escHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function sanitizeBlox(s){
-  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],purchases:[]};
+  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],ownedOutfits:[],purchases:[]};
   if(!s||typeof s!=="object")return b;
   b.money=Math.max(0,Math.floor(Number(s.money)||0));
   /* 全ゲーム無料化。購入済みだった分のマニーは1回だけ返金し、ownedGamesは整理する。
@@ -481,19 +482,28 @@ function sanitizeBlox(s){
   const refund=legacyItemRefund(s);
   if(refund>0)b.money+=refund;
   b.itemsRefunded=!!s.itemsRefunded||refund>0;
-  /* ギア5バンドル購入：所持と購入記録を保持する。購入記録は残高再計算で引かれる */
+  /* ギア5バンドル・服装の購入：所持と購入記録を保持する。購入記録は残高再計算で引かれる。
+     価格は正規の価格表で固定し、壊れた記録で残高が増減しないようにする */
   if(Array.isArray(s.ownedBundles))b.ownedBundles=[...new Set(s.ownedBundles.filter(id=>typeof id==="string"))];
+  if(Array.isArray(s.ownedOutfits))b.ownedOutfits=[...new Set(s.ownedOutfits.filter(id=>id in OUTFIT_PRICES))];
   if(Array.isArray(s.purchases)){
     const seen=new Set();
     s.purchases.forEach(p=>{
-      if(p&&p.id==="bundle-gear5"&&!seen.has(p.id)){seen.add(p.id);b.purchases.push({id:p.id,price:300});}
+      if(!p||typeof p.id!=="string"||seen.has(p.id))return;
+      if(p.id==="bundle-gear5"){seen.add(p.id);b.purchases.push({id:p.id,price:300});}
+      else if(p.id.indexOf("outfit-")===0&&p.id.slice(7) in OUTFIT_PRICES){
+        seen.add(p.id);b.purchases.push({id:p.id,price:OUTFIT_PRICES[p.id.slice(7)]});
+      }
     });
   }
-  if(b.purchases.length&&!b.ownedBundles.includes("gear5"))b.ownedBundles.push("gear5");
+  if(b.purchases.some(p=>p.id==="bundle-gear5")&&!b.ownedBundles.includes("gear5"))b.ownedBundles.push("gear5");
+  b.purchases.forEach(p=>{
+    if(p.id.indexOf("outfit-")===0&&!b.ownedOutfits.includes(p.id.slice(7)))b.ownedOutfits.push(p.id.slice(7));
+  });
   return b;
 }
 function derivedMoney(b){
-  /* マニーはコード交換で増え、ギア5バンドル購入（300マニー）で減る。
+  /* マニーはコード交換で増え、ギア5バンドル（300マニー）と服装（25〜75マニー）の購入で減る。
      残高はコード交換の合計−購入記録の合計で決まるので、競合マージ時も
      二重引き・残高の復活にならない。無償で所持済みになった人は購入記録が無いので引かれない。 */
   let m=0;
@@ -511,6 +521,7 @@ function mergeBlox(remoteB,localB,localNewer){
     gamesRefunded:r.gamesRefunded||l.gamesRefunded,
     username:(localNewer?l:r).username,
     ownedBundles:[...new Set([...(r.ownedBundles||[]),...(l.ownedBundles||[])])],
+    ownedOutfits:[...new Set([...(r.ownedOutfits||[]),...(l.ownedOutfits||[])])],
     purchases:[...r.purchases,...l.purchases]
   };
   merged.money=derivedMoney(merged);
