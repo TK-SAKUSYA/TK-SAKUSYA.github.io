@@ -1219,7 +1219,7 @@ function buildAvatar3D(av,name){
     m.position.set(x,yOf(o,y),z);if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;parOf(o).add(m);return m;}
   function CONE(r,h,c,x,y,z,o){o=o||{};const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,16),mat(c));
     m.position.set(x,yOf(o,y),z);if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;parOf(o).add(m);return m;}
-  function TOR(r,t,c,x,y,z,o){o=o||{};const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,12,28),mat(c));
+  function TOR(r,t,c,x,y,z,o){o=o||{};const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,12,28,o.arc||Math.PI*2),mat(c));
     m.position.set(x,yOf(o,y),z);if(o.rx)m.rotation.x=o.rx;if(o.ry)m.rotation.y=o.ry;if(o.rz)m.rotation.z=o.rz;parOf(o).add(m);return m;}
 
   /* 背中側アクセサリー（体より先に置く） */
@@ -1332,39 +1332,38 @@ function buildAvatar3D(av,name){
     B(.09,.04,.03,0x111827,-.105,1.975,.33,{rz:-.45});
     B(.09,.04,.03,0x111827,.105,1.975,.33,{rz:.45});
   }else{
+    /* ROBLOX風の顔: 縦長楕円の黒い目＋大きく開いた∪型の笑顔 */
+    const eyeOval=x=>{const e=SPH(.078,0x111827,x,2.25,.325);e.scale.set(.52,1,.26);return e;};
+    const smileArc=(x,y,r,t,sy)=>{const m=TOR(r,t,0x111827,x,y,.33,{arc:Math.PI,rz:Math.PI});
+      m.scale.y=sy;return m;};
     if(face==='cool'||acc.has('sunglasses')){
       B(.56,.16,.03,0x111827,0,2.24,.33);
       B(.18,.05,.035,0x38bdf8,-.14,2.27,.33);
     }else if(face==='wink'){
-      B(.08,.14,.03,0x111827,-.15,2.24,.33);
-      B(.16,.04,.03,0x111827,.15,2.24,.33);
+      eyeOval(-.15);
+      B(.15,.045,.03,0x111827,.15,2.25,.33);
     }else if(face==='sleepy'){
-      B(.16,.04,.03,0x111827,-.15,2.24,.33,{rz:.3});
-      B(.16,.04,.03,0x111827,.15,2.24,.33,{rz:-.3});
+      B(.15,.045,.03,0x111827,-.15,2.25,.33,{rz:.28});
+      B(.15,.045,.03,0x111827,.15,2.25,.33,{rz:-.28});
     }else if(face==='surprised'){
-      [-.15,.15].forEach(x=>{CYL(.075,.075,.03,0xffffff,x,2.24,.33,{rx:Math.PI/2});
-        CYL(.035,.035,.04,0x111827,x,2.24,.33,{rx:Math.PI/2});});
+      [-.15,.15].forEach(x=>{CYL(.078,.078,.03,0xffffff,x,2.25,.33,{rx:Math.PI/2});
+        CYL(.04,.04,.04,0x111827,x,2.25,.33,{rx:Math.PI/2});});
     }else{
-      B(.08,.14,.03,0x111827,-.15,2.24,.33);B(.08,.14,.03,0x111827,.15,2.24,.33);
+      eyeOval(-.15);eyeOval(.15);
     }
     if(face==='angry'){
-      B(.2,.05,.03,0x111827,-.15,2.4,.33,{rz:-.5});
-      B(.2,.05,.03,0x111827,.15,2.4,.33,{rz:.5});
-      B(.09,.04,.03,0x111827,-.045,1.97,.33,{rz:.4});
-      B(.09,.04,.03,0x111827,.045,1.97,.33,{rz:-.4});
+      B(.2,.055,.03,0x111827,-.15,2.4,.33,{rz:-.5});
+      B(.2,.055,.03,0x111827,.15,2.4,.33,{rz:.5});
+      const fm=TOR(.095,.026,0x111827,0,1.93,.33,{arc:Math.PI});fm.scale.y=.8;
     }else if(face==='cat'){
-      B(.055,.035,.03,0x111827,-.028,1.985,.33,{rz:.5});
-      B(.055,.035,.03,0x111827,-.078,1.985,.33,{rz:-.5});
-      B(.055,.035,.03,0x111827,.028,1.985,.33,{rz:-.5});
-      B(.055,.035,.03,0x111827,.078,1.985,.33,{rz:.5});
+      smileArc(-.052,2.01,.052,.02,.85);
+      smileArc(.052,2.01,.052,.02,.85);
     }else if(face==='surprised'){
-      CYL(.06,.06,.03,0x111827,0,1.98,.33,{rx:Math.PI/2});
+      CYL(.068,.068,.03,0x111827,0,1.97,.33,{rx:Math.PI/2});
     }else if(face==='sleepy'){
-      CYL(.045,.045,.03,0x111827,0,1.98,.33,{rx:Math.PI/2});
+      CYL(.05,.05,.03,0x111827,0,1.97,.33,{rx:Math.PI/2});
     }else{
-      B(.13,.04,.03,0x111827,0,1.95,.33);
-      B(.09,.04,.03,0x111827,-.105,1.975,.33,{rz:-.45});
-      B(.09,.04,.03,0x111827,.105,1.975,.33,{rz:.45});
+      smileArc(0,2.04,.152,.03,.8);
     }
     if(acc.has('glasses')&&face!=='cool'&&!acc.has('sunglasses')){
       TOR(.13,.022,0x191b1e,-.15,2.24,.35);
@@ -1790,11 +1789,13 @@ function makePerson(prof, colors){
   box(g,.85,.85,.85,skin,0,2.55,0);
   const hairC=pick([0x111827,0x4a2c14,0x8a5a2b,0xd6c08a,0x6b7280]);
   if(Math.random()<.85) box(g,.9,.22,.9,hairC,0,3.02,0);
-  box(g,.14,.16,.05,0x202b3b,-.19,2.62,-.445,{noShadow:true});
-  box(g,.14,.16,.05,0x202b3b,.19,2.62,-.445,{noShadow:true});
-  box(g,.12,.04,.05,0x202b3b,0,2.30,-.445,{noShadow:true});
-  box(g,.085,.04,.05,0x202b3b,-.10,2.325,-.445,{noShadow:true,rz:-.45});
-  box(g,.085,.04,.05,0x202b3b,.10,2.325,-.445,{noShadow:true,rz:.45});
+  /* ROBLOX風の顔: 縦長楕円の黒い目＋大きく開いた∪型の笑顔 */
+  ball(g,.1,0x202b3b,-.19,2.65,-.435,{noShadow:true,sx:.52,sy:1,sz:.28});
+  ball(g,.1,0x202b3b,.19,2.65,-.435,{noShadow:true,sx:.52,sy:1,sz:.28});
+  const npcMouth=new THREE.Mesh(new THREE.TorusGeometry(.195,.037,12,28,Math.PI),
+    new THREE.MeshStandardMaterial({color:0x202b3b,roughness:.85}));
+  npcMouth.position.set(0,2.39,-.44);npcMouth.rotation.z=Math.PI;npcMouth.scale.y=.8;
+  g.add(npcMouth);
   return {group:g, legL, legR, armL, armR, walkPhase:Math.random()*6};
 }
 function animateWalk(p, moving, dt, speed=1){
