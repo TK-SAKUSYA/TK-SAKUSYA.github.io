@@ -1378,7 +1378,9 @@ function buildViewModel(){
  else if(id==="pistol"||id==="revolver"){add(0.11,0.17,0.55,dark,0,0.02,-0.2);add(0.1,0.34,0.15,wood,0,-0.22,0.02,0.3);
   if(id==="revolver"){const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.14,12),SM.metal);
    cyl.rotation.z=Math.PI/2;cyl.position.set(0,0.02,-0.12);viewModel.add(cyl);}}
- else if(id==="fist"){add(0.24,0.24,0.28,new THREE.MeshLambertMaterial({color:AVATAR?AVATAR.skin:S.colors.arms}),0,-0.05,-0.25);}
+ else if(id==="fist"){const hc=AVATAR?avatarArmColors(AVATAR,AVATAR.name):null;
+  add(0.24*(hc?hc.thick:1),0.24*(hc?hc.thick:1),0.28,
+   new THREE.MeshLambertMaterial({color:hc?hc.hand:S.colors.arms,transparent:!!hc&&hc.alpha<1,opacity:hc?hc.alpha:1}),0,-0.05,-0.25);}
  else if(id==="knife"){add(0.07,0.09,0.3,wood,0,-0.05,-0.05);add(0.03,0.16,0.52,SM.metal,0,0.02,-0.45);}
  else if(id==="grenade"||id==="smoke"){const s=new THREE.Mesh(new THREE.SphereGeometry(0.19,14,12),
    new THREE.MeshLambertMaterial({color:id==="grenade"?0x3f5a36:0xb9c2d4}));
@@ -1400,11 +1402,18 @@ function buildViewModel(){
   t.position.set(0,0,-0.4);t.rotation.x=0.5;viewModel.add(t);}
  else if(id==="desk"){add(0.85,0.08,0.58,SM.deskTop,0,-0.12,-0.55);add(0.7,0.5,0.45,SM.metal,0,-0.42,-0.55);}
  else if(id==="chair"){add(0.52,0.07,0.48,SM.chair,0,-0.18,-0.55);add(0.52,0.55,0.07,SM.chair,0,0.12,-0.78);}
- /* アバター適用時：一人称の手（肌色）＋袖（服の色）。拳は拳自体が手なので袖だけ付ける */
+ /* アバター適用時：一人称の腕（袖→前腕→手）。色はコーデの袖・長袖/半袖・ボディの上書き通り、
+    太さもボディ通り（マッチョ太く、スケルトン細く等）。拳は拳自体が手なので手は重ねない */
  if(AVATAR){
-  const sleeveColor=AVATAR.outfit==="armor"?0xb6c2d4:AVATAR.outfit==="ninja"?0x1f2937:AVATAR.shirt;
-  add(0.28,0.28,0.6,new THREE.MeshLambertMaterial({color:sleeveColor}),0.2,-0.37,0.16,-0.5,-0.38);
-  if(id!=="fist")add(0.24,0.24,0.28,new THREE.MeshLambertMaterial({color:AVATAR.skin}),0.03,-0.17,-0.04);
+  const ac=avatarArmColors(AVATAR,AVATAR.name),th=ac.thick;
+  const armMat=c=>new THREE.MeshLambertMaterial({color:c,transparent:ac.alpha<1,opacity:ac.alpha});
+  add(0.3*th,0.3*th,0.44,armMat(ac.sleeve),0.27,-0.47,0.3,-0.5,-0.38);   // 袖（肩側）
+  add(0.26*th,0.26*th,0.55,armMat(ac.lower),0.15,-0.31,0.03,-0.5,-0.3); // 前腕
+  if(AVATAR.body==="robot"){
+   const joint=new THREE.Mesh(new THREE.SphereGeometry(0.17*th,14,10),armMat(0x475569));
+   joint.position.set(0.05,-0.2,-0.1);viewModel.add(joint);
+  }
+  if(id!=="fist")add(0.24*th,0.24*th,0.28,armMat(ac.hand),0.03,-0.17,-0.04); // 手
  }
 }
 
@@ -1471,7 +1480,7 @@ function renderLoadout(){
  let h=`<h2 style="font-size:26px;margin-bottom:4px">⚔️ デュエル（CP 1v1）</h2>
   <p class="note">5点マッチです。1ラウンドは1分30秒、HPは150です。
   あなたは1年A組（4階）、相手は3年1組（2階）から開始します。</p>
-  ${AVATAR?`<div class="card"><div class="ci" style="background:${avatarCss(AVATAR.shirt)}">🧍</div><div class="ct">
+  ${AVATAR?`<div class="card"><div class="ci" style="background:${avatarCss(AVATAR.outfit!=="plain"?avOutfitDef(AVATAR.outfit).shirt:AVATAR.shirt)}">🧍</div><div class="ct">
    <b>${escapeHtml(AVATAR.name)}</b><span>${escapeHtml(AVATAR.message||"ブロライプロフィールのアバターで参加します。")}</span></div></div>`:""}
   <div class="card"><div class="ci">${B.cp.icon}</div><div class="ct">
    <b>相手：${B.cp.name}</b><span>${CP_TYPES[B.cp.type].label}</span></div></div>
@@ -1549,7 +1558,7 @@ function startMatch(){
  document.body.classList.add("battleOn");
  $b("battleUI").style.display="block";
  $b("vsIconP").textContent="🧍";
- $b("vsIconP").style.background=AVATAR?avatarCss(AVATAR.shirt):S.colors.torso;
+ $b("vsIconP").style.background=AVATAR?avatarCss(AVATAR.outfit!=="plain"?avOutfitDef(AVATAR.outfit).shirt:AVATAR.shirt):S.colors.torso;
  $b("vsNameP").textContent=AVATAR?AVATAR.name:"あなた";
  $b("vsNameP").title=AVATAR?AVATAR.name:"";
  $b("vsIconC").textContent=B.cp.icon;
@@ -1941,8 +1950,11 @@ function update(dt,t){
  const emoting=!!emoteAnim;
  if(emoting){
   emoteTime+=dt;const et=emoteTime;
-  player.armL.rotation.x=0;player.armR.rotation.x=0;
-  player.legL.rotation.x=0;player.legR.rotation.x=0;
+  if(player.rig){player.rig.state="idle";applyAvatarPose(player.rig,performance.now());}
+  if(!String(emoteAnim).startsWith("rx:")){
+   player.armL.rotation.x=0;player.armR.rotation.x=0;
+   player.legL.rotation.x=0;player.legR.rotation.x=0;
+  }
   if(emoteAnim==="brush"){
    player.armR.rotation.z=-2.4+Math.sin(et*10)*0.45;player.armR.rotation.x=-0.6;
   }else if(emoteAnim==="ltake"){
@@ -1961,6 +1973,7 @@ function update(dt,t){
  camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*12);
  camera.updateProjectionMatrix();
  if(B.phase==="result"){
+  if(player.rig&&!emoting){player.rig.state="idle";applyAvatarPose(player.rig,performance.now());}
   player.g.visible=true;
   if(viewModel)viewModel.visible=false;
   const a=t*0.55;
