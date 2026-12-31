@@ -480,7 +480,13 @@ const STAFF = [
  {id:'appraiser', name:'査定スタッフ', emoji:'🔍', base:60000, needCorners:2, desc:'売りに来たお客様と自動で交渉して、商品を買い取ります。レベルが上がると速く安く買い取ります。'},
  {id:'stocker',   name:'品出しスタッフ', emoji:'📦', base:50000, needCorners:3, desc:'在庫の商品に自動で値段を付けて、棚に並べます。'},
  {id:'clerk',     name:'接客スタッフ', emoji:'🙋', base:70000, needCorners:4, desc:'お客様が商品を買いやすくなります。万引き犯を捕まえる手伝いもします。'},
+ {id:'security',  name:'セキュリティ', emoji:'📹', base:80000, needStaffRoom:true, desc:'スタッフルームの監視カメラモニターで万引きを監視します。犯人を早く見つけて、自動で捕まえに行きます。'},
 ];
+/* セキュリティの効果（ランクで発見・反応・自動捕獲が良くなる） */
+const securityDetectDelay = lv => Math.max(.35, 1.25-.3*(lv-1));   // 盗み始めてから発見まで（秒）
+const securityReactDelay  = lv => Math.max(.6, 1.7-.35*(lv-1));    // 発見から自動捕獲を試みるまで（秒）
+const securityCatchP = () => { const lv=S.staff.security;
+  return lv<=0?0:Math.min(.98, Math.min(.97,.68+.1*(lv-1)) + .02*(S.staff.clerk||0)); };
 const SAVE_KEY = 'recycle-shop-tycoon-v1';
 const START_MONEY = 100000;
 
@@ -489,7 +495,7 @@ function newState(shopName, cornerId){
   return { v:1, shopName, money:START_MONEY, rep:50,
     corners:[cornerId], shelfLv:{}, storeLv:0, counterLv:0, staffRoomLv:0, voices:[],
     items:[], nextItemId:1,
-    staff:{appraiser:0, stocker:0, clerk:0},
+    staff:{appraiser:0, stocker:0, clerk:0, security:0},
     stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0} };
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
@@ -501,7 +507,7 @@ function loadSave(){
       if(!Number.isFinite(s.staffRoomLv)) s.staffRoomLv=0;
       if(!Array.isArray(s.voices)) s.voices=[];
       if(!s.shelfLv) s.shelfLv={};
-      if(!s.staff) s.staff={appraiser:0,stocker:0,clerk:0};
+      s.staff=Object.assign({appraiser:0,stocker:0,clerk:0,security:0}, s.staff||{}); // 旧セーブはセキュリティ未雇用で開始
       if(!s.stats) s.stats={bought:0,sold:0,sales:0,profit:0,caught:0,escaped:0,claims:0,refused:0};
       if(!Array.isArray(s.items)) s.items=[];
       if(!Number.isFinite(s.nextItemId)) s.nextItemId=1;
@@ -568,7 +574,7 @@ function storeRating(){
     const r=onShelf.reduce((a,i)=>a+(i.sellPrice||i.market)/i.market,0)/onShelf.length;
     price=clamp(5.2-Math.max(0,r-.85)*2.1-Math.max(0,.55-r)*1.4,1,5);
   }
-  const staffLv=S.staff.appraiser+S.staff.stocker+S.staff.clerk;
+  const staffLv=S.staff.appraiser+S.staff.stocker+S.staff.clerk+(S.staff.security||0);
   const staff=clamp(1.7+Math.min(2.9,staffLv*.55)+(S.staff.clerk>0?.4:0),1,5);
   const rep=S.rep/20;
   const total=clamp(appearance*.2+assortment*.25+price*.25+staff*.15+rep*.15,1,5);
@@ -1772,7 +1778,7 @@ function applyPlayerAnim(now,moving){
   const bp=bundleParams(playerBundle);
   const t=now/1000;
   let aLz=-bp.armSpread,aLx=bp.armBase,aRz=bp.armSpread,aRx=bp.armBase;
-  let lLz=.03,lLx=0,lRz=-.03,lRx=0,y=0,pitch=0,roll=0,headZ=0;
+  let lLz=.03,lLx=0,lRz=-.03,lRx=0,x=0,y=0,pitch=0,roll=0,headZ=0;
   let scaleY=1,scaleXZ=1,spin=0,tint=0,steamOn=false;
   const nika=!!bp.nika;
   const q=ph=>bp.step?Math.floor(ph*bp.step)/bp.step:ph;
@@ -1879,27 +1885,42 @@ function applyPlayerAnim(now,moving){
       roll=Math.sin(ph*.7)*bp.sway;
       headZ=Math.sin(ph*.55)*bp.sway*1.4;
       if(nika){
-        const bp2=t*5.4;
-        y=Math.abs(Math.sin(bp2))*.24;
-        aLz=-2.35+Math.sin(bp2)*.65;aRz=2.35-Math.sin(bp2)*.65;
-        aLx=Math.sin(bp2*2)*.55;aRx=-Math.sin(bp2*2)*.55;
-        lLx=Math.sin(bp2)*.6;lRx=-Math.sin(bp2)*.6;
-        lLz=.16;lRz=-.16;
-        roll=Math.sin(bp2)*.13;headZ=Math.sin(bp2)*.16;pitch=Math.sin(bp2*2)*.07;
-        scaleY=1+Math.sin(bp2*2)*.08;scaleXZ=1-Math.sin(bp2*2)*.045;
+        /* ギア5待機：体を後ろに倒して浮き、両脚を高く蹴り上げて
+           足裏を前に向け、左右の脚を交互にバタバタさせながら
+           笑い転げるポーズ（片手は鼻/顔の前、もう片手はお腹）。
+           正面は-z。脚・腕を前へ出す回転xは正、後傾pitchも正。
+           腕・脚に肘/膝の関節は無いので1本の角度で寄せる。 */
+        const bp2=t*6.2;                 // 笑いの弾み
+        const kick=Math.sin(bp2);        // 脚バタバタ（左右交互）
+        const shake=Math.sin(bp2*2);     // 笑いで震える細かい揺れ
+        const sway=Math.sin(t*3.1);      // 左右へゆっくり揺れる
+        x=sway*.13;
+        y=.68+Math.abs(kick)*.30;        // 浮いたまま上下に弾む
+        pitch=.42+shake*.07;             // 後ろに倒れてくつろぐ
+        roll=sway*.15+kick*.05;          // 頭ごと左右に傾く
+        headZ=sway*.2;
+        /* 両脚：前方高く蹴り上げ（x約2.0で足裏が前を向く）、
+           開いて、交互にバタバタ */
+        lLx=2.14+kick*.36;lRx=2.14-kick*.36;
+        lLz=-.64-kick*.10;lRz=.64-kick*.10;
+        /* 片腕（armR）は鼻/顔の前へ、もう片腕（armL）はお腹へ。
+           お腹の手は笑いに合わせて小さく上下する */
+        aRz=-2.18+shake*.10;aRx=-.74+Math.cos(bp2*2)*.08;
+        aLz=.80+shake*.09;aLx=.50+Math.cos(bp2*2+1)*.07;
+        scaleY=1+shake*.05;scaleXZ=1-shake*.03;
       }
     }
   }
   player.armL.rotation.set(aLx,0,aLz);player.armR.rotation.set(aRx,0,aRz);
   player.legL.rotation.set(lLx,0,lLz);player.legR.rotation.set(lRx,0,lRz);
-  player.rig.position.y=y;
+  player.rig.position.set(x,y,0);
   player.rig.rotation.set(pitch,spin,roll);
   const baseScale=player.rig.userData.baseScale||1;
   player.rig.scale.set(scaleXZ*baseScale,scaleY*baseScale,scaleXZ*baseScale);
   updateSteam(now,steamOn);
   applyTint(tint);
-  player.lastPose={armLx:aLx,armLz:aLz,armRx:aRx,armRz:aRz,legLx:lLx,legRx:lRx,
-    y:y,pitch:pitch,state:animState,reaction:reaction?reaction.id:null,bundle:playerBundle};
+  player.lastPose={armLx:aLx,armLz:aLz,armRx:aRx,armRz:aRz,legLx:lLx,legLz:lLz,legRx:lRx,legRz:lRz,
+    x:x,y:y,pitch:pitch,roll:roll,state:animState,reaction:reaction?reaction.id:null,bundle:playerBundle};
 }
 let jumpStart=0;
 function updatePlayer(dt){
@@ -2119,7 +2140,7 @@ function spawnThief(){
   const item=pick(onShelf);
   const npc=spawnNPC('thief',null);
   const pos=CORNER_POS[CORNERS.findIndex(c=>c.id===item.corner)];
-  npc.data={itemId:item.id, phase:'toShelf', timer:0};
+  npc.data={itemId:item.id, phase:'toShelf', timer:0, detected:false, autoCatchIn:null, autoTried:false};
   npc.target={x:pos.x+rnd(-1.2,1.2), z:pos.z+2.2};
   npc.state='thief';
   thief=npc;
@@ -2215,7 +2236,11 @@ function updateNPCs(dt){
         if(d.phase==='toShelf'&&arrived){ d.phase='stealing'; d.timer=2.2; }
         else if(d.phase==='stealing'){
           d.timer-=dt;
-          if(d.timer<=0){
+          // セキュリティは監視モニターで、逃げる前に万引きを発見する
+          if(S.staff.security>0&&!d.detected&&2.2-d.timer>=securityDetectDelay(S.staff.security))
+            detectThief(npc);
+          updateSecurityCatch(npc,dt);
+          if(d.phase==='stealing'&&d.timer<=0){
             let item=S.items.find(i=>i.id===d.itemId);
             if(!item||!item.onShelf){ // 狙った商品が売れていたら別の棚商品を狙う
               item=pick(S.items.filter(i=>i.onShelf));
@@ -2228,6 +2253,19 @@ function updateNPCs(dt){
               npcBubble(npc,'💨 逃げろ！');
             }
             d.phase='escape'; npc.state='escape'; npc.target={x:ENTRANCE.x,z:ENTRANCE.z+3};
+            if(S.staff.security>0&&!d.detected) detectThief(npc);
+          }
+        }
+        else if(d.phase==='escape'){
+          updateSecurityCatch(npc,dt);
+          if(d.phase==='escape'&&arrived){
+            const item=S.items.find(i=>i.id===d.itemId);
+            if(item&&item.stolen){
+              S.items=S.items.filter(i=>i.id!==item.id);
+              S.stats.escaped++; changeRep(-3); addVoice(2,'万引き犯が逃げていくのを見ました…'); save();
+              toast('「'+item.name+'」を持ち逃げされました…');
+            }
+            hideAlert(); thief=null; removeNPC(npc);
           }
         }
         else if(d.phase==='caught'){
@@ -2256,15 +2294,6 @@ function updateNPCs(dt){
             const pp=pol.person.group.position;
             npc.target={x:pp.x,z:pp.z+1.35};
           }
-        }
-        else if(d.phase==='escape'&&arrived){
-          const item=S.items.find(i=>i.id===d.itemId);
-          if(item&&item.stolen){
-            S.items=S.items.filter(i=>i.id!==item.id);
-            S.stats.escaped++; changeRep(-3); addVoice(2,'万引き犯が逃げていくのを見ました…'); save();
-            toast('「'+item.name+'」を持ち逃げされました…');
-          }
-          hideAlert(); thief=null; removeNPC(npc);
         }
         break; }
       case 'police': {
@@ -2466,28 +2495,71 @@ $('offerBtn').addEventListener('click',()=>{
   }
 });
 
-/* ================= 万引き犯を捕まえる ================= */
+/* ================= 万引き犯を捕まえる =================
+   セキュリティはスタッフルームのモニターで監視し、逃げる前に発見して
+   自動で捕獲を試みる。失敗したら店長が「捕まえる！」で捕まえられる。 */
+const securityLog=[]; // テスト・確認用にセキュリティの発言を記録（画面には出ない）
+function securitySay(text,dur=2.6){
+  const st=typeof staffNPCs!=='undefined'?staffNPCs.security:null;
+  if(st) personBubble(st.person,text,dur,.72);
+  securityLog.push(text);
+}
+function detectThief(npc){
+  const d=npc.data, item=S.items.find(i=>i.id===d.itemId);
+  d.detected=true;
+  d.autoCatchIn=securityReactDelay(S.staff.security);
+  // 犯人に赤いマークを付ける
+  const mark=textSprite('❗ 万引き犯',.62,'#991b1bee');
+  mark.position.y=4.35; npc.person.group.add(mark); d.mark=mark;
+  securitySay('モニターで確認しました！万引きです！');
+  showAlert('📹 セキュリティが万引きを発見しました！'+
+    (item?'「'+item.name+'」を盗もうとしています！':''));
+  toast('セキュリティが万引き犯を発見しました！');
+}
+function updateSecurityCatch(npc,dt){
+  const d=npc.data;
+  if(!d.detected||d.autoTried||d.autoCatchIn==null) return;
+  if(d.phase!=='stealing'&&d.phase!=='escape') return;
+  d.autoCatchIn-=dt;
+  if(d.autoCatchIn>0) return;
+  d.autoTried=true; d.autoCatchIn=null;
+  if(Math.random()<securityCatchP()){
+    securitySay('捕まえました！');
+    catchThief(npc,true);
+  }else{
+    securitySay('逃げられました！捕まえてください！');
+    toast('セキュリティが取り逃がしました！「捕まえる！」を押してください！');
+  }
+}
+function catchThief(npc,bySecurity){
+  const item=S.items.find(i=>i.id===npc.data.itemId);
+  let comp=0;
+  if(item&&(item.stolen||item.onShelf)){
+    item.stolen=false; item.onShelf=true;   // 商品は棚に戻る（盗む前ならそのまま）
+    // 補償金は商品代とは別の追加分で、金額はランダム
+    comp=round100((item.sellPrice||item.market)*rnd(.4,.9))+pick([0,1000,2000,3000,5000]);
+    refreshItemMeshes();
+  }
+  S.stats.caught++; changeRep(2);
+  addVoice(4,bySecurity?'セキュリティが万引き犯を捕まえていて、安心できるお店です'
+                       :'万引き犯を捕まえていて、安心できるお店です');
+  save(); updateTopbar();
+  // その場で止まって謝罪→補償金→警察官が連れて行く（updateNPCsで進行）
+  npc.state='caught'; npc.data.phase='caught';
+  npc.data.step=0; npc.data.timer=1.9; npc.data.comp=comp;
+  npc.target={...npc.person.group.position};
+  npcBubble(npc,'😱 捕まった…ごめんなさい！',2.4);
+  toast(bySecurity?'セキュリティが万引き犯を捕まえました！':'万引き犯を捕まえました！');
+  if(thief===npc) thief=null;
+  hideAlert();
+}
 $('catchBtn').addEventListener('click',()=>{
-  if(!thief||thief.data.phase!=='escape') return;
-  const item=S.items.find(i=>i.id===thief.data.itemId);
-  const successP=.85+(S.staff.clerk>0?.05*S.staff.clerk:0);
+  if(!thief) return;
+  // セキュリティ発見後（盗んでいる最中）でも、逃走中でも捕まえられる
+  if(thief.data.phase!=='escape'&&!(thief.data.phase==='stealing'&&thief.data.detected)) return;
+  const successP=.85+(S.staff.clerk>0?.05*S.staff.clerk:0); // 接客スタッフの手伝い
   if(Math.random()<Math.min(1,successP)){
-    let comp=0;
-    if(item&&item.stolen){
-      item.stolen=false; item.onShelf=true;   // 商品は棚に戻る
-      // 補償金は商品代とは別の追加分で、金額はランダム
-      comp=round100((item.sellPrice||item.market)*rnd(.4,.9))+pick([0,1000,2000,3000,5000]);
-      refreshItemMeshes();
-    }
-    S.stats.caught++; changeRep(2); addVoice(4,'万引き犯を捕まえていて、安心できるお店です'); save(); updateTopbar();
-    // その場で止まって謝罪→補償金→警察官が連れて行く（updateNPCsで進行）
-    thief.state='caught'; thief.data.phase='caught';
-    thief.data.step=0; thief.data.timer=1.9; thief.data.comp=comp;
-    thief.target={...thief.person.group.position};
-    npcBubble(thief,'😱 捕まった…ごめんなさい！',2.4);
-    toast('万引き犯を捕まえました！');
-    thief=null;
-    hideAlert();
+    catchThief(thief,false);
   }else{
     toast('取り逃がしました！もう一度押してください！');
     npcBubble(thief,'😏 甘い！');
@@ -2617,7 +2689,7 @@ function renderManage(){
     const src=staffRoomCost(), srlv=S.staffRoomLv||0;
     html+=rowHTML('🏢 スタッフルーム（経営者管理室）'+(srlv>0?' Lv'+srlv:''),
       srlv>0?'管理室があります。記録タブで店舗☆評価・客の声・監視カメラ・スタッフ情報を確認できます。強化でモニターが増えます。'
-            :'店内に管理室が生えます。店舗☆評価・売上・監視カメラ・客の声・スタッフ情報を確認できるようになります。',
+            :'店内に管理室が生えます。店舗☆評価・売上・監視カメラ・客の声・スタッフ情報を確認でき、セキュリティスタッフも雇えるようになります。',
       '<span class="price">'+yen(src)+'</span>'+
       '<button class="buyBtn" data-staffroom="1" '+(S.money<src?'disabled':'')+'>'+(srlv>0?'管理室を強化する':'スタッフルームを建てる')+'</button>');
     const sc=storeCost();
@@ -2662,16 +2734,20 @@ function renderManage(){
   else if(manageTab==='staff'){
     let html='<p class="note">スタッフは自動で仕事をします。クレーム対応だけは店長のあなたが直接やってください。</p>';
     for(const st of STAFF){
-      const lv=S.staff[st.id], cost=staffCost(st);
-      const unlocked=S.corners.length>=st.needCorners;
+      const lv=S.staff[st.id]||0, cost=staffCost(st);
+      const unlocked=st.needStaffRoom ? (S.staffRoomLv||0)>0 : S.corners.length>=st.needCorners;
       const effect=lv<=0?'':st.id==='appraiser'
           ? '<br>今のランク「'+rankName(lv)+'」：相場の約'+Math.round(Math.max(.5,.62-.02*(lv-1))*100)+'%で提示、交渉の速さ'+(lv>=3?'速い':lv===2?'普通':'ゆっくり')
           : st.id==='stocker'
           ? '<br>今のランク「'+rankName(lv)+'」：品出しの間隔 約'+Math.max(.6,2-.35*(lv-1)).toFixed(1)+'秒'
-          : '<br>今のランク「'+rankName(lv)+'」：購入率+'+(4*lv)+'%、万引き捕獲率+'+(5*lv)+'%';
+          : st.id==='clerk'
+          ? '<br>今のランク「'+rankName(lv)+'」：購入率+'+(4*lv)+'%、あなたの万引き捕獲率+'+(5*lv)+'%、セキュリティの自動捕獲率+'+(2*lv)+'%'
+          : '<br>今のランク「'+rankName(lv)+'」：モニターで発見まで約'+securityDetectDelay(lv).toFixed(1)+'秒、自動捕獲率'+Math.round(securityCatchP()*100)+'%（接客スタッフの手伝い込み）';
       html+=rowHTML(st.emoji+' '+st.name+(lv>0?'（'+rankName(lv)+' Lv'+lv+'）':''),
         st.desc+'<br>ランク：見習い→一人前→ベテラン（レベルで上がります）'+effect+
-        (unlocked?'':'<br>コーナーが'+st.needCorners+'つになると雇えます（今は'+S.corners.length+'つ）'),
+        (unlocked?'':st.needStaffRoom
+          ? '<br>スタッフルームを建てると雇えます（監視モニターが必要です）。拡張タブで建ててください'
+          : '<br>コーナーが'+st.needCorners+'つになると雇えます（今は'+S.corners.length+'つ）'),
         unlocked
           ? '<span class="price">'+yen(cost)+'</span><button class="buyBtn" data-staff="'+st.id+'" '+(S.money<cost?'disabled':'')+'>'+(lv>0?'レベルアップ':'雇う')+'</button>'
           : '<span class="lockTag">まだ雇えません</span>');
@@ -2708,12 +2784,15 @@ function renderManage(){
       const alertOn=$('alert').style.display==='flex';
       html+='<div class="secTtl">📹 監視カメラ</div>'+
         rowHTML('監視カメラ 3台が稼働中です',
-          alertOn?'⚠️ 万引き犯を発見しています！捕まえてください。'
-                :'店内は平常です。捕まえた万引き犯 '+st.caught+'回／逃げられた '+(st.escaped||0)+'回','');
+          (alertOn?'⚠️ 万引き犯を発見しています！捕まえてください。'
+                :'店内は平常です。捕まえた万引き犯 '+st.caught+'回／逃げられた '+(st.escaped||0)+'回')+
+          ((S.staff.security||0)>0
+            ? '<br>セキュリティ（'+rankName(S.staff.security)+'）がモニターで監視しています。自動捕獲率'+Math.round(securityCatchP()*100)+'%です。'
+            : '<br>セキュリティを雇うと、モニターで万引きを監視して自動で捕まえてくれます。'),'') ;
       html+='<div class="secTtl">👨‍💼 スタッフ情報</div>'+
         STAFF.map(stf=>rowHTML(stf.emoji+' '+stf.name,
           S.staff[stf.id]>0?'ランク「'+rankName(S.staff[stf.id])+'」Lv'+S.staff[stf.id]+'で働いています。'
-                           :'まだ雇っていません（コーナー'+stf.needCorners+'つで解禁）。','')).join('');
+                           :'まだ雇っていません（'+(stf.needStaffRoom?'スタッフルーム建設で解禁':'コーナー'+stf.needCorners+'つで解禁')+'）。','')).join('');
       html+='<div class="secTtl">💬 客の声</div>';
       const voices=S.voices||[];
       html+=voices.length
@@ -2740,13 +2819,26 @@ function refreshStaffNPCs(){
   for(const id in staffNPCs){ scene.remove(staffNPCs[id].person.group); }
   staffNPCs={};
   const spots={appraiser:{x:COUNTER.x,z:COUNTER.z-1.6},
-               stocker:{x:-3.5,z:-4.8}, clerk:{x:REGISTER.x,z:REGISTER.z-1.35}};
-  const shirts={appraiser:0x0ea5e9, stocker:0xf59e0b, clerk:0xec4899};
+               stocker:{x:-3.5,z:-4.8}, clerk:{x:REGISTER.x,z:REGISTER.z-1.35},
+               // セキュリティはスタッフルームの監視モニターの前に座って監視する
+               security:{x:STAFF_ROOM.x+1.2,z:STAFF_ROOM.z-.35}};
+  const shirts={appraiser:0x0ea5e9, stocker:0xf59e0b, clerk:0xec4899, security:0x111827};
   for(const st of STAFF){
-    if(S.staff[st.id]>0){
-      const person=makePerson(null,{skin:0xf1c27d,shirt:shirts[st.id],pants:0x1e3a5f});
+    if((S.staff[st.id]||0)>0){
+      const person=makePerson(null,{skin:0xf1c27d,shirt:shirts[st.id],
+        pants:st.id==='security'?0x1f2937:0x1e3a5f});
       person.group.position.set(spots[st.id].x,0,spots[st.id].z);
-      person.group.rotation.y=Math.PI;
+      // セキュリティはモニター（北向き）、他はお客様の方（南向き）を向く
+      person.group.rotation.y=st.id==='security'?0:Math.PI;
+      if(st.id==='security'){
+        // 制服: 黒い帽子＋金の徽章＋黄色い胸のラインで他スタッフ・警察と区別する
+        box(person.group,.92,.26,.92,0x111827,0,3.1,0);
+        box(person.group,.8,.08,.5,0x030712,0,2.98,-.6);
+        ball(person.group,.1,0xfacc15,0,3.1,-.48,{noShadow:true});
+        box(person.group,1.17,.2,.64,0xfacc15,0,1.78,0,{noShadow:true});
+        box(person.group,.34,.44,.06,0xffffff,.32,1.42,-.34,{noShadow:true}); // 名札
+        person.group.position.y=-.38; // 椅子に座っている高さ
+      }
       const t=textSprite(st.name+'（'+rankName(S.staff[st.id])+'）',.58);
       t.position.y=3.8; person.group.add(t);
       scene.add(person.group);
@@ -2941,7 +3033,20 @@ function loop(now){
     updateNPCs(dt);
     spawnTimers(dt);
     staffWork(dt);
-    for(const id in staffNPCs) animateWalk(staffNPCs[id].person,false,dt);
+    for(const id in staffNPCs){
+      const person=staffNPCs[id].person;
+      if(person._bubbleT>0){ person._bubbleT-=dt;
+        if(person._bubbleT<=0&&person._bubble){
+          person.group.remove(person._bubble); person._bubble=null; } }
+      if(id==='security'){
+        // 座ってモニターを監視（腕を前に出して、たまに首を振る）
+        person.group.position.y=-.38;
+        person.legL.rotation.x=-1.25; person.legR.rotation.x=-1.25;
+        person.armL.rotation.x=-.85+Math.sin(now/420)*.07;
+        person.armR.rotation.x=-.85+Math.cos(now/380)*.07;
+        person.group.rotation.y=Math.sin(now/2600)*.35;
+      }else animateWalk(person,false,dt);
+    }
   }
   for(const f of [...floaters]){
     f.life-=dt; f.spr.position.y+=dt*1.2;
@@ -2963,6 +3068,9 @@ window.RST={
   spawnSeller, spawnBuyer, spawnThief, spawnClaimer, spawnPolice,
   openNegotiation, renderManage, buildStore, refreshItemMeshes,
   get staffTalk(){return staffTalk;}, get staffTalkLog(){return staffTalkLog;},
+  get thief(){return thief;}, get securityLog(){return securityLog;},
+  get securityCatchP(){return S?securityCatchP():0;},
+  get staffNPCs(){return staffNPCs;},
   get counterCount(){return S?counterCount():1;}, get counterCost(){return S?counterCost():0;},
   get storeRating(){return S?storeRating():null;}, get staffRoomCost(){return S?staffRoomCost():0;},
   rankName, addVoice,
