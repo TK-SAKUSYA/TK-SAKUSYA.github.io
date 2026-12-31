@@ -459,11 +459,25 @@ function animatePerson(p,state,dt,now){
     lerp(p.legR.rotation,'x',state==='swim'?-Math.sin(t*7)*.7:-.35,.2);
     lerp(p.armL.rotation,'z',-bp.jumpArm,.18);lerp(p.armR.rotation,'z',bp.jumpArm,.18);
     lerp(p.armL.rotation,'x',bp.armBase,.2);lerp(p.armR.rotation,'x',bp.armBase,.2);
+    lerp(p.legL.rotation,'z',0,.25);lerp(p.legR.rotation,'z',0,.25); /* ギア5待機の開脚を残さない */
     inner.position.y=0;inner.rotation.x=bp.lean*.6;inner.rotation.z=0;
   }else if(state==='land'){
     lerp(p.legL.rotation,'x',-.5,.4);lerp(p.legR.rotation,'x',-.5,.4);
+    lerp(p.legL.rotation,'z',0,.4);lerp(p.legR.rotation,'z',0,.4);
     lerp(p.armL.rotation,'z',-.9,.4);lerp(p.armR.rotation,'z',.9,.4);
+    lerp(p.armL.rotation,'x',bp.armBase,.4);lerp(p.armR.rotation,'x',bp.armBase,.4);
     inner.position.y=-.24;inner.rotation.x=.32;inner.rotation.z=0;
+  }else if(bp.nika){ /* ギア5待機：後ろに倒れて浮いたまま大笑い。両脚を高く蹴り上げ足裏を前に向け交互にバタバタ、片手は鼻/顔、もう片手はお腹（参考ポーズ）。
+       正面は-Zなので脚・腕のx回転はプロフィールと符号が逆。頭は胴体と一体（髪・顔も胴体直付け）で単独では傾けられないため、体全体の左右揺れで代用 */
+    const t2=now/1000,laugh=Math.sin(t2*5.2),kick=Math.sin(t2*10.5);
+    lerp(p.legL.rotation,'x',2.05+kick*.36,.55);lerp(p.legR.rotation,'x',2.05-kick*.36,.55);
+    lerp(p.legL.rotation,'z',-.52+Math.sin(t2*10.5+1.2)*.06,.4);
+    lerp(p.legR.rotation,'z',.52-Math.sin(t2*10.5+1.2)*.06,.4);
+    lerp(p.armL.rotation,'z',2.08+laugh*.07,.4);lerp(p.armL.rotation,'x',-.52-Math.sin(t2*10.4)*.06,.4);
+    lerp(p.armR.rotation,'z',-1.02-laugh*.06,.4);lerp(p.armR.rotation,'x',.72-Math.sin(t2*10.4+1)*.05,.4);
+    inner.position.y=.38+Math.abs(Math.sin(t2*5.2))*.15; /* 浮いたまま上下に弾む */
+    inner.rotation.x=.5-Math.sin(t2*10.4)*.05; /* 体全体を後傾（正面-Zなので正） */
+    inner.rotation.z=laugh*.17; /* 左右に揺れる */
   }else{ /* idle（待機） */
     const t=now/1000*bp.idleSpeed;
     const br=Math.sin(t)*bp.idleAmp;
@@ -472,7 +486,7 @@ function animatePerson(p,state,dt,now){
     lerp(p.armR.rotation,'z',bp.armSpread+Math.abs(br)*.5,.15);
     lerp(p.legL.rotation,'x',0,.2);lerp(p.legR.rotation,'x',0,.2);
     p.legL.rotation.z=0;p.legR.rotation.z=0;
-    inner.position.y=bp.nika?Math.abs(Math.sin(t*2.2))*.3:Math.abs(br)*.35;
+    inner.position.y=Math.abs(br)*.35;
     inner.rotation.x=bp.lean*.35;inner.rotation.z=Math.sin(t*.7)*bp.sway;
   }
 }
