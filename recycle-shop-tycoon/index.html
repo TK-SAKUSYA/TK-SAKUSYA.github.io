@@ -45,7 +45,7 @@ button:disabled{opacity:.4;cursor:default;transform:none}
 #emoteGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .emoteBtn{background:#f3f4f6;color:#1f2937;border-radius:14px;padding:12px 8px;font-size:15px;font-weight:800;text-align:left;white-space:nowrap}
 @media(pointer:coarse){#joy{display:block}#hint{display:none}}
-@media(max-width:560px){.bigBtn{width:152px;height:56px;font-size:17px}#moneyChip{font-size:18px}.negItem .em{font-size:42px}.catalog{padding:10px 12px;margin:10px 0 0}.speech{margin:10px 0;padding:11px 13px}}
+@media(max-width:560px){#interactPrompt{bottom:196px;font-size:14px}.bigBtn{width:152px;height:56px;font-size:17px}#moneyChip{font-size:18px}.negItem .em{font-size:42px}.catalog{padding:10px 12px;margin:10px 0 0}.speech{margin:10px 0;padding:11px 13px}}
 
 /* ===== パネル共通：白地・枠線なし・余白広め ===== */
 .overlay{position:fixed;inset:0;z-index:50;background:#052e16b8;display:none;align-items:center;justify-content:center;padding:12px}
@@ -973,8 +973,8 @@ const COUNTER = {x:8.5, z:5.5};          // 最初の査定カウンター
 /* ゴミ箱の配置。入口・レジ・コーナーの通路に置き、店が広がると増える */
 function trashBins(){
   const bins=[{x:3.4,z:11.1},{x:-8.9,z:11.1},{x:-10.5,z:-5.4},{x:10.5,z:-5.4}];
-  if(S&&S.corners.length>=4) bins.push({x:0,z:-5.4});
-  if(S&&S.corners.length>=7) bins.push({x:-15.2,z:2.8});
+  if(S&&S.corners.length>=3) bins.push({x:0,z:-5.4});
+  if(S&&S.corners.length>=6) bins.push({x:-15.2,z:2.8});
   if(S&&S.storeLv>=2) bins.push({x:14.8,z:-5.4});
   return bins;
 }
