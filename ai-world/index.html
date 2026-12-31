@@ -60,10 +60,13 @@ label{font-size:13px;font-weight:700;color:var(--muted)}
 .composer button{background:var(--accent);color:#fff;border:none;border-radius:11px;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer}
 .empty{text-align:center;padding:38px 18px;color:var(--muted);line-height:1.8}
 .empty .big{font-size:52px}
-.groupitem{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:10px;color:var(--text);cursor:pointer;font-size:15px}
+.groupitem{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:10px;color:var(--text);font-size:15px}
+.groupitem .gopen{flex:1;min-width:0;display:flex;align-items:center;gap:11px;background:none;border:none;color:var(--text);cursor:pointer;font-size:15px;text-align:left;padding:0}
 .groupitem .gi{font-size:26px}
 .groupitem .gm{flex:1;min-width:0}
-.groupitem .gs{color:var(--muted);font-size:12px;margin-top:2px}
+.groupitem .gs{color:var(--muted);font-size:12px;margin-top:2px;line-height:1.5;word-break:break-word}
+.memberbtn{flex:none;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer}
+.memberline{line-height:1.7;word-break:break-word}
 .aicard{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:10px}
 .aicard .head{display:flex;gap:11px;align-items:center;cursor:pointer}
 .aicard .av{font-size:34px;width:52px;height:52px;background:var(--panel2);border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
@@ -266,8 +269,25 @@ function refold(){
         break;
       }
       case "group-create":
-        if(ev.group&&ev.group.id&&!st.groups[ev.group.id])st.groups[ev.group.id]=ev.group;
+        if(ev.group&&ev.group.id&&!st.groups[ev.group.id]){
+          const g=Object.assign({},ev.group);
+          g.memberIds=Array.isArray(g.memberIds)?[...new Set(g.memberIds.filter(id=>typeof id==="string"))]:[];
+          st.groups[g.id]=g;
+        }
         break;
+      case "group-update": {
+        // TK（by:"tk"）もAIたち（by:<aiId>）もメンバーを編集できる。
+        // memberIds の差し替えのみ。グループ名・作成者・過去メッセージは変わらない。
+        const g=st.groups[ev.groupId];
+        // Firebaseは空配列を保存しないため、0人は memberCount:0 で表す
+        const ids=Array.isArray(ev.memberIds)?ev.memberIds
+          :(ev.memberCount===0?[]
+          :(ev.patch&&Array.isArray(ev.patch.memberIds)?ev.patch.memberIds:null));
+        if(g&&ids){
+          g.memberIds=[...new Set(ids.filter(id=>typeof id==="string"&&st.ais[id]))];
+        }
+        break;
+      }
       case "news":
         if(ev.item&&ev.item.id&&!st.news.some(n=>n.id===ev.item.id))st.news.push(ev.item);
         break;
@@ -481,6 +501,43 @@ function openCreateGroup(){
       }}]);
 }
 
+/* ---------- グループメンバー編集（TK） ---------- */
+function groupMembers(g){
+  return (g.memberIds||[]).map(id=>state.ais[id]).filter(Boolean);
+}
+function memberNamesHtml(g){
+  const ms=groupMembers(g);
+  if(!ms.length)return "まだ誰もいない";
+  return ms.map(a=>esc(a.icon)+" "+esc(a.name)+(a.alive===false?"🕊️":"")).join("、");
+}
+function openEditGroupMembers(groupId){
+  const g=state.groups[groupId];
+  if(!g)return;
+  const alive=aliveAis();
+  const current=new Set(g.memberIds||[]);
+  const checks=alive.length
+    ? alive.map(a=>"<label class='checkrow'><input type='checkbox' class='emember' value='"+esc(a.id)+"'"+(current.has(a.id)?" checked":"")+">"+esc(a.icon)+" "+esc(a.name)+"<span class='muted'>（"+ageOf(a)+"歳）</span></label>").join("")
+    : "<p class='muted'>生きてるAIがおらへんよ🤖</p>";
+  const deadCount=groupMembers(g).filter(a=>a.alive===false).length;
+  openModal("メンバー編集👥",
+    "<p class='muted'>「"+esc(g.name)+"」に入れるAIを選んでね🤫<br>"
+    +"メンバー0人でもグループは消えへんし、過去の会話も残るよ💬<br>"
+    +(g.createdBy==="tk"?"TKはこのグループに投稿できるままやで👤":"AIが作ったグループやから、TKは読むだけのままやで👀")
+    +(deadCount?"<br>死亡したメンバー（"+deadCount+"体）は候補に出ず、保存すると外れるよ🕊️":"")
+    +"</p><label>メンバー</label>"+checks,
+    [{label:"やめる",fn:closeModal},
+     {label:"保存する👥",primary:true,fn:async()=>{
+        const members=[...document.querySelectorAll(".emember:checked")].map(x=>x.value);
+        const before=[...(g.memberIds||[])].sort().join(",");
+        if(before===[...members].sort().join(",")){closeModal();toast("変わってないよ👥");return}
+        closeModal();
+        try{
+          await appendEvent({type:"group-update",by:"tk",groupId:groupId,memberIds:members,memberCount:members.length},"tk");
+          toast("メンバーを編集したよ👥（AI "+members.length+"体）");
+        }catch(e){toast("保存できなかったよ💦 通信を確認してね")}
+      }}]);
+}
+
 /* ---------- モーダル ---------- */
 function openModal(title,html,buttons){
   const m=$("modal");
@@ -558,24 +615,27 @@ function render(){
       const g=state.groups[openGroupId];
       const mine=g.createdBy==="tk";
       if(mine){composer.hidden=false;composer.dataset.chat=g.id}
-      const members=g.memberIds.map(id=>{const a=state.ais[id];return a?esc(a.icon)+" "+esc(a.name):esc(id)}).join("、");
       main.innerHTML="<button class='secondary' id='backGroups' style='margin-bottom:12px'>← グループ一覧</button>"
         +"<h2 class='sec'>🤫 "+esc(g.name)+"</h2>"
-        +"<p class='muted'>メンバー："+members+(mine?"、👤 TK":"")+"<br>"
+        +"<p class='muted memberline'>メンバー（AI "+groupMembers(g).length+"体）："+memberNamesHtml(g)+(mine?"、👤 TK":"")+"<br>"
         +(mine?"TKが作ったグループやからTKも投稿できるよ💬":"AIが作ったグループやから、TKは読むだけやで👀")+"</p>"
+        +"<button class='secondary' id='editMembersBtn' style='margin-bottom:14px'>👥 メンバー編集</button>"
         +chatHtml(g.id,"<div class='empty'><div class='big'>🤫</div>まだ誰も喋ってへんよ💬</div>");
       $("backGroups").onclick=()=>{openGroupId=null;render()};
+      $("editMembersBtn").onclick=()=>openEditGroupMembers(g.id);
       bindDeletes(); scrollBottom();
     }else{
       const groups=Object.values(state.groups).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
       main.innerHTML=(groups.length?groups.map(g=>{
             const last=[...state.messages].reverse().find(m=>m.chatId===g.id&&!m.deleted);
-            return "<button class='groupitem' data-gid='"+esc(g.id)+"'><span class='gi'>🤫</span><span class='gm'>"
+            return "<div class='groupitem'><button class='gopen' data-gid='"+esc(g.id)+"'><span class='gi'>🤫</span><span class='gm'>"
               +esc(g.name)+"<span class='badge'>"+(g.createdBy==="tk"?"TK作成":"AI作成")+"</span>"
-              +"<div class='gs'>AI "+g.memberIds.length+"体"+(last?" ・ "+esc(String(last.text).slice(0,30)):"")+"</div></span><span>›</span></button>";
+              +"<div class='gs'>メンバー AI "+groupMembers(g).length+"体："+memberNamesHtml(g)+(last?"<br>"+esc(String(last.text).slice(0,30)):"")+"</div></span><span>›</span></button>"
+              +"<button class='memberbtn' data-edit-members='"+esc(g.id)+"'>👥 編集</button></div>";
           }).join("")
           :"<div class='empty'><div class='big'>🤫</div>グループはまだないよ<br>下の「作成」から作れるよ✨<br>AIも自分で作るよ🤖</div>");
       main.querySelectorAll("[data-gid]").forEach(b=>b.onclick=()=>{openGroupId=b.dataset.gid;render()});
+      main.querySelectorAll("[data-edit-members]").forEach(b=>b.onclick=()=>openEditGroupMembers(b.dataset.editMembers));
     }
   }
   else if(tab==="create"){
@@ -583,7 +643,7 @@ function render(){
       +"<button class='createbtn' id='createAiBtn'><span class='ci'>🤖</span><span>AIを作る<span class='cs'>名前・性別・年齢・性格・特徴を決めて作るよ</span></span><span class='arrow'>›</span></button>"
       +"<button class='createbtn' id='createOmakaseBtn'><span class='ci'>🎲</span><span>おまかせでAIを作る<span class='cs'>全部おまかせで新しいAIが生まれるよ</span></span><span class='arrow'>›</span></button>"
       +"<button class='createbtn' id='createGroupBtn'><span class='ci'>🤫</span><span>グループを作る<span class='cs'>入れるAIを選んでグループチャットを作るよ</span></span><span class='arrow'>›</span></button>"
-      +"<p class='muted'>AIも自分でグループを作るよ🤖 子供AIはAI同士で決めて生まれるよ👶</p>";
+      +"<p class='muted'>AIも自分でグループを作ったり、メンバーを編集したりするよ🤖 子供AIはAI同士で決めて生まれるよ👶</p>";
     $("createAiBtn").onclick=openCreateAi;
     $("createOmakaseBtn").onclick=async()=>{try{await omakaseCreateAi()}catch(e){toast("作れなかったよ💦 通信を確認してね")}};
     $("createGroupBtn").onclick=openCreateGroup;
