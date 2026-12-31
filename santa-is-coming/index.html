@@ -12,7 +12,7 @@
 #hud:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 38%,#090006bb 100%),repeating-linear-gradient(0deg,#0000 0 3px,#0002 4px);z-index:0}
 #hud:after{content:' ';position:absolute;inset:8px;border:1px solid #8f172b44;pointer-events:none;box-shadow:inset 0 0 40px #65000c22}
 #captureFlash{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#ff243855 0%,#390008e8 75%,#000 100%);transition:opacity .12s}
-#captureFlash.active{opacity:1;animation:captureShock .85s ease-out}
+#captureFlash.active{opacity:0;animation:captureShock .85s ease-out}
 #storyCut{position:fixed;inset:0;z-index:8;display:none;place-items:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#1c2734 0%,#070910 60%,#000 100%);color:#f2f4f7}
 #storyCut.show{display:grid;animation:cutIn .7s ease-out}
 #storyCut .cutInner{max-width:760px;text-shadow:0 3px 22px #000}
@@ -75,13 +75,25 @@ h1{font-size:36px}
 #message{width:92vw;font-size:19px;line-height:1.5}
 #threat{font-size:10px;padding:7px 9px}
 }
+
+.avatarChip{display:none;align-items:center;gap:7px;background:linear-gradient(135deg,#170b12ee,#05070de8);border:1px solid #9d293d88;border-right:3px solid #8e182c;padding:4px 9px 4px 5px;color:#fff;font-weight:800;pointer-events:none;box-shadow:0 6px 24px #0009}
+.avatarChip canvas{width:33px;height:44px;image-rendering:pixelated}
+.avatarChip .avatarName{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;text-shadow:0 2px 8px #000}
+#hudAvatar{position:absolute;top:112px;right:20px;z-index:2}
+#titleAvatar{justify-content:center;width:fit-content;margin:-4px auto 16px}
+#titleAvatar canvas{width:39px;height:52px}
+#captureAvatar{justify-content:center;width:fit-content;margin:20px auto 0}
+.endAvatar{justify-content:center;width:fit-content;margin:0 auto 18px}
+.endAvatar canvas{width:39px;height:52px}
+@media(max-width:640px){#hudAvatar{top:90px;right:10px;padding:3px 7px 3px 4px}#hudAvatar canvas{width:27px;height:36px}#hudAvatar .avatarName{font-size:12px;max-width:92px}}
+@media(max-height:540px){#titleAvatar{margin-bottom:10px}#titleAvatar canvas{width:30px;height:40px}}
 </style>
 </head>
 <body>
-<div id="captureFlash"></div><div id="captureScene"><div><div class="captureTitle">CAUGHT BY SANTA</div><div class="captureSub">鈴の音が耳元で鳴り響く……<br>意識が遠のいていく。</div></div></div><div id="storyCut"><div class="cutInner"><div class="cutTag">CHRISTMAS EVE • 23:47</div><div class="cutLine" id="cutLine"></div><div class="cutSub">SANTA IS COMING<br><span style="letter-spacing:1px">タップ / クリック / Eキーでスキップ</span></div></div></div><div id="overlay"><div id="menu">
+<div id="captureFlash"></div><div id="captureScene"><div><div class="captureTitle">CAUGHT BY SANTA</div><div class="captureSub">鈴の音が耳元で鳴り響く……<br>意識が遠のいていく。</div><div class="avatarChip" id="captureAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div></div></div><div id="storyCut"><div class="cutInner"><div class="cutTag">CHRISTMAS EVE • 23:47</div><div class="cutLine" id="cutLine"></div><div class="cutSub">SANTA IS COMING<br><span style="letter-spacing:1px">タップ / クリック / Eキーでスキップ</span></div></div></div><div id="overlay"><div id="menu">
 <h1>SANTA <span>IS</span><br>COMING</h1><div class="sub">CHRISTMAS NIGHT • CANADA</div>
 <p class="desc" id="intro">CHRISTMAS NIGHT • 23:47<br>街に散らばる必須アイテムを20個集めて、北のビーコンから脱出しろ。<br>サンタに捕まるな。</p>
-<div class="modes"><button class="mode active" id="normal">NORMAL</button><button class="mode" id="nightmare">NIGHTMARE</button></div>
+<div class="avatarChip" id="titleAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div><div class="modes"><button class="mode active" id="normal">NORMAL</button><button class="mode" id="nightmare">NIGHTMARE</button></div>
 <button id="start">恐怖の夜を始める</button>
 <div class="foot">WASD 移動 / マウス 視点 / Shift 走る / Space ジャンプ / E 調べる<br>スマホ・タブレットは左スティックで移動、右側をスワイプして視点操作、Eボタンで調べる</div>
 </div></div>
@@ -94,6 +106,7 @@ h1{font-size:36px}
 <div id="message"></div><div id="cross"></div><div id="hint">WASD：移動　｜　Shift：走る　｜　E：調べる</div>
 <div id="bottom"><div class="panel small">WIND: NORTH<br>SNOW: HEAVY</div></div>
 <div id="threat">SANTA STATUS<br><b id="threatText">ROAMING</b></div>
+<div class="avatarChip" id="hudAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div>
 </div>
 <div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="runBtn">RUN</button><button id="jumpBtn">JUMP</button><button id="action">E</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
@@ -111,8 +124,8 @@ function makeHouse(x,z,color){let g=new THREE.Group();g.position.set(x,0,z);let 
 THREE.MeshStandardMaterial({color:'#ffdca0',emissive:'#ffb94f',emissiveIntensity:.85}));win.position.set(face*2.56,2,wz);g.add(win)}let porch=new THREE.Mesh(new THREE.BoxGeometry(.7,.12,1.4),mat('#39434d'));porch.position.set(face*2.85,2.05,0);g.add(porch);scene.add(g);houses.push(g)}
 function build(){
 scene=new THREE.Scene();scene.background=new THREE.Color('#101a29');scene.fog=new THREE.FogExp2('#182333',.019);
-camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);camera.rotation.order='YXZ';
-renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);camera.rotation.order='YXZ';scene.add(camera);
+renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);refreshAvatar();
 scene.add(new THREE.HemisphereLight('#8ba3c2','#232d3a',.85));let moon=new THREE.DirectionalLight('#aebfdd',.62);moon.position.set(-20,35,15);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
 let ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat('#65717d'));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // Curving neighborhood road: short angled asphalt segments create bends instead of one long straight strip.
@@ -155,10 +168,10 @@ function resolveActorHouseCollision(actor,radius=.65){for(let h of houses){let d
 function reset(){health=100;stamina=100;got=0;alert=0;gameTime=0;lastHit=0;invuln=0;noise=0;ending=false;foundReindeer=false;trapClock=rand(7,12);trapCooldown=0;itemBuffs={};traps.forEach(t=>scene.remove(t));traps=[];if(flashLight){camera.remove(flashLight);flashLight=null}parts.forEach(p=>{p.userData.taken=false;p.visible=true});player.pos.set(0,1.65,57);camera.position.copy(player.pos);santa.position.set(0,0,32);if(reindeer)reindeer.position.set(15,0,-25);yaw=0;pitch=0;updateHud()}
 function updateHud(){$('health').style.width=health+'%';$('stamina').style.width=stamina+'%';$('parts').textContent=got+' / 20';$('threatText').textContent=alert>70?'HUNTING':alert>25?'SEARCHING':'ROAMING';$('threatText').style.color=alert>70?'#ff6262':'#f1d28a';$('objective').innerHTML=got<20?'目的：必須アイテムを20個集める<br>身近な物を街中で探そう':'目的：20個のアイテムを集めた！<br>北側のビーコンへ向かえ';if(itemBuffs.map)$('objective').innerHTML+='<br>地図：ビーコンは北側';if(itemBuffs.watch)$('objective').innerHTML+='<br>次の罠まで：約'+Math.max(0,Math.ceil(trapClock))+'秒';}
 function nearest(){near=null;let best=itemBuffs.bag?4.2:2.6;for(let p of parts)if(!p.userData.taken){let d=player.pos.distanceTo(p.position.clone().add(new THREE.Vector3(0,1,0)));if(d<best){best=d;near=p}}let db=player.pos.distanceTo(beacon.position);if(db<3.5&&db<best){best=db;near=beacon}for(let h of hides){let d=player.pos.distanceTo(h.position);if(d<best){best=d;near=h}}}
-function interact(){if(!running)return;nearest();if(!near){say('近くに調べられるものはない');return}if(near.userData.kind==='part'){near.userData.taken=true;near.visible=false;got++;noise=12;applyItemEffect(near.userData.itemName);updateHud()}else if(near===beacon){if(got<20){say('まだ必要な物が足りない… ('+got+'/20)')}else finish(foundReindeer?'救難信号エンド':'雪の街から脱出',foundReindeer?'トナカイの警報をかわし、救難信号を送った。':'ビーコンが点灯した。遠くから救助のライトが近づいてくる。')}else{say('身を隠す…');player.hidden=itemBuffs.screw?7:4;alert=Math.max(0,alert-25)}}
+function interact(){if(!running)return;avatarReach=1;nearest();if(!near){say('近くに調べられるものはない');return}if(near.userData.kind==='part'){near.userData.taken=true;near.visible=false;got++;noise=12;applyItemEffect(near.userData.itemName);updateHud()}else if(near===beacon){if(got<20){say('まだ必要な物が足りない… ('+got+'/20)')}else finish(foundReindeer?'救難信号エンド':'雪の街から脱出',foundReindeer?'トナカイの警報をかわし、救難信号を送った。':'ビーコンが点灯した。遠くから救助のライトが近づいてくる。')}else{say('身を隠す…');player.hidden=itemBuffs.screw?7:4;alert=Math.max(0,alert-25)}}
 function applyItemEffect(name){let msg='';switch(name){case '懐中電灯':if(!flashLight){flashLight=new THREE.PointLight('#fff0c2',2.1,22);flashLight.position.set(0,0,0);camera.add(flashLight)}msg='懐中電灯：暗闇を照らせる！';break;case '家の鍵':alert=Math.max(0,alert-18);msg='家の鍵：近くの古い物置の鍵が開いたようだ。';break;case '乾電池':if(flashLight)flashLight.intensity=3.2;else itemBuffs.battery=true;msg='乾電池：ライトの電力を強化！';break;case '携帯電話':noise=0;alert=Math.max(0,alert-14);msg='携帯電話：一瞬だけ救難電波を探した。';break;case '救急箱':health=Math.min(100,health+30);msg='救急箱：体力を回復！';break;case '工具箱':stamina=Math.min(100,stamina+45);msg='工具箱：走る力を回復！';break;case '地図':itemBuffs.map=true;msg='地図：ビーコンの位置を確認した！';break;case 'マッチ箱':alert=Math.max(0,alert-10);msg='マッチ箱：小さな明かりで気持ちを落ち着かせた。';break;case '毛布':player.hidden=6;msg='毛布：身を包んで足音を抑えた。';break;case 'ラジオ':noise=0;alert=Math.max(0,alert-22);msg='ラジオ：雑音にサンタの注意がそれた！';break;case '水筒':stamina=Math.min(100,stamina+28);msg='水筒：スタミナ回復！';break;case '食料缶':health=Math.min(100,health+8);stamina=Math.min(100,stamina+18);msg='食料缶：体力とスタミナを少し回復！';break;case 'ロープ':itemBuffs.rope=18;msg='ロープ：しばらく移動速度アップ！';break;case 'ドライバー':itemBuffs.screw=true;msg='ドライバー：隠れ場所の補強に使えそうだ。';break;case 'ハンマー':noise=42;alert=Math.max(0,alert-8);msg='ハンマー：遠くで大きな音が響いた！';break;case 'カセットテープ':itemBuffs.tape=true;msg='カセットテープ：録音に脱出ルートの手がかりがある。';break;case '時計':itemBuffs.watch=true;msg='時計：サンタの次の巡回タイミングを把握した。';break;case '手袋':itemBuffs.gloves=35;msg='手袋：トラップの影響をしばらく防げる！';break;case '小さなバッグ':itemBuffs.bag=true;msg='小さなバッグ：遠くのアイテムにも手が届きやすい！';break;case '非常用バッテリー':if(flashLight)flashLight.intensity=4;itemBuffs.power=true;msg='非常用バッテリー：ライトを最大出力に！';break;}say(msg,3000)}
 function makeTrap(x,z){let g=new THREE.Group(),dark=mat('#17191d'),metal=mat('#78818a',.45),red=mat('#5a080d');let base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.62,.1,12),dark);base.position.y=.08;g.add(base);for(let side of [-1,1]){let jaw=new THREE.Mesh(new THREE.TorusGeometry(.36,.07,6,12,Math.PI),metal);jaw.rotation.x=Math.PI/2;jaw.rotation.z=side*.12;jaw.position.set(side*.22,.19,0);g.add(jaw);for(let i=0;i<3;i++){let tooth=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,5),metal);tooth.position.set(side*.22+(i-1)*.16,.29,.28);g.add(tooth)}}let stainDot=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),red);stainDot.scale.set(1,.18,1);stainDot.position.y=.15;g.add(stainDot);g.position.set(x,.02,z);g.userData={life:34,used:false};scene.add(g);traps.push(g)}
-function finish(title,body){ending=true;running=false;document.exitPointerLock?.();$('overlay').style.display='grid';$('menu').innerHTML='<h1 style="font-size:54px">'+title+'</h1><div class="sub">ENDING UNLOCKED</div><p class="desc">'+body+'</p><p class="desc">必須アイテム '+got+'/20　｜　'+(nightmare?'NIGHTMARE':'NORMAL')+'</p><button id="again">もう一度プレイ</button><div class="foot">SANTA IS COMING</div>';$('again').onclick=()=>location.reload()}
+function finish(title,body){ending=true;running=false;document.exitPointerLock?.();$('overlay').style.display='grid';$('menu').innerHTML='<h1 style="font-size:54px">'+title+'</h1><div class="sub">ENDING UNLOCKED</div><p class="desc">'+body+'</p><p class="desc">必須アイテム '+got+'/20　｜　'+(nightmare?'NIGHTMARE':'NORMAL')+'</p><div class="avatarChip endAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div><button id="again">もう一度プレイ</button><div class="foot">SANTA IS COMING</div>';applyAvatarChips();$('again').onclick=()=>location.reload()}
 function hit(){if(invuln>0||player.hidden>0||captureActive)return;health=Math.max(0,health-28);lastHit=gameTime;invuln=2.5;knifeSwing=.65;alert=100;let flash=$('captureFlash');flash.classList.remove('active');void flash.offsetWidth;flash.classList.add('active');if(santa&&santa.userData.knife){santa.userData.knife.rotation.x=-1.35;santa.userData.knife.rotation.z=.85}if(health<=0){finish('GAME OVER','画面が赤く揺れ、鈴の音が途切れた。サンタの影がゆっくり近づいてくる……');return}captureActive=true;captureTimer=1.65;if(santa)santa.visible=false;$('captureScene').classList.add('show');$('hint').textContent='捕まった……';}
 function losClear(x1,z1,x2,z2){for(let h of houses){let hx=h.position.x,hz=h.position.z;let dx=x2-x1,dz=z2-z1;let tmin=0,tmax=1;let ok=true;
 for(let[origin,dir,lo,hi]of[[x1,dx,hx-2.5,hx+2.5],[z1,dz,hz-2.2,hz+2.2]]){if(Math.abs(dir)<1e-6){if(origin<lo||origin>hi){ok=false;break}}else{let ta=(lo-origin)/dir,tb=(hi-origin)/dir;if(ta>tb)[ta,tb]=[tb,ta];tmin=Math.max(tmin,ta);tmax=Math.min(tmax,tb);if(tmin>tmax){ok=false;break}}}
@@ -176,7 +189,7 @@ let px=player.pos.x,pz=player.pos.z;for(let h of houses){let hx=h.position.x,hz=
 for(let c of colliders){let dx=player.pos.x-c.x,dz=player.pos.z-c.z,d=Math.hypot(dx,dz),min=c.r+.45;if(d<min&&d>.001){player.pos.x=c.x+dx/d*min;player.pos.z=c.z+dz/d*min}}
 if(velocity.length()>.2){footstep+=dt*(sprint?1.7:1);if(footstep>1){footstep=0;noise=Math.max(noise,sprint?22:5)}}
 if(keys.Space&&onGround){velocityY=6;onGround=false}velocityY-=17*dt;player.pos.y+=velocityY*dt;if(player.pos.y<1.65){player.pos.y=1.65;velocityY=0;onGround=true}
-camera.position.copy(player.pos);camera.rotation.set(pitch,yaw,0,'YXZ');
+camera.position.copy(player.pos);camera.rotation.set(pitch,yaw,0,'YXZ');updateAvatarArm(dt,velocity.length(),sprint);
 // Santa senses noise and visible player, searches recent position
 let target=player.pos.clone();target.y=0;let sp=santa.position.clone();let dist=sp.distanceTo(target);let toPlayerAng=Math.atan2(player.pos.x-sp.x,player.pos.z-sp.z);let facingDiff=Math.abs((((santa.rotation.y-toPlayerAng)+Math.PI*3)%(Math.PI*2))-Math.PI);let sees=dist<42&&facingDiff<1.25&&losClear(sp.x,sp.z,player.pos.x,player.pos.z);
 if(player.hidden>0){sees=false;target.set(player.pos.x+rand(-8,8),0,player.pos.z+rand(-8,8))}
@@ -197,6 +210,357 @@ if(Math.floor(gameTime)!==Math.floor(gameTime-dt)){$('clock').textContent='23:'+
 updateHud();nearest();let coarse=matchMedia('(pointer:coarse)').matches;$('hint').textContent=near?((coarse?'Eボタン：':'E：')+(near.userData.kind==='part'?near.userData.itemName+'を拾う':near===beacon?'ビーコンを起動':
 '身を隠す')):(coarse?'左スティック：移動　｜　右スワイプ：視点　｜　RUN：走る':'WASD：移動　｜　Shift：走る　｜　Space：ジャンプ　｜　E：調べる');
 }
+
+/* ===== ブロックス アバター適用（読み取り専用） =====
+   同一オリジン localStorage 'br3d-save' の stats.profile を読むだけ。
+   壊れたJSONでも削除・上書きしない。プロフィールが無ければ従来通り何も出さない。
+   2Dチップ描画はブロッククラフトの適用済み実装を流用。 */
+var DEF={name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',body:'normal',outfit:'plain'};
+function num(v,d){return (typeof v==='number'&&isFinite(v))? (v&0xffffff) : d;}
+function str(v,d){return (typeof v==='string'&&v)?v:d;}
+function readProfile(){
+  try{
+    var raw=localStorage.getItem('br3d-save');
+    if(!raw)return null;
+    var p=JSON.parse(raw);
+    var pr=p&&p.stats&&p.stats.profile;
+    if(!pr||typeof pr!=='object')return null;
+    return {
+      name:str(pr.name,DEF.name).slice(0,24),
+      message:str(pr.message,''),
+      skin:num(pr.skin,DEF.skin),shirt:num(pr.shirt,DEF.shirt),pants:num(pr.pants,DEF.pants),
+      hair:str(pr.hair,DEF.hair),hairColor:num(pr.hairColor,DEF.hairColor),
+      face:str(pr.face,DEF.face),body:str(pr.body,DEF.body),outfit:str(pr.outfit,DEF.outfit),
+      headphones:!!pr.headphones,
+      accessories:Array.isArray(pr.accessories)?pr.accessories.filter(function(a){return typeof a==='string';}):[]
+    };
+  }catch(e){return null;}
+}
+function css(n){return '#'+('000000'+(n&0xffffff).toString(16)).slice(-6);}
+function shade(n,f){var r=Math.min(255,((n>>16)&255)*f),g=Math.min(255,((n>>8)&255)*f),b=Math.min(255,(n&255)*f);return 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')';}
+
+/* ---- ブロック風アバターを2Dキャンバスに描く（48x64座標系） ---- */
+function drawAvatar(cv,p){
+  var ctx=cv.getContext('2d');if(!ctx)return;
+  ctx.setTransform(cv.width/48,0,0,cv.height/64,0,0);
+  ctx.clearRect(0,0,48,64);
+  var acc=p.accessories,has=function(a){return acc.indexOf(a)>=0;};
+  var R=function(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+  var skin=css(p.skin),shirt=css(p.shirt),pants=css(p.pants),hairC=css(p.hairColor);
+  var body=p.body,chibi=(body==='chibi'),macho=(body==='macho'),slim=(body==='slim');
+  /* 体型ごとの寸法 */
+  var hw=chibi?26:20,hh=chibi?24:20,hx=24-hw/2,hy=chibi?5:8;
+  var ty=hy+hh+1,tw=macho?25:(slim?15:18),tx=24-tw/2,th=chibi?15:18;
+  var aw=macho?8:(slim?5:6);
+  /* 体型で肌・服の色を上書き */
+  var headC=skin,armC=skin,torsoC=shirt;
+  if(body==='robot'){headC='#9aa3ad';armC='#7c858f';torsoC='#8b939c';}
+  if(body==='skeleton'){headC='#f3f4f6';armC='#e5e7eb';torsoC='#1f2937';}
+  if(body==='zombie'){headC='#86b06a';armC='#86b06a';torsoC=shade(p.shirt,.65);}
+  if(body==='golem'){headC='#8b8f94';armC='#7d8187';torsoC='#83878d';}
+  if(body==='slime'){headC='rgba(74,222,128,.8)';armC='rgba(74,222,128,.8)';torsoC='rgba(34,197,94,.75)';}
+  if(body==='alien'){headC='#7ee08a';armC='#7ee08a';}
+  /* 翼・マント・しっぽ（体の後ろ） */
+  if(has('wingsAngel')){var wc='#f8fafc',ws='#cbd5e1';
+    R(3,16,10,5,wc);R(2,21,11,5,wc);R(4,26,9,5,ws);R(6,31,7,4,ws);
+    R(35,16,10,5,wc);R(35,21,11,5,wc);R(35,26,9,5,ws);R(35,31,7,4,ws);}
+  if(has('wingsDevil')){var dc='#7f1d1d';
+    ctx.fillStyle=dc;ctx.beginPath();ctx.moveTo(14,20);ctx.lineTo(2,12);ctx.lineTo(6,24);ctx.lineTo(2,30);ctx.lineTo(14,34);ctx.fill();
+    ctx.beginPath();ctx.moveTo(34,20);ctx.lineTo(46,12);ctx.lineTo(42,24);ctx.lineTo(46,30);ctx.lineTo(34,34);ctx.fill();}
+  if(has('capeRed')||has('capeBlack')){var cc=has('capeRed')?'#b91c1c':'#111827';
+    R(tx-3,ty,3,th+12,cc);R(tx+tw,ty,3,th+12,cc);R(tx-3,ty+th+9,tw+6,3,cc);}
+  if(has('tail')){ctx.strokeStyle='#374151';ctx.lineWidth=2.4;ctx.beginPath();
+    ctx.moveTo(31,ty+th+6);ctx.quadraticCurveTo(42,ty+th+8,40,ty+th-4);ctx.stroke();
+    R(38,ty+th-8,4,4,'#374151');}
+  if(has('backpack')){R(tx-aw-1,ty+2,4,th-2,'#92400e');R(tx+tw+aw-3,ty+2,4,th-2,'#92400e');}
+  /* 脚・靴 */
+  var ly=ty+th,lh=chibi?9:13;
+  R(17.5,ly,6,lh,pants);R(24.5,ly,6,lh,pants);
+  R(16.5,ly+lh,7.5,3,'#1f2937');R(24,ly+lh,7.5,3,'#1f2937');
+  /* 腕（袖=shirt色、手=肌色） */
+  var sleeveC=(body==='robot'||body==='skeleton'||body==='slime')?torsoC:shirt;
+  R(tx-aw,ty,aw,7,sleeveC);R(tx+tw,ty,aw,7,sleeveC);
+  R(tx-aw+.5,ty+7,aw-1,th-4,armC);R(tx+tw+.5,ty+7,aw-1,th-4,armC);
+  /* 胴体 */
+  R(tx,ty,tw,th,torsoC);
+  R(tx,ty+th-2,tw,2,shade(p.shirt,.7));
+  /* コーデの模様 */
+  var cx=24;
+  if(body!=='robot'&&body!=='skeleton'&&body!=='slime'){
+    switch(p.outfit){
+      case 'hoodie':R(cx-4,ty+th-7,8,5,shade(p.shirt,.8));R(cx-2,ty+2,1.4,5,'#f8fafc');R(cx+1,ty+2,1.4,5,'#f8fafc');break;
+      case 'jacket':R(cx-.8,ty,1.6,th,'#111827');R(tx,ty,tw,2.4,shade(p.shirt,.75));break;
+      case 'suit':ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.moveTo(cx-4,ty);ctx.lineTo(cx+4,ty);ctx.lineTo(cx,ty+9);ctx.fill();
+        R(cx-1.2,ty+2,2.4,8,'#b91c1c');break;
+      case 'armor':R(tx+1.5,ty+1.5,tw-3,th-6,'#c7ccd4');R(tx+1.5,ty+1.5,tw-3,3,'#e5e7eb');
+        R(cx-2,ty+6,4,4,'#f59e0b');R(tx,ty+th-3.4,tw,3.4,'#6b7280');break;
+      case 'kimono':ctx.strokeStyle='#f8fafc';ctx.lineWidth=1.8;ctx.beginPath();
+        ctx.moveTo(cx-5,ty);ctx.lineTo(cx+3,ty+9);ctx.moveTo(cx+5,ty);ctx.lineTo(cx-3,ty+9);ctx.stroke();
+        R(tx,ty+th-6,tw,3.6,css(p.pants));break;
+      case 'soccer':R(tx,ty+5,tw,3.4,'#f8fafc');R(cx-1.6,ty+10,3.2,4.4,'#f8fafc');break;
+      case 'camo':var cm=shade(p.shirt,.62);R(tx+2,ty+2,5,3.4,cm);R(tx+tw-7,ty+6,5,3.4,cm);
+        R(tx+4,ty+11,6,3.2,cm);R(tx+tw-6,ty+13,4,3,shade(p.shirt,1.35));break;
+      case 'stripe':for(var i=0;i<3;i++)R(tx,ty+3+i*5,tw,2.4,'#f8fafc');break;
+      case 'pirate':ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.moveTo(cx-4,ty);ctx.lineTo(cx+4,ty);ctx.lineTo(cx,ty+8);ctx.fill();
+        R(tx,ty+th-5,tw,3.4,'#78350f');R(cx-2,ty+th-5,4,3.4,'#f59e0b');break;
+      case 'ninja':ctx.strokeStyle=shade(p.shirt,1.5);ctx.lineWidth=3;ctx.beginPath();
+        ctx.moveTo(tx+1,ty+th-2);ctx.lineTo(tx+tw-1,ty+2);ctx.stroke();break;
+      case 'school':ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.moveTo(cx-4.5,ty);ctx.lineTo(cx+4.5,ty);ctx.lineTo(cx,ty+7);ctx.fill();
+        R(cx-1.2,ty+3,2.4,6,'#1d4ed8');break;
+      case 'hero':ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(cx,ty+8,4.6,0,7);ctx.fill();
+        ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(cx,ty+8,3.1,0,7);ctx.fill();
+        ctx.fillStyle='#fff';ctx.font='bold 5px sans-serif';ctx.textAlign='center';ctx.fillText('★',cx,ty+9.8);
+        R(tx,ty+th-3.4,tw,3.4,'#facc15');break;
+    }
+  }
+  if(body==='robot'){R(cx-4,ty+4,8,7,'#4b5563');ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(cx,ty+7.5,2.2,0,7);ctx.fill();}
+  if(body==='skeleton'){ctx.strokeStyle='#e5e7eb';ctx.lineWidth=1.6;
+    for(var j=0;j<3;j++){ctx.beginPath();ctx.moveTo(tx+3,ty+4+j*4);ctx.lineTo(tx+tw-3,ty+4+j*4);ctx.stroke();}}
+  if(body==='golem'){R(tx+2,ty+2,5,3,'#4d7c0f');R(tx+tw-6,ty+th-6,4,3,'#4d7c0f');}
+  if(body==='slime'){ctx.fillStyle='rgba(187,247,208,.9)';ctx.beginPath();ctx.arc(cx,ty+8,3.4,0,7);ctx.fill();}
+  /* 頭 */
+  R(hx,hy,hw,hh,headC);
+  if(body==='golem'){R(hx+2,hy+2,6,3,'#4d7c0f');}
+  if(body==='robot'){R(cx-1,hy-5,2,5,'#6b7280');ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(cx,hy-6,2.2,0,7);ctx.fill();
+    R(hx-2.4,hy+7,2.4,7,'#6b7280');R(hx+hw,hy+7,2.4,7,'#6b7280');}
+  /* 髪（ロボット・スケルトン・スライム・ゴーレムは髪なし） */
+  var noHair=(body==='robot'||body==='skeleton'||body==='slime'||body==='golem');
+  if(!noHair){
+    var H=hairC;
+    switch(p.hair){
+      case 'spiky':R(hx,hy,hw,4.5,H);
+        for(var k=0;k<5;k++){var sx=hx+1+k*(hw-2)/5;ctx.fillStyle=H;ctx.beginPath();
+          ctx.moveTo(sx,hy+1);ctx.lineTo(sx+2,hy-4.5-(k%2)*1.6);ctx.lineTo(sx+4,hy+1);ctx.fill();}
+        R(hx,hy+4.5,2.4,4,H);R(hx+hw-2.4,hy+4.5,2.4,4,H);break;
+      case 'messy':R(hx-1,hy-1.5,hw+2,6,H);R(hx+1,hy+4.5,4,3,H);R(hx+hw-6,hy+4.5,5,2.4,H);
+        R(hx+hw/2-2,hy+4.5,4,4,H);R(hx-1,hy+4,3,6,H);R(hx+hw-2,hy+4,3,6,H);break;
+      case 'cap':R(hx-.5,hy-2,hw+1,6,shirt);R(hx-2.5,hy+3.4,hw+5,2.2,shade(p.shirt,.75));
+        R(cx-1.6,hy-3.6,3.2,2,shade(p.shirt,.75));break;
+      case 'flat':R(hx,hy,hw,5,H);R(hx,hy+5,2.2,5,H);R(hx+hw-2.2,hy+5,2.2,5,H);break;
+      case 'mohawk':R(cx-3,hy-6.5,6,11,H);R(cx-3,hy-6.5,6,2.4,shade(p.hairColor,1.6));break;
+      case 'long':R(hx-1.5,hy-1,hw+3,6,H);R(hx-1.5,hy+5,4,hh+9,H);R(hx+hw-2.5,hy+5,4,hh+9,H);break;
+      case 'bun':R(hx,hy,hw,5,H);ctx.fillStyle=H;ctx.beginPath();ctx.arc(cx,hy-3.4,4.2,0,7);ctx.fill();break;
+      case 'afro':ctx.fillStyle=H;ctx.beginPath();ctx.arc(cx,hy+4,hw*.6,0,7);ctx.fill();
+        R(hx-3,hy+2,hw+6,6,H);break;
+      case 'twintail':R(hx,hy,hw,5,H);R(hx-4.5,hy+3,4.5,hh+7,H);R(hx+hw,hy+3,4.5,hh+7,H);
+        R(hx-4.5,hy+3,4.5,2.6,'#ec4899');R(hx+hw,hy+3,4.5,2.6,'#ec4899');break;
+      case 'ponytail':R(hx,hy,hw,5,H);R(hx+hw-.5,hy+2,4.5,hh+8,H);R(hx+hw-.5,hy+2,4.5,2.6,'#3b82f6');break;
+      case 'buzz':ctx.globalAlpha=.75;R(hx,hy,hw,3.4,H);ctx.globalAlpha=1;break;
+      case 'none':break;
+      default:R(hx,hy,hw,5,H);
+    }
+  }
+  /* 顔 */
+  var ey=hy+hh*.52,ex1=cx-hw*.24,ex2=cx+hw*.24,my=hy+hh*.78,ink='#111827';
+  if(body==='robot'){R(ex1-2,ey-1.6,4,3.2,'#22d3ee');R(ex2-2,ey-1.6,4,3.2,'#22d3ee');
+    R(cx-4,my-1,8,2.2,'#374151');}
+  else if(body==='skeleton'){ctx.fillStyle='#111827';
+    ctx.beginPath();ctx.arc(ex1,ey,2.8,0,7);ctx.arc(ex2,ey,2.8,0,7);ctx.fill();
+    R(cx-1,ey+3.4,2,2.6,'#111827');
+    for(var t=0;t<4;t++)R(cx-4.5+t*2.6,my,1.5,3.4,'#111827');}
+  else if(body==='alien'){ctx.fillStyle='#111827';
+    ctx.beginPath();ctx.ellipse(ex1,ey,3.4,4.6,.4,0,7);ctx.ellipse(ex2,ey,3.4,4.6,-.4,0,7);ctx.fill();
+    R(cx-1.6,my,3.2,1.4,ink);}
+  else{
+    var eyeC=(body==='golem')?'#facc15':ink;
+    ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.lineCap='round';
+    switch(p.face){
+      case 'angry':
+        ctx.beginPath();ctx.moveTo(ex1-2.4,ey-3.4);ctx.lineTo(ex1+2.2,ey-1.6);
+        ctx.moveTo(ex2+2.4,ey-3.4);ctx.lineTo(ex2-2.2,ey-1.6);ctx.stroke();
+        R(ex1-1.2,ey,2.4,3,eyeC);R(ex2-1.2,ey,2.4,3,eyeC);
+        ctx.beginPath();ctx.moveTo(cx-2.6,my+1.6);ctx.lineTo(cx+2.6,my+1.6);ctx.stroke();break;
+      case 'cool':
+        R(ex1-2.2,ey-1,4.4,1.8,eyeC);R(ex2-2.2,ey-1,4.4,1.8,eyeC);
+        ctx.beginPath();ctx.moveTo(cx-1,my);ctx.quadraticCurveTo(cx+2.6,my+1.4,cx+3.4,my-1.2);ctx.stroke();break;
+      case 'wink':
+        R(ex1-1.2,ey-1.4,2.4,3.2,eyeC);
+        ctx.beginPath();ctx.moveTo(ex2-2.2,ey);ctx.lineTo(ex2+2.2,ey);ctx.stroke();
+        ctx.beginPath();ctx.arc(cx,my-1.4,3.2,.25,Math.PI-.25);ctx.stroke();break;
+      case 'surprised':
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex1,ey,2.7,0,7);ctx.arc(ex2,ey,2.7,0,7);ctx.fill();
+        R(ex1-.9,ey-.9,1.8,1.8,ink);R(ex2-.9,ey-.9,1.8,1.8,ink);
+        ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(cx,my+.6,2,2.6,0,0,7);ctx.fill();break;
+      case 'cat':
+        ctx.beginPath();ctx.arc(ex1,ey+1,2.4,Math.PI*1.08,Math.PI*1.92);
+        ctx.arc(ex2,ey+1,2.4,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+        ctx.beginPath();ctx.arc(cx-1.7,my-1,1.8,.15,Math.PI-.4);
+        ctx.arc(cx+1.7,my-1,1.8,.55,Math.PI-.15);ctx.stroke();
+        ctx.lineWidth=1;ctx.beginPath();
+        ctx.moveTo(hx+1,my-2);ctx.lineTo(hx+5,my-1);ctx.moveTo(hx+1,my+1.4);ctx.lineTo(hx+5,my+.4);
+        ctx.moveTo(hx+hw-1,my-2);ctx.lineTo(hx+hw-5,my-1);ctx.moveTo(hx+hw-1,my+1.4);ctx.lineTo(hx+hw-5,my+.4);ctx.stroke();break;
+      case 'sleepy':
+        ctx.beginPath();ctx.arc(ex1,ey-1.4,2.4,.15,Math.PI-.15);
+        ctx.arc(ex2,ey-1.4,2.4,.15,Math.PI-.15);ctx.stroke();
+        ctx.beginPath();ctx.arc(cx,my,1.7,0,7);ctx.stroke();
+        ctx.fillStyle='#60a5fa';ctx.font='bold 6px sans-serif';ctx.textAlign='left';
+        ctx.fillText('Z',hx+hw-1,hy+3);break;
+      default: /* smile */
+        R(ex1-1.2,ey-1.6,2.4,3.4,eyeC);R(ex2-1.2,ey-1.6,2.4,3.4,eyeC);
+        ctx.beginPath();ctx.arc(cx,my-1.8,3.4,.3,Math.PI-.3);ctx.stroke();
+    }
+    if(body==='zombie'){R(hx+hw-6,hy+hh-5,4,1.6,'#4d7c0f');}
+  }
+  /* アクセサリー（頭まわり） */
+  if(has('catEars')){ctx.fillStyle=hairC;
+    ctx.beginPath();ctx.moveTo(hx+1,hy+1);ctx.lineTo(hx+3,hy-5.5);ctx.lineTo(hx+7,hy+1);ctx.fill();
+    ctx.beginPath();ctx.moveTo(hx+hw-7,hy+1);ctx.lineTo(hx+hw-3,hy-5.5);ctx.lineTo(hx+hw-1,hy+1);ctx.fill();
+    ctx.fillStyle='#f9a8d4';
+    ctx.beginPath();ctx.moveTo(hx+3,hy);ctx.lineTo(hx+3.6,hy-3);ctx.lineTo(hx+5.4,hy);ctx.fill();
+    ctx.beginPath();ctx.moveTo(hx+hw-5.4,hy);ctx.lineTo(hx+hw-3.6,hy-3);ctx.lineTo(hx+hw-3,hy);ctx.fill();}
+  if(has('bunnyEars')){R(hx+2.5,hy-7.5,4,8.5,'#f8fafc');R(hx+hw-6.5,hy-7.5,4,8.5,'#f8fafc');
+    R(hx+3.7,hy-6.2,1.7,5.6,'#f9a8d4');R(hx+hw-5.3,hy-6.2,1.7,5.6,'#f9a8d4');}
+  if(has('cap')&&p.hair!=='cap'){R(hx-.5,hy-2,hw+1,5.4,'#dc2626');
+    R(hx-2.5,hy+3,hw+5,2.2,'#991b1b');}
+  if(has('crown')){var gy=hy-(p.hair==='afro'?6.5:4.5);
+    ctx.fillStyle='#facc15';ctx.beginPath();
+    ctx.moveTo(cx-6,gy+4.6);ctx.lineTo(cx-6,gy-1);ctx.lineTo(cx-3,gy+2);ctx.lineTo(cx,gy-3.4);
+    ctx.lineTo(cx+3,gy+2);ctx.lineTo(cx+6,gy-1);ctx.lineTo(cx+6,gy+4.6);ctx.closePath();ctx.fill();
+    R(cx-1.2,gy+1.6,2.4,2.4,'#dc2626');}
+  if(has('halo')){ctx.strokeStyle='#fde047';ctx.lineWidth=1.9;
+    ctx.beginPath();ctx.ellipse(cx,Math.max(2.6,hy-(p.hair==='afro'?8:5.5)),6.4,2.1,0,0,7);ctx.stroke();}
+  if(has('bow')){ctx.fillStyle='#ec4899';
+    ctx.beginPath();ctx.moveTo(hx+hw-4,hy+1);ctx.lineTo(hx+hw+1.5,hy-2.4);ctx.lineTo(hx+hw+1.5,hy+4.4);ctx.fill();
+    ctx.beginPath();ctx.moveTo(hx+hw-4,hy+1);ctx.lineTo(hx+hw-9.5,hy-2.4);ctx.lineTo(hx+hw-9.5,hy+4.4);ctx.fill();
+    ctx.beginPath();ctx.arc(hx+hw-4,hy+1,1.9,0,7);ctx.fill();}
+  if(has('flower')){var fx=hx+3.4,fy=hy+2;ctx.fillStyle='#f472b6';
+    for(var q=0;q<5;q++){var a=q/5*Math.PI*2;ctx.beginPath();
+      ctx.arc(fx+Math.cos(a)*2.5,fy+Math.sin(a)*2.5,2.1,0,7);ctx.fill();}
+    ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(fx,fy,1.9,0,7);ctx.fill();}
+  if(has('star')){ctx.fillStyle='#facc15';ctx.font='bold 8px sans-serif';ctx.textAlign='center';
+    ctx.fillText('★',hx+hw-3,hy+5);}
+  if(has('glasses')){ctx.strokeStyle='#111827';ctx.lineWidth=1.5;
+    ctx.strokeRect(ex1-3.2,ey-2.8,6.4,5.6);ctx.strokeRect(ex2-3.2,ey-2.8,6.4,5.6);
+    ctx.beginPath();ctx.moveTo(ex1+3.2,ey-1);ctx.lineTo(ex2-3.2,ey-1);ctx.stroke();}
+  if(has('sunglasses')){R(ex1-3.6,ey-2.6,7.2,4.6,'#0f172a');R(ex2-3.6,ey-2.6,7.2,4.6,'#0f172a');
+    R(ex1+3.6,ey-1.8,ex2-ex1-7.2,1.6,'#0f172a');
+    R(ex1-2.4,ey-1.8,2.6,1.2,'#38bdf8');R(ex2-2.4,ey-1.8,2.6,1.2,'#38bdf8');}
+  if(has('eyepatch')){ctx.strokeStyle='#111827';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(hx,hy+4);ctx.lineTo(hx+hw,ey+3);ctx.stroke();
+    ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(ex2,ey,3.6,0,7);ctx.fill();}
+  if(p.headphones||has('headphones')){
+    ctx.strokeStyle='#1f2937';ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.arc(cx,hy+hh*.42,hw*.58,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+    R(hx-3.4,ey-4.4,4.6,9,'#1f2937');R(hx+hw-1.2,ey-4.4,4.6,9,'#1f2937');
+    R(hx-3.4,ey-4.4,4.6,2.4,'#dc2626');R(hx+hw-1.2,ey-4.4,4.6,2.4,'#dc2626');}
+  if(has('scarfRed')||has('scarfBlue')){var sc=has('scarfRed')?'#dc2626':'#2563eb';
+    R(cx-7,ty-1.6,14,4.4,sc);R(cx+2.5,ty+2.8,4.4,8,sc);
+    R(cx+2.5,ty+9.4,4.4,1.6,shade(has('scarfRed')?0xdc2626:0x2563eb,.65));}
+  /* 剣・盾（手元） */
+  if(has('shield')){var shx=tx-aw-5,shy=ty+5;
+    ctx.fillStyle='#94a3b8';ctx.beginPath();ctx.moveTo(shx,shy);ctx.lineTo(shx+7,shy);
+    ctx.lineTo(shx+7,shy+8);ctx.lineTo(shx+3.5,shy+12.5);ctx.lineTo(shx,shy+8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#2563eb';ctx.beginPath();ctx.moveTo(shx+1.4,shy+1.4);ctx.lineTo(shx+5.6,shy+1.4);
+    ctx.lineTo(shx+5.6,shy+7.6);ctx.lineTo(shx+3.5,shy+10.8);ctx.lineTo(shx+1.4,shy+7.6);ctx.closePath();ctx.fill();}
+  if(has('sword')){ctx.save();ctx.translate(tx+tw+aw-1,ty+th-2);ctx.rotate(-.7);
+    R(-1.1,-13,2.2,10.5,'#dbe4ee');ctx.fillStyle='#dbe4ee';
+    ctx.beginPath();ctx.moveTo(-1.1,-13);ctx.lineTo(0,-16);ctx.lineTo(1.1,-13);ctx.fill();
+    R(-3,-2.8,6,1.8,'#f59e0b');R(-.9,-1,1.8,3.6,'#78350f');ctx.restore();}
+}
+
+/* ---- チップ（HUD＋タイトル＋捕獲＋エンディング） ---- */
+var profile=null,profileKey='';
+function applyAvatarChips(){
+  var chips=document.querySelectorAll('.avatarChip');
+  for(var i=0;i<chips.length;i++){
+    var chip=chips[i];
+    if(!profile){chip.style.display='none';continue;}
+    chip.style.display='flex';
+    chip.title=profile.message||profile.name;
+    var nm=chip.querySelector('.avatarName');if(nm)nm.textContent=profile.name;
+    var cv=chip.querySelector('canvas');if(cv)drawAvatar(cv,profile);
+  }
+}
+
+/* ---- 一人称の両腕（手=肌/ボディ色、袖=コーデ色、剣・盾があれば持つ） ---- */
+var armGroup=null,armL=null,armR=null,armT=0,avatarReach=0;
+function armColors(){
+  var skin=profile.skin,sleeve=profile.shirt;
+  if(profile.body==='robot'){skin=0x7c858f;sleeve=0x8b939c;}
+  if(profile.body==='skeleton'){skin=0xe5e7eb;sleeve=0x1f2937;}
+  if(profile.body==='zombie'){skin=0x86b06a;}
+  if(profile.body==='golem'){skin=0x7d8187;sleeve=0x83878d;}
+  if(profile.body==='slime'){skin=0x4ade80;sleeve=0x22c55e;}
+  if(profile.body==='alien'){skin=0x7ee08a;}
+  if(profile.outfit==='armor'&&profile.body!=='robot'&&profile.body!=='skeleton'&&profile.body!=='slime')sleeve=0xc7ccd4;
+  return {skin:skin,sleeve:sleeve};
+}
+function buildOneArm(side){
+  var T=window.THREE,ac=armColors();
+  var wf=profile.body==='macho'?1.3:(profile.body==='slim'?.78:(profile.body==='chibi'?.9:1));
+  var lf=profile.body==='chibi'?.82:1;
+  function lam(c){return new T.MeshLambertMaterial({color:c,emissive:new T.Color(c).multiplyScalar(.45),depthTest:false,fog:false});}
+  var skinMat=lam(ac.skin),sleeveMat=lam(ac.sleeve);
+  var cuffMat=lam(new T.Color(ac.sleeve).multiplyScalar(.65).getHex());
+  var g=new T.Group();
+  var sleeve=new T.Mesh(new T.BoxGeometry(.27*wf,.34,.27*wf),sleeveMat);sleeve.position.y=-.04;
+  var cuff=new T.Mesh(new T.BoxGeometry(.29*wf,.07,.29*wf),cuffMat);cuff.position.y=.15;
+  var fore=new T.Mesh(new T.BoxGeometry(.21*wf,.44*lf,.21*wf),skinMat);fore.position.y=.16+.22*lf;
+  var hand=new T.Mesh(new T.BoxGeometry(.24*wf,.2,.24*wf),skinMat);hand.position.y=.16+.44*lf+.1;
+  g.add(sleeve);g.add(cuff);g.add(fore);g.add(hand);
+  if(side>0&&profile.accessories.indexOf('sword')>=0){
+    var blade=new T.Mesh(new T.BoxGeometry(.05,.5,.13),lam(0xdbe4ee));
+    blade.position.set(0,.16+.44*lf+.3,0);
+    var guard=new T.Mesh(new T.BoxGeometry(.2,.05,.2),lam(0xf59e0b));
+    guard.position.set(0,.16+.44*lf+.06,0);
+    g.add(blade);g.add(guard);
+  }
+  if(side<0&&profile.accessories.indexOf('shield')>=0){
+    var shield=new T.Mesh(new T.BoxGeometry(.3,.4,.05),lam(0x2563eb));
+    shield.position.set(-.04,.16+.44*lf-.02,.17);shield.rotation.set(0,.5,.08);
+    var shieldRim=new T.Mesh(new T.BoxGeometry(.34,.44,.03),lam(0x94a3b8));
+    shieldRim.position.set(-.04,.16+.44*lf-.02,.145);shieldRim.rotation.set(0,.5,.08);
+    g.add(shieldRim);g.add(shield);
+  }
+  g.scale.setScalar(.45);
+  g.traverse(function(o){o.renderOrder=999;});
+  return g;
+}
+function attachAvatarArm(){
+  if(!profile||!camera||!window.THREE){if(armGroup)armGroup.visible=false;return;}
+  if(armGroup&&armGroup.parent===camera){armGroup.visible=true;return;}
+  if(armGroup&&armGroup.parent)armGroup.parent.remove(armGroup);
+  armGroup=new THREE.Group();
+  armR=buildOneArm(1);armL=buildOneArm(-1);
+  armGroup.add(armR);armGroup.add(armL);
+  camera.add(armGroup);
+}
+function refreshAvatar(){
+  var p=null;
+  try{p=readProfile();}catch(e){p=null;}
+  var k=JSON.stringify(p);
+  if(k!==profileKey){
+    profile=p;profileKey=k;
+    if(armGroup&&armGroup.parent)armGroup.parent.remove(armGroup);
+    armGroup=null;armL=null;armR=null;
+  }
+  applyAvatarChips();
+  attachAvatarArm();
+}
+function updateAvatarArm(dt,speed,sprint){
+  if(!armGroup||!armR||!armL)return;
+  if(!profile){armGroup.visible=false;return;}
+  armGroup.visible=true;
+  avatarReach=Math.max(0,avatarReach-dt*2.6);
+  var reach=Math.sin((1-avatarReach)*Math.PI);
+  var moving=speed>.3;
+  armT+=dt*(moving?(sprint?11:8):1.8);
+  var aspect=camera?camera.aspect:1;
+  var bx=Math.max(.34,Math.min(.68,.52*aspect));
+  var swing=moving?Math.sin(armT)*(sprint?.16:.1):Math.sin(armT)*.012;
+  var bobR=moving?Math.abs(Math.sin(armT))*(sprint?.045:.028):Math.sin(armT)*.008;
+  var bobL=moving?Math.abs(Math.cos(armT))*(sprint?.045:.028):Math.sin(armT)*.008;
+  var air=onGround?0:clamp(velocityY*.012,-.06,.09);
+  armR.position.set(bx,-.8+bobR+air+reach*.06,-1.05-reach*.22);
+  armR.rotation.set(.18+swing-reach*.85,0,.55+(moving?Math.sin(armT)*.05:0)-reach*.25);
+  armL.position.set(-bx,-.8+bobL+air,-1.05);
+  armL.rotation.set(.18-swing,0,-.55-(moving?Math.sin(armT)*.05:0));
+  armGroup.position.y=(player&&player.hidden>0)?-.12:0;
+  armGroup.scale.setScalar(aspect<1?.8:1);
+}
+refreshAvatar();
+addEventListener('focus',refreshAvatar);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshAvatar();});
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.25);let steps=Math.max(1,Math.ceil(dt/.04));for(let i=0;i<steps;i++)update(dt/steps);if(renderer&&scene)renderer.render(scene,camera)}
 let loadingThree=false;
 function showBootError(err){$('overlay').style.display='grid';$('hud').style.display='none';$('menu').innerHTML='<h1 style="font-size:42px">GAME <span>ERROR</span></h1><div class="sub">INITIALIZATION FAILED</div><p class="desc">3Dエンジンの読み込み、または描画の開始に失敗したよ。<br><small style="color:#ffb6b6">'+String(err&&err.message||err||'不明なエラー').replace(/[<>&]/g,'')+'</small></p><button id="retry">再読み込みして再挑戦</button><div class="foot">通信環境を確認してから再挑戦してね。</div>';$('retry').onclick=()=>location.reload()}
