@@ -9,6 +9,9 @@
 
 .avatarChip{display:none;align-items:center;gap:7px;background:#101923c9;border:1px solid #ffffff24;border-radius:12px;padding:4px 9px 4px 5px;color:#fff;font-weight:800;pointer-events:none;backdrop-filter:blur(8px)}
 .avatarChip canvas{width:33px;height:44px;border-radius:8px;image-rendering:pixelated}
+/* ギア5待機：チップのアバターが後ろに倒れて笑い転げる（上下バウンス＋左右揺れ） */
+@keyframes gear5ChipLaugh{0%{transform:rotate(-16deg) translateY(1px)}50%{transform:rotate(-7deg) translateY(-3px)}100%{transform:rotate(-16deg) translateY(1px)}}
+.avatarChip canvas.gear5Idle{animation:gear5ChipLaugh .46s ease-in-out infinite;transform-origin:50% 78%}
 .avatarChip .avatarName{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;text-shadow:0 2px 8px #000}
 #hudAvatar{position:absolute;top:14px;right:14px;z-index:2}
 #titleAvatar{justify-content:center;width:fit-content;margin:0 auto 14px}
@@ -403,7 +406,7 @@ function applyAvatarChips(){
     chip.title=profile.message||profile.name;
     var nm=chip.querySelector('.avatarName');if(nm)nm.textContent=profile.name;
     var cv=chip.querySelector('canvas');
-    if(cv){cv.style.background=BG_GRADIENTS[profile.background]||BG_GRADIENTS.plain;drawAvatar(cv,profile);}
+    if(cv){cv.style.background=BG_GRADIENTS[profile.background]||BG_GRADIENTS.plain;cv.classList.toggle('gear5Idle',profile.bundle==='gear5');drawAvatar(cv,profile);}
   }
 }
 /* ---- 一人称の両腕（手=肌/ボディ色、袖=コーデ色、剣・盾があれば持つ） ---- */
@@ -495,6 +498,24 @@ function updateAvatarArm(dt,moving,sprinting){
   armL.position.set(-bx,-.8+bobL,-1.05);
   armL.rotation.set(baseX-swing,0,-spread-(moving?Math.sin(phase)*.05:0));
   armGroup.position.x=moving?Math.sin(phase)*bp.sway*.6:Math.sin(armT)*bp.sway*.3;
+  armGroup.position.y=0;armGroup.rotation.z=0;
+  /* ギア5待機（一人称）：後ろに倒れて笑い転げる想定で、右手は顔（鼻）のあたり・左手はお腹へ。
+     全体が浮いて上下に弾み、左右に揺れる。脚・頭は一人称では見えないため対象外（チップ側で表現）。
+     Eで調べる reach 中は通常の伸ばす動きを優先する。 */
+  if(profile.bundle==='gear5'&&!moving){
+    var gt=armT*1.55,gbounce=Math.abs(Math.sin(gt))*.085,gsway=Math.sin(gt);
+    armGroup.position.y=.045+gbounce;
+    armGroup.position.x=gsway*.04;
+    armGroup.rotation.z=gsway*.055;
+    var gk=1-reach; /* reach=1 の瞬間は通常ポーズ */
+    if(gk>0){
+      var rpx=bx*.58,rpy=-.36+gbounce*.5,rpz=-.92;
+      armR.position.set(armR.position.x+(rpx-armR.position.x)*gk,armR.position.y+(rpy-armR.position.y)*gk,armR.position.z+(rpz-armR.position.z)*gk);
+      armR.rotation.set(armR.rotation.x+(.25-armR.rotation.x)*gk,0,armR.rotation.z+(.78+gsway*.08-armR.rotation.z)*gk);
+      armL.position.set(-bx*.30,-.60+gbounce*.5,-.88);
+      armL.rotation.set(.35+gsway*.05,0,-1.18+gsway*.07);
+    }
+  }
   armGroup.scale.setScalar(aspect<1?.8:1);
 }
 refreshAvatar();
