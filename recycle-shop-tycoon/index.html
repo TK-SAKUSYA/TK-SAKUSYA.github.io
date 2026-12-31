@@ -387,6 +387,7 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
 <div id="alert"><span id="alertText">万引き犯が逃げています！</span><button id="catchBtn">捕まえる！</button></div>
 <div id="toast"></div>
 <div id="actionBtns">
+  <button class="roundBtn" id="cleanBtn" aria-label="掃除する" style="display:none">🧹</button>
   <button class="roundBtn" id="emoteBtn" aria-label="リアクション">🕺</button>
   <button class="roundBtn" id="jumpBtn" aria-label="ジャンプ">⬆️</button>
 </div>
@@ -481,7 +482,17 @@ const STAFF = [
  {id:'stocker',   name:'品出しスタッフ', emoji:'📦', base:50000, needCorners:3, desc:'在庫の商品に自動で値段を付けて、棚に並べます。'},
  {id:'clerk',     name:'接客スタッフ', emoji:'🙋', base:70000, needCorners:4, desc:'お客様が商品を買いやすくなります。万引き犯を捕まえる手伝いもします。'},
  {id:'security',  name:'セキュリティ', emoji:'📹', base:80000, needStaffRoom:true, desc:'スタッフルームの監視カメラモニターで万引きを監視します。犯人を早く見つけて、自動で捕まえに行きます。'},
+ {id:'allrounder',name:'断片的なもの、寄せ集め、あれこれ', short:'あれこれ', emoji:'🧩', base:90000, needCorners:3, desc:'接客・店内の清掃・クレーム対応を全部やる万能スタッフです。専門スタッフより各効果は弱めですが、何でもこなします。'},
 ];
+/* 「断片的なもの、寄せ集め、あれこれ」の効果（万能型なので専門職より弱め） */
+const allrounderLv = () => S ? (S.staff.allrounder||0) : 0;
+const allrounderBuyBonus = () => .02*allrounderLv();                    // 購入率+2%/Lv（接客専門は+4%/Lv）
+const allrounderClaimP = () => { const lv=allrounderLv();
+  return lv<=0?0:Math.min(.8,.45+.12*(lv-1)); };                        // クレーム対応成功率 Lv1=45%→Lv4で80%上限
+const allrounderCleanTime = () => Math.max(1.1,2.6-.45*(allrounderLv()-1)); // 1か所の掃除時間（秒）
+const registerWaitTime = () => S.staff.clerk>0&&allrounderLv()>0 ? .5
+  : S.staff.clerk>0 ? .6
+  : allrounderLv()>0 ? Math.max(.7,1.1-.12*allrounderLv()) : 1.1;       // レジ支払いの速さ
 /* セキュリティの効果（ランクで発見・反応・自動捕獲が良くなる） */
 const securityDetectDelay = lv => Math.max(.35, 1.25-.3*(lv-1));   // 盗み始めてから発見まで（秒）
 const securityReactDelay  = lv => Math.max(.6, 1.7-.35*(lv-1));    // 発見から自動捕獲を試みるまで（秒）
@@ -493,10 +504,10 @@ const START_MONEY = 100000;
 let S = null; // セーブ状態
 function newState(shopName, cornerId){
   return { v:1, shopName, money:START_MONEY, rep:50,
-    corners:[cornerId], shelfLv:{}, storeLv:0, counterLv:0, staffRoomLv:0, voices:[],
+    corners:[cornerId], shelfLv:{}, storeLv:0, counterLv:0, staffRoomLv:0, voices:[], dirt:[],
     items:[], nextItemId:1,
-    staff:{appraiser:0, stocker:0, clerk:0, security:0},
-    stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0} };
+    staff:{appraiser:0, stocker:0, clerk:0, security:0, allrounder:0},
+    stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0, cleaned:0} };
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function loadSave(){
@@ -506,9 +517,11 @@ function loadSave(){
       if(!Number.isFinite(s.counterLv)) s.counterLv=0;
       if(!Number.isFinite(s.staffRoomLv)) s.staffRoomLv=0;
       if(!Array.isArray(s.voices)) s.voices=[];
+      if(!Array.isArray(s.dirt)) s.dirt=[]; // 旧セーブは汚れなしで開始
       if(!s.shelfLv) s.shelfLv={};
-      s.staff=Object.assign({appraiser:0,stocker:0,clerk:0,security:0}, s.staff||{}); // 旧セーブはセキュリティ未雇用で開始
-      if(!s.stats) s.stats={bought:0,sold:0,sales:0,profit:0,caught:0,escaped:0,claims:0,refused:0};
+      s.staff=Object.assign({appraiser:0,stocker:0,clerk:0,security:0,allrounder:0}, s.staff||{}); // 旧セーブは新スタッフ未雇用で開始
+      if(!s.stats) s.stats={bought:0,sold:0,sales:0,profit:0,caught:0,escaped:0,claims:0,refused:0,cleaned:0};
+      if(!Number.isFinite(s.stats.cleaned)) s.stats.cleaned=0;
       if(!Array.isArray(s.items)) s.items=[];
       if(!Number.isFinite(s.nextItemId)) s.nextItemId=1;
       return s;
@@ -560,8 +573,11 @@ function makeDetail(cornerId,stars){
     return {label, score, value:detailValue(label,score)};
   });
 }
+/* ---- 店内の汚れ（ゴミが増えると店舗☆と客の声に響く） ---- */
+const dirtCount = () => S&&Array.isArray(S.dirt) ? S.dirt.length : 0;
+const cleanliness = () => clamp(100-dirtCount()*9,0,100); // きれいさ 0〜100
 /* ---- 店舗☆評価（売上とは別の、お店そのものの評価） ----
-   外観・品揃え・価格の適正さ・スタッフ・評判から計算する。
+   外観・品揃え・価格の適正さ・スタッフ・評判・店内のきれいさから計算する。
    既存の評判（0〜100）はこの☆の材料の一つに統合し、HUDには☆だけ出す。 */
 function storeRating(){
   if(!S) return {total:3,parts:{}};
@@ -574,11 +590,12 @@ function storeRating(){
     const r=onShelf.reduce((a,i)=>a+(i.sellPrice||i.market)/i.market,0)/onShelf.length;
     price=clamp(5.2-Math.max(0,r-.85)*2.1-Math.max(0,.55-r)*1.4,1,5);
   }
-  const staffLv=S.staff.appraiser+S.staff.stocker+S.staff.clerk+(S.staff.security||0);
+  const staffLv=S.staff.appraiser+S.staff.stocker+S.staff.clerk+(S.staff.security||0)+(S.staff.allrounder||0);
   const staff=clamp(1.7+Math.min(2.9,staffLv*.55)+(S.staff.clerk>0?.4:0),1,5);
   const rep=S.rep/20;
-  const total=clamp(appearance*.2+assortment*.25+price*.25+staff*.15+rep*.15,1,5);
-  return {total, parts:{'お店の外観':appearance,'品揃え':assortment,'価格の適正さ':price,'スタッフ':staff,'お客様の評判':rep}};
+  const clean=clamp(5-dirtCount()*.45,1,5); // ゴミ1個で-0.45
+  const total=clamp(appearance*.15+assortment*.2+price*.2+staff*.15+rep*.15+clean*.15,1,5);
+  return {total, parts:{'お店の外観':appearance,'品揃え':assortment,'価格の適正さ':price,'スタッフ':staff,'お客様の評判':rep,'店内のきれいさ':clean}};
 }
 /* ---- 客の声（スタッフルーム／記録で確認できる） ---- */
 function addVoice(stars,text,icon){
@@ -963,7 +980,7 @@ const queueSpot=(counterIdx,queueIdx)=>{
   const s=spots[Math.min(queueIdx,3)];
   return {x:c.x+s[0], z:c.z+s[1]};
 };
-let storeGroup=null, shelfGroups={}, itemMeshes={};
+let storeGroup=null, shelfGroups={}, itemMeshes={}, dirtGroup=null;
 const bounds = ()=>({ x:16.5+Math.min(S?S.storeLv:0,6)*.8, zMin:-11.2, zMax:11.2 });
 
 /* ================= 当たり判定 =================
@@ -1206,6 +1223,7 @@ function buildStore(){
     }
   });
   refreshItemMeshes();
+  refreshDirt();
 }
 /* ================= コーナーの見た目 =================
    ジャンルごとに棚の形・並ぶ小物・看板を変えて、一目で分かるようにする。
@@ -2056,6 +2074,103 @@ function removeNPC(npc){
   scene.remove(npc.person.group);
   npcs=npcs.filter(n=>n!==npc);
 }
+
+/* ================= 店内の汚れ =================
+   お客様が来るほどゴミ・汚れが増える。店舗☆の「店内のきれいさ」と
+   客の声に響く。「あれこれ」が回って掃除し、店長も🧹ボタンで掃除できる。 */
+let dirtTimer=9, dirtVoiceCd=0, dirtSeq=1;
+function refreshDirt(){
+  if(dirtGroup) scene.remove(dirtGroup);
+  dirtGroup=new THREE.Group(); scene.add(dirtGroup);
+  if(!S||!Array.isArray(S.dirt)) { updateCleanBtn(); return; }
+  for(const d of S.dirt){
+    const g=new THREE.Group(); g.position.set(d.x,0,d.z); g.rotation.y=d.rot||0;
+    if(d.kind==='stain'){
+      cyl(g,.58,.035,0x78716c,0,.1,0,{transparent:true,opacity:.7,noShadow:true});
+      cyl(g,.34,.04,0x57534e,.3,.11,.22,{transparent:true,opacity:.65,noShadow:true});
+    }else if(d.kind==='paper'){
+      box(g,.62,.035,.45,0xffffff,0,.1,0,{ry:.5,noShadow:true});
+      box(g,.5,.035,.38,0xfde68a,.34,.11,.28,{ry:-.4,noShadow:true});
+    }else if(d.kind==='can'){
+      cyl(g,.13,.34,0xdc2626,0,.16,0,{rz:Math.PI/2,noShadow:true});
+      cyl(g,.13,.3,0xd1d5db,.42,.16,.3,{rz:Math.PI/2,rx:.6,noShadow:true});
+    }else{ // trash（丸めた紙・ゴミ袋）
+      ball(g,.24,0xf3f4f6,0,.22,0,{noShadow:true});
+      ball(g,.19,0xd1d5db,.36,.18,.24,{noShadow:true});
+      box(g,.4,.3,.34,0x4b5563,-.34,.2,.18,{ry:.4,noShadow:true});
+    }
+    dirtGroup.add(g);
+  }
+  updateCleanBtn();
+}
+function updateCleanBtn(){
+  const b=$('cleanBtn'); if(!b) return;
+  b.style.display=(started&&dirtCount()>0)?'flex':'none';
+  b.title='掃除する（ゴミ'+dirtCount()+'個）';
+}
+function spawnDirt(forcePos){
+  if(!S) return null;
+  if(!Array.isArray(S.dirt)) S.dirt=[];
+  const maxDirt=Math.min(14,6+S.corners.length);
+  if(S.dirt.length>=maxDirt&&!forcePos) return null;
+  let pos=forcePos||null;
+  for(let i=0;!pos&&i<40;i++){
+    const x=rnd(-15,15), z=rnd(-6.5,10);
+    if(pointBlocked(x,z,.75)) continue;                    // 什器の中には出ない
+    if(x>9.6&&z>6.6) continue;                              // スタッフルームの中には出ない
+    if(Math.abs(x)<2.2&&z>9.5) continue;                    // 入口を塞がない
+    if(S.dirt.some(d=>Math.hypot(d.x-x,d.z-z)<2)) continue; // 重ならない
+    pos={x,z};
+  }
+  if(!pos) return null;
+  const d={id:dirtSeq++, x:pos.x, z:pos.z, rot:rnd(0,6.28),
+    kind:pick(['trash','stain','paper','can'])};
+  S.dirt.push(d); save(); refreshDirt(); updateTopbar();
+  return d;
+}
+function removeDirt(d,byStaff){
+  if(!S||!d) return false;
+  const before=S.dirt.length;
+  S.dirt=S.dirt.filter(x=>x.id!==d.id);
+  if(S.dirt.length===before) return false;
+  S.stats.cleaned=(S.stats.cleaned||0)+1;
+  save(); refreshDirt(); updateTopbar();
+  floater({x:d.x,y:0,z:d.z},'✨');
+  if(S.dirt.length===0){
+    addVoice(5,'店内がきれいで、気持ちいいお店です'); save();
+    toast(byStaff?'「あれこれ」が掃除して、店内がきれいになりました！':'店内がきれいになりました！');
+  }
+  return true;
+}
+/* 店長が掃除する（ゴミの近くで🧹ボタンを押す） */
+function playerClean(){
+  if(!S||!dirtCount()) return;
+  const pp=player.group.position;
+  let best=null,bestD=Infinity;
+  for(const d of S.dirt){ const dist=Math.hypot(d.x-pp.x,d.z-pp.z);
+    if(dist<bestD){bestD=dist;best=d;} }
+  if(best&&bestD<=2.9){
+    removeDirt(best,false);
+    if(dirtCount()>0) toast('掃除しました！ゴミは残り'+dirtCount()+'個です');
+  }else{
+    toast('ゴミの近くで🧹を押してください（ゴミ'+dirtCount()+'個）');
+  }
+}
+$('cleanBtn').addEventListener('click',playerClean);
+function updateDirt(dt){
+  dirtVoiceCd-=dt;
+  dirtTimer-=dt*(1+npcs.length*.05); // お客様が多いほど早く汚れる
+  if(dirtTimer<=0){
+    dirtTimer=rnd(18,30)/(1+.08*(S.corners.length-1));
+    spawnDirt();
+    if(dirtCount()>=6&&dirtVoiceCd<=0){
+      dirtVoiceCd=90;
+      addVoice(2,'店内が少し汚れています…'); save();
+      toast('店内が汚れてきました！掃除してください🧹');
+    }
+  }
+}
+
 const sellersWaiting=()=>npcs.filter(n=>n.kind==='seller'&&n.state==='queue');
 const sellersInLine=()=>npcs.filter(n=>n.kind==='seller'&&(n.state==='queue'||n.state==='toQueue'));
 const queueOf=ci=>sellersInLine().filter(n=>n.data.counter===ci);
@@ -2206,7 +2321,7 @@ function updateNPCs(dt){
         }
         else if(npc.state==='toRegister'){
           npc.target=registerSpot(npc);
-          if(arrived){ npc.state='paying'; npc.wait=S.staff.clerk>0?.6:1.1;
+          if(arrived){ npc.state='paying'; npc.wait=registerWaitTime();
             npcBubble(npc,'お願いします！',1.6); }
         }
         else if(npc.state==='paying'){
@@ -2329,8 +2444,13 @@ function updateNPCs(dt){
       case 'claimer': {
         if(npc.state==='toClaim'&&arrived){
           npc.state='claiming';
-          npcBubble(npc,'😤 店長を出してください！');
-          openClaim(npc);
+          if(allrounderLv()>0&&!npc.data.staffTried){
+            npcBubble(npc,'😤 ちゃんと対応してください！');
+            startAllrounderClaim(npc); // 「あれこれ」が先に対応、失敗したら店長の4択
+          }else{
+            npcBubble(npc,'😤 店長を出してください！');
+            openClaim(npc);
+          }
         }
         else if(npc.state==='leave'&&arrived){ claimNPC=null; removeNPC(npc); }
         break; }
@@ -2349,7 +2469,8 @@ function buyerDecide(npc){
   const item=S.items.find(i=>i.id===npc.data.itemId);
   if(!item||!item.onShelf){ npc.state='leave'; npc.target={...ENTRANCE}; return; }
   const ratio=(item.sellPrice||item.market)/item.market;
-  const p=clamp(1.25-ratio*.5,.05,.95)+(S.staff.clerk>0?.04*S.staff.clerk:0);
+  const p=Math.min(.97,clamp(1.25-ratio*.5,.05,.95)
+    +(S.staff.clerk>0?.04*S.staff.clerk:0)+allrounderBuyBonus()); // 接客専門+4%/Lv、あれこれ+2%/Lv
   if(Math.random()<p){
     // 棚から商品を取って、レジへ持って行く
     item.onShelf=false; item.carried=true; save(); refreshItemMeshes();
@@ -2732,7 +2853,7 @@ function renderManage(){
     }));
   }
   else if(manageTab==='staff'){
-    let html='<p class="note">スタッフは自動で仕事をします。クレーム対応だけは店長のあなたが直接やってください。</p>';
+    let html='<p class="note">スタッフは自動で仕事をします。クレームは「断片的なもの、寄せ集め、あれこれ」も対応できます。失敗したら店長のあなたが対応してください。</p>';
     for(const st of STAFF){
       const lv=S.staff[st.id]||0, cost=staffCost(st);
       const unlocked=st.needStaffRoom ? (S.staffRoomLv||0)>0 : S.corners.length>=st.needCorners;
@@ -2742,6 +2863,8 @@ function renderManage(){
           ? '<br>今のランク「'+rankName(lv)+'」：品出しの間隔 約'+Math.max(.6,2-.35*(lv-1)).toFixed(1)+'秒'
           : st.id==='clerk'
           ? '<br>今のランク「'+rankName(lv)+'」：購入率+'+(4*lv)+'%、あなたの万引き捕獲率+'+(5*lv)+'%、セキュリティの自動捕獲率+'+(2*lv)+'%'
+          : st.id==='allrounder'
+          ? '<br>今のランク「'+rankName(lv)+'」：購入率+'+(2*lv)+'%（接客専門は+4%/Lv）、レジ支払い約'+registerWaitTime().toFixed(1)+'秒、掃除1か所約'+allrounderCleanTime().toFixed(1)+'秒、クレーム対応の成功率'+Math.round(allrounderClaimP()*100)+'%'
           : '<br>今のランク「'+rankName(lv)+'」：モニターで発見まで約'+securityDetectDelay(lv).toFixed(1)+'秒、自動捕獲率'+Math.round(securityCatchP()*100)+'%（接客スタッフの手伝い込み）';
       html+=rowHTML(st.emoji+' '+st.name+(lv>0?'（'+rankName(lv)+' Lv'+lv+'）':''),
         st.desc+'<br>ランク：見習い→一人前→ベテラン（レベルで上がります）'+effect+
@@ -2779,6 +2902,7 @@ function renderManage(){
       '<div class="statBox"><div class="v">'+S.corners.length+'／10</div><div class="k">解放したコーナー</div></div>'+
       '<div class="statBox"><div class="v">Lv'+S.storeLv+'</div><div class="k">店舗拡張</div></div>'+
       '<div class="statBox"><div class="v">'+counterCount()+'か所</div><div class="k">査定コーナー</div></div>'+
+      '<div class="statBox"><div class="v">'+cleanliness()+'%</div><div class="k">店内のきれいさ（ゴミ'+dirtCount()+'個）</div></div>'+
       '</div>';
     if(hasRoom){
       const alertOn=$('alert').style.display==='flex';
@@ -2821,8 +2945,10 @@ function refreshStaffNPCs(){
   const spots={appraiser:{x:COUNTER.x,z:COUNTER.z-1.6},
                stocker:{x:-3.5,z:-4.8}, clerk:{x:REGISTER.x,z:REGISTER.z-1.35},
                // セキュリティはスタッフルームの監視モニターの前に座って監視する
-               security:{x:STAFF_ROOM.x+1.2,z:STAFF_ROOM.z-.35}};
-  const shirts={appraiser:0x0ea5e9, stocker:0xf59e0b, clerk:0xec4899, security:0x111827};
+               security:{x:STAFF_ROOM.x+1.2,z:STAFF_ROOM.z-.35},
+               allrounder:{x:-1.8,z:8.4}}; // あれこれの待機場所（レジの近く）
+  const shirts={appraiser:0x0ea5e9, stocker:0xf59e0b, clerk:0xec4899, security:0x111827,
+                allrounder:0x14b8a6};
   for(const st of STAFF){
     if((S.staff[st.id]||0)>0){
       const person=makePerson(null,{skin:0xf1c27d,shirt:shirts[st.id],
@@ -2839,10 +2965,21 @@ function refreshStaffNPCs(){
         box(person.group,.34,.44,.06,0xffffff,.32,1.42,-.34,{noShadow:true}); // 名札
         person.group.position.y=-.38; // 椅子に座っている高さ
       }
-      const t=textSprite(st.name+'（'+rankName(S.staff[st.id])+'）',.58);
+      if(st.id==='allrounder'){
+        // 寄せ集めの見た目：色とりどりのパッチ＋エプロン＋帽子＋ほうき
+        const patch=[0xef4444,0xfacc15,0x0ea5e9,0xec4899,0x22c55e,0xa855f7];
+        patch.forEach((c,i)=>box(person.group,.34,.34,.05,c,
+          -.36+(i%3)*.36,1.78-Math.floor(i/3)*.42,-.34,{noShadow:true}));
+        box(person.group,.86,.95,.05,0xffffff,0,1.02,-.34,{noShadow:true}); // エプロン
+        box(person.group,.92,.2,.92,0xf59e0b,0,3.06,0);                      // 帽子
+        box(person.group,.8,.07,.45,0xd97706,0,2.95,-.62,{noShadow:true});
+        tube(person.group,.72,2.0,-.45,1.12,.25,-.8,.045,0x92400e);          // ほうきの柄
+        box(person.group,.5,.42,.16,0xfacc15,1.16,.2,-.84,{rz:.35,noShadow:true}); // ほうきの先
+      }
+      const t=textSprite((st.short||st.name)+'（'+rankName(S.staff[st.id])+'）',.58);
       t.position.y=3.8; person.group.add(t);
       scene.add(person.group);
-      staffNPCs[st.id]={person};
+      staffNPCs[st.id]={person, mode:'idle', target:null, timer:0, dirt:null, path:null};
     }
   }
 }
@@ -2958,8 +3095,146 @@ function updateStaffTalk(dt){
   const npc=(front&&front.state==='queue'&&front!==negTarget)?front:null;
   if(npc) startStaffTalk(npc);
 }
+
+/* ================= 「断片的なもの、寄せ集め、あれこれ」の仕事 =================
+   接客（購入率・レジ速度は buyerDecide / registerWaitTime 側）、
+   店内の清掃（ゴミのところへ行って掃除）、クレーム対応（失敗したら店長の4択）。 */
+const ALLROUNDER_HOME={x:-1.8,z:8.4};
+const allrounderLog=[]; // テスト・確認用に発言を記録（画面には出ない）
+let allrounderClaim=null;
+function allrounderSay(text,dur=2.4){
+  const st=staffNPCs.allrounder;
+  if(st) personBubble(st.person,text,dur,.72);
+  allrounderLog.push(text);
+}
+/* スタッフNPCの移動（経路探索で什器をすり抜けない） */
+function moveStaff(entry,dt,speed=3.6){
+  const person=entry.person, p=person.group.position;
+  if(!entry.target){ animateWalk(person,false,dt); return true; }
+  const dx=entry.target.x-p.x, dz=entry.target.z-p.z;
+  if(Math.hypot(dx,dz)<.28){ animateWalk(person,false,dt); entry.path=null; return true; }
+  if(!entry.path||!entry.pathTarget||
+     Math.hypot(entry.pathTarget.x-entry.target.x,entry.pathTarget.z-entry.target.z)>.7){
+    entry.path=findPath(p.x,p.z,entry.target.x,entry.target.z);
+    entry.pathTarget={...entry.target}; entry.wp=0;
+  }
+  while(entry.wp<entry.path.length-1&&
+        Math.hypot(entry.path[entry.wp].x-p.x,entry.path[entry.wp].z-p.z)<.4) entry.wp++;
+  const wp=entry.path[entry.wp]||entry.target;
+  const wdx=wp.x-p.x, wdz=wp.z-p.z, wd=Math.hypot(wdx,wdz)||1;
+  p.x+=wdx/wd*speed*dt; resolveObstacles(p,.42,0);
+  p.z+=wdz/wd*speed*dt; resolveObstacles(p,.42,0);
+  const yaw=Math.atan2(wdx,wdz)+Math.PI;
+  let d=yaw-person.group.rotation.y;
+  while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
+  person.group.rotation.y+=d*Math.min(1,dt*10);
+  animateWalk(person,true,dt,speed/3);
+  return false;
+}
+function faceTowards(person,x,z){
+  const p=person.group.position;
+  person.group.rotation.y=Math.atan2(x-p.x,z-p.z)+Math.PI;
+}
+function startAllrounderClaim(npc){
+  npc.data.staffTried=true;
+  allrounderClaim={npc, step:0, timer:0};
+  const st=staffNPCs.allrounder;
+  if(st){ st.mode='toClaim'; st.dirt=null; }
+  allrounderSay('私が対応しますね！');
+  toast('「断片的なもの、寄せ集め、あれこれ」がクレーム対応をしています');
+}
+function finishAllrounderClaim(success){
+  const npc=allrounderClaim.npc, amt=npc.data.amount;
+  allrounderClaim=null;
+  const st=staffNPCs.allrounder;
+  if(st){ st.mode='idle'; st.target={...ALLROUNDER_HOME}; }
+  if(success){
+    changeRep(2); S.stats.claims++;
+    const r=Math.random()<.25?pick([1000,2000,3000]):0; // お礼の買い物
+    if(r) S.money+=r;
+    addVoice(4,'スタッフさんが丁寧に対応してくれました');
+    npcBubble(npc,'😌 わかりました。ありがとう');
+    toast('「あれこれ」がクレームを解決しました！評判アップ'+(r?' お礼に'+yen(r)+'の買い物をしてくれました':''));
+    save(); updateTopbar();
+    npc.state='leave'; npc.target={...ENTRANCE};
+  }else{
+    allrounderSay('店長さん、お願いできますか…');
+    npcBubble(npc,'😤 店長を出してください！');
+    toast('「あれこれ」では解決できませんでした。店長が対応してください！');
+    openClaim(npc); // 失敗したら従来どおり店長の4択
+  }
+}
+function updateAllrounder(dt){
+  const st=staffNPCs.allrounder;
+  if(!st||allrounderLv()<=0) return;
+  const person=st.person;
+  /* クレーム対応が最優先 */
+  if(allrounderClaim){
+    const npc=allrounderClaim.npc;
+    if(!npcs.includes(npc)||npc.state==='leave'){ allrounderClaim=null; st.mode='idle'; return; }
+    const cp=npc.person.group.position;
+    if(allrounderClaim.step===0){
+      st.target={x:cp.x-1.7,z:cp.z+.5};
+      if(moveStaff(st,dt,4.2)){
+        allrounderClaim.step=1; allrounderClaim.timer=1.7;
+        faceTowards(person,cp.x,cp.z);
+        allrounderSay('申し訳ありません。確認しますね');
+        npcBubble(npc,'😤 '+yen(npc.data.amount)+'返してください！',2.2);
+      }
+    }else{
+      animateWalk(person,false,dt);
+      faceTowards(person,cp.x,cp.z);
+      allrounderClaim.timer-=dt;
+      if(allrounderClaim.timer<=0)
+        finishAllrounderClaim(Math.random()<allrounderClaimP());
+    }
+    return;
+  }
+  /* 清掃：ゴミのところへ行って掃く */
+  if(st.mode==='cleaning'){
+    const d=st.dirt;
+    if(!d||!S.dirt.some(x=>x.id===d.id)){ st.mode='idle'; st.dirt=null; return; }
+    faceTowards(person,d.x,d.z);
+    const t=performance.now()/90; // ほうきを振る動き
+    person.armR.rotation.x=-.95+Math.sin(t)*.38;
+    person.armL.rotation.x=-.75+Math.cos(t)*.3;
+    person.group.position.y=Math.abs(Math.sin(t))*.04;
+    st.timer-=dt;
+    if(st.timer<=0){
+      const wasLast=dirtCount()<=1;
+      removeDirt(d,true);
+      st.dirt=null; st.mode='idle';
+      person.group.position.y=0;
+      if(wasLast) allrounderSay('きれいになりました！');
+    }
+    return;
+  }
+  if(st.mode==='toDirt'){
+    const d=st.dirt;
+    if(!d||!S.dirt.some(x=>x.id===d.id)){ st.mode='idle'; st.dirt=null; return; }
+    st.target={x:d.x,z:d.z+.55};
+    if(moveStaff(st,dt,3.9)){
+      st.mode='cleaning'; st.timer=allrounderCleanTime();
+      if(Math.random()<.6) allrounderSay('掃除しますね！',1.8);
+    }
+    return;
+  }
+  /* 待機：ゴミがあれば掃除へ、なければ待機場所へ */
+  if(dirtCount()>0){
+    const p=person.group.position;
+    let best=null,bestD=Infinity;
+    for(const d of S.dirt){ const dist=Math.hypot(d.x-p.x,d.z-p.z);
+      if(dist<bestD){bestD=dist;best=d;} }
+    st.dirt=best; st.mode='toDirt';
+    return;
+  }
+  st.target={...ALLROUNDER_HOME};
+  if(moveStaff(st,dt,3.4)) person.group.rotation.y=Math.PI; // お客様の方を向く
+}
+
 function staffWork(dt){
   updateStaffTalk(dt);
+  updateAllrounder(dt);
   staffTimer2-=dt; if(staffTimer2>0) return;
   staffTimer2=S.staff.stocker>0?Math.max(.6,2-.35*(S.staff.stocker-1)):2; // ランクで品出しが速くなる
   // 品出しスタッフ：値付けして棚へ
@@ -3011,7 +3286,7 @@ $('startBtn').addEventListener('click',()=>{
 function startGame(){
   started=true;
   closeOverlay('startOverlay');
-  buildStore(); refreshStaffNPCs(); updateTopbar();
+  buildStore(); refreshStaffNPCs(); updateTopbar(); updateCleanBtn();
   document.title=S.shopName+'｜リサイクルショップタイクーン';
 }
 const saved=loadSave();
@@ -3032,6 +3307,7 @@ function loop(now){
   if(started&&S){
     updateNPCs(dt);
     spawnTimers(dt);
+    updateDirt(dt);
     staffWork(dt);
     for(const id in staffNPCs){
       const person=staffNPCs[id].person;
@@ -3045,7 +3321,7 @@ function loop(now){
         person.armL.rotation.x=-.85+Math.sin(now/420)*.07;
         person.armR.rotation.x=-.85+Math.cos(now/380)*.07;
         person.group.rotation.y=Math.sin(now/2600)*.35;
-      }else animateWalk(person,false,dt);
+      }else if(id!=='allrounder') animateWalk(person,false,dt); // あれこれは updateAllrounder が動かす
     }
   }
   for(const f of [...floaters]){
@@ -3069,6 +3345,11 @@ window.RST={
   openNegotiation, renderManage, buildStore, refreshItemMeshes,
   get staffTalk(){return staffTalk;}, get staffTalkLog(){return staffTalkLog;},
   get thief(){return thief;}, get securityLog(){return securityLog;},
+  get dirt(){return S?S.dirt:[];}, get cleanliness(){return S?cleanliness():100;},
+  spawnDirt, playerClean, refreshStaffNPCs,
+  get allrounderLog(){return allrounderLog;},
+  get allrounderClaimP(){return allrounderClaimP();},
+  get allrounderMode(){return staffNPCs.allrounder?staffNPCs.allrounder.mode:null;},
   get securityCatchP(){return S?securityCatchP():0;},
   get staffNPCs(){return staffNPCs;},
   get counterCount(){return S?counterCount():1;}, get counterCost(){return S?counterCost():0;},
