@@ -554,7 +554,7 @@ return orig.apply(this,arguments);};})();
     }
     /* 顔7種＋ボディ固有＋特殊 */
     var ey=hy+hh*.52,ex1=cx-hw*.24,ex2=cx+hw*.24,my=hy+hh*.78,ink='#191b1e';
-    function eye(x){return R(x-4,ey-6,8,12,body==='golem'?'#f97316':ink,4);}
+    function eye(x){return '<ellipse cx="'+x+'" cy="'+ey+'" rx="'+(hw*.066)+'" ry="'+(hw*.132)+'" fill="'+(body==='golem'?'#f97316':ink)+'"/>';}
     if(special){
       s+='<g transform="rotate(-4 100 58)"><rect x="'+hx+'" y="'+(hy-3)+'" width="'+hw+'" height="'+(hh+6)+'" rx="6" fill="none" stroke="#9ca3af" stroke-width="2.4"/></g>'+
         R(cx+5,ey-11,18,18,'#22d3ee')+R(cx-24,my-3,21,7,'#22d3ee')+R(cx-11,ty-9,22,10,'#f5cd30',3);
@@ -572,7 +572,7 @@ return orig.apply(this,arguments);};})();
         R(cx-5.5,my+3,11,4.4,'#365314',2);
     }else if(face==='cool'||acc.sunglasses){
       s+=R(hx+8,ey-8,hw-16,15,'#111827',6)+R(hx+14,ey-5,17,4.6,'#38bdf8',2)+
-        '<path d="M'+(cx-8)+' '+my+' Q'+cx+' '+(my+5.5)+' '+(cx+9)+' '+(my-2)+'" stroke="'+ink+'" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
+        '<path d="M'+(cx-hw*.235)+' '+(my-4)+' Q'+cx+' '+(my+14)+' '+(cx+hw*.235)+' '+(my-4)+'" stroke="'+ink+'" stroke-width="4.6" fill="none" stroke-linecap="round"/>';
     }else{
       if(face==='wink')s+=eye(ex1)+'<path d="M'+(ex2-8)+' '+ey+' L'+(ex2+8)+' '+ey+'" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/>';
       else if(face==='sleepy')s+='<path d="M'+(ex1-8)+' '+(ey-3)+' L'+(ex1+8)+' '+(ey+3)+' M'+(ex2+8)+' '+(ey-3)+' L'+(ex2-8)+' '+(ey+3)+'" stroke="'+ink+'" stroke-width="4.4" stroke-linecap="round"/>';
@@ -586,7 +586,7 @@ return orig.apply(this,arguments);};})();
       else if(face==='cat')s+='<path d="M'+(cx-8)+' '+(my-2)+' Q'+(cx-4)+' '+(my+3.5)+' '+cx+' '+(my-2)+' Q'+(cx+4)+' '+(my+3.5)+' '+(cx+8)+' '+(my-2)+'" stroke="'+ink+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
       else if(face==='surprised')s+='<ellipse cx="'+cx+'" cy="'+(my+3)+'" rx="6.5" ry="8.5" fill="'+ink+'"/>';
       else if(face==='sleepy')s+=C(cx,my+3,5.5,ink)+'<text x="'+(hx+hw+1)+'" y="'+(hy+12)+'" font-size="19" font-weight="900" fill="#60a5fa">Z</text>';
-      else s+='<path d="M'+(cx-11)+' '+(my-3)+' Q'+cx+' '+(my+6)+' '+(cx+11)+' '+(my-3)+'" stroke="'+ink+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+      else s+='<path d="M'+(cx-hw*.235)+' '+(my-4)+' Q'+cx+' '+(my+14)+' '+(cx+hw*.235)+' '+(my-4)+'" stroke="'+ink+'" stroke-width="4.6" fill="none" stroke-linecap="round"/>';
       if(body==='zombie')s+='<path d="M'+(hx+hw-20)+' '+(hy+10)+' L'+(hx+hw-8)+' '+(hy+21)+' M'+(hx+hw-15)+' '+(hy+9)+' L'+(hx+hw-15)+' '+(hy+23)+'" stroke="#365314" stroke-width="4.4"/>'+
         R(ex1-7,ey+9,14,4.4,'#4d6b2f',2)+R(ex2-7,ey+9,14,4.4,'#4d6b2f',2);
       if(body==='golem')s+=R(cx-7,my+2,14,4.2,'#4b5563',2);
