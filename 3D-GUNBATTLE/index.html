@@ -3113,6 +3113,28 @@ const BUNDLE_ANIM={
 function bundleAnim(){ const id=saveStats&&saveStats.profile&&saveStats.profile.bundle;
   return BUNDLE_ANIM[id]||BUNDLE_ANIM.normal; }
 window._bundleAnim=bundleAnim;
+/* ギア5の待機だけ専用ポーズ：体を後ろに倒して浮いたまま上下に弾み、両脚を高く蹴り上げて
+   足裏を前に向け交互にバタバタ、片手（武器を持たないarmL）は顔の前、もう片手（武器を持つarmR）は
+   お腹の前へ寄せ、頭を傾けて笑い転げる。腕・脚は肘／膝なしの単一ブロックなので角度だけで再現する。
+   baseY は浮上を足す前のグループY（呼び出し側が毎回位置を決め直す前提で、ここでは絶対値で置く）。 */
+function isGear5Bundle(){ return !!(saveStats&&saveStats.profile&&saveStats.profile.bundle==='gear5'); }
+function applyGear5Idle(parts,group,t,dt,baseY){
+  if(!parts||!group)return;
+  const a=dt?Math.min(1,dt*12):1; // 歩行ポーズから滑らかに寄せる追従ブレンド
+  const rot=(o,x,y,z)=>{ if(!o)return; o.rotation.x+=(x-o.rotation.x)*a;
+    o.rotation.y+=(y-o.rotation.y)*a; o.rotation.z+=(z-o.rotation.z)*a; };
+  const kick=Math.sin(t*9); // 脚のバタバタ（左右逆位相）
+  rot(parts.legL,-1.85+kick*.5,0,-.45);
+  rot(parts.legR,-1.85-kick*.5,0,.45);
+  rot(parts.armL,-2.05+Math.sin(t*9)*.08,0,.55); // 顔の前へ
+  rot(parts.armR,-.95+Math.sin(t*9+1)*.06,0,-.55); // お腹の前へ（武器持ちなので顔までは上げない）
+  if(parts.headMesh&&parts.head)rot(parts.head,-.3,0,.38+Math.sin(t*4.5)*.1); // 頭を傾けて上向きに笑う
+  const b=parts._g5b=Math.min(1,(parts._g5b||0)+(dt?dt*4:1));
+  group.position.y=baseY+(.52+Math.sin(t*4.2)*.16)*b; // 浮上＋上下バウンス
+  group.rotation.x=group.rotation.x*(1-b)+(-.52+Math.sin(t*4.2+1.2)*.07)*b; // 後傾
+  group.rotation.z=group.rotation.z*(1-b)+(Math.sin(t*2.6)*.16)*b; // 左右の揺れ
+}
+function clearGear5Idle(parts){ if(parts)parts._g5b=0; }
 let _landT=0,_wasGround=true;
 let npcStyleIdx=0;
 const NPC_STYLES=[
@@ -3679,6 +3701,7 @@ function updateFoe(dt){
     // 追加敵：一番近い味方／プレイヤーを狙う
     enemies.forEach(e=>{
       if(e.hp>0)e.g.visible=true;
+      if(e.remote&&e._g5idle&&e.hp>0)applyGear5Idle(e,e.g,performance.now()/1000,dt,e._g5baseY||0);
       if((e===foeRef&&!window._raidBoss)||e.hp<=0||e.remote)return;
       if(e.stun>0){ e.stun-=dt; return; }
       let tx=player.pos.x,tz=player.pos.z,targetAlly=null,bestD=window._playerDead?1e9:Math.hypot(tx-e.g.position.x,tz-e.g.position.z);
@@ -3709,6 +3732,7 @@ function updateFoe(dt){
     // 味方：一番近い敵を狙って撃つ
     (window._allies||[]).forEach(a=>{
       if(a.hp>0)a.g.visible=true;
+      if(a.remote&&a._g5idle&&a.hp>0&&a.parts)applyGear5Idle(a.parts,a.g,performance.now()/1000,dt,a._g5baseY||0);
       if(a.hp<=0||a.remote)return;
       let target=null,bestD=1e9;
       enemies.forEach(e=>{ if(e.hp>0){ const d=Math.hypot(e.g.position.x-a.g.position.x,e.g.position.z-a.g.position.z); if(d<bestD){ bestD=d; target=e; } } });
@@ -3735,7 +3759,8 @@ function updateFoe(dt){
       }
     });
   }
-  if(window._online){ if(foeRef){ foeRef.walk+=dt*7; const sw=Math.sin(foeRef.walk)*.4; foeRef.legL.rotation.x=-sw; foeRef.legR.rotation.x=sw; } return; }
+  if(window._online){ if(foeRef){ if(foeRef._g5idle&&foeRef.hp>0)applyGear5Idle(foeRef,foeRef.g,performance.now()/1000,dt,foeRef._g5baseY||0);
+    else { foeRef.walk+=dt*7; const sw=Math.sin(foeRef.walk)*.4; foeRef.legL.rotation.x=-sw; foeRef.legR.rotation.x=sw; } } return; }
   const e=foeRef; if(!e) return;
   const spectateTarget=(window._playerDead&&window._spectateAlly&&window._spectateAlly.hp>0)?window._spectateAlly:null;
   const targetEye=spectateTarget?spectateTarget.g.position.clone().add(new THREE.Vector3(0,1.7,0)):player.pos.clone();
@@ -5149,16 +5174,19 @@ function animate(){
       playerAvatar.position.set(player.pos.x,feet2+(isSliding?.12:0),player.pos.z);
       playerAvatar.rotation.order='YXZ';
       playerAvatar.rotation.set(isSliding?-.85:0,isSliding?Math.atan2(slideDirX,slideDirZ):yaw+Math.PI,0);
-      if(window._playerHead)window._playerHead.rotation.x=Math.max(-.7,Math.min(.7,pitch));
-      playerAvatar.scale.setScalar(.86); if(isCrouching&&!isSliding)playerAvatar.scale.y=.86*.78;
       const mv=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.active);
+      if(window._playerHead&&!(isGear5Bundle()&&!mv&&player.onGround&&!isSliding&&!isCrouching))
+        window._playerHead.rotation.x=Math.max(-.7,Math.min(.7,pitch));
+      playerAvatar.scale.setScalar(.86); if(isCrouching&&!isSliding)playerAvatar.scale.y=.86*.78;
       const parts2=playerAvatar.userData.parts, tt=performance.now()/1000;
       if(parts2){ const ba=bundleAnim(), runL=(keys['ShiftLeft']||keys['ShiftRight']);
         const sw=mv?Math.sin(tt*ba.speed*(runL?1.45:1))*ba.amp*(runL?1.25:1):Math.sin(tt*1.8)*ba.idleAmp;
-        playerAvatar.position.y+=mv?Math.abs(Math.sin(tt*ba.speed*(runL?1.45:1)))*ba.bob:Math.sin(tt*1.8)*.015;
         if(player.onGround&&!_wasGround)_landT=.32; _wasGround=!!player.onGround;
         if(_landT>0)_landT-=dt;
-        if(isSliding){ // 足を前に投げ出して後ろへ倒れるスライド姿勢
+        const g5idle=isGear5Bundle()&&!mv&&player.onGround&&!isSliding&&!isCrouching&&_landT<=0;
+        playerAvatar.position.y+=mv?Math.abs(Math.sin(tt*ba.speed*(runL?1.45:1)))*ba.bob:(g5idle?0:Math.sin(tt*1.8)*.015);
+        if(g5idle){ applyGear5Idle(parts2,playerAvatar,tt,dt,playerAvatar.position.y); }
+        else if(isSliding){ // 足を前に投げ出して後ろへ倒れるスライド姿勢
           parts2.armL.rotation.set(.85,0,.35); parts2.armR.rotation.set(.85,0,-.35);
           parts2.legL.rotation.set(-1.25,0,.08); parts2.legR.rotation.set(-1.1,0,-.08);
         } else if(_landT>0&&player.onGround){ const le=Math.sin(Math.min(1,(.32-_landT)/.32)*Math.PI); // 着地
@@ -5172,8 +5200,9 @@ function animate(){
           parts2.armR.rotation.set(ba.armBase-sw,0,-ba.armSpread);
           parts2.legL.rotation.set(-sw,0,0); parts2.legR.rotation.set(sw,0,0); }
         }
-        playerAvatar.rotation.x=(isSliding?-.85:(mv?ba.lean*(runL?1.5:1):ba.lean*.35));
-        if(parts2.head) parts2.head.rotation.set(0,0,0); }
+        if(!g5idle){ clearGear5Idle(parts2);
+          playerAvatar.rotation.x=(isSliding?-.85:(mv?ba.lean*(runL?1.5:1):ba.lean*.35));
+          if(parts2.head) parts2.head.rotation.set(0,0,0); } }
       const back2=4.3;
       const side2=.55;
       camera.position.set(player.pos.x+Math.sin(yaw)*Math.cos(pitch)*back2+Math.cos(yaw)*side2,
@@ -5303,9 +5332,12 @@ function animate(){
         const parts3=playerAvatar.userData.parts, tt3=performance.now()/1000;
         const mv3=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||joy.active);
         if(parts3){ const ba3=bundleAnim(); const sw3=mv3?Math.sin(tt3*ba3.speed)*ba3.amp*.8:Math.sin(tt3*1.8)*ba3.idleAmp;
-          parts3.armL.rotation.set(ba3.armBase+sw3,0,ba3.armSpread); parts3.armR.rotation.set(-.35-sw3*.5,0,-ba3.armSpread);
-          parts3.legL.rotation.set(-sw3,0,0); parts3.legR.rotation.set(sw3,0,0);
-          if(parts3.head)parts3.head.rotation.set(0,0,0); }
+          if(isGear5Bundle()&&!mv3&&player.onGround&&!isSliding&&!isCrouching){
+            applyGear5Idle(parts3,playerAvatar,tt3,dt,playerAvatar.position.y);
+          } else { clearGear5Idle(parts3);
+            parts3.armL.rotation.set(ba3.armBase+sw3,0,ba3.armSpread); parts3.armR.rotation.set(-.35-sw3*.5,0,-ba3.armSpread);
+            parts3.legL.rotation.set(-sw3,0,0); parts3.legR.rotation.set(sw3,0,0);
+            if(parts3.head)parts3.head.rotation.set(0,0,0); } }
         const back3=4.3;
         camera.position.set(player.pos.x+Math.sin(yaw)*Math.cos(pitch)*back3,
           player.pos.y+1.05-Math.sin(pitch)*back3,player.pos.z+Math.cos(yaw)*Math.cos(pitch)*back3);
@@ -7102,6 +7134,14 @@ function applyRemoteState(pid,d){ if(pid===undefined||pid===myPid)return;
       while(la.children.length)la.remove(la.children[0]);
       la.userData.parts=makeRobloxAvatar(la,Object.assign({accent:0xff3d2e},d.look)); }
     la.visible=!!inLobby; la.position.set(d.x,0,d.z); la.rotation.y=d.yaw+Math.PI;
+    { const lp=la.userData.parts, lprev=la._g5prev;
+      const lMoved=lprev?Math.hypot(d.x-lprev.x,d.z-lprev.z):0; la._g5prev={x:d.x,z:d.z};
+      if(lp&&d.look&&d.look.bundle==='gear5'&&!d.emote&&lMoved<.08){
+        applyGear5Idle(lp,la,performance.now()/1000,.1,0); la._g5was=true;
+      } else if(la._g5was){ la._g5was=false; clearGear5Idle(lp); la.rotation.x=0; la.rotation.z=0;
+        if(lp){ if(lp.armL)lp.armL.rotation.set(0,0,.08); if(lp.armR)lp.armR.rotation.set(0,0,-.08);
+          if(lp.legL)lp.legL.rotation.set(0,0,0); if(lp.legR)lp.legR.rotation.set(0,0,0);
+          if(lp.headMesh&&lp.head)lp.head.rotation.set(0,0,0); } } }
     if(d.emote&&la.userData.parts){ const t=performance.now()/180; const pp=la.userData.parts;
       if(pp.armL)pp.armL.rotation.x=Math.sin(t)*2.4; if(pp.armR)pp.armR.rotation.x=-Math.sin(t)*2.4; }
   }
@@ -7116,13 +7156,30 @@ function applyRemoteState(pid,d){ if(pid===undefined||pid===myPid)return;
     keep.forEach(k=>{ if(k.parent===e.g)e.g.remove(k); });
     while(e.g.children.length)e.g.remove(e.g.children[0]);
     const parts=makeRobloxAvatar(e.g,Object.assign({accent:0xff3d2e},d.look));
-    e.armL=parts.armL; e.armR=parts.armR; e.legL=parts.legL; e.legR=parts.legR; e.head=parts.head; e.torso=parts.torso;
+    e.armL=parts.armL; e.armR=parts.armR; e.legL=parts.legL; e.legR=parts.legR; e.head=parts.head; e.torso=parts.torso; e.headMesh=parts.headMesh;
+    if(e.parts)e.parts=parts;
     if(e.armR&&e.wg)e.armR.add(e.wg);
     [e.barBg,e.barFg,e.nameLabel].filter(Boolean).forEach(k=>e.g.add(k)); }
   if(d.emote){ window._cpEmoteUntil=performance.now()+400; window._cpEmoteTarget=e; window._cpEmoteId=d.emoteId||'dance';
     if(d.emoteId==='spin')e.g.rotation.y+=.6; }
   e.g.position.set(d.x,d.y,d.z); e.g.rotation.y=d.yaw+Math.PI; e.g.visible=!d.inv;
   if(typeof d.hp==='number'){ e.hp=d.hp; if(e.barFg)updateAllyBar(e); }
+  { /* オンライン相手のギア5待機：state（100ms間隔）の位置がほぼ動いていなければ笑い転げポーズ。
+       動き出し・エモート・死亡で通常の構え／歩行へ戻す（他バンドルの見た目は変えない） */
+    const rp=e.parts||e, rprev=e._g5prev;
+    const rMoved=rprev?Math.hypot(d.x-rprev.x,d.z-rprev.z):0; e._g5prev={x:d.x,z:d.z};
+    e._g5baseY=d.y;
+    if(d.look&&d.look.bundle==='gear5'&&!d.emote&&rMoved<.08&&e.hp>0){
+      e._g5idle=true; e._g5was=true;
+      applyGear5Idle(rp,e.g,performance.now()/1000,.1,d.y);
+    } else { e._g5idle=false;
+      if(e._g5was){ e._g5was=false; clearGear5Idle(rp);
+        if(e.hp>0){ e.g.rotation.x=0; e.g.rotation.z=0;
+          if(rp.armL)rp.armL.rotation.set(0,0,.08);
+          if(rp.armR)rp.armR.rotation.set(-1.45,0,0);
+          if(rp.legL)rp.legL.rotation.set(0,0,0);
+          if(rp.legR)rp.legR.rotation.set(0,0,0);
+          if(rp.headMesh&&rp.head)rp.head.rotation.set(0,0,0); } } } }
   if(d.name&&e.remoteName!==d.name){ e.remoteName=d.name; e.name=d.name;
     if(enemies.includes(e)&&e===enemies[0])foeName=d.name;
     if(e.nameLabel){ e.g.remove(e.nameLabel); }
