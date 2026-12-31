@@ -364,7 +364,7 @@ const ANIM_STATES=[['idle','待機','🧍'],['walk','歩く','🚶'],['run','走
 function bundleParams(id){const b=BUNDLES.find(x=>x[0]===id)||BUNDLES[0];return b[3];}
 const HAIR_EMOJI={spiky:'🦔',messy:'🌀',cap:'🧢',flat:'💇',mohawk:'🎸',long:'👩',bun:'🍡',afro:'🪩',twintail:'🎀',ponytail:'🐴',buzz:'🧑‍🦲',none:'🥚'};
 function bgCss(id){const b=BACKGROUNDS.find(x=>x[0]===id)||BACKGROUNDS[0];return b[3];}
-function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'banzai',bundle:'normal',reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
+function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'banzai',bundle:'normal',ownedBundles:[],reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function hexCss(c){const n=(typeof c==='number'&&isFinite(c))?(c&0xffffff):0x888888;return '#'+n.toString(16).padStart(6,'0');}
 function num(v){return (typeof v==='number'&&isFinite(v)&&v>0)?Math.floor(v):0;}
@@ -2061,6 +2061,7 @@ function myLocal(){
   if(!pf.reactions.length&&!Array.isArray(rawPf.reactions))pf.reactions=['banzai'];
   syncReactionFields(pf);
   if(!rawPf.bundle)pf.bundle='normal';
+  if(!Array.isArray(pf.ownedBundles))pf.ownedBundles=[];
   return{save:save,stats:st,profile:pf,
     history:Array.isArray(st.history)?st.history:[]};
 }
@@ -2072,6 +2073,60 @@ function writeProfile(pf){
   const prev=(save.stats.profile&&typeof save.stats.profile==='object')?save.stats.profile:{};
   save.stats.profile=Object.assign({},prev,pf);
   lsSet(SAVE_KEY,JSON.stringify(save));
+}
+
+/* ---------- ギア5バンドル購入（300マニー） ----------
+   残高はブロックスの localStorage 'blox-v12'。購入記録 purchases に残すことで、
+   ブロックス側の残高再計算（コード合計−購入合計）と同期マージで二重引き・復活を防ぐ。
+   すでにギア5を選択している人は無償で所持済みにする（没収しない）。 */
+const GEAR5_PRICE=300,BLOX_LS_KEY='blox-v12';
+function bloxState(){
+  try{const b=JSON.parse(lsGet(BLOX_LS_KEY)||'null');return (b&&typeof b==='object')?b:null;}catch(e){return null;}
+}
+function bloxMoney(){const b=bloxState();return b?Math.max(0,Math.floor(Number(b.money)||0)):0;}
+function ownedBundleIds(){
+  const ids=new Set();
+  const pf=myLocal().profile;
+  (Array.isArray(pf.ownedBundles)?pf.ownedBundles:[]).forEach(id=>ids.add(id));
+  const b=bloxState();
+  if(b&&Array.isArray(b.ownedBundles))b.ownedBundles.forEach(id=>ids.add(id));
+  if(b&&Array.isArray(b.purchases)&&b.purchases.some(x=>x&&x.id==='bundle-gear5'))ids.add('gear5');
+  return ids;
+}
+function ownsGear5(){return ownedBundleIds().has('gear5');}
+function persistOwnedGear5(){
+  const pf=myLocal().profile;
+  if(!Array.isArray(pf.ownedBundles))pf.ownedBundles=[];
+  if(pf.ownedBundles.indexOf('gear5')<0){pf.ownedBundles.push('gear5');writeProfile(pf);}
+  const b=bloxState();
+  if(b){
+    if(!Array.isArray(b.ownedBundles))b.ownedBundles=[];
+    if(b.ownedBundles.indexOf('gear5')<0){b.ownedBundles.push('gear5');lsSet(BLOX_LS_KEY,JSON.stringify(b));}
+  }
+  notifyBloxMoney();
+}
+function notifyBloxMoney(){
+  try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'blox-money-changed'},location.origin);}catch(e){}
+}
+function ensureGear5Grandfather(){
+  /* すでにギア5を選択している人は、そのまま使える（無償で所持済みにする） */
+  try{
+    if(myLocal().profile.bundle==='gear5'&&!ownsGear5())persistOwnedGear5();
+  }catch(e){}
+}
+function buyGear5(){
+  if(ownsGear5())return{ok:true,already:true};
+  const b=bloxState()||{money:0,ownedGames:[],usedCodes:[],username:'プレイヤー'};
+  const money=Math.max(0,Math.floor(Number(b.money)||0));
+  if(money<GEAR5_PRICE)return{ok:false,money:money};
+  b.money=money-GEAR5_PRICE;
+  if(!Array.isArray(b.purchases))b.purchases=[];
+  if(!b.purchases.some(x=>x&&x.id==='bundle-gear5'))b.purchases.push({id:'bundle-gear5',price:GEAR5_PRICE});
+  if(!Array.isArray(b.ownedBundles))b.ownedBundles=[];
+  if(b.ownedBundles.indexOf('gear5')<0)b.ownedBundles.push('gear5');
+  lsSet(BLOX_LS_KEY,JSON.stringify(b));
+  persistOwnedGear5();
+  return{ok:true,money:b.money};
 }
 function ensureIdentity(){
   let id=lsGet(ID_KEY),joined=parseInt(lsGet(JOINED_KEY)||'0',10);
@@ -2261,15 +2316,19 @@ function openPerson(id){personId=id;showScreen('Person');renderPerson();}
 
 /* 編集（Robloxアバターエディタ風：タブ＋アイテムカード） */
 let draft=null,editTab='all',animSub='bundle',editAnimState='idle',reactMsg='';
+let previewBundle=null,bundleMsg='',bundleBuyConfirm=false;
 const EDIT_TABS=[['all','すべて'],['body','ボディ'],['hair','髪'],['face','顔'],['clothes','服装'],
   ['acc','アクセサリ'],['bg','背景'],['anim','アニメ'],['profile','プロフィール']];
 function openEdit(){
+  ensureGear5Grandfather();
+  previewBundle=null;bundleMsg='';bundleBuyConfirm=false;
   const m=myLocal();
   draft=JSON.parse(JSON.stringify(m.profile));
   if(!Array.isArray(draft.accessories))draft.accessories=[];
   if(!draft.background)draft.background='plain';
   syncReactionFields(draft);
   if(!draft.bundle)draft.bundle='normal';
+  if(!Array.isArray(draft.ownedBundles))draft.ownedBundles=[];
   if(!draft.body)draft.body='normal';
   if(!draft.outfit)draft.outfit='plain';
   editAnimState='idle';reactMsg='';
@@ -2292,7 +2351,7 @@ function itemCard(o){
 }
 function renderEdit(){
   $('editBgScene').innerHTML=bgSceneSVG(draft.background);
-  mountAvatar('edit',draft,$('editName').value.trim()||draft.name);
+  mountAvatar('edit',previewBundle?Object.assign({},draft,{bundle:previewBundle}):draft,$('editName').value.trim()||draft.name);
   if(avatarSlots.edit)avatarSlots.edit.state=editAnimState;
   const tabs=$('editTabs');tabs.innerHTML='';
   EDIT_TABS.forEach(t=>{
@@ -2390,12 +2449,64 @@ function renderEdit(){
         states.appendChild(b);
       });
       wrap.appendChild(states);
+      const gear5Owned=ownsGear5();
+      const bal=document.createElement('p');bal.className='note';bal.id='bundleBalance';
+      bal.textContent='💴 あなたのマニーの残高は '+bloxMoney().toLocaleString('ja-JP')+' マニーです。ギア5バンドルは '+GEAR5_PRICE+' マニーで購入することができます！';
+      wrap.appendChild(bal);
+      if(bundleMsg){
+        const msg=document.createElement('p');msg.className='reactMsg';msg.id='bundleMsg';
+        msg.setAttribute('aria-live','polite');msg.textContent=bundleMsg;
+        wrap.appendChild(msg);
+      }
       const grid=document.createElement('div');grid.className='itemGrid';
-      BUNDLES.forEach(bd=>grid.appendChild(itemCard({
-        thumbHTML:bd[2],name:bd[1],sub:'バンドル',sel:draft.bundle===bd[0],
-        onTap:()=>{draft.bundle=bd[0];renderEdit();}
-      })));
+      BUNDLES.forEach(bd=>{
+        const locked=bd[0]==='gear5'&&!gear5Owned;
+        grid.appendChild(itemCard({
+          thumbHTML:bd[2],name:bd[1],
+          sub:locked?('💴 '+GEAR5_PRICE+' マニー'+(previewBundle==='gear5'?'・プレビューしています':'')):(bd[0]==='gear5'?'所持しています':'バンドル'),
+          sel:draft.bundle===bd[0],
+          onTap:()=>{
+            if(locked){
+              previewBundle='gear5';bundleBuyConfirm=true;
+              bundleMsg=bloxMoney()>=GEAR5_PRICE
+                ?'☁️ ギア5バンドルを '+GEAR5_PRICE+' マニーで購入しますか？プレビューで動きを試すことができます！'
+                :'😢 あなたのマニーが足りません。ギア5バンドルは '+GEAR5_PRICE+' マニーです。コードを引き換えると、マニーが増えます！';
+            }else{
+              draft.bundle=bd[0];previewBundle=null;bundleBuyConfirm=false;bundleMsg='';
+            }
+            renderEdit();
+            const br=document.getElementById('bundleBuyRow');
+            if(br)br.scrollIntoView({behavior:'smooth',block:'center'});
+          }
+        }));
+      });
       wrap.appendChild(grid);
+      if(bundleBuyConfirm&&!gear5Owned){
+        const row=document.createElement('div');row.className='rowBtns';row.id='bundleBuyRow';
+        const enough=bloxMoney()>=GEAR5_PRICE;
+        const buy=document.createElement('button');buy.type='button';
+        buy.className='btn btn-green';buy.id='bundleBuyBtn';
+        buy.textContent='💴 '+GEAR5_PRICE+' マニーで購入する';
+        buy.disabled=!enough;
+        buy.addEventListener('click',()=>{
+          const r=buyGear5();
+          if(r.ok){
+            if(!Array.isArray(draft.ownedBundles))draft.ownedBundles=[];
+            if(draft.ownedBundles.indexOf('gear5')<0)draft.ownedBundles.push('gear5');
+            draft.bundle='gear5';previewBundle=null;bundleBuyConfirm=false;
+            bundleMsg='🎉 ギア5バンドルを購入しました！あなたの残高は '+bloxMoney().toLocaleString('ja-JP')+' マニーになりました。「変更を保存する」を押してください！';
+          }else{
+            bundleMsg='😢 あなたのマニーが足りません。ギア5バンドルは '+GEAR5_PRICE+' マニーです。コードを引き換えると、マニーが増えます！';
+          }
+          renderEdit();
+        });
+        const cancel=document.createElement('button');cancel.type='button';
+        cancel.className='btn btn-gray';cancel.id='bundleBuyCancel';
+        cancel.textContent='キャンセルする';
+        cancel.addEventListener('click',()=>{bundleBuyConfirm=false;bundleMsg='';renderEdit();});
+        row.appendChild(cancel);row.appendChild(buy);
+        wrap.appendChild(row);
+      }
     }else{
       const equipped=reactionList(draft);
       const counter=document.createElement('p');counter.className='reactCounter';
@@ -2443,6 +2554,16 @@ function renderEdit(){
   }
 }
 async function saveEdit(){
+  ensureGear5Grandfather();
+  if(draft.bundle==='gear5'&&!ownsGear5()){
+    editTab='anim';animSub='bundle';previewBundle='gear5';bundleBuyConfirm=true;
+    bundleMsg='☁️ ギア5バンドルは '+GEAR5_PRICE+' マニーで購入すると、選択して保存することができます！';
+    renderEdit();return;
+  }
+  if(ownsGear5()){
+    if(!Array.isArray(draft.ownedBundles))draft.ownedBundles=[];
+    if(draft.ownedBundles.indexOf('gear5')<0)draft.ownedBundles.push('gear5');
+  }
   draft.name=$('editName').value.trim()||'YOU';
   draft.message=$('editMsg').value;
   draft.headphones=draft.accessories.indexOf('headphones')>=0;
@@ -2466,6 +2587,7 @@ function setEmbedView(view){
 }
 function init(){
   ensureIdentity();
+  ensureGear5Grandfather();
   if(EMBED_BLOX)window.addEventListener('message',e=>{
     if(e.origin!==location.origin)return;
     if(e.data&&e.data.type==='blox-profile-view')setEmbedView(e.data.view);
@@ -2481,7 +2603,7 @@ function init(){
   $('notifyBtn').addEventListener('click',openNotify);
   $('notifyBack').addEventListener('click',()=>{showScreen('Home');render();});
   $('editSave').addEventListener('click',saveEdit);
-  $('editName').addEventListener('input',()=>{if(draft)mountAvatar('edit',draft,$('editName').value.trim()||draft.name);});
+  $('editName').addEventListener('input',()=>{if(draft)mountAvatar('edit',previewBundle?Object.assign({},draft,{bundle:previewBundle}):draft,$('editName').value.trim()||draft.name);});
   publishProfile(false).catch(()=>{syncOk=false;render();});
   heartbeat();
   poll();
