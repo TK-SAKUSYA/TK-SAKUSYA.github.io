@@ -192,7 +192,7 @@ nav.bottom button{position:relative}
     </div>
     <div class="card">
       <h3>💴 マニーの使用方法</h3>
-      <p>すべてのゲームは無料でプレイすることができます🎮 マニーは、アバターのギア5バンドルと服装とアクセサリを購入するために使用することができます。ギア5バンドルは300マニーです！服装はベーシックとパーカーが無料で、その他の服装は25〜75マニーです👕アクセサリは5〜25マニーです👑「アバター」タブの編集から、服装とアクセサリとアニメーションのバンドルを選択してください☁️</p>
+      <p>すべてのゲームは無料でプレイすることができます🎮 マニーは、アバターのギア5バンドルと服装とアクセサリと背景を購入するために使用することができます。ギア5バンドルは300マニーです！服装はベーシックとパーカーが無料で、その他の服装は25〜75マニーです👕アクセサリは5〜25マニーです👑背景はまっ白が無料で、その他の背景はすべて200マニーです🌈「アバター」タブの編集から、服装とアクセサリと背景とアニメーションのバンドルを選択してください☁️</p>
     </div>
   </section>
 
@@ -288,11 +288,12 @@ function legacyGameRefund(s){
 const CODES={"BLOXSTART":2000,"MANEYGET":1000,"BLOX2026":1000};
 const OUTFIT_PRICES={stripe:25,soccer:25,camo:50,school:50,jacket:50,suit:50,pirate:50,ninja:50,kimono:75,armor:75,hero:75};
 const ACC_PRICES={bow:5,flower:5,star:5,cap:5,catEars:10,bunnyEars:10,glasses:10,tail:10,scarfRed:10,scarfBlue:10,sunglasses:15,eyepatch:15,headphones:15,backpack:15,capeRed:20,capeBlack:20,sword:20,shield:20,halo:20,crown:25,wingsAngel:25,wingsDevil:25};
+const BG_PRICES={auraRed:200,auraBlue:200,sky:200,sunset:200,night:200,sakura:200,ocean:200,rainbow:200,gold:200,dark:200};
 const PROFILE_URL="https://tk-sakusya.github.io/burorai-profile/";
 
 /* ================= 状態 ================= */
 const LS_KEY="blox-v12";
-let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],ownedOutfits:[],ownedAccessories:[],purchases:[]};
+let state={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],ownedOutfits:[],ownedAccessories:[],ownedBackgrounds:[],purchases:[]};
 let pendingRefund=0,pendingRefundLabel="";
 try{
   const raw=localStorage.getItem(LS_KEY);
@@ -469,7 +470,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function lsRemove(k){try{localStorage.removeItem(k);}catch(e){}}
 function escHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function sanitizeBlox(s){
-  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],ownedOutfits:[],ownedAccessories:[],purchases:[]};
+  const b={money:0,ownedGames:[],usedCodes:[],username:"プレイヤー",itemsRefunded:false,gamesRefunded:false,ownedBundles:[],ownedOutfits:[],ownedAccessories:[],ownedBackgrounds:[],purchases:[]};
   if(!s||typeof s!=="object")return b;
   b.money=Math.max(0,Math.floor(Number(s.money)||0));
   /* 全ゲーム無料化。購入済みだった分のマニーは1回だけ返金し、ownedGamesは整理する。
@@ -485,11 +486,12 @@ function sanitizeBlox(s){
   const refund=legacyItemRefund(s);
   if(refund>0)b.money+=refund;
   b.itemsRefunded=!!s.itemsRefunded||refund>0;
-  /* ギア5バンドル・服装・アクセサリーの購入：所持と購入記録を保持する。購入記録は残高再計算で引かれる。
+  /* ギア5バンドル・服装・アクセサリー・背景の購入：所持と購入記録を保持する。購入記録は残高再計算で引かれる。
      価格は正規の価格表で固定し、壊れた記録で残高が増減しないようにする */
   if(Array.isArray(s.ownedBundles))b.ownedBundles=[...new Set(s.ownedBundles.filter(id=>typeof id==="string"))];
   if(Array.isArray(s.ownedOutfits))b.ownedOutfits=[...new Set(s.ownedOutfits.filter(id=>id in OUTFIT_PRICES))];
   if(Array.isArray(s.ownedAccessories))b.ownedAccessories=[...new Set(s.ownedAccessories.filter(id=>id in ACC_PRICES))];
+  if(Array.isArray(s.ownedBackgrounds))b.ownedBackgrounds=[...new Set(s.ownedBackgrounds.filter(id=>id in BG_PRICES))];
   if(Array.isArray(s.purchases)){
     const seen=new Set();
     s.purchases.forEach(p=>{
@@ -501,17 +503,21 @@ function sanitizeBlox(s){
       else if(p.id.indexOf("acc-")===0&&p.id.slice(4) in ACC_PRICES){
         seen.add(p.id);b.purchases.push({id:p.id,price:ACC_PRICES[p.id.slice(4)]});
       }
+      else if(p.id.indexOf("bg-")===0&&p.id.slice(3) in BG_PRICES){
+        seen.add(p.id);b.purchases.push({id:p.id,price:BG_PRICES[p.id.slice(3)]});
+      }
     });
   }
   if(b.purchases.some(p=>p.id==="bundle-gear5")&&!b.ownedBundles.includes("gear5"))b.ownedBundles.push("gear5");
   b.purchases.forEach(p=>{
     if(p.id.indexOf("outfit-")===0&&!b.ownedOutfits.includes(p.id.slice(7)))b.ownedOutfits.push(p.id.slice(7));
     if(p.id.indexOf("acc-")===0&&!b.ownedAccessories.includes(p.id.slice(4)))b.ownedAccessories.push(p.id.slice(4));
+    if(p.id.indexOf("bg-")===0&&!b.ownedBackgrounds.includes(p.id.slice(3)))b.ownedBackgrounds.push(p.id.slice(3));
   });
   return b;
 }
 function derivedMoney(b){
-  /* マニーはコード交換で増え、ギア5バンドル（300マニー）と服装（25〜75マニー）とアクセサリー（5〜25マニー）の購入で減る。
+  /* マニーはコード交換で増え、ギア5バンドル（300マニー）と服装（25〜75マニー）とアクセサリー（5〜25マニー）と背景（200マニー）の購入で減る。
      残高はコード交換の合計−購入記録の合計で決まるので、競合マージ時も
      二重引き・残高の復活にならない。無償で所持済みになった人は購入記録が無いので引かれない。 */
   let m=0;
@@ -531,6 +537,7 @@ function mergeBlox(remoteB,localB,localNewer){
     ownedBundles:[...new Set([...(r.ownedBundles||[]),...(l.ownedBundles||[])])],
     ownedOutfits:[...new Set([...(r.ownedOutfits||[]),...(l.ownedOutfits||[])])],
     ownedAccessories:[...new Set([...(r.ownedAccessories||[]),...(l.ownedAccessories||[])])],
+    ownedBackgrounds:[...new Set([...(r.ownedBackgrounds||[]),...(l.ownedBackgrounds||[])])],
     purchases:[...r.purchases,...l.purchases]
   };
   merged.money=derivedMoney(merged);
