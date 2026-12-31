@@ -448,7 +448,7 @@ const TOOLS=[
  {id:"wall", name:"壁",     ico:"🧱", weapon:true},
  {id:"eraser",name:"神の消しゴム",ico:"🧽",weapon:true}
 ];
-const NAMES=["たろう","はなこ","けんじ","ゆき","さとし","みさき","ひろし","あや","たかし","めぐみ","かずや","りえ","なおき","ともこ","しんじ","えり","まさる","かおり","ゆうじ","あきこ","だいすけ","みほ","こうじ","さゆり","てつや","なおこ","あつし","ゆかり","ひでき","まゆみ","りょう","ちえ","のぶお","あすか","けいこ","まもる","さなえ","いちろう","ふみこ","ごろう"];
+const NAMES=["James","Emma","Liam","Olivia","Noah","Ava","Lucas","Mia","Ethan","Sophia","Mason","Isabella","Logan","Charlotte","Benjamin","Amelia","Henry","Evelyn","Alexander","Abigail","Daniel","Ella","Matthew","Scarlett","Joseph","Grace","Samuel","Chloe","David","Victoria","Wyatt","Riley","John","Aria","Owen","Lily","Gabriel","Aubrey","Carter","Zoey"];
 const SKINS=[0xf5cd30,0xffd9b3,0xe8b088,0xc98a5e,0x8d5a3b];
 const SHIRTS=[0x2563eb,0xdc2626,0x16a34a,0xf59e0b,0x9333ea,0xec4899,0x0ea5e9,0xf8fafc,0x334155,0x65a30d];
 const PANTS=[0x1e3a5f,0x111827,0x57534e,0x365314,0x7f1d1d,0x0f766e];
@@ -975,13 +975,14 @@ function buryPerson(p){
  c.fillStyle="#9ca3af";c.fillRect(0,0,128,160);
  c.fillStyle="#1f2937";c.textAlign="center";
  c.font="900 30px sans-serif";c.fillText("R.I.P.",64,42);
- c.font="900 26px sans-serif";
  const nm=p.name;
- for(let i=0;i<nm.length;i++)c.fillText(nm[i],64,84+i*30);
+ let fs=26;c.font="900 "+fs+"px sans-serif";
+ while(c.measureText(nm).width>116&&fs>10){fs-=2;c.font="900 "+fs+"px sans-serif";}
+ c.fillText(nm,64,104);
  const tex=new THREE.CanvasTexture(cv);
  const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.9,1.25),
    new THREE.MeshBasicMaterial({map:tex}));
- plate.position.set(0,0.85,-0.63);plate.rotation.y=Math.PI;g.add(plate);
+ plate.position.set(0,0.85,-0.87);plate.rotation.y=Math.PI;g.add(plate);
  p.graveMesh=g;p.state="grave";p.graveTimer=GRAVE_TIME;
  setStatus(p,"墓になった");
 }
@@ -2203,7 +2204,7 @@ function refreshStatusPanel(){
  if(!selected)return;
  panel.classList.add("show");
  const p=selected;
- $("statusName").textContent=p.name+"さん";
+ $("statusName").textContent=p.name;
  $("statusText").textContent=p.alive?p.status:(p.state==="grave"?"墓になった":p.status);
  PARTS.forEach(k=>{
    const v=clamp(p.hp[k],0,100);
@@ -2358,7 +2359,7 @@ function stepPerson(p,dt){
    if(distPlayer>1.9)movePerson(p,dx/distPlayer,dz/distPlayer,3.6,dt);
    else{
      p.attackCd-=dt;
-     if(p.attackCd<=0){p.attackCd=0.75;p.walkPhase+=2.2;toast(p.name+"さんが殴ってきた！（無敵なので効かない）");}
+     if(p.attackCd<=0){p.attackCd=0.75;p.walkPhase+=2.2;toast(p.name+"が殴ってきた！（無敵なので効かない）");}
    }
    if(p.hostile<=0||distPlayer>26){p.hostile=0;p.panic=CALM_TIME;setStatus(p,"逃げ出した");}
  }else if((weaponOut&&distPlayer<FLEE_RADIUS)||p.panic>0){
