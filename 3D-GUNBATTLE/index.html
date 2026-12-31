@@ -1183,28 +1183,57 @@ function buildViewmodel(def){
   const sph=(r,c,x,y,z,sx,sy,sz)=>{ const m=part(new THREE.SphereGeometry(r,18,14),c,x,y,z); m.scale.set(sx||1,sy||1,sz||1); return m; };
   const coneZ=(r,len,c,x,y,z)=>part(new THREE.ConeGeometry(r,len,18),c,x,y,z,-Math.PI/2,0,0);
   const torus=(r,t,c,x,y,z,rx,ry,rz,mat)=>part(new THREE.TorusGeometry(r,t,10,28),c,x,y,z,rx,ry,rz,mat);
-  function tubeBetween(a,b,r,c){
+  function tubeBetween(a,b,r,c,material){
     const dir=b.clone().sub(a), len=dir.length();
-    const m=part(new THREE.CylinderGeometry(r,r*.88,len,14),c,0,0,0);
+    const m=part(new THREE.CylinderGeometry(r,r*.88,len,14),c,0,0,0,0,0,0,material||null);
     m.position.copy(a).addScaledVector(dir,.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
     return m;
   }
   function hand(x,y,z,fromX){
-    /* アバター適用：一人称の手も肌の色・服（コーデ）の袖色にする */
+    /* アバター適用：一人称の手もプロフィール通りにする（肌・コーデの袖と長袖・ボディの腕の太さと素材色）。
+       色と太さは buildAvatar3D のボディ/コーデ処理（armLower/hand/sleeve）と同じ決め方 */
     const pf=(typeof saveStats!=='undefined'&&saveStats.profile)||{};
     let skinC=(typeof pf.skin==='number'&&isFinite(pf.skin))?(pf.skin&0xffffff):0xf5cd30;
-    let armC=skinC;
+    let handC=skinC,armC=skinC;
     let sleeveC=(typeof pf.shirt==='number'&&isFinite(pf.shirt))?(pf.shirt&0xffffff):0x2563eb;
-    try{ if(pf.outfit&&pf.outfit!=='plain')sleeveC=outfitDef(pf.outfit).sleeve; }catch(e){} /* 初回ビルド時はOUTFITS未初期化(TDZ)のため守る。applyProfile時の再ビルドで正しくなる */
-    if(pf.name==='TKSAKUSYA'){skinC=0xf5cd30;armC=0x111318;sleeveC=0x0b0d12;}
-    if(pf.name==='PCEwataame6229'){skinC=0xf8fafc;armC=0xf8fafc;sleeveC=0x111318;}
+    let longSleeve=false;
+    try{ if(pf.outfit&&pf.outfit!=='plain'){const od=outfitDef(pf.outfit);sleeveC=od.sleeve;longSleeve=!!od.longSleeve;} }catch(e){} /* 初回ビルド時はOUTFITS未初期化(TDZ)のため守る。applyProfile時の再ビルドで正しくなる */
+    if(longSleeve)armC=sleeveC; /* 長袖コーデは前腕も袖色（buildAvatar3Dと同じ） */
+    let armR=.085,sleeveR=.105,palmS=1,armMat=null,cuffC=null;
+    const shadeN=(c,f)=>{const r=Math.min(255,((c>>16)&255)*f),gg=Math.min(255,((c>>8)&255)*f),b=Math.min(255,(c&255)*f);
+      return (Math.round(r)<<16)|(Math.round(gg)<<8)|Math.round(b);};
+    if(longSleeve)armC=shadeN(sleeveC,.92);
+    switch(pf.body){
+      case 'macho': armR=.118;sleeveR=.14;palmS=1.28;break;
+      case 'golem': armR=.132;sleeveR=.152;palmS=1.32;armC=0x8a8f98;handC=0x6b7280;cuffC=0x65a30d;break;
+      case 'slim': armR=.062;sleeveR=.08;palmS=.88;break;
+      case 'chibi': armR=.096;sleeveR=.116;palmS=1.16;break;
+      case 'robot': armC=0x7d8b9a;handC=0x334155;cuffC=0x475569;break;
+      case 'skeleton': armR=.05;sleeveR=.062;palmS=.9;armC=0xf8fafc;handC=0xe2e8f0;sleeveC=0xf1f5f9;break;
+      case 'zombie': armC=0x7a9a4d;handC=0x6b8a42;break;
+      case 'slime': armC=0x4ade80;handC=0x22c55e;
+        armMat=new THREE.MeshStandardMaterial({color:armC,roughness:.35,transparent:true,opacity:.78});break;
+      case 'alien': armR=.06;sleeveR=.078;palmS=.92;armC=0xa3e635;handC=0x84cc16;break;
+    }
+    if(pf.outfit==='armor')cuffC=cuffC||0xcbd5e1;
+    if(pf.outfit==='hero')cuffC=cuffC||0xfacc15;
+    if(pf.name==='TKSAKUSYA'){skinC=0xf5cd30;handC=0xf5cd30;armC=0x111318;sleeveC=0x0b0d12;armR=.085;sleeveR=.105;palmS=1;armMat=null;cuffC=null;longSleeve=false;}
+    if(pf.name==='PCEwataame6229'){skinC=0xf8fafc;handC=0xf8fafc;armC=0xf8fafc;sleeveC=0x111318;armR=.085;sleeveR=.105;palmS=1;armMat=null;cuffC=null;longSleeve=false;}
     const handPos=new THREE.Vector3(x,y,z);
     const elbow=new THREE.Vector3(fromX,-.68,.58);
-    tubeBetween(elbow,handPos,.085,armC);
-    const sleevePos=elbow.clone().lerp(handPos,.28);
-    tubeBetween(elbow,sleevePos,.105,sleeveC);
-    const palm=part(new THREE.CapsuleGeometry(.095,.15,6,14),skinC,x,y,z,.35,0,0);
+    tubeBetween(elbow,handPos,armR,armC,armMat);
+    const sleevePos=elbow.clone().lerp(handPos,longSleeve?.72:.28);
+    tubeBetween(elbow,sleevePos,sleeveR,sleeveC,armMat&&pf.body==='slime'?armMat:null);
+    if(cuffC){ /* よろい/ヒーローの袖口・ロボットの関節・ゴーレムの苔を袖口のリングで出す */
+      const dir=handPos.clone().sub(elbow).normalize();
+      const cuff=torus(sleeveR*.98,.028,cuffC,sleevePos.x,sleevePos.y,sleevePos.z);
+      cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);
+    }
+    if(pf.body==='robot'&&pf.name!=='TKSAKUSYA'&&pf.name!=='PCEwataame6229')
+      sph(.1,0x475569,handPos.x,handPos.y,handPos.z); /* ロボットの手首関節 */
+    const palm=part(new THREE.CapsuleGeometry(.095*palmS,.15*palmS,6,14),handC,x,y,z,.35,0,0,
+      armMat?new THREE.MeshStandardMaterial({color:handC,roughness:.35,transparent:true,opacity:.82}):null);
     palm.scale.set(1.05,1,.95);
   }
   function rail(y,z0,z1,c){
@@ -3200,6 +3229,26 @@ function applyGear5Idle(parts,group,t,dt,baseY){
 }
 function clearGear5Idle(parts){ if(parts)parts._g5b=0; }
 let _landT=0,_wasGround=true;
+/* CP・味方CP・ロビーNPCもプロフィールと同じフルアバターで描くためのランダムな見た目。
+   ボディ10種・コーデ13種・髪12種・顔7種・アクセサリー（剣/盾は持つ武器と重なるので除く）・背景オーラ・バンドルまで含む */
+function randomFullLook(){
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const accPool=['cap','crown','halo','catEars','bunnyEars','glasses','sunglasses','eyepatch',
+    'scarfRed','scarfBlue','wingsAngel','wingsDevil','capeRed','capeBlack','tail','backpack','bow','flower','star'];
+  const accessories=[];const nAcc=Math.random()<.3?0:(Math.random()<.7?1:2);
+  while(accessories.length<nAcc){const a=pick(accPool);if(!accessories.includes(a))accessories.push(a);}
+  const outfit=pick(OUTFITS).id,od=outfitDef(outfit);
+  return {skin:pick([0xf5cd30,0xf5cd30,0xffd9b3,0xf0b98a,0xc68642,0x8d5524,0xf8fafc,0x7dd3fc,0xf9a8d4]),
+    shirt:od.shirt,pants:od.pants,accent:pick([0xffffff,0xfacc15,0x111827,0xfbcfe8]),
+    face:pick(['smile','smile','angry','cool','wink','surprised','cat','sleepy']),
+    hair:pick(['spiky','messy','cap','flat','mohawk','long','bun','afro','twintail','ponytail','buzz','none']),
+    hairColor:pick([0x111827,0x3b2314,0x92400e,0xfacc15,0xec4899,0x06b6d4,0xdc2626,0x7c3aed,0xf8fafc]),
+    headphones:Math.random()<.25,accessories:accessories,
+    body:pick(['normal','normal','normal','macho','slim','chibi','robot','skeleton','zombie','golem','slime','alien']),
+    outfit:outfit,
+    background:Math.random()<.16?pick(['auraRed','auraBlue','rainbow','gold','night','sakura','ocean']):'plain',
+    bundle:pick(['normal','normal','robot','ninja','zombie','hero','cat','gear5'])};
+}
 let npcStyleIdx=0;
 const NPC_STYLES=[
   {hair:'cap',capColor:0xdc2626,pants:0x1e3a5f,accent:0xffffff,face:'smile'},
@@ -3209,8 +3258,9 @@ const NPC_STYLES=[
 ];
 function makeLobbyNPC(x,z,c,skin,faceDir){
   const g=new THREE.Group(); g.position.set(x,(Math.abs(x)<6&&z>14&&z<24)?.14:0,z); g.rotation.y=faceDir||0; lobbyGroup.add(g); // カーペットの上に立つ
-  const st=NPC_STYLES[npcStyleIdx++%NPC_STYLES.length];
-  const av=makeRobloxAvatar(g,Object.assign({shirt:c,skin:skin},st));
+  npcStyleIdx++;
+  const look=randomFullLook();look.skin=skin;if(look.outfit==='plain')look.shirt=c;
+  const av=makeRobloxAvatar(g,look);
   av.armR.rotation.x=-2.4; // waving pose
   lobbyNPCs.push({g:g,armR:av.armR,armL:av.armL,phase:Math.random()*6});
   return g;
@@ -3504,15 +3554,7 @@ function spawnFoe(extra){
   if(!extra){ if(!window._online)foeName=identity.name; foeWeapon=identity.loadout.main; }
   const g=new THREE.Group(); g.position.set(0,0,-22);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  if(!identity.look) identity.look={
-    shirt:pick(COLORS), pants:pick([0x1e3a5f,0x111827,0x374151,0x7c2d12,0x14532d,0x581c87]),
-    skin:pick([0xf5cd30,0xf5cd30,0xf5cd30,0xfcd9b8,0xc68642]),
-    accent:pick([0xffffff,0xfacc15,0x111827,0xfbcfe8]),
-    face:pick(['smile','smile','angry','cool']),
-    hair:pick(['cap','spiky','flat','mohawk','none']),
-    hairColor:pick([0x3b2314,0x111827,0xfacc15,0xec4899,0x06b6d4,0xdc2626]),
-    capColor:pick(COLORS), headphones:Math.random()<.25
-  };
+  if(!identity.look) identity.look=randomFullLook();
   const av=makeRobloxAvatar(g,identity.look);
   const head=av.head, torso=av.torso, armL=av.armL, armR=av.armR, legL=av.legL, legR=av.legR;
   // 武器モデル（右手に持つ。種類で見た目が変わる）
@@ -3574,7 +3616,7 @@ function spawnFoe(extra){
     marker.position.y=3.15; marker.renderOrder=7; g.add(marker); }
   if(teamSize>1)g.add(cpNameLabel(identity.name,'#fca5a5'));
   scene.add(g);
-  const spawned={g:g,head:head,torso:torso,barFg:barFg,barBg:barBg,hp:150,maxHp:150,stun:0,name:identity.name,
+  const spawned={g:g,head:head,headMesh:av.headMesh||head,parts:av,bundle:identity.look.bundle,torso:torso,barFg:barFg,barBg:barBg,hp:150,maxHp:150,stun:0,name:identity.name,
     speed:w.kind==='melee'?5.9:(w.id==='sniper'?4.6:5.2),shootCd:1.2+Math.random()*1.4,strafe:Math.random()<.5?1:-1,strafeT:0,
     walk:Math.random()*10,armL:armL,armR:armR,legL:legL,legR:legR,weapon:w,loadout:identity.loadout,switchCd:0,
     velY:0,onGround:true,jumps:2,thinkT:0,wg:hand,mode:'approach',slideT:0,crouchT:0,actCd:1+Math.random()*2,burst:4};
@@ -3642,7 +3684,8 @@ function startRound(countSec){ window._usedCpNames=new Set(); window._wandLeft=3
   window._allies=[]; for(let i=1;i<teamSize;i++){
     const a=new THREE.Group(); a.position.set((i%2?5:-5)*Math.ceil(i/2),0,15); a.rotation.y=Math.PI; scene.add(a); // 待機中から敵側（-z）を向く
     const allyName=uniqueCpName(); a.add(cpNameLabel(allyName,'#93c5fd'));
-    const parts=makeRobloxAvatar(a,{shirt:0x2563eb,pants:0x1e3a8a,skin:0xf5cd30,face:'smile',hair:'spiky',hairColor:0x111827});
+    const allyLook=randomFullLook();if(allyLook.outfit==='plain'){allyLook.shirt=0x2563eb;allyLook.pants=0x1e3a8a;}
+    const parts=makeRobloxAvatar(a,allyLook);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.7,.96,28),new THREE.MeshBasicMaterial({color:0x38bdf8,side:THREE.DoubleSide,transparent:true,opacity:.95,depthTest:false}));
     ring.rotation.x=-Math.PI/2; ring.position.y=.12; ring.renderOrder=6; a.add(ring);
     const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),new THREE.MeshBasicMaterial({color:0x38bdf8,depthTest:false}));
@@ -3662,7 +3705,7 @@ function startRound(countSec){ window._usedCpNames=new Set(); window._wandLeft=3
     box(.16,.05,.34,0x38bdf8,0,-.82,.34,wg2);
     parts.armR.rotation.x=-1.45;
     const allyIdentity=makeFoeIdentity();
-    window._allies.push({g:a,name:allyName,loadout:allyIdentity.loadout,weapon:allyIdentity.loadout.main,wg:wg2,switchCd:1+Math.random()*2,hp:150,maxHp:150,barBg:barBg,barFg:barFg,barCanvas:barCanvas,barTex:barTex,shootCd:1+Math.random()*1.5,walk:Math.random()*10,parts:parts,velY:0,onGround:true,strafe:Math.random()<.5?1:-1,strafeT:0});
+    window._allies.push({g:a,bundle:allyLook.bundle,name:allyName,loadout:allyIdentity.loadout,weapon:allyIdentity.loadout.main,wg:wg2,switchCd:1+Math.random()*2,hp:150,maxHp:150,barBg:barBg,barFg:barFg,barCanvas:barCanvas,barTex:barTex,shootCd:1+Math.random()*1.5,walk:Math.random()*10,parts:parts,velY:0,onGround:true,strafe:Math.random()<.5?1:-1,strafeT:0});
   }
   (window._allies||[]).forEach(updateAllyBar);
   if(window._online&&window.applyRemoteSlots)window.applyRemoteSlots();
@@ -3753,14 +3796,15 @@ function updateFoe(dt){
       { const dy=Math.atan2(tx-o.g.position.x,tz-o.g.position.z);
         let dd=dy-o.g.rotation.y; while(dd>Math.PI)dd-=Math.PI*2; while(dd<-Math.PI)dd+=Math.PI*2;
         o.g.rotation.y+=Math.max(-dt*3.2,Math.min(dt*3.2,dd)); }
-      o.walk+=dt*10; const sw=Math.sin(o.walk)*.8;
+      const ba=bundleAnimFor(o.bundle);
+      o.walk+=dt*ba.speed; const sw=Math.sin(o.walk)*ba.amp;
       const parts=o.parts||o;
-      if(!o.onGround&&o.velY<=-.35){ applyFallPose(parts,o.g,performance.now()/1000,BUNDLE_ANIM.normal,{}); } // 下降中＝「落ちる」
+      if(!o.onGround&&o.velY<=-.35){ applyFallPose(parts,o.g,performance.now()/1000,ba,{gear5:o.bundle==='gear5'}); } // 下降中＝「落ちる」
       else if(!o.onGround){ o.g.rotation.x=0; o.g.rotation.z=0;
         if(parts.armL)parts.armL.rotation.set(2.6,0,.5); if(parts.legL)parts.legL.rotation.set(-.7,0,0); if(parts.legR)parts.legR.rotation.set(.5,0,0); }
       else { o.g.rotation.x=0; o.g.rotation.z=0;
         if(parts.legL)parts.legL.rotation.set(-sw,0,0); if(parts.legR)parts.legR.rotation.set(sw,0,0);
-        if(parts.armL)parts.armL.rotation.set(sw,0,.08); }
+        if(parts.armL)parts.armL.rotation.set(ba.armBase+sw,0,.08); }
       if(parts.armR)parts.armR.rotation.set(-1.45,0,0); // 武器の腕は構えたまま
       if(parts.torso)parts.torso.rotation.z=Math.sin(o.walk)*.06;
       return d;
@@ -3916,10 +3960,11 @@ function updateFoe(dt){
     if(e.velY<=0&&e.g.position.y<=floor&&prevY>=floor-.56){ e.g.position.y=floor; e.velY=0; e.onGround=true; e.jumps=2; }
   }
   // 見た目：走り・構え・しゃがみ／スライディングで縮む
-  e.walk+=dt*(moved>.001?10:2); const sw=Math.sin(e.walk)*(moved>.001?.8:.08);
-  if(!e.onGround&&e.velY<=-.35){ applyFallPose(e,e.g,performance.now()/1000,BUNDLE_ANIM.normal,{}); } // 下降中＝「落ちる」
+  const eba=bundleAnimFor(e.bundle);
+  e.walk+=dt*(moved>.001?eba.speed:2); const sw=Math.sin(e.walk)*(moved>.001?eba.amp:.08);
+  if(!e.onGround&&e.velY<=-.35){ applyFallPose(e,e.g,performance.now()/1000,eba,{gear5:e.bundle==='gear5'}); } // 下降中＝「落ちる」
   else if(!e.onGround){ e.g.rotation.x=0; e.g.rotation.z=0; e.armL.rotation.set(2.6,0,.5); e.legL.rotation.set(-.7,0,0); e.legR.rotation.set(.5,0,0); }
-  else { e.g.rotation.x=0; e.g.rotation.z=0; e.legL.rotation.set(-sw,0,0); e.legR.rotation.set(sw,0,0); e.armL.rotation.set(sw,0,.08); }
+  else { e.g.rotation.x=0; e.g.rotation.z=0; e.legL.rotation.set(-sw,0,0); e.legR.rotation.set(sw,0,0); e.armL.rotation.set(eba.armBase+sw,0,.08); }
   const aimPitch=Math.atan2((targetEye.y-.2)-(e.g.position.y+1.25),dist);
   e.armR.rotation.set(-1.57+aimPitch+(e.slideT>0?.5:0),0,0); // 武器の腕は構えたまま
   if(e.head)e.head.rotation.x=Math.max(-.7,Math.min(.7,-aimPitch));
@@ -4281,7 +4326,7 @@ function shoot(){ if(window._playerDead)return; if(window._equipUntil&&performan
     dir.x+=(Math.random()-.5)*2*effSpread; dir.y+=(Math.random()-.5)*2*effSpread; dir.z+=(Math.random()-.5)*2*effSpread; dir.normalize();
     raycaster.set(origin,dir); raycaster.far=90;
     // gather enemy meshes（＋爆発タルも撃てる：当たると大爆発で攻撃できる）
-    let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
+    let targets=[]; enemies.forEach((e,idx)=>{ (e.headMesh||e.head).userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; targets.push(e.headMesh||e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
     barrels.forEach(b=>{ if(b.alive) targets.push(b.body); });
     if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
     const hits=raycaster.intersectObjects(targets.filter(Boolean),false);
@@ -4395,7 +4440,7 @@ function meleeAttack(def,smash,stretch){
   else if(def.id!=='rubberarm'){ gunGroup.rotation.x=-1.1; setTimeout(()=>{gunGroup.rotation.x=window._vmBaseRotX||0; layoutViewmodel();},130); }
   const origin=camera.position.clone();
   raycaster.setFromCamera({x:0,y:0},camera); const mFar=stretch?16:(def.range||(def.id==='sickle'?6:(def.id==='rubberarm'?3.4:4.4))); raycaster.far=mFar; // ゴムの腕・左は敵9／壁掴み16、鎌は6
-  let targets=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; targets.push(e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
+  let targets=[]; enemies.forEach((e,idx)=>{ (e.headMesh||e.head).userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; targets.push(e.headMesh||e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
   if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) targets.push(t); });
   const hits=raycaster.intersectObjects(targets.filter(Boolean),false);
   const mDir=raycaster.ray.direction.clone();
@@ -5495,7 +5540,7 @@ function animate(){
             setTimeout(()=>{ gunGroup.rotation.x=window._vmBaseRotX||0; layoutViewmodel(); },220);
             const origin=camera.position.clone();
             raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=8;
-            let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; tg.push(e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
+            let tg=[]; enemies.forEach((e,idx)=>{ (e.headMesh||e.head).userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; tg.push(e.headMesh||e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
             if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) tg.push(t); });
             const hits=raycaster.intersectObjects(tg.filter(Boolean),false);
             if(hits.length){
@@ -5777,7 +5822,7 @@ function animate(){
             lastShot=performance.now(); sShoot(cd);
             const origin=camera.position.clone();
             raycaster.setFromCamera({x:0,y:0},camera); raycaster.far=3.4;
-            let tg=[]; enemies.forEach((e,idx)=>{ e.head.userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; tg.push(e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
+            let tg=[]; enemies.forEach((e,idx)=>{ (e.headMesh||e.head).userData={eIdx:idx,part:'head'}; e.torso.userData={eIdx:idx,part:'body'}; if(e.legL&&e.legL.children[0])e.legL.children[0].userData={eIdx:idx,part:'leg'}; if(e.legR&&e.legR.children[0])e.legR.children[0].userData={eIdx:idx,part:'leg'}; if(e.armL&&e.armL.children[0])e.armL.children[0].userData={eIdx:idx,part:'body'}; if(e.armR&&e.armR.children[0])e.armR.children[0].userData={eIdx:idx,part:'body'}; tg.push(e.headMesh||e.head,e.torso,e.legL.children[0],e.legR.children[0],e.armL&&e.armL.children[0],e.armR&&e.armR.children[0]); });
             if(inRange) rangeTargets.forEach(t=>{ if(!t.userData.rangeTarget.userData.down) tg.push(t); });
             const hits=raycaster.intersectObjects(tg.filter(Boolean),false);
             if(hits.length){ const h=hits[0];
