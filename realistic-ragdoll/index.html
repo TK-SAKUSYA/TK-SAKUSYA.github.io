@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>超リアルなラグドール</title>
+<meta name="description" content="街を往来する人々と、そこら中にある人を傷つける装置。道具と装置で自由に遊ぶことができる、ブロックスのラグドールサンドボックスです。残酷さが持ち味です。">
+<meta name="theme-color" content="#dc2626">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#7dd3fc;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0}
+canvas{display:block}
+.panel{background:rgba(15,23,42,.82);color:#fff;border:2px solid rgba(255,255,255,.25);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#titleBar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;z-index:20;padding:7px 12px;pointer-events:none}
+#titleBar h1{margin:0;font-size:19px;letter-spacing:.02em;text-shadow:0 2px 0 #7f1d1d}
+#titleBar p{margin:1px 0 0;font-size:11px;opacity:.85}
+#avatarChip{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:20;display:flex;align-items:center;gap:7px;padding:5px 10px 5px 5px}
+#avatarChip canvas{width:30px;height:40px;border-radius:8px;background:#bae6fd}
+#avatarName{font-weight:800;font-size:14px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.smallBtn{border:0;border-radius:10px;background:#dc2626;color:#fff;font-weight:800;font-size:13px;padding:8px 10px;cursor:pointer}
+.smallBtn:active{transform:scale(.95)}
+#helpBtn{position:fixed;top:calc(64px + env(safe-area-inset-top));right:8px;z-index:20}
+/* 状態＋体図（下部） */
+#statusPanel{position:fixed;left:8px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:20;display:none;gap:9px;padding:9px 11px;align-items:flex-start;max-width:250px}
+#statusPanel.show{display:flex}
+#statusName{font-weight:900;font-size:16px;line-height:1.15}
+#statusText{font-size:12px;margin:3px 0 6px;color:#fca5a5;font-weight:700}
+.partRow{display:flex;align-items:center;gap:5px;font-size:11px;margin:2px 0}
+.partRow span{width:24px;text-align:right;font-weight:700}
+.partBar{width:74px;height:8px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden}
+.partBar i{display:block;height:100%;background:#22c55e;border-radius:99px;transition:width .15s}
+#bodyCanvas{width:56px;height:92px;flex:none}
+/* ホットバー */
+#hotbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:25;display:flex;gap:4px;padding:5px}
+.slot{width:58px;height:64px;border-radius:11px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.22);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:0;font-family:inherit}
+.slot .ico{font-size:25px;line-height:1.05}
+.slot .nm{font-size:10px;font-weight:800;line-height:1.1}
+.slot .key{position:absolute;top:2px;left:5px;font-size:10px;font-weight:900;opacity:.75}
+.slot.sel{border-color:#facc15;background:rgba(250,204,21,.28);box-shadow:0 0 0 2px rgba(250,204,21,.5)}
+#toolName{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:24;padding:4px 14px;font-weight:900;font-size:15px;display:none;pointer-events:none}
+/* タッチUI */
+#stick{position:fixed;left:18px;bottom:calc(170px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:rgba(15,23,42,.35);border:2px solid rgba(255,255,255,.45);z-index:22;display:none}
+#nub{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.85);transform:translate(-50%,-50%)}
+.roundBtn{position:fixed;z-index:22;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(220,38,38,.85);color:#fff;font-weight:900;font-size:15px;display:none;cursor:pointer;font-family:inherit}
+.roundBtn:active{transform:scale(.93)}
+#btnUse{right:18px;bottom:calc(190px + env(safe-area-inset-bottom))}
+#btnJump{right:102px;bottom:calc(150px + env(safe-area-inset-bottom));width:58px;height:58px;background:rgba(15,23,42,.7);font-size:13px}
+#btnDevice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(124px + env(safe-area-inset-bottom));z-index:26;display:none;background:#dc2626;color:#fff;border:3px solid #fff;border-radius:99px;font-weight:900;font-size:16px;padding:11px 22px;cursor:pointer;box-shadow:0 6px 20px rgba(220,38,38,.55);font-family:inherit}
+#btnDevice:active{transform:translateX(-50%) scale(.95)}
+#btnDevice:disabled{background:#475569;box-shadow:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:30;padding:7px 16px;font-weight:800;font-size:14px;display:none;pointer-events:none;text-align:center;max-width:92vw}
+#sheetWrap{position:fixed;inset:0;z-index:40;background:rgba(2,6,23,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#sheetWrap.show{display:flex}
+#sheet{max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px}
+#sheet h2{margin:0 0 10px;font-size:20px}
+#sheet p,#sheet li{font-size:14px;line-height:1.65}
+#sheet ul{padding-left:20px;margin:6px 0}
+.reactBtn{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
+#closeSheet{width:100%;margin-top:12px;padding:12px;font-size:15px}
+@media (pointer:coarse){#stick,.roundBtn{display:block}}
+@media (max-width:640px){
+ .slot{width:calc((100vw - 70px)/10);height:56px}
+ .slot .ico{font-size:19px}.slot .nm{font-size:8.5px}
+ #titleBar h1{font-size:15px}#titleBar p{display:none}
+ #statusPanel{bottom:calc(302px + env(safe-area-inset-bottom));max-width:210px;padding:7px 9px}
+ #bodyCanvas{width:44px;height:72px}.partBar{width:54px}
+ #toolName{bottom:calc(74px + env(safe-area-inset-bottom))}
+ #btnDevice{bottom:calc(112px + env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="titleBar" class="panel"><h1>🦴 超リアルなラグドール</h1><p>道具と装置で自由に遊んでください。あなただけは無敵です。</p></div>
+<div id="avatarChip" class="panel"><canvas id="avatarCanvas" width="60" height="80"></canvas><div id="avatarName">YOU</div><button class="smallBtn" id="reactBtn">✌️</button></div>
+<button class="smallBtn panel" id="helpBtn">？ あそびかた</button>
+<div id="toast" class="panel"></div>
+<div id="statusPanel" class="panel">
+ <canvas id="bodyCanvas" width="112" height="184"></canvas>
+ <div>
+  <div id="statusName">―</div>
+  <div id="statusText">―</div>
+  <div id="partRows"></div>
+ </div>
+</div>
+<div id="toolName" class="panel"></div>
+<div id="hotbar" class="panel"></div>
+<button id="btnDevice">🔘 ボタンを押す</button>
+<div id="stick"><div id="nub"></div></div>
+<button class="roundBtn" id="btnUse">つかう</button>
+<button class="roundBtn" id="btnJump">跳ぶ</button>
+<div id="sheetWrap"><div id="sheet" class="panel"><div id="sheetBody"></div><button class="smallBtn" id="closeSheet">とじる</button></div></div>
+<script>
+/* ブロックス ゲームセーブ同期
+   ブロックスで同期コードを設定済みの端末では、このゲームのセーブ
+   （下記キー）をブロックスと同じ同期部屋へ自動で同期する。
+   未設定の端末では何もしない（従来通りローカルのみ）。
+   競合はゲームごとに新しい方を優先する。 */
+(function () {
+  'use strict';
+  var GAME = 'realistic-ragdoll';
+  var EXACT = ["realistic-ragdoll-v1"];
+  var PREFIX = [];
+  var DB = 'https://centi-83e4b-default-rtdb.firebaseio.com';
+  var META_KEY = 'blox-game-sync-v1:' + GAME;
+  var code = '';
+  try {
+    var m = JSON.parse(localStorage.getItem('blox-sync-v1') || 'null');
+    if (m && m.code) code = String(m.code);
+  } catch (e) {}
+  if (!code) return;
+
+  var meta = { code: code, baseTs: 0, dirtyTs: 0, hash: '' };
+  try {
+    var mm = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+    if (mm && mm.code === code) meta = Object.assign(meta, mm);
+  } catch (e) {}
+
+  var proto = Object.getPrototypeOf(localStorage);
+  var origSet = proto.setItem;
+  var origRemove = proto.removeItem;
+  var ready = false;
+  var queue = [];
+  var pushing = false;
+  var pushTimer = null;
+  var badge = null;
+
+  function isKey(k) {
+    k = String(k);
+    if (EXACT.indexOf(k) >= 0) return true;
+    for (var i = 0; i < PREFIX.length; i++) if (k.indexOf(PREFIX[i]) === 0) return true;
+    return false;
+  }
+  function snapshot() {
+    var o = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && isKey(k)) o[k] = localStorage.getItem(k);
+    }
+    return o;
+  }
+  function hashOf(o) {
+    var s = JSON.stringify(o), h = 5381;
+    for (var i = 0; i < s.length; i++) h = (((h << 5) + h) + s.charCodeAt(i)) >>> 0;
+    return h.toString(36) + ':' + s.length;
+  }
+  function isEmpty(o) { return Object.keys(o).length === 0; }
+  function saveMeta() {
+    try { origSet.call(localStorage, META_KEY, JSON.stringify(meta)); } catch (e) {}
+  }
+  function showBadge() {
+    if (badge || !document.body) return;
+    badge = document.createElement('div');
+    badge.textContent = '🔄 同期しています…';
+    badge.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483647;' +
+      'background:rgba(0,0,0,.75);color:#fff;font:13px sans-serif;padding:6px 12px;' +
+      'border-radius:999px;pointer-events:none';
+    document.body.appendChild(badge);
+  }
+  function hideBadge() { if (badge) { badge.remove(); badge = null; } }
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', function () { if (!ready) showBadge(); });
+  else showBadge();
+
+  function markDirty() {
+    if (!meta.dirtyTs) { meta.dirtyTs = Date.now(); saveMeta(); }
+    schedulePush();
+  }
+  proto.setItem = function (k, v) {
+    if (this === localStorage && isKey(k)) {
+      if (!ready) { queue.push([String(k), String(v)]); return; }
+      var r = origSet.apply(this, arguments);
+      markDirty();
+      return r;
+    }
+    return origSet.apply(this, arguments);
+  };
+  proto.removeItem = function (k) {
+    if (this === localStorage && isKey(k)) {
+      if (!ready) { queue.push([String(k), null]); return; }
+      var r = origRemove.apply(this, arguments);
+      markDirty();
+      return r;
+    }
+    return origRemove.apply(this, arguments);
+  };
+  function flushQueue() {
+    var q = queue; queue = [];
+    q.forEach(function (pair) {
+      try {
+        if (pair[1] === null) origRemove.call(localStorage, pair[0]);
+        else origSet.call(localStorage, pair[0], pair[1]);
+      } catch (e) {}
+    });
+  }
+
+  async function encodePayload(obj) {
+    var s = JSON.stringify(obj);
+    if (s.length > 40000 && window.CompressionStream) {
+      try {
+        var stream = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
+        var buf = await new Response(stream).arrayBuffer();
+        var bytes = new Uint8Array(buf), bin = '';
+        for (var i = 0; i < bytes.length; i += 0x8000)
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        return 'gz:' + btoa(bin);
+      } catch (e) {}
+    }
+    return s;
+  }
+  async function decodePayload(s) {
+    if (typeof s !== 'string') return null;
+    if (s.indexOf('gz:') === 0) {
+      var bin = atob(s.slice(3));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      s = await new Response(stream).text();
+    }
+    return JSON.parse(s);
+  }
+  async function fetchRemote() {
+    var r = await fetch(DB + '/centi/rooms/' + code + '.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var room = await r.json();
+    if (!room || !room.seen) return null;
+    var best = null;
+    Object.values(room.seen).forEach(function (ev) {
+      if (ev && ev.kind === 'blox-game' && ev.game === GAME && ev.snap &&
+          (!best || ev.ts > best.ts)) best = ev;
+    });
+    if (!best) return null;
+    var data = await decodePayload(best.snap);
+    if (!data || typeof data.keys !== 'object' || !data.keys) return null;
+    return { ts: best.ts, keys: data.keys };
+  }
+  async function putEvent(ts, keys) {
+    var payload = await encodePayload({ v: 1, game: GAME, ts: ts, keys: keys });
+    var from = 'blox';
+    try { from = String(localStorage.getItem('burorai-profile-id') || 'blox').slice(0, 40); } catch (e) {}
+    var key = 'ev' + from + '_' + ts + '_' + Math.random().toString(36).slice(2, 8);
+    var body = JSON.stringify({
+      from: from, upTo: 0, ts: ts, kind: 'blox-game', game: GAME, snap: payload
+    });
+    var r = await fetch(DB + '/centi/rooms/' + code + '/seen/' + key + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: body,
+      keepalive: body.length < 60000
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  }
+  function applyRemote(remote) {
+    var cur = snapshot();
+    Object.keys(cur).forEach(function (k) {
+      if (!(k in remote.keys)) { try { origRemove.call(localStorage, k); } catch (e) {} }
+    });
+    Object.keys(remote.keys).forEach(function (k) {
+      if (isKey(k)) { try { origSet.call(localStorage, k, String(remote.keys[k])); } catch (e) {} }
+    });
+    meta.baseTs = remote.ts;
+    meta.hash = hashOf(snapshot());
+    meta.dirtyTs = 0;
+    saveMeta();
+    queue = [];
+    /* ゲームが新しいセーブを読み直せるよう1回だけ再読み込みする */
+    var guard = 'blox-game-sync-reloaded:' + GAME;
+    try {
+      if (sessionStorage.getItem(guard) === String(remote.ts)) { ready = true; hideBadge(); return; }
+      sessionStorage.setItem(guard, String(remote.ts));
+    } catch (e) {}
+    location.reload();
+  }
+  function schedulePush() {
+    if (!ready) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { push(); }, 2500);
+  }
+  async function push() {
+    if (pushing || !ready) return;
+    var snap = snapshot(), h = hashOf(snap);
+    if (isEmpty(snap) && !meta.baseTs && !meta.hash) {
+      if (meta.dirtyTs) { meta.dirtyTs = 0; saveMeta(); }
+      return;
+    }
+    if (h === meta.hash) {
+      if (meta.dirtyTs) { meta.dirtyTs = 0; saveMeta(); }
+      return;
+    }
+    pushing = true;
+    try {
+      var remote = null;
+      try { remote = await fetchRemote(); } catch (e) {}
+      if (remote && remote.ts > meta.baseTs && !isEmpty(remote.keys) &&
+          !(meta.dirtyTs && meta.dirtyTs > remote.ts)) {
+        pushing = false;
+        applyRemote(remote);
+        return;
+      }
+      var ts = Math.max(Date.now(), meta.baseTs + 1, remote ? remote.ts + 1 : 0);
+      await putEvent(ts, snap);
+      meta.baseTs = ts;
+      meta.hash = hashOf(snapshot());
+      /* 送信中にさらに変更されていたら dirty のまま次回送る */
+      if (meta.hash === h) meta.dirtyTs = 0;
+      saveMeta();
+      if (meta.dirtyTs) schedulePush();
+    } catch (e) {
+      /* オフライン等。dirty のまま残し、後で再試行する */
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(function () { push(); }, 30000);
+    }
+    pushing = false;
+  }
+  async function pullCheck() {
+    if (!ready || pushing) return;
+    try {
+      var remote = await fetchRemote();
+      if (!remote || remote.ts <= meta.baseTs) return;
+      if (isEmpty(remote.keys) && !isEmpty(snapshot())) return;
+      var h = hashOf(snapshot());
+      var localChanged = meta.dirtyTs > 0 && h !== meta.hash;
+      if (localChanged && meta.dirtyTs > remote.ts) { push(); return; }
+      if (!localChanged) applyRemote(remote);
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { if (meta.dirtyTs) push(); }
+    else pullCheck();
+  });
+  window.addEventListener('pagehide', function () { if (meta.dirtyTs) push(); });
+
+  (async function init() {
+    var remote = null, timedOut = false;
+    try {
+      remote = await Promise.race([
+        fetchRemote(),
+        new Promise(function (res) { setTimeout(function () { timedOut = true; res(null); }, 6000); })
+      ]);
+    } catch (e) {}
+    if (!timedOut && remote && remote.ts > meta.baseTs &&
+        !(isEmpty(remote.keys) && !isEmpty(snapshot()))) {
+      var h = hashOf(snapshot());
+      var localChanged = meta.dirtyTs > 0 && h !== meta.hash;
+      if (!(localChanged && meta.dirtyTs > remote.ts)) { applyRemote(remote); return; }
+      ready = true; hideBadge(); flushQueue(); push(); return;
+    }
+    ready = true; hideBadge(); flushQueue();
+    if (hashOf(snapshot()) !== meta.hash) {
+      if (!meta.dirtyTs) { meta.dirtyTs = Date.now(); saveMeta(); }
+      schedulePush();
+    }
+  })();
+})();
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const dist2=(x1,z1,x2,z2)=>Math.hypot(x1-x2,z1-z2);
+
+/* ===== セーブ（同期対象） ===== */
+const SAVE_KEY="realistic-ragdoll-v1";
+let S={plays:0,lastTool:0};
+try{const r=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(r&&typeof r==="object")S=Object.assign(S,r);}catch(e){}
+S.plays=(S.plays||0)+1;
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+save();
+
+/* ===== アバター読み取り（br3d-save、読み取り専用） ===== */
+function readProfile(){
+ try{const raw=localStorage.getItem("br3d-save");if(!raw)return null;const p=JSON.parse(raw);const pr=p&&p.stats&&p.stats.profile;
+ if(!pr||typeof pr!=="object")return null;
+ const num=(v,d)=>(typeof v==="number"&&isFinite(v))?(v&0xffffff):d;
+ const str=(v,d)=>(typeof v==="string"&&v)?v:d;
+ return{name:str(pr.name,"YOU").slice(0,24),skin:num(pr.skin,0xf5cd30),shirt:num(pr.shirt,0x2563eb),pants:num(pr.pants,0x1e3a5f),
+ hairColor:num(pr.hairColor,0x111827),hair:str(pr.hair,"spiky"),face:str(pr.face,"smile"),body:str(pr.body,"normal"),
+ outfit:str(pr.outfit,"plain"),bundle:str(pr.bundle,"normal"),
+ reactions:Array.isArray(pr.reactions)?pr.reactions.filter(a=>typeof a==="string"):(pr.reaction?[String(pr.reaction)]:[]),
+ accessories:Array.isArray(pr.accessories)?pr.accessories.filter(a=>typeof a==="string"):[]};}
+ catch(e){return null;}
+}
+const profile=readProfile()||{name:"YOU",skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hairColor:0x111827,hair:"spiky",face:"smile",body:"normal",outfit:"plain",bundle:"normal",reactions:[],accessories:[]};
+const cssCol=n=>"#"+("000000"+(n&0xffffff).toString(16)).slice(-6);
+$("avatarName").textContent=profile.name;
+(function drawChip(){
+ const cv=$("avatarCanvas"),c=cv.getContext("2d");
+ c.fillStyle="#bae6fd";c.fillRect(0,0,60,80);
+ c.fillStyle=cssCol(profile.pants);c.fillRect(18,52,10,24);c.fillRect(32,52,10,24);
+ c.fillStyle=cssCol(profile.shirt);c.fillRect(14,30,32,24);c.fillRect(6,32,8,22);c.fillRect(46,32,8,22);
+ c.fillStyle=cssCol(profile.skin);c.fillRect(17,6,26,24);c.fillRect(6,54,8,7);c.fillRect(46,54,8,7);
+ c.fillStyle=cssCol(profile.hairColor);c.fillRect(15,3,30,9);
+ c.fillStyle="#111827";c.fillRect(23,17,4,5);c.fillRect(34,17,4,5);c.fillRect(25,25,11,3);
+})();
+
+/* ===== 定数（決めた数字） ===== */
+const WORLD=46;                 // 舞台の半分サイズ（92m四方）
+const PEOPLE_TARGET=30;         // 常時往来する人数
+const RIDER_COUNT=6;            // スクーター・自転車の人
+const SWIM_CHANCE=0.4;          // 泳げる人の割合
+const COUNTER_CHANCE=0.3;       // 反撃してくる人の割合
+const CORPSE_TIME=12;           // 死体が埋まって墓になるまで（秒）
+const GRAVE_TIME=60;            // 墓が消えるまで（秒）
+const WALL_TIME=30;             // 壁が消えるまで（秒、仕様）
+const FLEE_RADIUS=13, CALM_RADIUS=20, CALM_TIME=6;
+const PARTS=["head","torso","armL","armR","legL","legR"];
+const PART_LABEL={head:"頭",torso:"胴",armL:"左腕",armR:"右腕",legL:"左足",legR:"右足"};
+const TOOLS=[
+ {id:"grab", name:"つかむ", ico:"🎈", weapon:false},
+ {id:"punch",name:"拳",     ico:"👊", weapon:false},
+ {id:"kick", name:"蹴る",   ico:"🦵", weapon:false},
+ {id:"slam", name:"スラム", ico:"💥", weapon:true},
+ {id:"gun",  name:"拳銃",   ico:"🔫", weapon:true},
+ {id:"grenade",name:"手榴弾",ico:"💣",weapon:true},
+ {id:"flame",name:"火炎放射器",ico:"🔥",weapon:true},
+ {id:"poison",name:"毒薬",  ico:"☠️", weapon:true},
+ {id:"wall", name:"壁",     ico:"🧱", weapon:true},
+ {id:"eraser",name:"神の消しゴム",ico:"🧽",weapon:true}
+];
+const NAMES=["たろう","はなこ","けんじ","ゆき","さとし","みさき","ひろし","あや","たかし","めぐみ","かずや","りえ","なおき","ともこ","しんじ","えり","まさる","かおり","ゆうじ","あきこ","だいすけ","みほ","こうじ","さゆり","てつや","なおこ","あつし","ゆかり","ひでき","まゆみ","りょう","ちえ","のぶお","あすか","けいこ","まもる","さなえ","いちろう","ふみこ","ごろう"];
+const SKINS=[0xf5cd30,0xffd9b3,0xe8b088,0xc98a5e,0x8d5a3b];
+const SHIRTS=[0x2563eb,0xdc2626,0x16a34a,0xf59e0b,0x9333ea,0xec4899,0x0ea5e9,0xf8fafc,0x334155,0x65a30d];
+const PANTS=[0x1e3a5f,0x111827,0x57534e,0x365314,0x7f1d1d,0x0f766e];
+const HAIRS=[0x111827,0x3b2314,0x6b4423,0x9ca3af,0xd6c08a];
+/* ===== Three.js セットアップ ===== */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$("game").appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x7dd3fc);
+scene.fog=new THREE.Fog(0x9fd8f7,90,190);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,400);
+scene.add(new THREE.HemisphereLight(0xcfefff,0x8a7a5a,0.95));
+const sun=new THREE.DirectionalLight(0xffffff,1.35);
+sun.position.set(45,70,25);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
+scene.add(sun);
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+const MATS={};
+function mat(c){if(!MATS[c])MATS[c]=new THREE.MeshLambertMaterial({color:c});return MATS[c];}
+function box(parent,w,h,d,c,x,y,z,shadow){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+ m.position.set(x||0,y||0,z||0);
+ if(shadow!==false){m.castShadow=true;m.receiveShadow=true;}
+ parent.add(m);return m;
+}
+function cyl(parent,r1,r2,h,c,x,y,z,seg){
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg||14),mat(c));
+ m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;
+ parent.add(m);return m;
+}
+
+/* ===== 舞台（建物なし・装置のみの街） ===== */
+const colliders=[]; // {x,z,r} 円形の当たり判定（装置の柱など）
+function groundHeightAt(x,z){
+ let h=0;
+ // 滑り台の高台（北西）
+ if(x>-33&&x<-24&&z>-33&&z<-24)h=Math.max(h,7);
+ // 高台（南東）
+ if(x>20&&x<32&&z>14&&z<26)h=Math.max(h,9);
+ // 高台の階段（西側から登る）
+ if(x>=13&&x<=20&&z>18.4&&z<21.6)h=Math.max(h,(x-13)/7*9);
+ // 滑り台の階段（南側から登る）
+ if(x>-30.6&&x<-27.4&&z>=-24&&z<=-17)h=Math.max(h,(-17-z)/7*7);
+ // プールの縁
+ if(x>17&&x<35&&z>-34&&z<-18){
+   const inPool=x>19&&x<33&&z>-32&&z<-20;
+   if(!inPool)h=Math.max(h,0.9);
+ }
+ return h;
+}
+function buildStage(){
+ const g=new THREE.Group();scene.add(g);
+ // 地面（広場）
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(WORLD*2+30,WORLD*2+30),mat(0x9db38a));
+ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;g.add(ground);
+ const plaza=new THREE.Mesh(new THREE.PlaneGeometry(WORLD*2,WORLD*2),mat(0xc9c2b4));
+ plaza.rotation.x=-Math.PI/2;plaza.position.y=0.02;plaza.receiveShadow=true;g.add(plaza);
+ // 交差点の道路
+ const roadV=new THREE.Mesh(new THREE.PlaneGeometry(13,WORLD*2),mat(0x3f454e));
+ roadV.rotation.x=-Math.PI/2;roadV.position.y=0.04;roadV.receiveShadow=true;g.add(roadV);
+ const roadH=new THREE.Mesh(new THREE.PlaneGeometry(WORLD*2,13),mat(0x3f454e));
+ roadH.rotation.x=-Math.PI/2;roadH.position.y=0.045;roadH.receiveShadow=true;g.add(roadH);
+ // 横断歩道
+ for(let i=-2;i<=2;i++){
+   box(g,1.6,0.03,4.6,0xf8fafc,i*2.6,0.07,-9.4,false);
+   box(g,1.6,0.03,4.6,0xf8fafc,i*2.6,0.07,9.4,false);
+   box(g,4.6,0.03,1.6,0xf8fafc,-9.4,0.07,i*2.6,false);
+   box(g,4.6,0.03,1.6,0xf8fafc,9.4,0.07,i*2.6,false);
+ }
+ // 中央線
+ for(let i=-5;i<=5;i++){ if(i===0)continue;
+   box(g,0.35,0.03,3,0xfacc15,0,0.07,i*8.4,false);
+   box(g,3,0.03,0.35,0xfacc15,i*8.4,0.07,0,false);
+ }
+ // 歩道の縁石と街路樹（建物なし）
+ for(let i=-4;i<=4;i++){
+   if(i!==0){ tree(g,i*10,-8.6); tree(g,i*10,8.6); tree(g,-8.6,i*10); tree(g,8.6,i*10); }
+ }
+ // 外周フェンス
+ const fenceC=0x64748b;
+ box(g,WORLD*2,1.1,0.35,fenceC,0,0.55,-WORLD);
+ box(g,WORLD*2,1.1,0.35,fenceC,0,0.55,WORLD);
+ box(g,0.35,1.1,WORLD*2,fenceC,-WORLD,0.55,0);
+ box(g,0.35,1.1,WORLD*2,fenceC,WORLD,0.55,0);
+ buildSlide(g);buildPool(g);buildSpikeWall(g);buildRailway(g);buildHighPlatform(g);
+}
+function tree(g,x,z){
+ cyl(g,0.22,0.3,2.2,0x6b4423,x,1.1,z);
+ const s=new THREE.Mesh(new THREE.SphereGeometry(1.7,12,10),mat(0x2f9e44));
+ s.position.set(x,3.6,z);s.castShadow=true;g.add(s);
+ colliders.push({x:x,z:z,r:0.55});
+}
+/* --- 装置1: 滑り台 --- */
+function buildSlide(g){
+ // 高台（脚）
+ [[-32,-32],[-25,-32],[-32,-25],[-25,-25]].forEach(p=>{box(g,0.6,7,0.6,0x475569,p[0],3.5,p[1]);colliders.push({x:p[0],z:p[1],r:0.6});});
+ box(g,9,0.5,9,0xf59e0b,-28.5,7.1,-28.5);
+ // 階段（南側）
+ for(let i=0;i<10;i++)box(g,3,0.35,0.85,0x94a3b8,-29,0.7+i*0.7,-17.4-i*0.72);
+ // 滑り台シュート（東へ下る）
+ const chute=box(g,15,0.35,2.6,0xdc2626,-16.5,3.9,-28.5);
+ chute.rotation.z=Math.atan2(7,14);
+ const rail1=box(g,15,0.8,0.25,0xfacc15,-16.5,4.35,-29.9);rail1.rotation.z=Math.atan2(7,14);
+ const rail2=box(g,15,0.8,0.25,0xfacc15,-16.5,4.35,-27.1);rail2.rotation.z=Math.atan2(7,14);
+ // 突き落としアーム
+ slideArm=box(g,0.5,2.6,3.4,0x334155,-32.4,8.6,-28.5);
+}
+/* --- 装置2: プール --- */
+let poolWater=null;
+function buildPool(g){
+ box(g,18,0.9,2,0x38bdf8,26,0.45,-19);   // 南縁
+ box(g,18,0.9,2,0x38bdf8,26,0.45,-33);   // 北縁
+ box(g,2,0.9,12,0x38bdf8,18,0.45,-26);   // 西縁
+ box(g,2,0.9,12,0x38bdf8,34,0.45,-26);   // 東縁
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(14,12),
+   new THREE.MeshLambertMaterial({color:0x0ea5e9,transparent:true,opacity:0.78}));
+ water.rotation.x=-Math.PI/2;water.position.set(26,0.55,-26);g.add(water);
+ poolWater=water;
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(14,12),mat(0x0369a1));
+ floor.rotation.x=-Math.PI/2;floor.position.set(26,-1.6,-26);g.add(floor);
+ // 浮き輪
+ [[22,-23],[30,-29]].forEach(p=>{
+   const t=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.24,8,18),mat(0xf8fafc));
+   t.rotation.x=Math.PI/2;t.position.set(p[0],0.62,p[1]);t.castShadow=true;g.add(t);
+ });
+}
+/* --- 装置3: 棘の壁 --- */
+let spikeWallMesh=null;
+function buildSpikeWall(g){
+ spikeWallMesh=new THREE.Group();
+ spikeWallMesh.position.set(-26,0,17);
+ g.add(spikeWallMesh);
+ box(spikeWallMesh,17,7.5,0.9,0x57534e,0,3.75,0);
+ const spikeGeo=new THREE.ConeGeometry(0.42,2.3,8);
+ for(let ix=0;ix<9;ix++)for(let iy=0;iy<4;iy++){
+   const s=new THREE.Mesh(spikeGeo,mat(0xd6d3d1));
+   s.rotation.x=Math.PI/2;
+   s.position.set(-7.2+ix*1.8,1.3+iy*1.8,1.55);
+   s.castShadow=true;spikeWallMesh.add(s);
+ }
+ // レール
+ box(g,0.4,0.25,17,0x334155,-33.5,0.13,25,false);
+ box(g,0.4,0.25,17,0x334155,-18.5,0.13,25,false);
+ // 警告看板
+ const sign=box(g,5.4,1.5,0.2,0xfacc15,-26,2.6,14.6);
+ box(g,0.3,2.6,0.3,0x475569,-28.2,1.3,14.6);
+ box(g,0.3,2.6,0.3,0x475569,-23.8,1.3,14.6);
+}
+/* --- 装置4: 線路と電車 --- */
+let trainMesh=null;
+function buildRailway(g){
+ const bed=new THREE.Mesh(new THREE.PlaneGeometry(WORLD*2,5.4),mat(0x78716c));
+ bed.rotation.x=-Math.PI/2;bed.position.set(0,0.06,39);bed.receiveShadow=true;g.add(bed);
+ for(let x=-WORLD;x<=WORLD;x+=2.2)box(g,1.1,0.12,3.4,0x57534e,x,0.1,39,false);
+ box(g,WORLD*2,0.22,0.22,0xcbd5e1,0,0.24,37.9,false);
+ box(g,WORLD*2,0.22,0.22,0xcbd5e1,0,0.24,40.1,false);
+ // 踏切
+ [[-8,35.6],[8,35.6]].forEach(p=>{
+   cyl(g,0.14,0.14,3.6,0xfacc15,p[0],1.8,p[1]);
+   box(g,1.1,0.5,0.3,0x111827,p[0],3.5,p[1]);
+ });
+ trainMesh=new THREE.Group();
+ trainMesh.position.set(-70,0,39);
+ g.add(trainMesh);
+ for(let car=0;car<3;car++){
+   const cx=car*13;
+   box(trainMesh,12,3.4,3.4,0xe2e8f0,cx,2.3,0);
+   box(trainMesh,12,0.9,3.5,0x0284c7,cx,1.25,0);
+   box(trainMesh,12.2,0.5,3.6,0x334155,cx,4.25,0);
+   for(let wi=0;wi<5;wi++)box(trainMesh,1.7,1.15,0.12,0x164e63,cx-4.4+wi*2.2,2.9,1.76,false);
+   box(trainMesh,1.2,1,3.0,0x111827,cx-4,0.5,0);
+   box(trainMesh,1.2,1,3.0,0x111827,cx+4,0.5,0);
+ }
+ box(trainMesh,0.4,1.6,3.2,0x0284c7,6.1,2.2,0);
+}
+/* --- 装置5: 高台 --- */
+let highArm=null;
+function buildHighPlatform(g){
+ [[21,15],[31,15],[21,25],[31,25]].forEach(p=>{box(g,0.7,9,0.7,0x475569,p[0],4.5,p[1]);colliders.push({x:p[0],z:p[1],r:0.7});});
+ box(g,12,0.55,12,0x8b5cf6,26,9.15,20);
+ // 手すり（滑り台の口以外）
+ box(g,12,0.9,0.25,0xc4b5fd,26,9.9,14.2);
+ box(g,0.25,0.9,12,0xc4b5fd,31.8,9.9,20);
+ // 階段（西側）
+ for(let i=0;i<13;i++)box(g,0.85,0.35,3,0x94a3b8,13.6+i*0.55,0.7+i*0.7,20);
+ // 滑り台シュート（南へ下る、線路の手前で終わる）
+ const chute=box(g,2.8,0.35,15,0x2563eb,26,4.9,30.5);
+ chute.rotation.x=-Math.atan2(9,13);
+ const r1=box(g,0.25,0.85,15,0x93c5fd,24.7,5.35,30.5);r1.rotation.x=-Math.atan2(9,13);
+ const r2=box(g,0.25,0.85,15,0x93c5fd,27.3,5.35,30.5);r2.rotation.x=-Math.atan2(9,13);
+ highArm=box(g,3.6,2.8,0.5,0x334155,26,10.8,15.2);
+}
+let slideArm=null;
+buildStage();
+
+/* ===== 装置ボタン ===== */
+const DEVICES=[
+ {id:"slide", name:"滑り台",   x:-21, z:-21, cd:5,  readyAt:0, label:"🛝 滑り台のボタン"},
+ {id:"pool",  name:"プール",   x:26,  z:-15.5,cd:8, readyAt:0, label:"🏊 プールのボタン"},
+ {id:"spike", name:"棘の壁",   x:-26, z:12,  cd:6,  readyAt:0, label:"🌵 棘の壁のボタン"},
+ {id:"train", name:"線路",     x:0,   z:34,  cd:12, readyAt:0, label:"🚃 電車のボタン"},
+ {id:"high",  name:"高台",     x:11,  z:20,  cd:5,  readyAt:0, label:"🗼 高台のボタン"}
+];
+DEVICES.forEach(d=>{
+ const g=new THREE.Group();g.position.set(d.x,0,d.z);scene.add(g);
+ cyl(g,0.34,0.44,1.15,0x334155,0,0.58,0);
+ const btn=cyl(g,0.42,0.42,0.3,0xdc2626,0,1.28,0);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.09,8,28),
+   new THREE.MeshBasicMaterial({color:0xdc2626,transparent:true,opacity:0.65}));
+ ring.rotation.x=Math.PI/2;ring.position.y=0.08;g.add(ring);
+ d.mesh=g;d.btnMesh=btn;d.ring=ring;
+ colliders.push({x:d.x,z:d.z,r:0.65});
+});
+
+/* ===== 人（ブロック人形） ===== */
+function makeBlockPerson(skin,shirt,pants,hairColor){
+ const g=new THREE.Group();
+ const torso=box(g,1.05,1.15,0.55,shirt,0,1.55,0);
+ const head=box(g,0.82,0.82,0.82,skin,0,2.55,0);
+ box(g,0.9,0.3,0.9,hairColor,0,3.02,0);
+ box(g,0.13,0.18,0.05,0x111827,-0.2,2.6,0.43,false);
+ box(g,0.13,0.18,0.05,0x111827,0.2,2.6,0.43,false);
+ box(g,0.3,0.07,0.05,0x111827,0,2.32,0.43,false);
+ const armL=new THREE.Group();armL.position.set(-0.68,2.02,0);g.add(armL);
+ box(armL,0.34,1.05,0.34,shirt,0,-0.45,0);box(armL,0.34,0.32,0.34,skin,0,-1.08,0);
+ const armR=new THREE.Group();armR.position.set(0.68,2.02,0);g.add(armR);
+ box(armR,0.34,1.05,0.34,shirt,0,-0.45,0);box(armR,0.34,0.32,0.34,skin,0,-1.08,0);
+ const legL=new THREE.Group();legL.position.set(-0.27,1.0,0);g.add(legL);
+ box(legL,0.42,1.0,0.42,pants,0,-0.5,0);
+ const legR=new THREE.Group();legR.position.set(0.27,1.0,0);g.add(legR);
+ box(legR,0.42,1.0,0.42,pants,0,-0.5,0);
+ g.userData={armL:armL,armR:armR,legL:legL,legR:legR,torso:torso,head:head};
+ return g;
+}
+
+/* ===== ラグドール物理（verlet＋距離制約） ===== */
+// 関節: 0頭 1胸 2腰 3左肩 4左肘 5左手 6右肩 7右肘 8右手 9左股 10左膝 11左足 12右股 13右膝 14右足
+const RAG_LINKS=[[0,1],[1,2],[1,3],[3,4],[4,5],[1,6],[6,7],[7,8],[2,9],[9,10],[10,11],[2,12],[12,13],[13,14],[3,6],[9,12],[0,3],[0,6]];
+const RAG_SEGS=[ // [始点,終点,太さ,色種別]
+ [2,1,0.62,"shirt"],[1,0,0.34,"skin"],
+ [3,4,0.34,"shirt"],[4,5,0.3,"skin"],[6,7,0.34,"shirt"],[7,8,0.3,"skin"],
+ [9,10,0.42,"pants"],[10,11,0.38,"pants"],[12,13,0.42,"pants"],[13,14,0.38,"pants"]
+];
+function ragdollPose(p){
+ // 現在位置・向きから関節位置を作る
+ const s=Math.sin(p.heading),c=Math.cos(p.heading);
+ const base=p.pos;
+ const local=[[0,2.62,0],[0,2.0,0],[0,1.12,0],[-0.68,2.02,0],[-0.78,1.45,0.06],[-0.82,0.92,0.1],
+ [0.68,2.02,0],[0.78,1.45,-0.06],[0.82,0.92,-0.1],[-0.27,1.02,0],[-0.3,0.52,0.08],[-0.3,0.06,0.14],
+ [0.27,1.02,0],[0.3,0.52,-0.08],[0.3,0.06,-0.02]];
+ return local.map(l=>new THREE.Vector3(
+   base.x + l[0]*c + l[2]*s,
+   base.y + l[1],
+   base.z - l[0]*s + l[2]*c));
+}
+function makeRagdoll(p){
+ const pts=ragdollPose(p);
+ const links=RAG_LINKS.map(l=>[l[0],l[1],pts[l[0]].distanceTo(pts[l[1]])]);
+ const group=new THREE.Group();scene.add(group);
+ const segs=RAG_SEGS.map(sg=>{
+   const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat(p.colors[sg[3]]));
+   m.castShadow=true;group.add(m);
+   return {mesh:m,a:sg[0],b:sg[1],thick:sg[2]};
+ });
+ const headMesh=box(group,0.82,0.82,0.82,p.colors.skin,0,0,0);
+ const hairMesh=box(group,0.9,0.3,0.9,p.colors.hair,0,0,0);
+ return {pts:pts,prev:pts.map(v=>v.clone()),links:links,group:group,segs:segs,headMesh:headMesh,hairMesh:hairMesh};
+}
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_up=new THREE.Vector3(0,0,1);
+function stepRagdoll(p,dt){
+ const r=p.rag;if(!r)return;
+ const grav=-24, damp=0.985;
+ for(let i=0;i<r.pts.length;i++){
+   const pt=r.pts[i],pr=r.prev[i];
+   const vx=(pt.x-pr.x)*damp,vy=(pt.y-pr.y)*damp,vz=(pt.z-pr.z)*damp;
+   pr.copy(pt);
+   pt.x+=vx;pt.z+=vz;
+   pt.y+=vy+grav*dt*dt;
+ }
+ // 風船でつかまれている時は胸を吊る
+ if(p.state==="grabbed"&&p.grabPoint){
+   r.pts[1].lerp(p.grabPoint,0.55);
+   r.prev[1].copy(r.pts[1]);
+ }
+ for(let iter=0;iter<4;iter++){
+   for(const l of r.links){
+     const a=r.pts[l[0]],b=r.pts[l[1]];
+     _v1.subVectors(b,a);
+     const d=_v1.length()||0.0001;
+     const diff=(d-l[2])/d*0.5;
+     a.addScaledVector(_v1,diff);
+     b.addScaledVector(_v1,-diff);
+   }
+   // 地面・水面との衝突
+   for(let i=0;i<r.pts.length;i++){
+     const pt=r.pts[i];
+     let floor=groundHeightAt(pt.x,pt.z)+0.24;
+     if(pt.x>19&&pt.x<33&&pt.z>-32&&pt.z<-20)floor=Math.max(floor,-1.3);
+     if(pt.y<floor){
+       // 着地の衝撃でダメージ
+       const fallSpeed=(r.prev[i].y-pt.y)/Math.max(dt,0.001);
+       if(fallSpeed>9&&p.alive&&p.landCooldown<=0){
+         damagePerson(p,(fallSpeed-8)*7,pick(PARTS),"落下");
+         p.landCooldown=0.5;
+       }
+       pt.y=floor;
+       // 摩擦
+       r.prev[i].x+=(pt.x-r.prev[i].x)*0.45;
+       r.prev[i].z+=(pt.z-r.prev[i].z)*0.45;
+     }
+     pt.x=clamp(pt.x,-WORLD+0.5,WORLD-0.5);
+     pt.z=clamp(pt.z,-WORLD+0.5,WORLD-0.5);
+   }
+ }
+ // メッシュ更新
+ for(const sg of r.segs){
+   const a=r.pts[sg.a],b=r.pts[sg.b];
+   sg.mesh.position.addVectors(a,b).multiplyScalar(0.5);
+   _v1.subVectors(b,a);
+   const len=Math.max(_v1.length(),0.01);
+   sg.mesh.scale.set(sg.thick,sg.thick,len);
+   sg.mesh.quaternion.setFromUnitVectors(_up,_v1.normalize());
+ }
+ r.headMesh.position.copy(r.pts[0]);
+ _v1.subVectors(r.pts[0],r.pts[1]).normalize();
+ r.headMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),_v1);
+ r.hairMesh.position.copy(r.pts[0]).addScaledVector(_v1,0.42);
+ r.hairMesh.quaternion.copy(r.headMesh.quaternion);
+ p.pos.copy(r.pts[2]);p.pos.y-=1.0;
+}
+function ragdollImpulse(p,vx,vy,vz,spin){
+ const r=p.rag;if(!r)return;
+ const dt=1/60;
+ r.pts.forEach((pt,i)=>{
+   const f=1+(spin?rand(-spin,spin):0);
+   r.prev[i].x-=vx*f*dt;
+   r.prev[i].y-=vy*(1+rand(-0.25,0.25))*dt;
+   r.prev[i].z-=vz*f*dt;
+ });
+}
+function ragdollSpeed(p){
+ if(!p.rag)return 0;
+ let s=0;
+ p.rag.pts.forEach((pt,i)=>{s+=pt.distanceTo(p.rag.prev[i]);});
+ return s/p.rag.pts.length*60;
+}
+
+/* ===== 血 ===== */
+const BLOOD_MAX=900;
+const bloodPos=new Float32Array(BLOOD_MAX*3);
+const bloodVel=new Float32Array(BLOOD_MAX*3);
+const bloodLife=new Float32Array(BLOOD_MAX);
+let bloodIdx=0;
+const bloodGeo=new THREE.BufferGeometry();
+bloodGeo.setAttribute("position",new THREE.BufferAttribute(bloodPos,3));
+const bloodPoints=new THREE.Points(bloodGeo,new THREE.PointsMaterial({color:0xb91c1c,size:0.17}));
+bloodPoints.frustumCulled=false;
+scene.add(bloodPoints);
+for(let i=0;i<BLOOD_MAX;i++)bloodPos[i*3+1]=-50;
+function spawnBlood(x,y,z,n,power){
+ for(let k=0;k<n;k++){
+   const i=bloodIdx;bloodIdx=(bloodIdx+1)%BLOOD_MAX;
+   bloodPos[i*3]=x;bloodPos[i*3+1]=y;bloodPos[i*3+2]=z;
+   bloodVel[i*3]=rand(-1,1)*power;
+   bloodVel[i*3+1]=rand(0.2,1.4)*power;
+   bloodVel[i*3+2]=rand(-1,1)*power;
+   bloodLife[i]=rand(0.5,1.1);
+ }
+}
+function stepBlood(dt){
+ for(let i=0;i<BLOOD_MAX;i++){
+   if(bloodLife[i]<=0)continue;
+   bloodLife[i]-=dt;
+   if(bloodLife[i]<=0){bloodPos[i*3+1]=-50;continue;}
+   bloodVel[i*3+1]-=18*dt;
+   bloodPos[i*3]+=bloodVel[i*3]*dt;
+   bloodPos[i*3+1]+=bloodVel[i*3+1]*dt;
+   bloodPos[i*3+2]+=bloodVel[i*3+2]*dt;
+   const fl=groundHeightAt(bloodPos[i*3],bloodPos[i*3+2])+0.05;
+   if(bloodPos[i*3+1]<fl)bloodPos[i*3+1]=fl;
+ }
+ bloodGeo.attributes.position.needsUpdate=true;
+}
+const puddles=[];
+function spawnPuddle(x,z,size){
+ const m=new THREE.Mesh(new THREE.CircleGeometry(size,18),
+   new THREE.MeshBasicMaterial({color:0x7f1d1d,transparent:true,opacity:0.75}));
+ m.rotation.x=-Math.PI/2;
+ m.position.set(x,groundHeightAt(x,z)+0.06,z);
+ scene.add(m);
+ puddles.push({mesh:m,life:25});
+ if(puddles.length>70){const old=puddles.shift();scene.remove(old.mesh);}
+}
+
+/* ===== 人々 ===== */
+const people=[];
+let personSeq=0;
+let selected=null; // 状態表示の対象
+function spawnPerson(riderKind){
+ const colors={skin:pick(SKINS),shirt:pick(SHIRTS),pants:pick(PANTS),hair:pick(HAIRS)};
+ const edge=pick(["n","s","e","w"]);
+ let x,z;
+ if(edge==="n"){x=rand(-40,40);z=-43;}else if(edge==="s"){x=rand(-40,40);z=33;}
+ else if(edge==="e"){x=43;z=rand(-40,30);}else{x=-43;z=rand(-40,30);}
+ if(riderKind){ // 道路を走る
+   if(Math.random()<0.5){x=pick([-3.4,3.4]);z=rand(-42,42);}else{z=pick([-3.4,3.4]);x=rand(-42,42);}
+ }
+ const p={
+   id:++personSeq,name:pick(NAMES),colors:colors,
+   pos:new THREE.Vector3(x,0,z),heading:rand(0,Math.PI*2),
+   speed:rand(1.5,2.4),state:"walk",alive:true,
+   hp:{head:100,torso:100,armL:100,armR:100,legL:100,legR:100},
+   target:null,walkPhase:rand(0,6),panic:0,hostile:0,attackCd:0,
+   burn:0,poison:0,drown:0,swimmer:Math.random()<SWIM_CHANCE,
+   rag:null,ragTimer:0,deadTimer:0,graveTimer:0,landCooldown:0,
+   rider:riderKind||null,vehicle:null,grabPoint:null,status:"歩いている",
+   group:makeBlockPerson(colors.skin,colors.shirt,colors.pants,colors.hair),
+   graveMesh:null,erased:false
+ };
+ p.group.position.copy(p.pos);
+ scene.add(p.group);
+ if(riderKind)p.vehicle=makeVehicle(riderKind,p);
+ people.push(p);
+ return p;
+}
+function makeVehicle(kind,p){
+ const g=new THREE.Group();scene.add(g);
+ if(kind==="scooter"){
+   box(g,0.55,0.5,1.9,pick(SHIRTS),0,0.62,0);
+   box(g,0.6,0.85,0.35,0x334155,0,1.0,0.85);
+   box(g,0.95,0.12,0.12,0x111827,0,1.42,0.8);
+   [[0.85],[-0.8]].forEach(zz=>{
+     const w=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.13,8,16),mat(0x111827));
+     w.position.set(0,0.36,zz[0]);w.castShadow=true;g.add(w);
+   });
+ }else{
+   box(g,0.14,0.14,1.9,0xdc2626,0,0.85,0);
+   box(g,0.85,0.1,0.1,0x111827,0,1.25,0.85);
+   box(g,0.5,0.12,0.4,0x111827,0,1.12,-0.45);
+   [[0.85],[-0.85]].forEach(zz=>{
+     const w=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.06,8,20),mat(0x1f2937));
+     w.position.set(0,0.54,zz[0]);w.castShadow=true;g.add(w);
+   });
+ }
+ g.position.copy(p.pos);
+ return g;
+}
+function totalHp(p){return PARTS.reduce((a,k)=>a+Math.max(0,p.hp[k]),0);}
+function setStatus(p,text){p.status=text;if(selected===p)refreshStatusPanel();}
+function startRagdoll(p,vx,vy,vz,getUpAfter){
+ if(p.rider&&p.vehicle){ // 乗り物から落ちる
+   p.vehicle.rotation.z=Math.PI/2*0.92;
+   p.vehicle.position.y=0.25;
+   p.rider=null;
+ }
+ if(!p.rag)p.rag=makeRagdoll(p);
+ p.group.visible=false;
+ p.rag.group.visible=true;
+ p.state=p.alive?"ragdoll":"dead";
+ p.ragTimer=getUpAfter||0;
+ if(vx||vy||vz)ragdollImpulse(p,vx,vy,vz,0.5);
+}
+function endRagdoll(p){
+ // 起き上がる
+ if(!p.rag){p.state="walk";p.group.visible=true;p.target=null;return;}
+ p.pos.copy(p.rag.pts[2]);p.pos.y=groundHeightAt(p.pos.x,p.pos.z);
+ p.pos.x=clamp(p.pos.x,-WORLD+1,WORLD-1);p.pos.z=clamp(p.pos.z,-WORLD+1,WORLD-1);
+ scene.remove(p.rag.group);p.rag=null;
+ p.group.visible=true;
+ p.state="walk";p.target=null;
+}
+function damagePerson(p,amount,part,cause,opts){
+ if(!p.alive||p.erased)return;
+ opts=opts||{};
+ part=part||"torso";
+ p.hp[part]-=amount;
+ if(part!=="torso")p.hp.torso-=amount*0.35;
+ selected=p;
+ const at=p.rag?p.rag.pts[1]:new THREE.Vector3(p.pos.x,p.pos.y+1.7,p.pos.z);
+ spawnBlood(at.x,at.y,at.z,Math.min(46,6+amount*0.55),2.6);
+ if(amount>=22)spawnPuddle(p.pos.x,p.pos.z,rand(0.7,1.5));
+ const dead=p.hp.head<=0||p.hp.torso<=0||totalHp(p)<=150;
+ if(dead){
+   p.alive=false;p.deadTimer=0;
+   setStatus(p,"死亡（"+(cause||"不明")+"）");
+   spawnPuddle(p.pos.x,p.pos.z,rand(1.2,2.0));
+   if(p.state!=="ragdoll"&&p.state!=="grabbed")startRagdoll(p,opts.vx||0,opts.vy||2,opts.vz||0,0);
+   else{p.state=p.state==="grabbed"?"grabbed":"dead";if(p.rag&&opts.vx)ragdollImpulse(p,opts.vx,opts.vy||2,opts.vz,0.5);}
+   if(p===grabbedPerson)releaseGrab(false);
+   refreshStatusPanel();
+   return;
+ }
+ setStatus(p,(cause||"負傷")+"で負傷");
+ // 反撃してくる人もいる
+ if(opts.byPlayer&&Math.random()<COUNTER_CHANCE&&p.state==="walk"){
+   p.hostile=10;setStatus(p,"怒って反撃してくる！");
+ }else if(opts.byPlayer){
+   p.panic=CALM_TIME;
+ }
+ refreshStatusPanel();
+}
+function buryPerson(p){
+ // 死体が埋まって墓になる
+ if(p.rag){scene.remove(p.rag.group);p.rag=null;}
+ p.group.visible=false;
+ if(p.vehicle){scene.remove(p.vehicle);p.vehicle=null;}
+ const g=new THREE.Group();
+ g.position.set(clamp(p.pos.x,-WORLD+1,WORLD-1),groundHeightAt(p.pos.x,p.pos.z),clamp(p.pos.z,-WORLD+1,WORLD-1));
+ g.rotation.y=rand(-0.3,0.3);
+ scene.add(g);
+ const mound=new THREE.Mesh(new THREE.SphereGeometry(1.15,12,8),mat(0x6b4f2e));
+ mound.scale.y=0.32;mound.position.y=0.05;mound.castShadow=true;g.add(mound);
+ box(g,0.95,1.35,0.22,0x9ca3af,0,0.85,-0.75);
+ box(g,1.15,0.28,0.3,0x6b7280,0,0.22,-0.75);
+ // 名前入り墓石
+ const cv=document.createElement("canvas");cv.width=128;cv.height=160;
+ const c=cv.getContext("2d");
+ c.fillStyle="#9ca3af";c.fillRect(0,0,128,160);
+ c.fillStyle="#1f2937";c.textAlign="center";
+ c.font="900 30px sans-serif";c.fillText("R.I.P.",64,42);
+ c.font="900 26px sans-serif";
+ const nm=p.name;
+ for(let i=0;i<nm.length;i++)c.fillText(nm[i],64,84+i*30);
+ const tex=new THREE.CanvasTexture(cv);
+ const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.9,1.25),
+   new THREE.MeshBasicMaterial({map:tex}));
+ plate.position.set(0,0.85,-0.63);plate.rotation.y=Math.PI;g.add(plate);
+ p.graveMesh=g;p.state="grave";p.graveTimer=GRAVE_TIME;
+ setStatus(p,"墓になった");
+}
+function removePerson(p){
+ if(p.rag)scene.remove(p.rag.group);
+ scene.remove(p.group);
+ if(p.vehicle)scene.remove(p.vehicle);
+ if(p.graveMesh)scene.remove(p.graveMesh);
+ const i=people.indexOf(p);if(i>=0)people.splice(i,1);
+ if(selected===p){selected=null;$("statusPanel").classList.remove("show");}
+}
+function nearestPerson(x,z,maxDist,aliveOnly){
+ let best=null,bd=maxDist;
+ for(const p of people){
+   if(p.erased||p.state==="grave")continue;
+   if(aliveOnly&&!p.alive)continue;
+   const d=dist2(x,z,p.pos.x,p.pos.z);
+   if(d<bd){bd=d;best=p;}
+ }
+ return best;
+}
+function peopleInRadius(x,z,r){
+ return people.filter(p=>!p.erased&&p.state!=="grave"&&dist2(x,z,p.pos.x,p.pos.z)<=r);
+}
+
+/* ===== プレイヤー（ブロックスのアバター・無敵） ===== */
+const player={pos:new THREE.Vector3(0,0,14),heading:Math.PI,vy:0,onGround:true,speed:7.2};
+let avatar=null,heldMesh=null;
+let reactionT=0,reactionKind=null;
+function buildAvatar(){
+ const bundleColors={ninja:{shirt:0x111827,pants:0x111827},robot:{shirt:0x9ca3af,pants:0x6b7280},
+   knight:{shirt:0xcbd5e1,pants:0x64748b},pirate:{shirt:0x7f1d1d,pants:0x292524}};
+ const bc=bundleColors[profile.bundle];
+ avatar=makeBlockPerson(profile.skin,bc?bc.shirt:profile.shirt,bc?bc.pants:profile.pants,profile.hairColor);
+ if(profile.body==="macho")avatar.scale.set(1.32,1.07,1.18);
+ if(profile.accessories.includes("crown"))box(avatar,0.7,0.35,0.7,0xfacc15,0,3.35,0);
+ if(profile.accessories.includes("cap"))box(avatar,0.92,0.24,0.92,0xdc2626,0,3.2,0);
+ if(profile.accessories.includes("glasses"))box(avatar,0.78,0.18,0.08,0x111827,0,2.62,0.45,false);
+ if(profile.accessories.includes("wings")){
+   const w1=box(avatar,1.6,0.9,0.12,0xffffff,-1,1.95,-0.45);w1.rotation.z=0.5;
+   const w2=box(avatar,1.6,0.9,0.12,0xffffff,1,1.95,-0.45);w2.rotation.z=-0.5;
+ }
+ if(profile.bundle==="ninja")box(avatar,0.86,0.34,0.86,0x111827,0,2.78,0);
+ scene.add(avatar);
+ updateHeldMesh();
+}
+let currentTool=clamp(S.lastTool|0,0,9);
+function updateHeldMesh(){
+ if(!avatar)return;
+ if(heldMesh){avatar.userData.armR.remove(heldMesh);heldMesh=null;}
+ const id=TOOLS[currentTool].id;
+ if(id==="punch"||id==="kick")return;
+ heldMesh=new THREE.Group();
+ heldMesh.position.set(0,-1.12,0.18);
+ if(id==="grab"){const b=new THREE.Mesh(new THREE.SphereGeometry(0.42,14,12),mat(0xec4899));b.position.y=1.15;b.castShadow=true;heldMesh.add(b);box(heldMesh,0.04,0.8,0.04,0x334155,0,0.55,0,false);}
+ else if(id==="slam")box(heldMesh,0.5,0.5,0.5,0xf59e0b,0,0.1,0.15);
+ else if(id==="gun"){box(heldMesh,0.14,0.2,0.85,0x1f2937,0,0.05,0.35);box(heldMesh,0.13,0.42,0.18,0x111827,0,-0.22,0.05);}
+ else if(id==="grenade"){const s=new THREE.Mesh(new THREE.SphereGeometry(0.3,12,10),mat(0x365314));s.castShadow=true;heldMesh.add(s);}
+ else if(id==="flame"){box(heldMesh,0.3,0.3,1.15,0xb45309,0,0,0.45);cyl(heldMesh,0.2,0.2,0.7,0xdc2626,0,0.42,-0.1);}
+ else if(id==="poison"){cyl(heldMesh,0.2,0.26,0.62,0x22c55e,0,0.1,0.1);box(heldMesh,0.16,0.22,0.16,0x14532d,0,0.52,0.1);}
+ else if(id==="wall")box(heldMesh,0.62,0.62,0.24,0xb45309,0,0.1,0.15);
+ else if(id==="eraser")box(heldMesh,0.34,0.72,0.5,0xf9a8d4,0,0.15,0.15);
+ avatar.userData.armR.add(heldMesh);
+}
+
+/* ===== カメラ・操作 ===== */
+let camYaw=Math.PI,camPitch=0.42,camDist=15;
+const keys={};
+let joyVec={x:0,y:0};
+addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.key>="0"&&e.key<="9")selectTool(e.key==="0"?9:parseInt(e.key)-1);
+ if(e.key.toLowerCase()==="e")pressNearDevice();
+ if(e.key===" ")e.preventDefault();
+});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
+let dragging=false,lastPX=0,lastPY=0,pinchDist=0;
+const pointers=new Map();
+renderer.domElement.addEventListener("pointerdown",e=>{
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1){dragging=true;lastPX=e.clientX;lastPY=e.clientY;
+   if(e.pointerType==="mouse"&&e.button===0)useToolStart();}
+ if(pointers.size===2){
+   const pts=[...pointers.values()];
+   pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+ }
+});
+addEventListener("pointermove",e=>{
+ if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){
+   const pts=[...pointers.values()];
+   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   if(pinchDist>0)camDist=clamp(camDist*pinchDist/Math.max(d,1),6,34);
+   pinchDist=d;return;
+ }
+ if(!dragging)return;
+ const dx=e.clientX-lastPX,dy=e.clientY-lastPY;
+ lastPX=e.clientX;lastPY=e.clientY;
+ if(Math.abs(dx)+Math.abs(dy)>2){
+   camYaw-=dx*0.0052;
+   camPitch=clamp(camPitch+dy*0.004,0.08,1.35);
+ }
+});
+function endPointer(e){
+ pointers.delete(e.pointerId);
+ if(pointers.size===0){dragging=false;useToolEnd();}
+ pinchDist=0;
+}
+addEventListener("pointerup",endPointer);
+addEventListener("pointercancel",endPointer);
+addEventListener("wheel",e=>{camDist=clamp(camDist+e.deltaY*0.02,6,34);},{passive:true});
+/* ジョイスティック */
+(function(){
+ const stick=$("stick"),nub=$("nub");
+ let sid=null;
+ stick.addEventListener("pointerdown",e=>{sid=e.pointerId;stick.setPointerCapture(sid);move(e);e.preventDefault();});
+ stick.addEventListener("pointermove",e=>{if(e.pointerId===sid)move(e);});
+ const end=e=>{if(e.pointerId===sid){sid=null;joyVec={x:0,y:0};nub.style.transform="translate(-50%,-50%)";}};
+ stick.addEventListener("pointerup",end);stick.addEventListener("pointercancel",end);
+ function move(e){
+   const r=stick.getBoundingClientRect();
+   let dx=(e.clientX-(r.left+r.width/2))/(r.width/2);
+   let dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+   const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+   joyVec={x:dx,y:dy};
+   nub.style.transform="translate(calc(-50% + "+(dx*34)+"px),calc(-50% + "+(dy*34)+"px))";
+ }
+})();
+$("btnJump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
+$("btnUse").addEventListener("pointerdown",e=>{e.preventDefault();useToolStart();});
+$("btnUse").addEventListener("pointerup",()=>useToolEnd());
+function jump(){if(player.onGround){player.vy=9.5;player.onGround=false;}}
+
+/* ===== 道具 ===== */
+let grabbedPerson=null,balloonMesh=null,stringLine=null;
+let toolHeld=false,flameOn=false,attackAnimT=0;
+const projectiles=[],walls=[],effects=[];
+function aimDir(){
+ // カメラの向いている方向（水平）
+ return {x:-Math.sin(camYaw),z:-Math.cos(camYaw)};
+}
+function targetInFront(maxDist,cone){
+ const d=aimDir();let best=null,bs=-1;
+ for(const p of people){
+   if(!p.alive||p.erased||p.state==="grave")continue;
+   const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z;
+   const dist=Math.hypot(dx,dz);
+   if(dist>maxDist||dist<0.01)continue;
+   const dot=(dx*d.x+dz*d.z)/dist;
+   if(dot<(cone!==undefined?cone:0.55))continue;
+   const score=dot-dist/maxDist*0.05;
+   if(score>bs){bs=score;best=p;}
+ }
+ return best;
+}
+function faceAim(){const d=aimDir();player.heading=Math.atan2(d.x,d.z);}
+function selectTool(i){
+ currentTool=i;S.lastTool=i;save();
+ document.querySelectorAll(".slot").forEach((el,j)=>el.classList.toggle("sel",j===i));
+ const tn=$("toolName");
+ tn.textContent=(i===9?"0":String(i+1))+" "+TOOLS[i].ico+" "+TOOLS[i].name;
+ tn.style.display="block";
+ clearTimeout(selectTool._t);
+ selectTool._t=setTimeout(()=>{tn.style.display="none";},1400);
+ updateHeldMesh();
+}
+function buildHotbar(){
+ const hb=$("hotbar");
+ TOOLS.forEach((t,i)=>{
+   const b=document.createElement("button");
+   b.className="slot";b.dataset.tool=t.id;
+   b.innerHTML="<span class='key'>"+(i===9?"0":i+1)+"</span><span class='ico'>"+t.ico+"</span><span class='nm'>"+t.name+"</span>";
+   b.addEventListener("pointerdown",e=>{e.preventDefault();selectTool(i);});
+   hb.appendChild(b);
+ });
+}
+function releaseGrab(drop){
+ if(!grabbedPerson)return;
+ const p=grabbedPerson;
+ grabbedPerson=null;
+ if(balloonMesh){scene.remove(balloonMesh);balloonMesh=null;}
+ if(stringLine){scene.remove(stringLine);stringLine=null;}
+ p.grabPoint=null;
+ if(p.alive){p.state="ragdoll";p.ragTimer=2.2;setStatus(p,"落とされた");}
+ else if(p.state==="grabbed")p.state="dead";
+}
+function useToolStart(){
+ toolHeld=true;
+ faceAim();
+ const id=TOOLS[currentTool].id;
+ attackAnimT=0.32;
+ const d=aimDir();
+ if(id==="grab"){
+   if(grabbedPerson){releaseGrab(true);return;}
+   const p=targetInFront(8,0.2)||nearestPerson(player.pos.x,player.pos.z,5,true);
+   if(!p){toast("つかめる人が近くにいない");return;}
+   grabbedPerson=p;selected=p;
+   startRagdoll(p,0,3,0,0);
+   p.state="grabbed";p.grabPoint=new THREE.Vector3(p.pos.x,p.pos.y+4.6,p.pos.z);
+   setStatus(p,"風船でつかまれている");
+   balloonMesh=new THREE.Mesh(new THREE.SphereGeometry(0.95,18,14),mat(0xec4899));
+   balloonMesh.scale.y=1.18;balloonMesh.castShadow=true;scene.add(balloonMesh);
+   const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+   stringLine=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x334155}));
+   scene.add(stringLine);
+   refreshStatusPanel();
+ }
+ else if(id==="punch"||id==="kick"){
+   const p=targetInFront(3.0,0.35);
+   if(!p)return;
+   const power=id==="punch"?7:11;
+   const dmg=id==="punch"?18:27;
+   const part=id==="punch"?pick(["head","torso","armL","armR"]):pick(["torso","legL","legR"]);
+   damagePerson(p,dmg,part,id==="punch"?"拳":"蹴り",{byPlayer:true,vx:d.x*power,vy:3.2,vz:d.z*power});
+   if(p.alive)startRagdoll(p,d.x*power,3.4,d.z*power,2.4);
+ }
+ else if(id==="slam"){
+   const p=targetInFront(3.6,0.2)||nearestPerson(player.pos.x,player.pos.z,3.2,true);
+   if(!p){toast("持ち上げられる人が近くにいない");return;}
+   startRagdoll(p,0,10.5,0,0);
+   setTimeout(()=>{
+     if(p.erased)return;
+     if(p.rag)ragdollImpulse(p,d.x*3,-13,d.z*3,0.4);
+     setTimeout(()=>{
+       if(p.erased||!p.alive)return;
+       damagePerson(p,58,pick(["head","torso","torso","legL","legR"]),"スラム",{byPlayer:true});
+       if(p.alive){p.state="ragdoll";p.ragTimer=3;}
+     },420);
+   },430);
+   selected=p;setStatus(p,"持ち上げられている");refreshStatusPanel();
+ }
+ else if(id==="gun"){
+   const p=targetInFront(60,0.93);
+   const from=new THREE.Vector3(player.pos.x,player.pos.y+2.0,player.pos.z);
+   const to=p?new THREE.Vector3(p.pos.x,p.pos.y+1.8,p.pos.z)
+             :new THREE.Vector3(player.pos.x+d.x*45,player.pos.y+1.8,player.pos.z+d.z*45);
+   tracer(from,to,0xfacc15);
+   if(p){
+     damagePerson(p,130,Math.random()<0.5?"head":"torso","拳銃",{byPlayer:true,vx:d.x*6,vy:2,vz:d.z*6});
+     if(p.state!=="grabbed")startRagdoll(p,d.x*6,2.4,d.z*6,p.alive?2.6:0);
+   }
+ }
+ else if(id==="grenade"){
+   const m=new THREE.Mesh(new THREE.SphereGeometry(0.3,12,10),mat(0x365314));
+   m.castShadow=true;scene.add(m);
+   projectiles.push({mesh:m,pos:new THREE.Vector3(player.pos.x,player.pos.y+2.2,player.pos.z),
+     vel:new THREE.Vector3(d.x*17,10.5,d.z*17),timer:1.15});
+ }
+ else if(id==="flame"){flameOn=true;}
+ else if(id==="poison"){
+   const p=targetInFront(3.8,0.2)||nearestPerson(player.pos.x,player.pos.z,3.4,true);
+   if(!p){toast("毒薬を飲ませられる人が近くにいない");return;}
+   p.poison=999;selected=p;
+   setStatus(p,"毒薬を飲まされた");
+   spawnBlood(p.pos.x,p.pos.y+2.4,p.pos.z,4,0.6);
+   refreshStatusPanel();
+ }
+ else if(id==="wall"){
+   spawnCrushWall(d);
+ }
+ else if(id==="eraser"){
+   const p=targetInFront(40,0.85);
+   if(!p){toast("消す人を狙ってください");return;}
+   selected=p;setStatus(p,"神の消しゴムで消された");
+   spawnBlood(p.pos.x,p.pos.y+1.6,p.pos.z,10,1.2);
+   eraseEffect(p.pos.clone());
+   p.erased=true;
+   if(p===grabbedPerson)releaseGrab(false);
+   refreshStatusPanel();
+   setTimeout(()=>removePerson(p),60);
+ }
+}
+function useToolEnd(){toolHeld=false;flameOn=false;}
+function tracer(from,to,color){
+ const geo=new THREE.BufferGeometry().setFromPoints([from,to]);
+ const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color}));
+ scene.add(line);
+ effects.push({mesh:line,life:0.09});
+}
+function eraseEffect(pos){
+ for(let i=0;i<14;i++){
+   const m=box(scene,0.3,0.3,0.3,0xf9a8d4,pos.x+rand(-0.8,0.8),pos.y+rand(0.2,2.6),pos.z+rand(-0.8,0.8),false);
+   effects.push({mesh:m,life:rand(0.4,0.8),vy:rand(1.5,3.5)});
+ }
+}
+function spawnCrushWall(d){
+ const cx=player.pos.x+d.x*6.5,cz=player.pos.z+d.z*6.5;
+ const g=new THREE.Group();
+ g.position.set(cx,groundHeightAt(cx,cz),cz);
+ g.rotation.y=Math.atan2(d.x,d.z);
+ scene.add(g);
+ const pivot=new THREE.Group();g.add(pivot);
+ const wallMesh=box(pivot,9,8.5,0.9,0xb45309,0,4.25,0);
+ for(let ix=0;ix<5;ix++)for(let iy=0;iy<4;iy++)
+   box(pivot,1.5,0.28,0.16,0x92400e,-3.4+ix*1.7,1.2+iy*2.1,0.55,false);
+ pivot.rotation.x=-Math.PI/2*0.96; // 立ち上がってくる
+ walls.push({group:g,pivot:pivot,timer:WALL_TIME,phase:"rise",t:0,dir:d,x:cx,z:cz,crushed:false});
+ toast("🧱 壁を生成した（30秒で消える）");
+}
+function explodeAt(x,y,z){
+ const flash=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,12),
+   new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:0.85}));
+ flash.position.set(x,y+0.8,z);scene.add(flash);
+ effects.push({mesh:flash,life:0.32,grow:9});
+ spawnBlood(x,y+1,z,16,3.4);
+ for(const p of peopleInRadius(x,z,6.2)){
+   const dx=p.pos.x-x,dz=p.pos.z-z,dist=Math.max(0.6,Math.hypot(dx,dz));
+   const power=(1-dist/7)*17;
+   damagePerson(p,165-dist*9,pick(PARTS),"手榴弾の爆発",{byPlayer:true,vx:dx/dist*power,vy:8,vz:dz/dist*power});
+   if(p.state!=="grabbed")startRagdoll(p,dx/dist*power,8.5,dz/dist*power,p.alive?3:0);
+ }
+}
+
+/* ===== 装置の起動 ===== */
+let nowT=0;
+let trainState={active:false,x:-70,speed:0};
+let spikeState={phase:"idle",t:0};
+let slideArmT=0,highArmT=0,poolWaveT=0;
+function pressNearDevice(){
+ const d=DEVICES.find(dev=>dist2(player.pos.x,player.pos.z,dev.x,dev.z)<3.6);
+ if(d)activateDevice(d);
+}
+function activateDevice(d){
+ if(nowT<d.readyAt){toast(d.name+"はクールダウン中（あと"+Math.ceil(d.readyAt-nowT)+"秒）");return false;}
+ d.readyAt=nowT+d.cd;
+ d.btnMesh.position.y=1.12;
+ setTimeout(()=>{d.btnMesh.position.y=1.28;},220);
+ if(d.id==="slide"){
+   slideArmT=0.9;
+   let hit=0;
+   for(const p of people){
+     if(p.erased||p.state==="grave")continue;
+     const onTop=p.pos.x>-34&&p.pos.x<-23&&p.pos.z>-34&&p.pos.z<-23&&p.pos.y>5;
+     const onChute=p.pos.x>=-24&&p.pos.x<-8&&p.pos.z>-31&&p.pos.z<-26&&p.pos.y>1;
+     if(onTop||onChute){
+       startRagdoll(p,15,2.5,rand(-1,1),p.alive?3:0);
+       setStatus(p,"滑り台から突き落とされた");selected=p;hit++;
+     }
+   }
+   toast(hit?"🛝 滑り台から突き落とした！":"🛝 滑り台の上に人がいない（つかんで運んでみてください）");
+ }
+ else if(d.id==="pool"){
+   poolWaveT=1.6;
+   let hit=0;
+   for(const p of people){
+     if(p.erased||p.state==="grave"||!p.alive)continue;
+     const nearPool=p.pos.x>16&&p.pos.x<36&&p.pos.z>-35&&p.pos.z<-17;
+     if(nearPool){
+       const dx=26-p.pos.x,dz=-26-p.pos.z,m=Math.max(1,Math.hypot(dx,dz));
+       startRagdoll(p,dx/m*7,4.5,dz/m*7,2.6);
+       setStatus(p,"プールに落とされた");selected=p;hit++;
+     }
+   }
+   toast(hit?"🌊 波でプールに落とした！":"🏊 プールの近くに人がいない");
+ }
+ else if(d.id==="spike"){
+   spikeState={phase:"forward",t:0};
+   toast("🌵 棘の壁が迫ってくる！");
+ }
+ else if(d.id==="train"){
+   trainState={active:true,x:-72,speed:0};
+   toast("🚃 電車がスタートした！");
+ }
+ else if(d.id==="high"){
+   highArmT=0.9;
+   let hit=0;
+   for(const p of people){
+     if(p.erased||p.state==="grave")continue;
+     const onTop=p.pos.x>19&&p.pos.x<33&&p.pos.z>13&&p.pos.z<27&&p.pos.y>7;
+     if(onTop){
+       startRagdoll(p,rand(-1.5,1.5),2.5,16,p.alive?3.4:0);
+       setStatus(p,"高台から突き落とされた");selected=p;hit++;
+     }
+   }
+   toast(hit?"🗼 高台から突き落とした！":"🗼 高台の上に人がいない（つかんで運んでみてください）");
+ }
+ refreshStatusPanel();
+ return true;
+}
+function stepDevices(dt){
+ // 突き落としアーム
+ if(slideArmT>0){slideArmT-=dt;slideArm.position.x=-32.4+Math.sin((0.9-slideArmT)/0.9*Math.PI)*3.4;}
+ if(highArmT>0){highArmT-=dt;highArm.position.z=15.2+Math.sin((0.9-highArmT)/0.9*Math.PI)*3.6;}
+ if(poolWater)poolWater.position.y=0.55+(poolWaveT>0?Math.sin(nowT*22)*0.16:Math.sin(nowT*2.2)*0.03);
+ if(poolWaveT>0)poolWaveT-=dt;
+ // 棘の壁
+ if(spikeState.phase==="forward"){
+   spikeState.t+=dt;
+   spikeWallMesh.position.z=Math.min(28.5,17+spikeState.t*13);
+   for(const p of people){
+     if(p.erased||p.state==="grave"||!p.alive)continue;
+     if(Math.abs(p.pos.x+26)<8.6&&p.pos.z>spikeWallMesh.position.z-0.6&&p.pos.z<spikeWallMesh.position.z+3.4&&p.pos.y<6){
+       damagePerson(p,78,pick(["torso","head","armL","armR"]),"棘の壁",{vx:rand(-3,3),vy:5,vz:13});
+       if(p.state!=="grabbed")startRagdoll(p,rand(-3,3),5.5,14,p.alive?3:0);
+     }
+   }
+   if(spikeWallMesh.position.z>=28.5){spikeState={phase:"wait",t:0};}
+ }else if(spikeState.phase==="wait"){
+   spikeState.t+=dt;
+   if(spikeState.t>1.4)spikeState={phase:"back",t:0};
+ }else if(spikeState.phase==="back"){
+   spikeWallMesh.position.z-=dt*5;
+   if(spikeWallMesh.position.z<=17){spikeWallMesh.position.z=17;spikeState={phase:"idle",t:0};}
+ }
+ // 電車
+ if(trainState.active){
+   trainState.speed=Math.min(34,trainState.speed+dt*15);
+   trainState.x+=trainState.speed*dt;
+   trainMesh.position.x=trainState.x;
+   for(const p of people){
+     if(p.erased||p.state==="grave"||!p.alive)continue;
+     if(Math.abs(p.pos.z-39)<2.6&&p.pos.x>trainState.x-2&&p.pos.x<trainState.x+30&&p.pos.y<4){
+       damagePerson(p,220,pick(["head","torso"]),"電車",{vx:16,vy:9,vz:rand(-6,6)});
+       if(p.state!=="grabbed")startRagdoll(p,17,9.5,rand(-7,7),0);
+     }
+   }
+   if(trainState.x>95){trainState.active=false;trainMesh.position.x=-70;}
+ }
+ // ボタンのリング点滅
+ DEVICES.forEach(d=>{
+   const ready=nowT>=d.readyAt;
+   d.ring.material.color.setHex(ready?0xdc2626:0x64748b);
+   d.ring.material.opacity=ready?0.5+Math.sin(nowT*5)*0.25:0.3;
+   d.btnMesh.material=mat(ready?0xdc2626:0x64748b);
+ });
+}
+
+/* ===== 状態＋体図パネル ===== */
+const partRowEls={};
+(function buildPartRows(){
+ const wrap=$("partRows");
+ PARTS.forEach(k=>{
+   const row=document.createElement("div");row.className="partRow";
+   row.innerHTML="<span>"+PART_LABEL[k]+"</span><div class='partBar'><i></i></div>";
+   wrap.appendChild(row);
+   partRowEls[k]=row.querySelector("i");
+ });
+})();
+function hpColor(v){return v>55?"#22c55e":v>25?"#f59e0b":"#ef4444";}
+function refreshStatusPanel(){
+ const panel=$("statusPanel");
+ if(!selected||selected.erased&&selected.state!=="grave"){if(!selected)panel.classList.remove("show");}
+ if(!selected)return;
+ panel.classList.add("show");
+ const p=selected;
+ $("statusName").textContent=p.name+"さん";
+ $("statusText").textContent=p.alive?p.status:(p.state==="grave"?"墓になった":p.status);
+ PARTS.forEach(k=>{
+   const v=clamp(p.hp[k],0,100);
+   partRowEls[k].style.width=v+"%";
+   partRowEls[k].style.background=hpColor(v);
+ });
+ drawBodyDiagram(p);
+}
+function drawBodyDiagram(p){
+ const cv=$("bodyCanvas"),c=cv.getContext("2d");
+ c.clearRect(0,0,112,184);
+ const col=k=>hpColor(clamp(p.hp[k],0,100));
+ c.fillStyle=col("head");c.fillRect(41,4,30,30);                 // 頭
+ c.fillStyle=col("torso");c.fillRect(36,38,40,52);               // 胴
+ c.fillStyle=col("armL");c.fillRect(18,40,14,58);                // 左腕
+ c.fillStyle=col("armR");c.fillRect(80,40,14,58);                // 右腕
+ c.fillStyle=col("legL");c.fillRect(38,94,16,80);                // 左足
+ c.fillStyle=col("legR");c.fillRect(58,94,16,80);                // 右足
+ c.strokeStyle="rgba(255,255,255,.65)";c.lineWidth=2;
+ [[41,4,30,30],[36,38,40,52],[18,40,14,58],[80,40,14,58],[38,94,16,80],[58,94,16,80]]
+  .forEach(r=>c.strokeRect(r[0],r[1],r[2],r[3]));
+ if(!p.alive){
+   c.strokeStyle="#ef4444";c.lineWidth=5;
+   c.beginPath();c.moveTo(46,12);c.lineTo(66,26);c.moveTo(66,12);c.lineTo(46,26);c.stroke();
+ }
+}
+
+/* ===== トースト・シート ===== */
+let toastTimer=null;
+function toast(msg){
+ const t=$("toast");t.textContent=msg;t.style.display="block";
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{t.style.display="none";},2600);
+}
+function openSheet(html){$("sheetBody").innerHTML=html;$("sheetWrap").classList.add("show");}
+$("closeSheet").addEventListener("click",()=>$("sheetWrap").classList.remove("show"));
+$("sheetWrap").addEventListener("click",e=>{if(e.target===$("sheetWrap"))$("sheetWrap").classList.remove("show");});
+$("helpBtn").addEventListener("click",()=>{
+ openSheet("<h2>🦴 超リアルなラグドール</h2>"+
+ "<p>街を往来する人々と、そこら中にある人を傷つける装置。道具と装置で自由に遊んでください。ミッションはありません。あなただけはダメージを受けません。</p>"+
+ "<ul>"+
+ "<li>🚶 移動：WASD／ジョイスティック、走る：Shift、跳ぶ：Space／跳ぶボタン</li>"+
+ "<li>🎥 カメラ：ドラッグで回転、ホイール／ピンチでズーム</li>"+
+ "<li>🛠️ 道具：下のホットバー／キー1〜0で切替、クリック／つかうボタンで使用</li>"+
+ "<li>🔘 装置：赤いボタンの近くでEキー／ボタン表示をタップ</li>"+
+ "<li>🎈 つかむ：糸で風船のように人を連れていけます。もう一度使うと落とします</li>"+
+ "<li>🪦 倒れた人はしばらくすると埋まって墓になり、墓は時間で消えます</li>"+
+ "</ul>"+
+ "<p>ブロックスのアバター・バンドル・リアクションが適用されます。セーブはブロックスの同期コード設定済み端末で自動同期されます。</p>");
+});
+const REACTIONS=[["banzai","🙌 バンザイ"],["wave","👋 手を振る"],["dance","💃 ダンス"],["spin","🌀 回転"],["jump","🦘 ジャンプ"],["bow","🙇 おじぎ"],["peace","✌️ ピース"],["gear2","🔥 ギア2風"],["inmu","👑 インム王風"]];
+$("reactBtn").addEventListener("click",()=>{
+ let html="<h2>✌️ リアクション</h2><p>ブロックスで装備したリアクション: "+
+   (profile.reactions.length?profile.reactions.join("、"):"なし")+"<br>バンドル: "+profile.bundle+"</p>";
+ REACTIONS.forEach(r=>{html+="<button class='reactBtn' data-react='"+r[0]+"'>"+r[1]+"</button>";});
+ openSheet(html);
+ document.querySelectorAll("[data-react]").forEach(b=>b.addEventListener("click",()=>{
+   reactionKind=b.dataset.react;reactionT=1.7;
+   $("sheetWrap").classList.remove("show");
+ }));
+});
+
+/* ===== 人々のAI・状態更新 ===== */
+function waypoint(){
+ // 歩道・広場をうろうろする
+ const spots=[[-14,-14],[14,-12],[-14,12],[14,12],[0,-16],[0,16],[-16,0],[16,0],
+   [-36,-12],[36,-12],[-36,8],[12,-38],[-12,-38],[-38,-36],[38,10],[-10,30],[14,30]];
+ const s=pick(spots);
+ return {x:s[0]+rand(-4,4),z:s[1]+rand(-4,4)};
+}
+function stepPerson(p,dt){
+ if(p.landCooldown>0)p.landCooldown-=dt;
+ if(p.state==="grave"){
+   p.graveTimer-=dt;
+   if(p.graveTimer<=0)removePerson(p);
+   return;
+ }
+ // 持続ダメージ
+ if(p.alive&&p.burn>0){
+   p.burn-=dt;
+   if(Math.random()<0.5)spawnBlood(p.pos.x,p.pos.y+rand(0.5,2.4),p.pos.z,1,0.4);
+   p._burnAcc=(p._burnAcc||0)+dt*8;
+   if(p._burnAcc>=4){damagePerson(p,p._burnAcc,"torso","火傷");p._burnAcc=0;}
+ }
+ if(p.alive&&p.poison>0){
+   p._poisonAcc=(p._poisonAcc||0)+dt*6;
+   if(p._poisonAcc>=3){damagePerson(p,p._poisonAcc,"torso","毒");p._poisonAcc=0;
+     if(p.alive)setStatus(p,"毒で苦しんでいる");}
+ }
+ if(!p.alive){
+   if(p.state==="ragdoll"||p.state==="dead"){
+     p.state="dead";
+     stepRagdoll(p,dt);
+     p.deadTimer+=dt;
+     if(p.deadTimer>=CORPSE_TIME)buryPerson(p);
+   }
+   return;
+ }
+ if(p.state==="grabbed"){
+   // 風船で吊られてプレイヤーについてくる
+   const tx=player.pos.x+Math.sin(player.heading)*2.6;
+   const tz=player.pos.z+Math.cos(player.heading)*2.6;
+   p.grabPoint.x+=(tx-p.grabPoint.x)*Math.min(1,dt*2.6);
+   p.grabPoint.z+=(tz-p.grabPoint.z)*Math.min(1,dt*2.6);
+   p.grabPoint.y=player.pos.y+5.4+Math.sin(nowT*2.4)*0.25;
+   stepRagdoll(p,dt);
+   if(balloonMesh){
+     balloonMesh.position.set(p.grabPoint.x,p.grabPoint.y+1.7,p.grabPoint.z);
+     const pts=stringLine.geometry.attributes.position;
+     pts.setXYZ(0,p.grabPoint.x,p.grabPoint.y+0.85,p.grabPoint.z);
+     pts.setXYZ(1,p.rag.pts[1].x,p.rag.pts[1].y,p.rag.pts[1].z);
+     pts.needsUpdate=true;
+   }
+   return;
+ }
+ if(p.state==="ragdoll"){
+   stepRagdoll(p,dt);
+   // プールの中か
+   const inPool=p.pos.x>19&&p.pos.x<33&&p.pos.z>-32&&p.pos.z<-20&&p.rag.pts[1].y<0.9;
+   if(inPool){
+     if(p.swimmer){
+       p.drown+=dt;
+       setStatus(p,"泳いで上がろうとしている");
+       // 縁へ泳ぐ
+       const dx=26-p.pos.x,dz=-17.5-p.pos.z,m=Math.max(1,Math.hypot(dx,dz));
+       ragdollImpulse(p,dx/m*dt*7,dt*16,dz/m*dt*7,0);
+       if(p.pos.z>-19.5&&p.drown>1.2){endRagdoll(p);p.pos.z=-16.5;p.drown=0;setStatus(p,"プールから上がった");}
+     }else{
+       p.drown+=dt;
+       setStatus(p,"溺れている");
+       p._drownAcc=(p._drownAcc||0)+dt*13;
+       if(p._drownAcc>=5){damagePerson(p,p._drownAcc,"head","溺死");p._drownAcc=0;}
+     }
+     return;
+   }
+   p.drown=0;
+   p.ragTimer-=dt;
+   if(p.ragTimer<=0&&ragdollSpeed(p)<2.6){
+     endRagdoll(p);
+     setStatus(p,"起き上がった");
+   }
+   return;
+ }
+ // ===== 歩行AI =====
+ const distPlayer=dist2(p.pos.x,p.pos.z,player.pos.x,player.pos.z);
+ const weaponOut=TOOLS[currentTool].weapon;
+ if(p.hostile>0){
+   p.hostile-=dt;
+   // プレイヤーへ向かって殴る（プレイヤーは無敵）
+   const dx=player.pos.x-p.pos.x,dz=player.pos.z-p.pos.z;
+   p.heading=Math.atan2(dx,dz);
+   if(distPlayer>1.9)movePerson(p,dx/distPlayer,dz/distPlayer,3.6,dt);
+   else{
+     p.attackCd-=dt;
+     if(p.attackCd<=0){p.attackCd=0.75;p.walkPhase+=2.2;toast(p.name+"さんが殴ってきた！（無敵なので効かない）");}
+   }
+   if(p.hostile<=0||distPlayer>26){p.hostile=0;p.panic=CALM_TIME;setStatus(p,"逃げ出した");}
+ }else if((weaponOut&&distPlayer<FLEE_RADIUS)||p.panic>0){
+   if(p.panic>0)p.panic-=dt;
+   if(distPlayer>CALM_RADIUS&&!weaponOut)p.panic=0;
+   if(weaponOut&&distPlayer<FLEE_RADIUS)p.panic=Math.max(p.panic,1.2);
+   const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,m=Math.max(0.5,Math.hypot(dx,dz));
+   p.heading=Math.atan2(dx,dz);
+   movePerson(p,dx/m,dz/m,p.rider?8.5:4.6,dt);
+   if(p.status!=="逃げている")setStatus(p,"逃げている");
+ }else{
+   if(p.rider){
+     // 道路をまっすぐ走り、端で折り返す
+     const onV=Math.abs(Math.abs(p.pos.x)-3.4)<1.2;
+     if(!p.rideDir)p.rideDir=pick([1,-1]);
+     if(onV){
+       p.heading=p.rideDir>0?0:Math.PI;
+       movePerson(p,0,p.rideDir,p.rider==="scooter"?9:6,dt,true);
+       if(Math.abs(p.pos.z)>42)p.rideDir*=-1;
+     }else{
+       p.heading=p.rideDir>0?Math.PI/2:-Math.PI/2;
+       movePerson(p,p.rideDir,0,p.rider==="scooter"?9:6,dt,true);
+       if(Math.abs(p.pos.x)>42)p.rideDir*=-1;
+     }
+   }else{
+     if(!p.target||dist2(p.pos.x,p.pos.z,p.target.x,p.target.z)<1.6)p.target=waypoint();
+     const dx=p.target.x-p.pos.x,dz=p.target.z-p.pos.z,m=Math.max(0.5,Math.hypot(dx,dz));
+     p.heading=Math.atan2(dx,dz);
+     movePerson(p,dx/m,dz/m,p.speed,dt);
+   }
+   if(p.status==="逃げている")setStatus(p,"歩いている");
+ }
+ // 見た目更新
+ p.walkPhase+=dt*(p.rider?2:7);
+ const u=p.group.userData;
+ const sw=p.rider?0:Math.sin(p.walkPhase)*0.62;
+ u.armL.rotation.x=sw;u.armR.rotation.x=-sw;
+ u.legL.rotation.x=p.rider?-1.15:-sw;u.legR.rotation.x=p.rider?-1.15:sw;
+ if(p.hostile>0&&distPlayer<=2.1)u.armR.rotation.x=-2.2+Math.sin(nowT*14)*0.7;
+ p.group.position.copy(p.pos);
+ p.group.position.y=p.pos.y+(p.rider?0.72:Math.abs(Math.sin(p.walkPhase))*0.07);
+ p.group.rotation.y=p.heading;
+ if(p.vehicle){
+   p.vehicle.position.set(p.pos.x,p.pos.y,p.pos.z);
+   p.vehicle.rotation.y=p.heading;
+ }
+ // プールに歩いて入ったら溺れる
+ if(p.pos.x>19&&p.pos.x<33&&p.pos.z>-32&&p.pos.z<-20){
+   startRagdoll(p,0,1,0,2.6);
+   setStatus(p,"プールに落ちた");
+ }
+}
+function movePerson(p,dx,dz,speed,dt,ignoreColliders){
+ let nx=p.pos.x+dx*speed*dt,nz=p.pos.z+dz*speed*dt;
+ nx=clamp(nx,-WORLD+1,WORLD-1);nz=clamp(nz,-WORLD+1,WORLD-1);
+ if(!ignoreColliders){
+   for(const c of colliders){
+     const d=dist2(nx,nz,c.x,c.z);
+     if(d<c.r+0.45&&d>0.01){nx=c.x+(nx-c.x)/d*(c.r+0.45);nz=c.z+(nz-c.z)/d*(c.r+0.45);}
+   }
+ }
+ p.pos.x=nx;p.pos.z=nz;
+ p.pos.y=groundHeightAt(nx,nz);
+}
+
+/* ===== プレイヤー更新 ===== */
+function stepPlayer(dt){
+ let mx=0,mz=0;
+ if(keys["w"]||keys["arrowup"])mz-=1;
+ if(keys["s"]||keys["arrowdown"])mz+=1;
+ if(keys["a"]||keys["arrowleft"])mx-=1;
+ if(keys["d"]||keys["arrowright"])mx+=1;
+ mx+=joyVec.x;mz+=joyVec.y;
+ const m=Math.hypot(mx,mz);
+ const moving=m>0.12;
+ if(moving){
+   const run=keys["shift"]?1.55:1;
+   const sp=player.speed*run*Math.min(1,m);
+   // カメラ基準の移動
+   const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
+   const wx=(mx*cos-mz*sin),wz=(-mx*sin-mz*cos);
+   const wm=Math.max(0.001,Math.hypot(wx,wz));
+   let nx=player.pos.x+wx/wm*sp*dt;
+   let nz=player.pos.z+wz/wm*sp*dt;
+   nx=clamp(nx,-WORLD+1,WORLD-1);nz=clamp(nz,-WORLD+1,WORLD-1);
+   for(const c of colliders){
+     const d=dist2(nx,nz,c.x,c.z);
+     if(d<c.r+0.5&&d>0.01){nx=c.x+(nx-c.x)/d*(c.r+0.5);nz=c.z+(nz-c.z)/d*(c.r+0.5);}
+   }
+   player.pos.x=nx;player.pos.z=nz;
+   if(!toolHeld)player.heading=Math.atan2(wx,wz);
+ }
+ if(keys[" "]||keys["spacebar"])jump();
+ const floor=groundHeightAt(player.pos.x,player.pos.z);
+ if(!player.onGround||player.pos.y>floor+0.01){
+   player.vy-=26*dt;
+   player.pos.y+=player.vy*dt;
+   if(player.pos.y<=floor){player.pos.y=floor;player.vy=0;player.onGround=true;}
+ }else{
+   player.pos.y=floor;player.onGround=true;
+ }
+ // アバター見た目
+ avatar.position.copy(player.pos);
+ avatar.rotation.y=player.heading;
+ const u=avatar.userData;
+ if(reactionT>0){
+   reactionT-=dt;
+   const t=1.7-reactionT;
+   if(reactionKind==="banzai"||reactionKind==="peace"){u.armL.rotation.x=Math.PI;u.armR.rotation.x=Math.PI;avatar.position.y+=Math.abs(Math.sin(t*7))*0.5;}
+   else if(reactionKind==="wave"){u.armR.rotation.x=Math.PI+Math.sin(t*11)*0.55;u.armL.rotation.x=0;}
+   else if(reactionKind==="dance"){u.armL.rotation.x=Math.sin(t*9)*2.4;u.armR.rotation.x=-Math.sin(t*9)*2.4;avatar.rotation.y=player.heading+Math.sin(t*4.5)*0.8;avatar.position.y+=Math.abs(Math.sin(t*9))*0.35;}
+   else if(reactionKind==="spin"){avatar.rotation.y=player.heading+t*9;u.armL.rotation.z=1.4;u.armR.rotation.z=-1.4;}
+   else if(reactionKind==="jump"){avatar.position.y+=Math.abs(Math.sin(t*5.5))*1.5;u.armL.rotation.x=2.6;u.armR.rotation.x=2.6;}
+   else if(reactionKind==="bow"){avatar.rotation.x=Math.sin(Math.min(1,t/1.2)*Math.PI)*0.85;}
+   else if(reactionKind==="gear2"){u.armL.rotation.x=-1.5;u.armR.rotation.x=-1.5;avatar.position.y+=Math.sin(t*16)*0.12;}
+   else if(reactionKind==="inmu"){u.armL.rotation.z=0.9;u.armR.rotation.z=-0.9;avatar.rotation.x=-0.25;}
+   if(reactionT<=0){avatar.rotation.x=0;u.armL.rotation.z=0;u.armR.rotation.z=0;}
+ }else if(attackAnimT>0){
+   attackAnimT-=dt;
+   const k=Math.sin((0.32-attackAnimT)/0.32*Math.PI);
+   if(TOOLS[currentTool].id==="kick"){u.legR.rotation.x=-1.7*k;u.armL.rotation.x=0.6*k;u.armR.rotation.x=-0.6*k;}
+   else{u.armR.rotation.x=-2.1*k;u.armL.rotation.x=0.5*k;u.legL.rotation.x=0;u.legR.rotation.x=0;}
+ }else if(moving){
+   const ph=nowT*(keys["shift"]?13:9.5);
+   u.armL.rotation.x=Math.sin(ph)*0.75;u.armR.rotation.x=-Math.sin(ph)*0.75;
+   u.legL.rotation.x=-Math.sin(ph)*0.8;u.legR.rotation.x=Math.sin(ph)*0.8;
+   avatar.position.y+=Math.abs(Math.sin(ph))*0.09;
+ }else{
+   u.armL.rotation.x*=0.85;u.armR.rotation.x*=0.85;
+   u.legL.rotation.x*=0.85;u.legR.rotation.x*=0.85;
+ }
+ // カメラ
+ const cx=player.pos.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist;
+ const cz=player.pos.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist;
+ const cy=player.pos.y+2.2+Math.sin(camPitch)*camDist;
+ camera.position.set(cx,Math.max(cy,1.2),cz);
+ camera.lookAt(player.pos.x,player.pos.y+2.1,player.pos.z);
+}
+
+/* ===== 道具・弾・壁・エフェクト更新 ===== */
+let flameAcc=0;
+function stepTools(dt){
+ if(flameOn&&toolHeld){
+   faceAim();
+   const d=aimDir();
+   flameAcc+=dt;
+   // 炎パーティクル
+   for(let i=0;i<7;i++){
+     const t=rand(0.6,6.5);
+     const m=box(scene,0.42,0.42,0.42,pick([0xf97316,0xfacc15,0xdc2626]),
+       player.pos.x+d.x*t+rand(-0.5,0.5),player.pos.y+1.9+rand(-0.4,0.5),player.pos.z+d.z*t+rand(-0.5,0.5),false);
+     effects.push({mesh:m,life:rand(0.18,0.34),vy:rand(1,2.4)});
+   }
+   if(flameAcc>0.16){
+     flameAcc=0;
+     for(const p of people){
+       if(!p.alive||p.erased)continue;
+       const dx=p.pos.x-player.pos.x,dz=p.pos.z-player.pos.z,dist=Math.hypot(dx,dz);
+       if(dist<7.5&&dist>0.1&&(dx*d.x+dz*d.z)/dist>0.72){
+         p.burn=4;
+         damagePerson(p,7.5,pick(["torso","armL","armR","head"]),"火炎放射器",{byPlayer:true});
+         setStatus(p,"燃えている");
+         if(p.alive&&p.state==="walk"&&Math.random()<0.4)startRagdoll(p,d.x*4,3,d.z*4,2.2);
+       }
+     }
+   }
+ }
+ for(let i=projectiles.length-1;i>=0;i--){
+   const pr=projectiles[i];
+   pr.timer-=dt;
+   pr.vel.y-=21*dt;
+   pr.pos.addScaledVector(pr.vel,dt);
+   const fl=groundHeightAt(pr.pos.x,pr.pos.z)+0.3;
+   if(pr.pos.y<fl){pr.pos.y=fl;pr.vel.y*=-0.35;pr.vel.x*=0.6;pr.vel.z*=0.6;}
+   pr.mesh.position.copy(pr.pos);
+   if(pr.timer<=0){
+     explodeAt(pr.pos.x,pr.pos.y,pr.pos.z);
+     scene.remove(pr.mesh);
+     projectiles.splice(i,1);
+   }
+ }
+ for(let i=walls.length-1;i>=0;i--){
+   const w=walls[i];
+   w.t+=dt;
+   if(w.phase==="rise"){
+     const k=Math.min(1,w.t/0.55);
+     w.pivot.rotation.x=-Math.PI/2*0.96*(1-k*k);
+     if(k>=1){w.phase="fall";w.t=0;}
+   }else if(w.phase==="fall"){
+     const k=Math.min(1,w.t/0.5);
+     w.pivot.rotation.x=Math.PI/2*0.97*k*k;
+     if(k>=0.82&&!w.crushed){
+       w.crushed=true;
+       for(const p of people){
+         if(!p.alive||p.erased)continue;
+         const dx=p.pos.x-w.x,dz=p.pos.z-w.z;
+         const along=dx*w.dir.x+dz*w.dir.z;
+         const side=Math.abs(dx*w.dir.z-dz*w.dir.x);
+         if(along>0&&along<9.2&&side<4.8&&p.pos.y<groundHeightAt(w.x,w.z)+3){
+           damagePerson(p,170,pick(["head","torso"]),"壁に潰された",{byPlayer:true,vx:w.dir.x*5,vy:2,vz:w.dir.z*5});
+           if(p.state!=="grabbed")startRagdoll(p,w.dir.x*5,2.5,w.dir.z*5,p.alive?3:0);
+         }
+       }
+       spawnBlood(w.x+w.dir.x*4,groundHeightAt(w.x,w.z)+1,w.z+w.dir.z*4,24,3);
+     }
+     if(k>=1){w.phase="stay";w.t=0;}
+   }else if(w.phase==="stay"){
+     if(w.t>=WALL_TIME){
+       scene.remove(w.group);
+       walls.splice(i,1);
+       toast("🧱 壁が消えた");
+     }
+   }
+ }
+ for(let i=effects.length-1;i>=0;i--){
+   const e=effects[i];
+   e.life-=dt;
+   if(e.vy)e.mesh.position.y+=e.vy*dt;
+   if(e.grow){const s=1+(0.32-e.life)*e.grow;e.mesh.scale.set(s,s,s);e.mesh.material.opacity=Math.max(0,e.life/0.32*0.85);}
+   if(e.life<=0){scene.remove(e.mesh);effects.splice(i,1);}
+ }
+ for(let i=puddles.length-1;i>=0;i--){
+   puddles[i].life-=dt;
+   if(puddles[i].life<4)puddles[i].mesh.material.opacity=puddles[i].life/4*0.75;
+   if(puddles[i].life<=0){scene.remove(puddles[i].mesh);puddles.splice(i,1);}
+ }
+}
+
+/* ===== 装置ボタン表示 ===== */
+function stepDevicePrompt(){
+ const btn=$("btnDevice");
+ const d=DEVICES.find(dev=>dist2(player.pos.x,player.pos.z,dev.x,dev.z)<3.6);
+ if(!d){btn.style.display="none";return;}
+ btn.style.display="block";
+ const ready=nowT>=d.readyAt;
+ btn.disabled=!ready;
+ btn.textContent=ready?d.label+"を押す（E）":d.name+" クールダウン中 "+Math.ceil(d.readyAt-nowT)+"秒";
+ btn.onclick=()=>activateDevice(d);
+}
+
+/* ===== 初期化・メインループ ===== */
+buildAvatar();
+buildHotbar();
+selectTool(currentTool);
+for(let i=0;i<PEOPLE_TARGET;i++){
+ const rider=i<RIDER_COUNT?(i%2===0?"scooter":"bicycle"):null;
+ const p=spawnPerson(rider);
+ if(!rider){p.pos.x=rand(-40,40);p.pos.z=rand(-40,32);p.pos.y=groundHeightAt(p.pos.x,p.pos.z);}
+}
+let spawnTimer=0,statusTimer=0;
+const clock=new THREE.Clock();
+function loop(){
+ requestAnimationFrame(loop);
+ const dtReal=Math.min(clock.getDelta(),0.3);
+ const steps=Math.max(1,Math.min(10,Math.round(dtReal*60)));
+ for(let s=0;s<steps;s++)stepGame(1/60);
+ renderer.render(scene,camera);
+}
+function stepGame(dt){
+ nowT+=dt;
+ stepPlayer(dt);
+ stepTools(dt);
+ stepDevices(dt);
+ stepBlood(dt);
+ for(let i=people.length-1;i>=0;i--)stepPerson(people[i],dt);
+ // 無限補充
+ spawnTimer-=dt;
+ const aliveCount=people.filter(p=>p.alive&&!p.erased).length;
+ if(spawnTimer<=0&&aliveCount<PEOPLE_TARGET){
+   spawnTimer=1.2;
+   const n=Math.min(PEOPLE_TARGET-aliveCount,aliveCount<PEOPLE_TARGET-6?3:1);
+   for(let k=0;k<n;k++){
+     const riders=people.filter(p=>p.alive&&p.rider).length;
+     spawnPerson(riders<RIDER_COUNT?pick(["scooter","bicycle"]):null);
+   }
+ }
+ stepDevicePrompt();
+ statusTimer-=dt;
+ if(statusTimer<=0){statusTimer=0.25;if(selected)refreshStatusPanel();}
+}
+loop();
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+/* テスト用API */
+window.__RR={
+ state:()=>({people:people.length,alive:people.filter(p=>p.alive).length,
+   graves:people.filter(p=>p.state==="grave").length,
+   ragdolls:people.filter(p=>p.state==="ragdoll"||p.state==="dead"||p.state==="grabbed").length,
+   tool:TOOLS[currentTool].id,player:{x:player.pos.x,y:player.pos.y,z:player.pos.z},
+   selected:selected?{name:selected.name,status:selected.status,alive:selected.alive,hp:Object.assign({},selected.hp)}:null,
+   trainActive:trainState.active,spikePhase:spikeState.phase,walls:walls.length,
+   grabbed:!!grabbedPerson,profileName:profile.name,bundle:profile.bundle}),
+ selectTool:selectTool,useTool:()=>{useToolStart();useToolEnd();},
+ useToolHold:ms=>{useToolStart();setTimeout(useToolEnd,ms||600);},
+ activate:id=>{const d=DEVICES.find(x=>x.id===id);d.readyAt=0;return activateDevice(d);},
+ teleportPlayer:(x,z)=>{player.pos.x=x;player.pos.z=z;player.pos.y=groundHeightAt(x,z);},
+ setCamYaw:y=>{camYaw=y;},
+ movePersonTo:(i,x,z,y)=>{const p=people[i];if(!p)return false;
+   if(p.rag){scene.remove(p.rag.group);p.rag=null;p.group.visible=true;p.state="walk";}
+   p.pos.set(x,y!==undefined?y:groundHeightAt(x,z),z);p.target=null;return true;},
+ personInfo:i=>{const p=people[i];return p?{name:p.name,state:p.state,alive:p.alive,status:p.status,
+   x:p.pos.x,y:p.pos.y,z:p.pos.z,hp:Object.assign({},p.hp),swimmer:p.swimmer,rider:p.rider}:null;},
+ forceCorpseAge:sec=>{people.forEach(p=>{if(!p.alive)p.deadTimer=Math.max(p.deadTimer,sec);});},
+ peopleCount:()=>people.length,
+ aimTarget:()=>{const p=targetInFront(60,0.93);return p?p.name:null;}
+};
+</script>
+</body>
+</html>
