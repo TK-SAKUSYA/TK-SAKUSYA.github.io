@@ -34,6 +34,7 @@ button:disabled{opacity:.4;cursor:default;transform:none}
 #alertText{flex:1;font-weight:800;font-size:15px;line-height:1.45}
 #alert button{background:#fff;color:#b91c1c;font-size:17px;font-weight:900;padding:12px 18px;border-radius:12px;white-space:nowrap}
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 66px);left:50%;transform:translateX(-50%);z-index:35;background:#111827e8;color:#fff;border-radius:999px;padding:10px 20px;font-weight:800;font-size:15px;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 16px #0007;line-height:1.45}
+#interactPrompt{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:#14532dee;color:#fff;font-weight:900;font-size:16px;padding:9px 18px;border-radius:999px;box-shadow:0 5px 16px #0007;display:none;z-index:30;pointer-events:none;white-space:nowrap}
 #hint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;transform:translateX(-50%);z-index:15;background:#0008;color:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
 #joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:108px;height:108px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;z-index:18;display:none}
 #joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:#ffffffb3;transform:translate(-50%,-50%)}
@@ -393,7 +394,8 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
 </div>
 <div id="emoteMenu"><div class="ttl">リアクション</div><div id="emoteGrid"></div></div>
 
-<div id="hint">WASD／矢印キーで移動　スペースでジャンプ　Tでリアクション　ドラッグでカメラ回転</div>
+<div id="interactPrompt"></div>
+<div id="hint">WASD／矢印キーで移動　スペースでジャンプ　Eでゴミを拾う・捨てる　Tでリアクション　ドラッグでカメラ回転</div>
 <div id="joy"><div id="joyKnob"></div></div>
 
 <!-- スタート画面 -->
@@ -482,7 +484,7 @@ const STAFF = [
  {id:'stocker',   name:'品出しスタッフ', emoji:'📦', base:50000, needCorners:3, desc:'在庫の商品に自動で値段を付けて、棚に並べます。'},
  {id:'clerk',     name:'接客スタッフ', emoji:'🙋', base:70000, needCorners:4, desc:'お客様が商品を買いやすくなります。万引き犯を捕まえる手伝いもします。'},
  {id:'security',  name:'セキュリティ', emoji:'📹', base:80000, needStaffRoom:true, desc:'スタッフルームの監視カメラモニターで万引きを監視します。犯人を早く見つけて、自動で捕まえに行きます。'},
- {id:'allrounder',name:'断片的なもの、寄せ集め、あれこれ', short:'あれこれ', emoji:'🧩', base:90000, needCorners:3, desc:'接客・店内の清掃・クレーム対応を全部やる万能スタッフです。専門スタッフより各効果は弱めですが、何でもこなします。'},
+ {id:'allrounder',name:'断片的なもの、寄せ集め、あれこれ', short:'あれこれ', emoji:'🧩', base:90000, needCorners:3, desc:'接客・店内の清掃（ゴミを拾ってゴミ箱へ）・クレーム対応を全部やる万能スタッフです。専門スタッフより各効果は弱めですが、何でもこなします。'},
 ];
 /* 「断片的なもの、寄せ集め、あれこれ」の効果（万能型なので専門職より弱め） */
 const allrounderLv = () => S ? (S.staff.allrounder||0) : 0;
@@ -507,7 +509,7 @@ function newState(shopName, cornerId){
     corners:[cornerId], shelfLv:{}, storeLv:0, counterLv:0, staffRoomLv:0, voices:[], dirt:[],
     items:[], nextItemId:1,
     staff:{appraiser:0, stocker:0, clerk:0, security:0, allrounder:0},
-    stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0, cleaned:0} };
+    stats:{bought:0, sold:0, sales:0, profit:0, caught:0, escaped:0, claims:0, refused:0, cleaned:0, littered:0, binned:0} };
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function loadSave(){
@@ -520,8 +522,10 @@ function loadSave(){
       if(!Array.isArray(s.dirt)) s.dirt=[]; // 旧セーブは汚れなしで開始
       if(!s.shelfLv) s.shelfLv={};
       s.staff=Object.assign({appraiser:0,stocker:0,clerk:0,security:0,allrounder:0}, s.staff||{}); // 旧セーブは新スタッフ未雇用で開始
-      if(!s.stats) s.stats={bought:0,sold:0,sales:0,profit:0,caught:0,escaped:0,claims:0,refused:0,cleaned:0};
+      if(!s.stats) s.stats={bought:0,sold:0,sales:0,profit:0,caught:0,escaped:0,claims:0,refused:0,cleaned:0,littered:0,binned:0};
       if(!Number.isFinite(s.stats.cleaned)) s.stats.cleaned=0;
+      if(!Number.isFinite(s.stats.littered)) s.stats.littered=0; // 旧セーブ互換
+      if(!Number.isFinite(s.stats.binned)) s.stats.binned=0;
       if(!Array.isArray(s.items)) s.items=[];
       if(!Number.isFinite(s.nextItemId)) s.nextItemId=1;
       return s;
@@ -639,7 +643,13 @@ function reactionList(av){
   push(av.reaction||av.pose);
   return out;
 }
-/* バンドル：待機/歩く/走る/ジャンプ/着地/泳ぐの動きセット（プロフィールと同一パラメータ） */
+/* バンドル：待機/歩く/走る/ジャンプ/落ちる/登る/泳ぐの動きセット（プロフィールと同一パラメータ） */
+/* バンドルの状態（全ゲーム共通の7つ）。'land'は旧「着地」で表示名は「落ちる」。
+   このゲームに走る/登る/泳ぐの仕組みは無いので、登るはポーズ定義のみ用意する。 */
+const BUNDLE_STATES=[
+  ['idle','待機','🧍'],['walk','歩く','🚶'],['run','走る','🏃'],
+  ['jump','ジャンプ','🦘'],['land','落ちる','🪂'],['climb','登る','🧗'],['swim','泳ぐ','🏊']
+];
 const BUNDLES=[
   ['normal','ノーマル','🧍',{amp:.85,speed:7,runAmp:1.1,runSpeed:11,lean:.06,armBase:0,armSpread:.08,bob:.07,idleAmp:.07,idleSpeed:1.8,sway:.01,step:0,jumpArm:2.6}],
   ['robot','ロボット','🤖',{amp:.6,speed:5.2,runAmp:.8,runSpeed:8,lean:0,armBase:-.85,armSpread:.3,bob:.015,idleAmp:.02,idleSpeed:1.2,sway:0,step:3,jumpArm:1.7}],
@@ -960,6 +970,20 @@ const ENTRANCE = {x:0, z:13.5};
 const REGISTER = {x:-5.4, z:10.3};       // レジ（買い客はここで支払う）
 const STAFF_ROOM = {x:13.4, z:9.4};      // スタッフルーム（経営者管理室）の中心
 const COUNTER = {x:8.5, z:5.5};          // 最初の査定カウンター
+/* ゴミ箱の配置。入口・レジ・コーナーの通路に置き、店が広がると増える */
+function trashBins(){
+  const bins=[{x:3.4,z:11.1},{x:-8.9,z:11.1},{x:-10.5,z:-5.4},{x:10.5,z:-5.4}];
+  if(S&&S.corners.length>=4) bins.push({x:0,z:-5.4});
+  if(S&&S.corners.length>=7) bins.push({x:-15.2,z:2.8});
+  if(S&&S.storeLv>=2) bins.push({x:14.8,z:-5.4});
+  return bins;
+}
+function nearestTrashBin(x,z){
+  let best=null,bestD=Infinity;
+  for(const b of trashBins()){ const d=Math.hypot(b.x-x,b.z-z);
+    if(d<bestD){bestD=d;best=b;} }
+  return {bin:best,dist:bestD};
+}
 /* 査定コーナーの位置。買うたびに店内にカウンターが増え、列が分散する。
    見た目の置き場所は12か所まで用意し、それ以上は少しずらして重ねる（機能は無限）。 */
 const COUNTER_SPOTS = [
@@ -1172,6 +1196,15 @@ function buildStore(){
   box(storeGroup,.65,.45,.08,0x4ade80,REGISTER.x-.9,1.85,REGISTER.z+.45,{emissive:0x4ade80,emissiveIntensity:.5,noShadow:true});
   box(storeGroup,.7,.35,.5,0xf59e0b,REGISTER.x+.9,1.42,REGISTER.z,{noShadow:true}); // お買い物かご
   const rs=textSprite('レジ',.72); rs.position.set(REGISTER.x,3.0,REGISTER.z); storeGroup.add(rs);
+  // ゴミ箱（入口・レジ・通路。店が広がると増える）
+  for(const b of trashBins()){
+    addObstacle(b.x,b.z,.4,.4,1.05); // すり抜け防止（ジャンプで上に乗れる）
+    cyl(storeGroup,.42,1.0,0x16a34a,b.x,.5,b.z);
+    cyl(storeGroup,.46,.14,0x14532d,b.x,1.02,b.z);              // ふち
+    cyl(storeGroup,.34,.06,0x111827,b.x,1.08,b.z,{noShadow:true}); // 開口部
+    box(storeGroup,.5,.34,.05,0xffffff,b.x,.62,b.z-.43,{noShadow:true}); // 白い帯
+    const bs=textSprite('🗑️ ゴミ箱',.5); bs.position.set(b.x,1.85,b.z); storeGroup.add(bs);
+  }
   // スタッフルーム（経営者管理室）。拡張で建てると部屋が生える
   if(S&&(S.staffRoomLv||0)>0){
     const rx=STAFF_ROOM.x, rz=STAFF_ROOM.z, rw=6, rd=4.6, wallH=3.1, wc=0xe0e7ff;
@@ -1686,13 +1719,14 @@ nameTag.position.y=3.85; player.group.add(nameTag);
 let playerYaw=0, camYaw=0, camPitch=.55, camDist=11;
 const keys={}; let joyVec={x:0,y:0};
 /* ジャンプとアニメーション状態 */
-let playerY=0, playerVY=0, grounded=true, landTimer=0, animState='idle';
+let playerY=0, playerVY=0, grounded=true, animState='idle';
+let climbing=false; // 登る仕組みは無いので常にfalse（登るポーズの定義のみ）
 let reaction=null; // {id,start}
 const equippedReactions=(PROFILE&&PROFILE.reactions.length)?PROFILE.reactions:['banzai','wave','peace','clap'];
 const playerBundle=(PROFILE&&PROFILE.bundle)||'normal';
 function tryJump(){
   if(!started||anyOverlayOpen()||!grounded) return false;
-  grounded=false; playerVY=8.6; landTimer=0; jumpStart=performance.now();
+  grounded=false; playerVY=8.6; jumpStart=performance.now();
   return true;
 }
 function playReaction(id){
@@ -1706,6 +1740,7 @@ addEventListener('keydown',e=>{
   keys[e.key.toLowerCase()]=true;
   if(e.code==='Space'){ e.preventDefault(); if(!e.repeat) tryJump(); }
   if((e.key==='t'||e.key==='T')&&!e.repeat) toggleEmoteMenu();
+  if((e.key==='e'||e.key==='E')&&!e.repeat&&!anyOverlayOpen()) playerClean();
   const num=parseInt(e.key,10);
   if(num>=1&&num<=8&&equippedReactions[num-1]&&!anyOverlayOpen())
     playReaction(equippedReactions[num-1]);
@@ -1790,7 +1825,7 @@ function applyTint(amount){
     if(o.material&&o.material.emissive)o.material.emissive.setRGB(amount*.24,amount*.045,amount*.07);
   });
 }
-/* バンドル（待機/歩く/ジャンプ/着地）とリアクションを店長に適用。
+/* バンドル（待機/歩く/ジャンプ/落ちる/登る）とリアクションを店長に適用。
    プロフィールのapplyAnimと同じ計算。stateは移動状態から決まる。 */
 function applyPlayerAnim(now,moving){
   const bp=bundleParams(playerBundle);
@@ -1842,7 +1877,53 @@ function applyPlayerAnim(now,moving){
     }
   }else{
     if(reaction)reaction=null;
-    if(!grounded){ /* ジャンプ中 */
+    if(climbing){ /* 登る（仕組みが無いのでポーズ定義のみ。climbingは常にfalse） */
+      animState='climb';
+      const ph=q(t*bp.speed*1.15);
+      const sw=Math.sin(ph);
+      const reach=Math.min(2.95,bp.armSpread+bp.jumpArm*.95);
+      /* 腕を交互に上へ伸ばす（片方が上、もう片方は下がって掴む） */
+      aLz=-(reach*(.5+(sw*.5+.5)*.5));aRz=reach*(.5+(-sw*.5+.5)*.5);
+      aLx=bp.armBase*.5+sw*.3;aRx=bp.armBase*.5-sw*.3;
+      /* 脚を交互に上げる */
+      const lift=.55+bp.amp*.35;
+      lLx=.25+Math.max(0,sw)*lift;lRx=.25+Math.max(0,-sw)*lift;
+      lLz=.18;lRz=-.18;
+      y=Math.abs(Math.cos(ph))*.06;
+      pitch=-.22+bp.lean*.3; /* 少し前傾（pitch正が後傾） */
+      roll=sw*.06;headZ=-sw*.05;
+      if(nika){ roll=sw*.14;headZ=-sw*.16;scaleY=1+Math.sin(ph*2)*.05; }
+    }else if(!grounded&&playerVY<0){ /* 落ちる（下降中。内部IDは'land'のまま） */
+      animState='land';
+      const ph=q(t*bp.speed*2.2);
+      const flap=Math.sin(ph);
+      const up=Math.min(2.95,bp.armSpread+bp.jumpArm*.92);
+      const flapAmp=.28+bp.amp*.22;
+      /* 両腕を上げてバタバタ */
+      aLz=-(up+flap*flapAmp);aRz=up+flap*flapAmp;
+      aLx=bp.armBase*.5+Math.cos(ph)*.35;aRx=bp.armBase*.5-Math.cos(ph)*.35;
+      /* 脚が開いて交互にバタつく */
+      const open=.5+bp.armSpread*.3;
+      lLz=open;lRz=-open;
+      const kickAmp=.35+bp.amp*.3;
+      lLx=flap*kickAmp;lRx=-flap*kickAmp;
+      y=Math.abs(flap)*.04;
+      pitch=.28-bp.lean*.25+flap*.05; /* 少し後傾 */
+      roll=Math.sin(ph*.5)*(.04+bp.sway);
+      headZ=Math.sin(ph*.5)*(.05+bp.sway);
+      if(nika){
+        /* ギア5：笑いながら落ちる（回転はジャンプから続けて着地までに1回転） */
+        spin=clamp((now-jumpStart)/780,0,1)*Math.PI*2;
+        const kick=Math.sin(t*12);
+        aLz=-(2.7+flap*.45);aRz=2.7+flap*.45;
+        aLx=Math.cos(t*12)*.6;aRx=-Math.cos(t*12)*.6;
+        lLx=.75+kick*.75;lRx=.75-kick*.75;
+        lLz=.55;lRz=-.55;
+        pitch=.38+Math.sin(t*12)*.06;
+        roll=Math.sin(t*7)*.16;headZ=Math.sin(t*7)*.18;
+        scaleY=1+Math.sin(t*12)*.06;scaleXZ=1-Math.sin(t*12)*.03;
+      }
+    }else if(!grounded){ /* ジャンプ中（上昇中） */
       animState='jump';
       const air=clamp(playerY/1.6,0,1);
       aLz=-(bp.armSpread+bp.jumpArm*air);aRz=bp.armSpread+bp.jumpArm*air;
@@ -1855,24 +1936,6 @@ function applyPlayerAnim(now,moving){
         aLx=Math.sin(t*13)*.7*air;aRx=-Math.sin(t*13)*.7*air;
         lLx=Math.sin(t*11)*.85*air;lRx=-Math.sin(t*11)*.85*air;
         scaleY=1+.16*air;scaleXZ=1-.08*air;roll=Math.sin(t*9)*.12*air;
-      }
-    }else if(landTimer>0){ /* 着地 */
-      animState='land';
-      const ph=1-landTimer/.3;
-      const crouch=ph<.35?ph/.35:Math.max(0,1-(ph-.35)/.65);
-      const e=crouch*crouch*(3-2*crouch);
-      y=-.34*e;
-      lLx=-1.05*e;lRx=-1.05*e;lLz=.16*e;lRz=-.16*e;
-      aLx=bp.armBase+.75*e;aRx=bp.armBase+.75*e;
-      aLz=-(bp.armSpread+.4*e);aRz=bp.armSpread+.4*e;
-      pitch=.32*e+bp.lean*.3;
-      if(nika){
-        const spring=ph>.6?Math.sin((ph-.6)/.4*Math.PI)*.3:0;
-        y=-.46*e+spring;
-        scaleY=1-.2*e+.14*(spring/.3||0);scaleXZ=1+.13*e;
-        aLz=-(.4+2.3*(spring/.3||0));aRz=.4+2.3*(spring/.3||0);
-        aLx=.8*e-1.2*(spring/.3||0);aRx=.8*e-1.2*(spring/.3||0);
-        pitch=.4*e-.15*(spring/.3||0);
       }
     }else if(moving){ /* 歩く */
       animState='walk';
@@ -1968,20 +2031,19 @@ function updatePlayer(dt){
     while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
     player.group.rotation.y+=d*Math.min(1,dt*12);
   }
-  /* ジャンプの物理（重力・着地）。空中では再ジャンプできない */
+  /* ジャンプの物理（重力・接地）。下降中は「落ちる」ポーズ。空中では再ジャンプできない */
   const support=supportY(p.x,p.z);
   if(!grounded){
     playerY+=playerVY*dt-11*dt*dt; // 正確な積分（低fpsでもジャンプ高さが変わらない）
     playerVY-=22*dt;
     if(playerVY<=0&&playerY<=support){
-      playerY=support; playerVY=0; grounded=true; landTimer=.3;
+      playerY=support; playerVY=0; grounded=true;
     }
   }else if(playerY>support+.02){
     grounded=false; playerVY=0; jumpStart=performance.now(); // 段差から落ちる
   }else{
     playerY=support;
   }
-  if(landTimer>0)landTimer-=dt;
   /* NPCと重ならない（ジャンプで頭上を越えるのはOK） */
   if(playerY<1.2){
     for(const npc of npcs){
@@ -2075,10 +2137,29 @@ function removeNPC(npc){
   npcs=npcs.filter(n=>n!==npc);
 }
 
-/* ================= 店内の汚れ =================
-   お客様が来るほどゴミ・汚れが増える。店舗☆の「店内のきれいさ」と
-   客の声に響く。「あれこれ」が回って掃除し、店長も🧹ボタンで掃除できる。 */
-let dirtTimer=9, dirtVoiceCd=0, dirtSeq=1;
+/* ================= 店内のゴミ =================
+   お客様がたまにポイ捨てしてゴミが増える（ゴミ箱が近い客はゴミ箱に入れる）。
+   店舗☆の「店内のきれいさ」と客の声に響く。店長は近づいてEキー（スマホは
+   ボタン）で拾ってゴミ箱へ、「あれこれ」も清掃してゴミ箱まで持っていく。 */
+let dirtTimer=7, dirtVoiceCd=0, dirtSeq=1;
+let playerCarry=0;            // 店長が持っているゴミの数（最大3個）
+let carryMesh=null;           // 手に持ったゴミの見た目
+function refreshCarryMesh(){
+  if(!carryMesh){
+    carryMesh=new THREE.Group();
+    ball(carryMesh,.2,0xf3f4f6,0,0,0,{noShadow:true});
+    cyl(carryMesh,.1,.28,0xdc2626,.24,-.05,.1,{rz:Math.PI/2,noShadow:true});
+    box(carryMesh,.3,.24,.26,0x4b5563,-.22,-.06,.08,{ry:.4,noShadow:true});
+    carryMesh.position.set(.62,1.05,-.45);
+    player.group.add(carryMesh);
+  }
+  carryMesh.visible=playerCarry>0;
+  carryMesh.scale.setScalar(.75+playerCarry*.22);
+}
+const nearestDirt=(x,z)=>{ let best=null,bestD=Infinity;
+  if(S) for(const d of S.dirt){ const dist=Math.hypot(d.x-x,d.z-z);
+    if(dist<bestD){bestD=dist;best=d;} }
+  return {dirt:best,dist:bestD}; };
 function refreshDirt(){
   if(dirtGroup) scene.remove(dirtGroup);
   dirtGroup=new THREE.Group(); scene.add(dirtGroup);
@@ -2104,11 +2185,22 @@ function refreshDirt(){
   updateCleanBtn();
 }
 function updateCleanBtn(){
-  const b=$('cleanBtn'); if(!b) return;
-  b.style.display=(started&&dirtCount()>0)?'flex':'none';
-  b.title='掃除する（ゴミ'+dirtCount()+'個）';
+  const b=$('cleanBtn'), pr=$('interactPrompt'); if(!b) return;
+  let label=null, btn=null;
+  if(started&&S){
+    const pp=player.group.position;
+    const nd=nearestDirt(pp.x,pp.z), nb=nearestTrashBin(pp.x,pp.z);
+    if(playerCarry>0&&nb.dist<=2.3){ label='E：ゴミ箱に捨てる（持ってるゴミ'+playerCarry+'個）'; btn='🗑️'; }
+    else if(nd.dirt&&nd.dist<=2.4&&playerCarry<3){ label='E：ゴミを拾う'; btn='🧹'; }
+    else if(nd.dirt&&nd.dist<=2.4){ label='ゴミがいっぱい！ゴミ箱へ行こう'; btn='🗑️'; }
+    else if(playerCarry>0){ label='ゴミを持ってる（'+playerCarry+'個）ゴミ箱へ行こう'; }
+  }
+  b.style.display=btn?'flex':'none';
+  if(btn) b.textContent=btn;
+  b.title=label||'ゴミを拾う';
+  if(pr){ pr.style.display=label?'block':'none'; if(label) pr.textContent=label; }
 }
-function spawnDirt(forcePos){
+function spawnDirt(forcePos,forceKind){
   if(!S) return null;
   if(!Array.isArray(S.dirt)) S.dirt=[];
   const maxDirt=Math.min(14,6+S.corners.length);
@@ -2124,7 +2216,7 @@ function spawnDirt(forcePos){
   }
   if(!pos) return null;
   const d={id:dirtSeq++, x:pos.x, z:pos.z, rot:rnd(0,6.28),
-    kind:pick(['trash','stain','paper','can'])};
+    kind:forceKind||pick(['trash','stain','paper','can'])};
   S.dirt.push(d); save(); refreshDirt(); updateTopbar();
   return d;
 }
@@ -2138,36 +2230,83 @@ function removeDirt(d,byStaff){
   floater({x:d.x,y:0,z:d.z},'✨');
   if(S.dirt.length===0){
     addVoice(5,'店内がきれいで、気持ちいいお店です'); save();
-    toast(byStaff?'「あれこれ」が掃除して、店内がきれいになりました！':'店内がきれいになりました！');
+    if(!byStaff) toast('店内がきれいになりました！ゴミ箱に捨てましょう🗑️');
   }
   return true;
 }
-/* 店長が掃除する（ゴミの近くで🧹ボタンを押す） */
+/* 店長がゴミを拾う／ゴミ箱に捨てる（Eキー・スマホはボタン） */
 function playerClean(){
-  if(!S||!dirtCount()) return;
+  if(!S||!started) return false;
   const pp=player.group.position;
-  let best=null,bestD=Infinity;
-  for(const d of S.dirt){ const dist=Math.hypot(d.x-pp.x,d.z-pp.z);
-    if(dist<bestD){bestD=dist;best=d;} }
-  if(best&&bestD<=2.9){
-    removeDirt(best,false);
-    if(dirtCount()>0) toast('掃除しました！ゴミは残り'+dirtCount()+'個です');
-  }else{
-    toast('ゴミの近くで🧹を押してください（ゴミ'+dirtCount()+'個）');
+  const nb=nearestTrashBin(pp.x,pp.z);
+  if(playerCarry>0&&nb.dist<=2.3){
+    S.stats.binned=(S.stats.binned||0)+playerCarry;
+    floater({x:nb.bin.x,y:0,z:nb.bin.z},'🗑️ ポイッ！');
+    toast('ゴミ箱に捨てました！'+(dirtCount()>0?'ゴミは残り'+dirtCount()+'個です':'店内はきれいです✨'));
+    playerCarry=0; refreshCarryMesh(); save(); updateCleanBtn();
+    return true;
   }
+  const nd=nearestDirt(pp.x,pp.z);
+  if(nd.dirt&&nd.dist<=2.4){
+    if(playerCarry>=3){ toast('ゴミがいっぱいです！ゴミ箱に捨ててください🗑️'); return false; }
+    removeDirt(nd.dirt,false);
+    playerCarry++; refreshCarryMesh(); updateCleanBtn();
+    toast('ゴミを拾いました（'+playerCarry+'個）ゴミ箱に捨てましょう🗑️');
+    return true;
+  }
+  if(playerCarry>0) toast('ゴミ箱の近くでEキーを押してください🗑️');
+  else if(dirtCount()>0) toast('ゴミの近くでEキーを押してください（ゴミ'+dirtCount()+'個）');
+  return false;
 }
 $('cleanBtn').addEventListener('click',playerClean);
+/* お客様のポイ捨て。ゴミ箱が近い客はゴミ箱に入れることが多い */
+const litterLog=[]; // テスト・確認用
+function maybeLitter(npc,force){
+  if(!S||!npc) return null;
+  const pp=npc.person.group.position;
+  const nb=nearestTrashBin(pp.x,pp.z);
+  const nearBin=nb.dist<=4.5;
+  let act=force||null;
+  if(!act){
+    const r=Math.random();
+    if(nearBin) act=r<.62?'bin':(r<.74?'litter':null);   // 近いと大半はゴミ箱へ
+    else act=r<.36?'litter':(r<.42?'bin':null);          // 遠いとポイ捨てしがち
+  }
+  if(act==='bin'){
+    npcBubble(npc,'ゴミ箱にポイッ！',1.8);
+    floater({x:nb.bin.x,y:0,z:nb.bin.z},'🗑️');
+    S.stats.binned=(S.stats.binned||0)+1; save();
+    litterLog.push('bin');
+    return 'bin';
+  }
+  if(act!=='litter') return null;
+  // 足元あたりに落とす（什器の中には落とさない）
+  let d=null;
+  for(const [ox,oz] of [[.8,.5],[-.8,.5],[.5,-.8],[-.5,-.8],[1.2,0],[-1.2,0]]){
+    const x=pp.x+ox, z=pp.z+oz;
+    if(pointBlocked(x,z,.5)||x>9.6&&z>6.6) continue;
+    d=spawnDirt({x,z},pick(['trash','paper','can','can']));
+    break;
+  }
+  if(!d) return null;
+  S.stats.littered=(S.stats.littered||0)+1; save();
+  npcBubble(npc,pick(['ポイッ…','ポイッ','あ、落としちゃった']),1.8);
+  if(npc.data&&npc.data.child&&Math.random()<.5) childSay(npc,'ポイ捨てだめだよー！');
+  litterLog.push('litter');
+  if(dirtCount()>=6&&dirtVoiceCd<=0){
+    dirtVoiceCd=90;
+    addVoice(2,'店内が少し汚れています…'); save();
+    toast('店内が汚れてきました！ゴミを拾ってください🧹');
+  }
+  return 'litter';
+}
 function updateDirt(dt){
   dirtVoiceCd-=dt;
-  dirtTimer-=dt*(1+npcs.length*.05); // お客様が多いほど早く汚れる
+  dirtTimer-=dt;
   if(dirtTimer<=0){
-    dirtTimer=rnd(18,30)/(1+.08*(S.corners.length-1));
-    spawnDirt();
-    if(dirtCount()>=6&&dirtVoiceCd<=0){
-      dirtVoiceCd=90;
-      addVoice(2,'店内が少し汚れています…'); save();
-      toast('店内が汚れてきました！掃除してください🧹');
-    }
+    dirtTimer=rnd(6,10)/(1+.06*(S.corners.length-1));
+    const cands=npcs.filter(n=>(n.kind==='seller'||n.kind==='buyer')&&n.state!=='leave');
+    if(cands.length) maybeLitter(pick(cands));
   }
 }
 
@@ -2902,7 +3041,7 @@ function renderManage(){
       '<div class="statBox"><div class="v">'+S.corners.length+'／10</div><div class="k">解放したコーナー</div></div>'+
       '<div class="statBox"><div class="v">Lv'+S.storeLv+'</div><div class="k">店舗拡張</div></div>'+
       '<div class="statBox"><div class="v">'+counterCount()+'か所</div><div class="k">査定コーナー</div></div>'+
-      '<div class="statBox"><div class="v">'+cleanliness()+'%</div><div class="k">店内のきれいさ（ゴミ'+dirtCount()+'個）</div></div>'+
+      '<div class="statBox"><div class="v">'+cleanliness()+'%</div><div class="k">店内のきれいさ（ゴミ'+dirtCount()+'個・ゴミ箱'+trashBins().length+'個）</div></div>'+
       '</div>';
     if(hasRoom){
       const alertOn=$('alert').style.display==='flex';
@@ -3107,6 +3246,18 @@ function allrounderSay(text,dur=2.4){
   if(st) personBubble(st.person,text,dur,.72);
   allrounderLog.push(text);
 }
+/* あれこれが持っているゴミの見た目 */
+function setAllrounderCarry(st,on){
+  st.carrying=on;
+  if(on&&!st.carryMesh){
+    st.carryMesh=new THREE.Group();
+    ball(st.carryMesh,.22,0xf3f4f6,0,0,0,{noShadow:true});
+    cyl(st.carryMesh,.1,.3,0x0ea5e9,.26,-.05,.1,{rz:Math.PI/2,noShadow:true});
+    st.carryMesh.position.set(.62,1.05,-.45);
+    st.person.group.add(st.carryMesh);
+  }
+  if(st.carryMesh) st.carryMesh.visible=on;
+}
 /* スタッフNPCの移動（経路探索で什器をすり抜けない） */
 function moveStaff(entry,dt,speed=3.6){
   const person=entry.person, p=person.group.position;
@@ -3201,11 +3352,27 @@ function updateAllrounder(dt){
     person.group.position.y=Math.abs(Math.sin(t))*.04;
     st.timer-=dt;
     if(st.timer<=0){
-      const wasLast=dirtCount()<=1;
       removeDirt(d,true);
-      st.dirt=null; st.mode='idle';
+      st.dirt=null;
       person.group.position.y=0;
-      if(wasLast) allrounderSay('きれいになりました！');
+      setAllrounderCarry(st,true);
+      st.mode='toBin'; // 清掃したあとはゴミ箱へ持っていく
+      allrounderSay('ゴミ箱へ持っていきますね！',2);
+    }
+    return;
+  }
+  if(st.mode==='toBin'||st.carrying){
+    const pp=person.group.position;
+    const nb=nearestTrashBin(pp.x,pp.z);
+    const dx=pp.x-nb.bin.x, dz=pp.z-nb.bin.z, dd=Math.hypot(dx,dz)||1;
+    st.target={x:nb.bin.x+dx/dd*1.05, z:nb.bin.z+dz/dd*1.05};
+    if(moveStaff(st,dt,3.9)){
+      faceTowards(person,nb.bin.x,nb.bin.z);
+      setAllrounderCarry(st,false);
+      st.mode='idle';
+      S.stats.binned=(S.stats.binned||0)+1; save();
+      floater({x:nb.bin.x,y:0,z:nb.bin.z},'🗑️ ポイッ！');
+      allrounderSay(dirtCount()===0?'きれいになりました！':'ゴミ箱に捨てました！',2);
     }
     return;
   }
@@ -3304,6 +3471,7 @@ function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(.1,(now-lastT)/1000); lastT=now;
   updatePlayer(dt);
+  if(started&&S) updateCleanBtn();
   if(started&&S){
     updateNPCs(dt);
     spawnTimers(dt);
@@ -3346,7 +3514,9 @@ window.RST={
   get staffTalk(){return staffTalk;}, get staffTalkLog(){return staffTalkLog;},
   get thief(){return thief;}, get securityLog(){return securityLog;},
   get dirt(){return S?S.dirt:[];}, get cleanliness(){return S?cleanliness():100;},
-  spawnDirt, playerClean, refreshStaffNPCs,
+  spawnDirt, playerClean, refreshStaffNPCs, maybeLitter,
+  get trashBins(){return trashBins();}, get litterLog(){return litterLog;},
+  get playerCarry(){return playerCarry;},
   get allrounderLog(){return allrounderLog;},
   get allrounderClaimP(){return allrounderClaimP();},
   get allrounderMode(){return staffNPCs.allrounder?staffNPCs.allrounder.mode:null;},
@@ -3360,7 +3530,8 @@ window.RST={
     playerY=0; playerVY=0; grounded=true;
     if(yaw!=null)camYaw=yaw; if(pitch!=null)camPitch=pitch; if(dist!=null)camDist=dist; },
   get playerPos(){ const p=player.group.position; return {x:p.x,y:playerY,z:p.z}; },
-  get playerState(){ return {y:playerY,vy:playerVY,grounded,animState,
+  bundleStates:BUNDLE_STATES,
+  get playerState(){ return {y:playerY,vy:playerVY,grounded,climbing,animState,
     bundle:playerBundle,reactions:equippedReactions.slice(),
     reaction:reaction?reaction.id:null,pose:player.lastPose||null}; },
   get obstacles(){ return obstacles; },
