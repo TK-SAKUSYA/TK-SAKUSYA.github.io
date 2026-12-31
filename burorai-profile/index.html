@@ -309,7 +309,7 @@ const ACCESSORIES=[
   ['star','星バッジ','⭐'],['sword','剣','⚔️'],['shield','盾','🛡️']
 ];
 const BACKGROUNDS=[
-  ['plain','プレーン','🤍','linear-gradient(180deg,#eaf3ff,#f7fafc)'],
+  ['white','まっ白','⬜','linear-gradient(180deg,#ffffff,#eef1f4)'],
   ['auraRed','赤いオーラ','🔥','radial-gradient(circle at 50% 38%,#ff2a1a 0%,#a30000 34%,#2b0000 68%,#000000 100%)'],
   ['auraBlue','青いオーラ','💙','radial-gradient(circle at 50% 38%,#38bdf8 0%,#1d4ed8 38%,#0b1030 72%,#000000 100%)'],
   ['sky','青空','☀️','linear-gradient(180deg,#38bdf8 0%,#bae6fd 55%,#e0f2fe 100%)'],
@@ -319,8 +319,7 @@ const BACKGROUNDS=[
   ['ocean','海','🌊','linear-gradient(180deg,#0ea5e9 0%,#0369a1 55%,#082f49 100%)'],
   ['rainbow','レインボー','🌈','linear-gradient(160deg,#fda4af 0%,#fde68a 28%,#86efac 52%,#7dd3fc 76%,#c4b5fd 100%)'],
   ['gold','ゴールド','👑','radial-gradient(circle at 50% 35%,#fef9c3 0%,#facc15 45%,#a16207 100%)'],
-  ['dark','ダーク','⬛','linear-gradient(180deg,#3f454d 0%,#14171b 100%)'],
-  ['white','まっ白','⬜','linear-gradient(180deg,#ffffff,#eef1f4)']
+  ['dark','ダーク','⬛','linear-gradient(180deg,#3f454d 0%,#14171b 100%)']
 ];
 const REACTIONS=[
   ['banzai','バンザイ','🙌'],['peace','ピース','✌️'],['wave','手を振る','👋'],
@@ -363,8 +362,10 @@ const ANIM_STATES=[['idle','待機','🧍'],['walk','歩く','🚶'],['run','走
   ['jump','ジャンプ','🦘'],['land','落ちる','🪂'],['climb','登る','🧗'],['swim','泳ぐ','🏊']];
 function bundleParams(id){const b=BUNDLES.find(x=>x[0]===id)||BUNDLES[0];return b[3];}
 const HAIR_EMOJI={spiky:'🦔',messy:'🌀',cap:'🧢',flat:'💇',mohawk:'🎸',long:'👩',bun:'🍡',afro:'🪩',twintail:'🎀',ponytail:'🐴',buzz:'🧑‍🦲',none:'🥚'};
-function bgCss(id){const b=BACKGROUNDS.find(x=>x[0]===id)||BACKGROUNDS[0];return b[3];}
-function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'banzai',bundle:'normal',ownedBundles:[],ownedOutfits:[],ownedAccessories:[],reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
+/* 削除した「プレーン」(plain)や不明な背景IDは「まっ白」として扱う（古い端末・同期データ対策） */
+function normalizeBgId(id){return BACKGROUNDS.some(x=>x[0]===id)?id:'white';}
+function bgCss(id){const b=BACKGROUNDS.find(x=>x[0]===normalizeBgId(id))||BACKGROUNDS[0];return b[3];}
+function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'white',pose:'banzai',bundle:'normal',ownedBundles:[],ownedOutfits:[],ownedAccessories:[],ownedBackgrounds:[],reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function hexCss(c){const n=(typeof c==='number'&&isFinite(c))?(c&0xffffff):0x888888;return '#'+n.toString(16).padStart(6,'0');}
 function num(v){return (typeof v==='number'&&isFinite(v)&&v>0)?Math.floor(v):0;}
@@ -777,6 +778,7 @@ function hairThumbSVG(id,colorCss){
 /* ---------- 背景シーン（SVGレイヤー＋アニメーション） ---------- */
 let bgUid=0;
 function bgSceneSVG(id){
+  id=normalizeBgId(id);
   const u='bg'+(++bgUid)+'_';
   let seed=12345;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   const stars=(n,ymax)=>{let s='';for(let i=0;i<n;i++){const x=(rnd()*400).toFixed(0),y=(rnd()*ymax).toFixed(0),r=(.8+rnd()*1.9).toFixed(1);
@@ -908,7 +910,7 @@ function bgSceneSVG(id){
       '<line x1="0" y1="238" x2="400" y2="238" stroke="#cbd5e1" stroke-width="3"/>'+
       '<ellipse cx="200" cy="262" rx="104" ry="15" fill="#94a3b8" opacity=".35"/>'+
       sparks(12,'#e2e8f0');
-  }else{ /* plain */
+  }else{ /* white（normalize済みのため通常は到達しない） */
     defs=LG('g',[[0,'#dbeafe'],[.6,'#eef6ff'],[1,'#f8fafc']]);
     let grid='';for(let x=0;x<=400;x+=40)grid+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="300" stroke="#bfdbfe" stroke-width="1.6" opacity=".55"/>';
     for(let y=0;y<=300;y+=40)grid+='<line x1="0" y1="'+y+'" x2="400" y2="'+y+'" stroke="#bfdbfe" stroke-width="1.6" opacity=".55"/>';
@@ -2064,6 +2066,8 @@ function myLocal(){
   if(!Array.isArray(pf.ownedBundles))pf.ownedBundles=[];
   if(!Array.isArray(pf.ownedOutfits))pf.ownedOutfits=[];
   if(!Array.isArray(pf.ownedAccessories))pf.ownedAccessories=[];
+  if(!Array.isArray(pf.ownedBackgrounds))pf.ownedBackgrounds=[];
+  pf.background=normalizeBgId(pf.background); /* プレーン使用者はまっ白へ移行 */
   return{save:save,stats:st,profile:pf,
     history:Array.isArray(st.history)?st.history:[]};
 }
@@ -2239,6 +2243,66 @@ function buyAccessory(id){
   persistOwnedAccessory(id);
   return{ok:true,money:b.money};
 }
+/* ---------- 背景購入（まっ白以外はすべて200マニー） ----------
+   ギア5・服装・アクセサリーと同じ仕組み。購入記録 purchases に 'bg-<id>' で残し、
+   ブロックス側の残高再計算と同期マージで二重引き・復活を防ぐ。
+   すでに使っている有料背景は無償で所持済みにする（没収しない）。
+   削除した「プレーン」を使っていた人は「まっ白」へ移行する。 */
+const BG_PRICE=200;
+const BG_PAID_IDS=['auraRed','auraBlue','sky','sunset','night','sakura','ocean','rainbow','gold','dark'];
+function bgPrice(id){return BG_PAID_IDS.indexOf(id)>=0?BG_PRICE:0;}
+function bgName(id){const b=BACKGROUNDS.find(x=>x[0]===id);return b?b[1]:id;}
+function ownedBackgroundIds(){
+  const ids=new Set();
+  const pf=myLocal().profile;
+  (Array.isArray(pf.ownedBackgrounds)?pf.ownedBackgrounds:[]).forEach(id=>{if(bgPrice(id))ids.add(id);});
+  const b=bloxState();
+  if(b&&Array.isArray(b.ownedBackgrounds))b.ownedBackgrounds.forEach(id=>{if(bgPrice(id))ids.add(id);});
+  if(b&&Array.isArray(b.purchases))b.purchases.forEach(x=>{
+    if(x&&typeof x.id==='string'&&x.id.indexOf('bg-')===0){
+      const id=x.id.slice(3);if(bgPrice(id))ids.add(id);
+    }
+  });
+  return ids;
+}
+function ownsBackground(id){return !bgPrice(id)||ownedBackgroundIds().has(id);}
+function persistOwnedBackground(id){
+  if(!bgPrice(id))return;
+  const pf=myLocal().profile;
+  if(!Array.isArray(pf.ownedBackgrounds))pf.ownedBackgrounds=[];
+  if(pf.ownedBackgrounds.indexOf(id)<0){pf.ownedBackgrounds.push(id);writeProfile(pf);}
+  const b=bloxState();
+  if(b){
+    if(!Array.isArray(b.ownedBackgrounds))b.ownedBackgrounds=[];
+    if(b.ownedBackgrounds.indexOf(id)<0){b.ownedBackgrounds.push(id);lsSet(BLOX_LS_KEY,JSON.stringify(b));}
+  }
+  notifyBloxMoney();
+}
+function ensureBackgroundGrandfather(){
+  /* プレーン使用者はまっ白へ移行して保存する。すでに有料背景を使っている人は無償で所持済みにする */
+  try{
+    const pf=myLocal().profile;
+    const save=loadSave();
+    const rawBg=(save&&save.stats&&save.stats.profile)?save.stats.profile.background:null;
+    if(rawBg!==pf.background)writeProfile(pf);
+    if(bgPrice(pf.background)&&!ownsBackground(pf.background))persistOwnedBackground(pf.background);
+  }catch(e){}
+}
+function buyBackground(id){
+  const price=bgPrice(id);
+  if(!price||ownsBackground(id))return{ok:true,already:true};
+  const b=bloxState()||{money:0,ownedGames:[],usedCodes:[],username:'プレイヤー'};
+  const money=Math.max(0,Math.floor(Number(b.money)||0));
+  if(money<price)return{ok:false,money:money};
+  b.money=money-price;
+  if(!Array.isArray(b.purchases))b.purchases=[];
+  if(!b.purchases.some(x=>x&&x.id==='bg-'+id))b.purchases.push({id:'bg-'+id,price:price});
+  if(!Array.isArray(b.ownedBackgrounds))b.ownedBackgrounds=[];
+  if(b.ownedBackgrounds.indexOf(id)<0)b.ownedBackgrounds.push(id);
+  lsSet(BLOX_LS_KEY,JSON.stringify(b));
+  persistOwnedBackground(id);
+  return{ok:true,money:b.money};
+}
 
 function ensureIdentity(){
   let id=lsGet(ID_KEY),joined=parseInt(lsGet(JOINED_KEY)||'0',10);
@@ -2251,7 +2315,7 @@ function mySnap(){
   return{name:m.profile.name||'YOU',message:m.profile.message||'',
     avatar:{skin:m.profile.skin,shirt:m.profile.shirt,pants:m.profile.pants,hair:m.profile.hair,
       hairColor:m.profile.hairColor,face:m.profile.face,headphones:!!m.profile.headphones,
-      accessories:m.profile.accessories||[],background:m.profile.background||'plain',body:m.profile.body||'normal',outfit:m.profile.outfit||'plain',pose:m.profile.reactions[0]||'normal',bundle:m.profile.bundle||'normal',reaction:m.profile.reactions[0]||'',reactions:m.profile.reactions.slice()},
+      accessories:m.profile.accessories||[],background:normalizeBgId(m.profile.background),body:m.profile.body||'normal',outfit:m.profile.outfit||'plain',pose:m.profile.reactions[0]||'normal',bundle:m.profile.bundle||'normal',reaction:m.profile.reactions[0]||'',reactions:m.profile.reactions.slice()},
     stats:{wins:num(m.stats.wins),losses:num(m.stats.losses),kills:num(m.stats.kills),battles:num(m.stats.battles)},
     history:m.history,joinedAt:ident.joinedAt};
 }
@@ -2431,6 +2495,7 @@ let draft=null,editTab='all',animSub='bundle',editAnimState='idle',reactMsg='';
 let previewBundle=null,bundleMsg='',bundleBuyConfirm=false;
 let outfitMsg='',outfitBuyConfirm=null,outfitPrev=null;
 let accMsg='',accBuyConfirm=null;
+let bgMsg='',bgBuyConfirm=null,bgPrev=null;
 function scrollBuyRow(id){
   /* 購入ボタンが固定表示のプレビュー／タブの下に隠れない位置へスクロールする */
   const br=document.getElementById(id);
@@ -2445,18 +2510,22 @@ function openEdit(){
   ensureGear5Grandfather();
   ensureOutfitGrandfather();
   ensureAccessoryGrandfather();
+  ensureBackgroundGrandfather();
   previewBundle=null;bundleMsg='';bundleBuyConfirm=false;
   outfitMsg='';outfitBuyConfirm=null;outfitPrev=null;
   accMsg='';accBuyConfirm=null;
+  bgMsg='';bgBuyConfirm=null;bgPrev=null;
   const m=myLocal();
   draft=JSON.parse(JSON.stringify(m.profile));
   if(!Array.isArray(draft.accessories))draft.accessories=[];
-  if(!draft.background)draft.background='plain';
+  draft.background=normalizeBgId(draft.background);
   syncReactionFields(draft);
   if(!draft.bundle)draft.bundle='normal';
   if(!Array.isArray(draft.ownedBundles))draft.ownedBundles=[];
   if(!Array.isArray(draft.ownedOutfits))draft.ownedOutfits=[];
   if(!Array.isArray(draft.ownedAccessories))draft.ownedAccessories=[];
+  if(!Array.isArray(draft.ownedBackgrounds))draft.ownedBackgrounds=[];
+  ownedBackgroundIds().forEach(id=>{if(draft.ownedBackgrounds.indexOf(id)<0)draft.ownedBackgrounds.push(id);});
   ownedAccessoryIds().forEach(id=>{if(draft.ownedAccessories.indexOf(id)<0)draft.ownedAccessories.push(id);});
   if(!draft.body)draft.body='normal';
   if(!draft.outfit)draft.outfit='plain';
@@ -2690,11 +2759,77 @@ function renderEdit(){
     }
     rows.appendChild(wrap);
   }
-  if(show('bg'))section('🌈 あなたの背景を選択する',BACKGROUNDS.map(b=>itemCard({
-    thumbHTML:'<span class="bgThumb">'+bgSceneSVG(b[0])+'</span>',
-    name:b[2]+' '+b[1],sub:'背景',sel:draft.background===b[0],
-    onTap:()=>{draft.background=b[0];renderEdit();}
-  })));
+  if(show('bg')){
+    const wrap=document.createElement('div');wrap.className='editSection';
+    wrap.innerHTML='<h3>🌈 あなたの背景を選択する</h3>';
+    const bal=document.createElement('p');bal.className='note';bal.id='bgBalance';
+    bal.textContent='💴 あなたのマニーの残高は '+bloxMoney().toLocaleString('ja-JP')+' マニーです。まっ白は無料で、その他の背景は 200 マニーで購入することができます！';
+    wrap.appendChild(bal);
+    if(bgMsg){
+      const msg=document.createElement('p');msg.className='reactMsg';msg.id='bgMsg';
+      msg.setAttribute('aria-live','polite');msg.textContent=bgMsg;
+      wrap.appendChild(msg);
+    }
+    const grid=document.createElement('div');grid.className='itemGrid';
+    BACKGROUNDS.forEach(b=>{
+      const price=bgPrice(b[0]),locked=price>0&&!ownsBackground(b[0]);
+      grid.appendChild(itemCard({
+        thumbHTML:'<span class="bgThumb">'+bgSceneSVG(b[0])+'</span>',
+        name:b[2]+' '+b[1],
+        sub:locked?('💴 '+price+' マニー'+(bgBuyConfirm===b[0]?'・プレビューしています':'')):(price>0?'所持しています':'無料です'),
+        sel:draft.background===b[0],
+        onTap:()=>{
+          if(locked){
+            if(!bgBuyConfirm)bgPrev=draft.background;
+            draft.background=b[0];
+            bgBuyConfirm=b[0];
+            bgMsg=bloxMoney()>=price
+              ?'🌈 '+b[1]+'を '+price+' マニーで購入しますか？プレビューで見た目を試すことができます！'
+              :'😢 あなたのマニーが足りません。'+b[1]+'は '+price+' マニーです。コードを引き換えると、マニーが増えます！';
+          }else{
+            draft.background=b[0];
+            bgBuyConfirm=null;bgPrev=null;bgMsg='';
+          }
+          renderEdit();
+          scrollBuyRow('bgBuyRow');
+        }
+      }));
+    });
+    wrap.appendChild(grid);
+    if(bgBuyConfirm&&!ownsBackground(bgBuyConfirm)){
+      const id=bgBuyConfirm,price=bgPrice(id);
+      const row=document.createElement('div');row.className='rowBtns';row.id='bgBuyRow';
+      const enough=bloxMoney()>=price;
+      const buy=document.createElement('button');buy.type='button';
+      buy.className='btn btn-green';buy.id='bgBuyBtn';
+      buy.textContent='💴 '+price+' マニーで購入する';
+      buy.disabled=!enough;
+      buy.addEventListener('click',()=>{
+        const r=buyBackground(id);
+        if(r.ok){
+          if(!Array.isArray(draft.ownedBackgrounds))draft.ownedBackgrounds=[];
+          if(draft.ownedBackgrounds.indexOf(id)<0)draft.ownedBackgrounds.push(id);
+          draft.background=id;
+          bgBuyConfirm=null;bgPrev=null;
+          bgMsg='🎉 '+bgName(id)+'を購入しました！あなたの残高は '+bloxMoney().toLocaleString('ja-JP')+' マニーになりました。「変更を保存する」を押してください！';
+        }else{
+          bgMsg='😢 あなたのマニーが足りません。'+bgName(id)+'は '+price+' マニーです。コードを引き換えると、マニーが増えます！';
+        }
+        renderEdit();
+      });
+      const cancel=document.createElement('button');cancel.type='button';
+      cancel.className='btn btn-gray';cancel.id='bgBuyCancel';
+      cancel.textContent='キャンセルする';
+      cancel.addEventListener('click',()=>{
+        if(bgPrev)draft.background=bgPrev;
+        bgBuyConfirm=null;bgPrev=null;bgMsg='';
+        renderEdit();
+      });
+      row.appendChild(cancel);row.appendChild(buy);
+      wrap.appendChild(row);
+    }
+    rows.appendChild(wrap);
+  }
   if(show('anim')){
     const wrap=document.createElement('div');wrap.className='editSection';
     wrap.innerHTML='<h3>🎬 あなたのアニメーションを選択する</h3>';
@@ -2826,6 +2961,19 @@ async function saveEdit(){
   ensureGear5Grandfather();
   ensureOutfitGrandfather();
   ensureAccessoryGrandfather();
+  ensureBackgroundGrandfather();
+  draft.background=normalizeBgId(draft.background);
+  if(bgPrice(draft.background)&&!ownsBackground(draft.background)){
+    if(!bgPrev)bgPrev=myLocal().profile.background;
+    editTab='bg';bgBuyConfirm=draft.background;
+    bgMsg='🌈 '+bgName(draft.background)+'は '+bgPrice(draft.background)+' マニーで購入すると、選択して保存することができます！';
+    renderEdit();
+    scrollBuyRow('bgBuyRow');
+    return;
+  }
+  if(!Array.isArray(draft.ownedBackgrounds))draft.ownedBackgrounds=[];
+  ownedBackgroundIds().forEach(id=>{if(draft.ownedBackgrounds.indexOf(id)<0)draft.ownedBackgrounds.push(id);});
+  bgBuyConfirm=null;bgPrev=null;
   /* 未購入のアクセサリは保存時に外れる（プレビュー分だけ） */
   if(!Array.isArray(draft.accessories))draft.accessories=[];
   draft.accessories=draft.accessories.filter(id=>ownsAccessory(id));
@@ -2880,6 +3028,7 @@ function init(){
   ensureIdentity();
   ensureGear5Grandfather();
   ensureAccessoryGrandfather();
+  ensureBackgroundGrandfather();
   if(EMBED_BLOX)window.addEventListener('message',e=>{
     if(e.origin!==location.origin)return;
     if(e.data&&e.data.type==='blox-profile-view')setEmbedView(e.data.view);
@@ -2905,7 +3054,7 @@ function init(){
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
 const __bp={avatarSVG,statsSummary,fmtDate,historyLine,profileHTML,foldEvents,relationOf,
-  incomingRequests,friendIds,searchProfiles,isOnline,defaultAvatar,ACCESSORIES,HAIRS,FACES,buildAvatar3D,mountAvatar,avatarSlots,incomingInvites,notifyBadgeCount,UPDATE_NEWS,newsTs,BACKGROUNDS,REACTIONS,BUNDLES,ANIM_STATES,bundleParams,playReaction,applyAnim,bgCss,BODIES,OUTFITS,outfitDef,bgSceneSVG,bgSceneHTML,reactionList,syncReactionFields,MAX_REACTIONS,bodyThumbSVG,hairThumbSVG,outfitThumb,drawOutfitTop,drawOutfitLegs};
+  incomingRequests,friendIds,searchProfiles,isOnline,defaultAvatar,ACCESSORIES,HAIRS,FACES,buildAvatar3D,mountAvatar,avatarSlots,incomingInvites,notifyBadgeCount,UPDATE_NEWS,newsTs,BACKGROUNDS,REACTIONS,BUNDLES,ANIM_STATES,bundleParams,playReaction,applyAnim,bgCss,BODIES,OUTFITS,outfitDef,bgSceneSVG,bgSceneHTML,normalizeBgId,bgPrice,ownsBackground,buyBackground,reactionList,syncReactionFields,MAX_REACTIONS,bodyThumbSVG,hairThumbSVG,outfitThumb,drawOutfitTop,drawOutfitLegs};
 if(typeof window!=='undefined')window.__bp=__bp;
 if(typeof module!=='undefined'&&module.exports)module.exports=__bp;
 if(typeof document!=='undefined'&&document.getElementById('screenHome'))init();
