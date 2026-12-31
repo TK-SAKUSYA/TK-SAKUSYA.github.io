@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>3D空間</title>
-<meta name="description" content="ロビーのゲートから、フラット・オービー・シティの3つのワールドへ行くことができるオンラインの3D空間です。みんなで歩いて、物を置いて、街を探検してください。">
+<meta name="description" content="ロビーのゲートから、フラット・オービー・シティ・Remaining Worldの4つのワールドへ行くことができるオンラインの3D空間です。Remaining Worldに置いた物は一生残ります。みんなで歩いて、物を置いて、街を探検してください。">
 <meta name="theme-color" content="#0ea5e9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -587,16 +587,17 @@ function buildLobby(){
   const plaza=cyl(w.group,9,.14,0xfef3c7,0,.07,2);plaza.receiveShadow=true;
   const sign=textSprite('🌌 3D空間',1.7,'#082f49e6','#ffffff','#f59e0b');
   sign.position.set(0,9.5,-15);w.group.add(sign);
-  makeGate(w,-11,-13,'flat','フラット','⬜',0x38bdf8);
-  makeGate(w,0,-14,'obby','オービー','🧗',0xf59e0b);
-  makeGate(w,11,-13,'city','シティ','🏙️',0x22c55e);
+  makeGate(w,-16.5,-13.5,'flat','フラット','⬜',0x38bdf8);
+  makeGate(w,-5.5,-14,'obby','オービー','🧗',0xf59e0b);
+  makeGate(w,5.5,-14,'city','シティ','🏙️',0x22c55e);
+  makeGate(w,16.5,-13.5,'remaining','Remaining World','🌍',0xa855f7);
   /* 噴水 */
   cyl(w.group,2.6,.8,0x94a3b8,0,.4,2);cyl(w.group,2.25,.25,0x38bdf8,0,.82,2,{transparent:true,opacity:.85});
   cyl(w.group,.32,2.2,0x94a3b8,0,1.6,2);ball(w.group,.55,0x7dd3fc,0,3,2,{transparent:true,opacity:.9});
   addObs(w,0,2,2.7,2.7,.95);
-  for(const[x,z]of[[-17,-6],[17,-6],[-17,10],[17,10],[-8,16],[8,16]])makeTree(w,x,z,1.1);
+  for(const[x,z]of[[-18.5,-4],[18.5,-4],[-17,10],[17,10],[-8,16],[8,16]])makeTree(w,x,z,1.1);
   makeBench(w,-6.5,7,Math.PI);makeBench(w,6.5,7,Math.PI);
-  makeLamp(w,-14,-10);makeLamp(w,14,-10);makeLamp(w,-14,14);makeLamp(w,14,14);
+  makeLamp(w,-11,-9);makeLamp(w,11,-9);makeLamp(w,-14,14);makeLamp(w,14,14);
   /* 外周の低い壁（見た目＋衝突） */
   box(w.group,42,1.1,.5,0xf8fafc,0,.55,-21);box(w.group,42,1.1,.5,0xf8fafc,0,.55,21);
   box(w.group,.5,1.1,41.5,0xf8fafc,-21,.55,0);box(w.group,.5,1.1,41.5,0xf8fafc,21,.55,0);
@@ -610,6 +611,28 @@ function buildFlat(){
   groundPlane(w,120,groundTexture('#e2e8f0','#cbd5e1',32),30);
   makeGate(w,0,27,'lobby','ロビーへ戻る','🚪',0x64748b);
   borderWalls(w,59,8);
+}
+
+/* ---------- Remaining World（置いた物が一生残る広い世界） ---------- */
+/* remaining-world-v4: 永続ログは専用部屋 REMAIN_ROOM（下のオンライン部参照） */
+const REMAINING={half:400}; /* 遊べる広さ 800x800（フラットは120x120） */
+function buildRemaining(){
+  const w=makeWorld('remaining','Remaining World','🌍',{x:0,y:0,z:18,yaw:Math.PI});
+  w.bounds=REMAINING.half;
+  groundPlane(w,REMAINING.half*2+40,groundTexture('#d9f99d','#bbf7d0',32),210);
+  /* スポーンの広場と看板 */
+  const plaza=cyl(w.group,9,.14,0xfef3c7,0,.07,10);plaza.receiveShadow=true;
+  const sign=textSprite('🌍 Remaining World',1.5,'#3b0764e6','#ffffff','#a855f7');
+  sign.position.set(0,8.6,10);w.group.add(sign);
+  const sign2=textSprite('置いた物は一生残るよ！',1.0,'#3b0764cc','#fde68a','#a855f7');
+  sign2.position.set(0,6.7,10);w.group.add(sign2);
+  makeGate(w,0,27,'lobby','ロビーへ戻る','🚪',0x64748b);
+  /* 遠くの目印の柱（広い世界で迷わないため、100ごとに小さく） */
+  for(const gx of[-300,-200,-100,100,200,300])for(const gz of[-300,-200,-100,0,100,200,300]){
+    box(w.group,.8,5,.8,0xc4b5fd,gx,2.5,gz,{noShadow:true});
+    ball(w.group,.55,0xa855f7,gx,5.4,gz,{emissive:0xa855f7,emissiveIntensity:.5,noShadow:true});
+  }
+  borderWalls(w,REMAINING.half+1,10);
 }
 
 /* ---------- オービー ---------- */
@@ -1123,7 +1146,7 @@ const MY_ID=(()=>{try{
   if(!id){id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('3d-space-id',id);}
   return id;}catch(e){return 'u'+Math.random().toString(36).slice(2,12);}})();
 const world=()=>WORLDS[currentWorld];
-const canInventory=()=>currentWorld==='flat'||currentWorld==='city';
+const canInventory=()=>currentWorld==='flat'||currentWorld==='city'||currentWorld==='remaining';
 
 function updateWorldUI(){
   const w=world();
@@ -1171,6 +1194,13 @@ function addPlaced(rec,remote){
   mesh.position.set(rec.x,rec.y,rec.z);mesh.rotation.y=rec.ry;
   WORLDS[rec.world].group.add(mesh);
   rec.mesh=mesh;rec.obs=placedObstacle(rec);rec.vel=null;
+  /* Remaining Worldでは、近づいた時だけ置いた人の名前が出る */
+  if(rec.world==='remaining'&&rec.ownerName){
+    const ns=nameSprite(String(rec.ownerName).slice(0,16));
+    ns.scale.set(2.3,.5,1);
+    ns.position.set(0,itemObstacleSize(def)[2]+1.15,0);
+    ns.visible=false;mesh.add(ns);rec.nameTag=ns;
+  }
   placed.set(rec.id,rec);
   return rec;
 }
@@ -1192,15 +1222,16 @@ function placeTarget(){
 }
 function placeSelected(){
   if(!selected||!canInventory())return false;
-  const mine=[...placed.values()].filter(r=>r.owner===MY_ID).length;
-  if(mine>=200){toast('置けるのは200個までだよ！');return false;}
+  const mine=[...placed.values()].filter(r=>r.owner===MY_ID&&r.world===currentWorld).length;
+  if(mine>=200){toast('このワールドに置けるのは1人200個までだよ！');return false;}
   const t=placeTarget();
   const rec={id:'i'+MY_ID+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-    owner:MY_ID,world:currentWorld,cat:selected.cat,type:selected.id,x:t.x,y:t.y,z:t.z,ry:t.ry};
+    owner:MY_ID,ownerName:PROFILE.name,world:currentWorld,cat:selected.cat,type:selected.id,x:t.x,y:t.y,z:t.z,ry:t.ry};
   addPlaced(rec);
   if(rec.cat!=='block'){selected=null;updateGhost();}
-  postEvent('place',{item:rec});
-  toast(itemDef(rec.cat,rec.type).emoji+' 置いたよ！');
+  postItemEvent(rec,'place',{item:{id:rec.id,owner:rec.owner,ownerName:rec.ownerName,world:rec.world,
+    cat:rec.cat,type:rec.type,x:rec.x,y:rec.y,z:rec.z,ry:rec.ry}});
+  toast(itemDef(rec.cat,rec.type).emoji+(rec.world==='remaining'?' 置いたよ！一生残るよ🌍':' 置いたよ！'));
   return true;
 }
 function nearestPlaced(maxD,filter){
@@ -1218,7 +1249,7 @@ function deleteNearest(){
   if(!rec){toast('近くに消せる物がないよ');return false;}
   if(rec.owner!==MY_ID){toast('他の人の物は消せないよ！');return false;}
   removePlaced(rec.id);
-  postEvent('del',{itemId:rec.id});
+  postItemEvent(rec,'del',{itemId:rec.id});
   toast('🗑️ 消したよ！');
   return true;
 }
@@ -1246,7 +1277,7 @@ function exitVehicle(){
   player.pos.z=rec.z-Math.sin(rec.ry)*2.6;
   player.pos.y=supportY(world(),player.pos.x,player.pos.z,player.pos.y+2);
   player.vy=0;player.riding=null;
-  postEvent('move',{itemId:rec.id,x:rec.x,y:rec.y,z:rec.z,ry:rec.ry});
+  postItemEvent(rec,'move',{itemId:rec.id,x:rec.x,y:rec.y,z:rec.z,ry:rec.ry});
   postPos(true);
 }
 function driveVehicle(dt,input){
@@ -1324,7 +1355,7 @@ function renderInventory(){
   });
 }
 function openInventory(){
-  if(!canInventory()){toast('🎒 インベントリはフラットとシティで使えるよ！');return false;}
+  if(!canInventory()){toast('🎒 インベントリはフラット・シティ・Remaining Worldで使えるよ！');return false;}
   closeSheet('emoteSheet');renderInventory();
   $('invSheet').style.display='block';return true;
 }
@@ -1605,6 +1636,7 @@ function updateConfetti(dt){
 /* ボールと扇風機・ヘリの回転 */
 function updatePlaced(dt,now){
   for(const rec of placed.values()){
+    if(rec.world!==currentWorld)continue;
     if(rec.mesh.userData.blades)rec.mesh.userData.blades.rotation.z+=dt*22;
     if(rec.type==='heli'&&(!player.riding||player.riding.id!==rec.id)&&rec.mesh.userData.rotor)
       rec.mesh.userData.rotor.rotation.y+=dt*2;
@@ -1615,7 +1647,7 @@ function updatePlaced(dt,now){
       rec.kickAt=now;
       const a=Math.atan2(rec.x-player.pos.x,rec.z-player.pos.z);
       rec.vel.x=Math.sin(a)*10;rec.vel.z=Math.cos(a)*10;rec.vel.y=6.5;
-      if(rec.owner===MY_ID)postEvent('move',{itemId:rec.id,x:rec.x,y:rec.y,z:rec.z,ry:rec.ry});
+      if(rec.owner===MY_ID)postItemEvent(rec,'move',{itemId:rec.id,x:rec.x,y:rec.y,z:rec.z,ry:rec.ry});
     }
     rec.vel.y-=24*dt;
     rec.x+=rec.vel.x*dt;rec.y+=rec.vel.y*dt;rec.z+=rec.vel.z*dt;
@@ -1647,18 +1679,37 @@ function updateMovers(dt,now){
   }
 }
 
+/* 距離カリング: 遠くの置いた物は描かない（大量に残っても軽く）。名前表示もここで */
+let cullAt=0;
+function updateCulling(now){
+  if(now-cullAt<400)return;cullAt=now;
+  for(const rec of placed.values()){
+    if(rec.world!==currentWorld){if(rec.nameTag)rec.nameTag.visible=false;continue;}
+    const d=Math.hypot(rec.x-player.pos.x,rec.z-player.pos.z);
+    rec.mesh.visible=d<150;
+    if(rec.nameTag)rec.nameTag.visible=d<10;
+  }
+}
+
 /* ================= オンライン（CENTIと同じFirebase追記イベント方式） ================= */
 const DB='https://centi-83e4b-default-rtdb.firebaseio.com';
 const params=new URLSearchParams(location.search);
 const ROOM=(params.get('room')||'3DSPACE').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||'3DSPACE';
+/* Remaining World専用の永続ログ部屋。置く/消す/動かすの記録だけが追記され、
+   入室時に全部読み直して再現する。リセットする処理はどこにも無い。 */
+const REMAIN_ROOM=ROOM+'_REMAIN';
 const OFFLINE=params.get('offline')==='1';
 let evSeq=0;
-function postEvent(kind,extra){
+function postEvent(kind,extra,room){
   if(OFFLINE)return Promise.resolve();
   const ev=Object.assign({from:MY_ID,upTo:0,ts:Date.now(),kind},extra||{});
   const key='ev'+MY_ID+'_'+Date.now()+'_'+(++evSeq)+Math.random().toString(36).slice(2,6);
-  return fetch(DB+'/centi/rooms/'+ROOM+'/seen/'+key+'.json',
+  return fetch(DB+'/centi/rooms/'+(room||ROOM)+'/seen/'+key+'.json',
     {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(ev)}).catch(()=>{});
+}
+/* Remaining Worldの配置イベントは永続ログ部屋へ、それ以外は通常部屋へ */
+function postItemEvent(rec,kind,extra){
+  return postEvent(kind,extra,rec&&rec.world==='remaining'?REMAIN_ROOM:ROOM);
 }
 let lastPosAt=0,lastPosKey='',lastAvatarAt=0;
 function postPos(force){
@@ -1675,6 +1726,7 @@ function postPos(force){
 }
 const remotes=new Map();
 const processedEv=new Set();
+const processedRemainEv=new Set();
 let firstPoll=true;
 function ensureRemote(id,ev){
   let r=remotes.get(id);
@@ -1700,9 +1752,38 @@ function ensureRemote(id,ev){
 async function pollOnline(){
   if(OFFLINE)return;
   try{
-    const res=await fetch(DB+'/centi/rooms/'+ROOM+'.json');
+    const [res,resRemain]=await Promise.all([
+      fetch(DB+'/centi/rooms/'+ROOM+'.json'),
+      fetch(DB+'/centi/rooms/'+REMAIN_ROOM+'.json')]);
     if(!res.ok)throw new Error('HTTP '+res.status);
     const room=await res.json()||{};
+    /* Remaining World永続ログの再生（自分の過去の配置も含めて全部再現） */
+    if(resRemain.ok){
+      const remainRoom=await resRemain.json()||{};
+      const rEvents=Object.entries(remainRoom.seen||{})
+        .filter(([,ev])=>ev&&typeof ev==='object'&&ev.from&&ev.kind)
+        .sort((a,b)=>((a[1].ts||0)-(b[1].ts||0))||(a[0]<b[0]?-1:1));
+      for(const[key,ev]of rEvents){
+        if(processedRemainEv.has(key))continue;
+        processedRemainEv.add(key);
+        if(ev.kind==='place'&&ev.item&&ev.item.world==='remaining'&&itemDef(ev.item.cat,ev.item.type)){
+          addPlaced(Object.assign({},ev.item),true);
+        }else if(ev.kind==='del'){
+          const rec=placed.get(ev.itemId);
+          if(rec&&rec.world==='remaining'&&rec.owner===ev.from)removePlaced(ev.itemId);
+        }else if(ev.kind==='move'){
+          const rec=placed.get(ev.itemId);
+          if(rec&&rec.world==='remaining'&&(!player.riding||player.riding.id!==rec.id)){
+            rec.x=ev.x;rec.y=ev.y;rec.z=ev.z;rec.ry=ev.ry;
+            rec.mesh.position.set(rec.x,rec.y,rec.z);rec.mesh.rotation.y=rec.ry;
+            const def=itemDef(rec.cat,rec.type);const[hw,hd,top]=itemObstacleSize(def);
+            const swap=Math.abs(Math.sin(rec.ry))>.5;
+            rec.obs.forEach(o=>{o.x1=rec.x-(swap?hd:hw);o.x2=rec.x+(swap?hd:hw);
+              o.z1=rec.z-(swap?hw:hd);o.z2=rec.z+(swap?hw:hd);o.top=rec.y+top;o.bottom=rec.y;});
+          }
+        }
+      }
+    }
     const seen=room.seen||{};
     const events=Object.entries(seen)
       .filter(([,ev])=>ev&&typeof ev==='object'&&ev.from&&ev.kind)
@@ -1783,7 +1864,7 @@ function updateRemotes(dt,now){
 }
 
 /* ================= メインループと初期化 ================= */
-buildLobby();buildFlat();buildObby();buildCity();
+buildLobby();buildFlat();buildRemaining();buildObby();buildCity();
 player.person=makeAvatar(PROFILE,false);
 scene.add(player.person.group);
 teleport('lobby',true);
@@ -1811,6 +1892,7 @@ function loop(){
   }
   updateConfetti(dt);
   updateRemotes(dt,now);
+  updateCulling(now);
   /* カメラ（Roblox風の滑らか追従） */
   const ck=1-Math.exp(-dt*16);
   let dyaw=camYaw-camYawS;
@@ -1861,11 +1943,11 @@ window.SPACE={
     grounded:player.grounded,riding:player.riding?player.riding.id:null,
     checkpoint:player.checkpoint?player.checkpoint.stage:null,goalDone:player.goalDone};},
   get profile(){return PROFILE;},
-  get placed(){return[...placed.values()].map(r=>({id:r.id,owner:r.owner,world:r.world,cat:r.cat,type:r.type,x:r.x,y:r.y,z:r.z}));},
+  get placed(){return[...placed.values()].map(r=>({id:r.id,owner:r.owner,ownerName:r.ownerName||null,world:r.world,cat:r.cat,type:r.type,x:r.x,y:r.y,z:r.z,visible:r.mesh.visible}));},
   get remotes(){return[...remotes.entries()].map(([id,r])=>({id,world:r.world,x:r.pos.x,y:r.pos.y,z:r.pos.z,lastSeen:r.lastSeen}));},
   counts:{items:Object.fromEntries(Object.entries(ITEMS).map(([k,v])=>[k,v.length])),
     obbyStages:OBBY.stages,obbyCheckpoints:OBBY.checkpoints,
-    cityBuildings:CITY.buildings,cityNpcs:CITY.npcs,cityCars:CITY.cars},
+    cityBuildings:CITY.buildings,cityNpcs:CITY.npcs,cityCars:CITY.cars,remainingHalf:REMAINING.half},
   teleport,setPos(x,y,z,yaw){player.pos.set(x,y,z);player.vy=0;if(yaw!==undefined){player.yaw=yaw;camYaw=yaw;snapCam();}},
   get camera(){return{yaw:camYaw,pitch:camPitch,dist:camDist,
     yawS:camYawS,pitchS:camPitchS,distS:camDistS,
@@ -1877,7 +1959,9 @@ window.SPACE={
   get equip(){return[...player.equip];},
   get inventoryOpen(){return $('invSheet').style.display==='block';},
   get chatOpen(){return $('chatBox').classList.contains('open');},
-  myId:MY_ID,room:ROOM,
+  myId:MY_ID,room:ROOM,remainRoom:REMAIN_ROOM,
+  get gates(){return world().gates.map(g=>({x:g.x,z:g.z,to:g.to,label:g.label}));},
+  get bounds(){return world().bounds;},
   get obbyGoal(){return WORLDS.obby.goal;},
   get cityLayout(){return CITY_LAYOUT;},
   get cityState(){return{npc:npcs[0]?{x:npcs[0].p.group.position.x,z:npcs[0].p.group.position.z}:null,
