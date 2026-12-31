@@ -837,18 +837,18 @@ function drawAvatar(cv,p){
     ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.lineCap='round';
     if(sp.face==='cool'||has('sunglasses')){
       R(hx+2.6,ey-2.4,hw-5.2,4.6,'#111827');R(hx+4.4,ey-1.6,5,1.4,'#38bdf8');
-      ctx.beginPath();ctx.moveTo(cx-3,my);ctx.quadraticCurveTo(cx,my+2,cx+3.4,my-.6);ctx.stroke();
+      ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx-2.7,my-.2);ctx.quadraticCurveTo(cx,my+1.7,cx+3,my-.8);ctx.stroke();
     }else{
       switch(sp.face){
         case 'angry':
           ctx.beginPath();ctx.moveTo(ex1-2.6,ey-3.6);ctx.lineTo(ex1+2.2,ey-1.8);
           ctx.moveTo(ex2+2.6,ey-3.6);ctx.lineTo(ex2-2.2,ey-1.8);ctx.stroke();
           R(ex1-1.2,ey,2.4,3,eyeC);R(ex2-1.2,ey,2.4,3,eyeC);
-          R(cx-3.2,my+.8,6.4,1.5,ink);break;
+          ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(cx,my+2.4,2.8,1.8,0,Math.PI+.5,Math.PI*2-.5);ctx.stroke();break;
         case 'wink':
           R(ex1-1.2,ey-1.4,2.4,3.2,eyeC);
           ctx.beginPath();ctx.moveTo(ex2-2.2,ey);ctx.lineTo(ex2+2.2,ey);ctx.stroke();
-          ctx.beginPath();ctx.arc(cx,my-1.6,3.4,.25,Math.PI-.25);ctx.stroke();break;
+          ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,my-2.4,3.4,.45,Math.PI-.45);ctx.stroke();break;
         case 'surprised':
           C(ex1,ey,2.8,'#ffffff');C(ex2,ey,2.8,'#ffffff');
           ctx.strokeStyle=ink;ctx.lineWidth=1.1;
@@ -857,8 +857,8 @@ function drawAvatar(cv,p){
           ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(cx,my+.8,2,2.6,0,0,7);ctx.fill();break;
         case 'cat':
           R(ex1-1.2,ey-1.4,2.4,3.2,eyeC);R(ex2-1.2,ey-1.4,2.4,3.2,eyeC);
-          ctx.beginPath();ctx.arc(cx-1.9,my-1,2,.15,Math.PI-.4);
-          ctx.arc(cx+1.9,my-1,2,.55,Math.PI-.15);ctx.stroke();break;
+          ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx-1.3,my-.9,1.4,.2,Math.PI-.2);ctx.stroke();
+          ctx.beginPath();ctx.arc(cx+1.3,my-.9,1.4,.2,Math.PI-.2);ctx.stroke();break;
         case 'sleepy':
           ctx.beginPath();ctx.moveTo(ex1-2.4,ey-.8);ctx.lineTo(ex1+2.4,ey+.8);
           ctx.moveTo(ex2+2.4,ey-.8);ctx.lineTo(ex2-2.4,ey+.8);ctx.stroke();
@@ -867,8 +867,7 @@ function drawAvatar(cv,p){
           ctx.fillText('Z',hx+hw-.6,hy+3.4);break;
         default:
           R(ex1-1.2,ey-1.6,2.4,3.4,eyeC);R(ex2-1.2,ey-1.6,2.4,3.4,eyeC);
-          ctx.beginPath();ctx.moveTo(cx-3.2,my-.4);ctx.lineTo(cx+3.2,my-.4);
-          ctx.moveTo(cx-3.2,my-.4);ctx.lineTo(cx-5,my-2);ctx.moveTo(cx+3.2,my-.4);ctx.lineTo(cx+5,my-2);ctx.stroke();
+          ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,my-2.4,3.4,.45,Math.PI-.45);ctx.stroke();
       }
     }
     if(body==='zombie'){ctx.strokeStyle='#365314';ctx.lineWidth=1.3;ctx.beginPath();
