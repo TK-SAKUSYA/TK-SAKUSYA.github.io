@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Survive Against The Monsters - 3F HOME</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d12;color:#fff}canvas{display:block}#game{position:fixed;inset:0}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}#top{position:absolute;top:14px;left:14px;display:flex;gap:9px;flex-wrap:wrap}.chip{background:#101923c9;border:1px solid #ffffff24;border-radius:12px;padding:8px 12px;font-size:13px;backdrop-filter:blur(8px)}#hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#101923cc;padding:9px 14px;border-radius:12px;font-size:13px;white-space:nowrap;text-align:center}#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border:1px solid #fff9;border-radius:50%}#prompt{position:absolute;left:50%;top:56%;transform:translateX(-50%);font-size:14px;color:#ffe6a3;background:#101923b8;padding:6px 12px;border-radius:10px;white-space:nowrap}#prompt:empty{display:none}#reset{pointer-events:auto;background:#101923c9;color:#fff;border:1px solid #ffffff24;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:400;cursor:pointer}#actions button.on{background:#d6e7ff;color:#142231}button:disabled{opacity:.55;cursor:wait}@media(pointer:fine){#look{display:none}}#overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#08111bd9,#05080df2);z-index:5;padding:20px}#panel{width:min(540px,100%);background:#111b25ed;border:1px solid #ffffff24;border-radius:22px;padding:26px;box-shadow:0 20px 80px #0009}h1{font-size:clamp(25px,6vw,40px);line-height:1.08;margin:0 0 10px}p{color:#c4d0dc;line-height:1.7}button{border:0;border-radius:13px;background:#d6e7ff;color:#142231;font-weight:800;padding:13px 20px;font-size:16px;cursor:pointer}button:active{transform:scale(.98)}#mobile{display:none;position:fixed;inset:auto 12px 22px;z-index:3;pointer-events:none;justify-content:space-between;align-items:end}#pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px;pointer-events:auto}#pad button,#actions button{background:#172433c9;color:white;border:1px solid #ffffff44;padding:0;font-size:18px;touch-action:none}#actions{display:flex;gap:8px;pointer-events:auto}#actions button{width:58px;height:52px;font-size:12px}#look{position:fixed;right:0;top:0;width:55vw;height:65vh;z-index:1;touch-action:none}#toast{position:fixed;top:22%;left:50%;transform:translateX(-50%);background:#101923e8;border:1px solid #ffffff33;border-radius:12px;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none}#toast.show{opacity:1}@media(pointer:coarse){#mobile{display:flex}#hint{bottom:145px;font-size:11px;white-space:normal;width:90%}#cross{width:6px;height:6px}}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d12;color:#fff}canvas{display:block}#game{position:fixed;inset:0}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}#top{position:absolute;top:14px;left:14px;display:flex;gap:9px;flex-wrap:wrap}.chip{background:#101923c9;border:1px solid #ffffff24;border-radius:12px;padding:8px 12px;font-size:13px;backdrop-filter:blur(8px)}#hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#101923cc;padding:9px 14px;border-radius:12px;font-size:13px;white-space:nowrap;text-align:center}#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border:1px solid #fff9;border-radius:50%}#prompt{position:absolute;left:50%;top:56%;transform:translateX(-50%);font-size:14px;color:#ffe6a3;background:#101923b8;padding:6px 12px;border-radius:10px;white-space:nowrap}#prompt:empty{display:none}#reset{pointer-events:auto;background:#101923c9;color:#fff;border:1px solid #ffffff24;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:400;cursor:pointer}#actions button.on{background:#d6e7ff;color:#142231}button:disabled{opacity:.55;cursor:wait}@media(pointer:fine){#look{display:none}}#overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#08111bd9,#05080df2);z-index:5;padding:20px;overflow-y:auto}#panel{width:min(540px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;background:#111b25ed;border:1px solid #ffffff24;border-radius:22px;padding:26px;box-shadow:0 20px 80px #0009}h1{font-size:clamp(25px,6vw,40px);line-height:1.08;margin:0 0 10px}p{color:#c4d0dc;line-height:1.7}button{border:0;border-radius:13px;background:#d6e7ff;color:#142231;font-weight:800;padding:13px 20px;font-size:16px;cursor:pointer}button:active{transform:scale(.98)}#mobile{display:none;position:fixed;inset:auto 12px 22px;z-index:3;pointer-events:none;justify-content:space-between;align-items:end}#pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px;pointer-events:auto}#pad button,#actions button{background:#172433c9;color:white;border:1px solid #ffffff44;padding:0;font-size:18px;touch-action:none}#actions{display:flex;gap:8px;pointer-events:auto}#actions button{width:58px;height:52px;font-size:12px}#look{position:fixed;right:0;top:0;width:55vw;height:65vh;z-index:1;touch-action:none}#toast{position:fixed;top:22%;left:50%;transform:translateX(-50%);background:#101923e8;border:1px solid #ffffff33;border-radius:12px;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none}#toast.show{opacity:1}@media(pointer:coarse){#mobile{display:flex}#hint{bottom:145px;font-size:11px;white-space:normal;width:90%}#cross{width:6px;height:6px}}
 
 .avatarChip{display:none;align-items:center;gap:7px;background:#101923c9;border:1px solid #ffffff24;border-radius:12px;padding:4px 9px 4px 5px;color:#fff;font-weight:800;pointer-events:none;backdrop-filter:blur(8px)}
 .avatarChip canvas{width:33px;height:44px;border-radius:8px;image-rendering:pixelated}
@@ -17,14 +17,280 @@
 #titleAvatar{justify-content:center;width:fit-content;margin:0 auto 14px}
 #titleAvatar canvas{width:39px;height:52px}
 @media(pointer:coarse){#hudAvatar{top:118px;right:10px;padding:3px 7px 3px 4px}#hudAvatar canvas{width:27px;height:36px}#hudAvatar .avatarName{font-size:12px;max-width:92px}}
+.recordLine{font-size:13px;line-height:1.8;color:#ffe6a3;margin:0 0 14px}
+#completeRecord{display:none;position:fixed;top:30%;left:50%;transform:translateX(-50%);width:min(520px,90vw);background:#101923e8;border:1px solid #ffe6a366;border-radius:14px;padding:12px 16px;text-align:center;font-size:14px;line-height:1.8;z-index:4;pointer-events:none}
+#completeRecord.show{display:block}
 </style>
+<script>
+/* ブロックス ゲームセーブ同期
+   ブロックスで同期コードを設定済みの端末では、このゲームのセーブ
+   （下記キー）をブロックスと同じ同期部屋へ自動で同期する。
+   未設定の端末では何もしない（従来通りローカルのみ）。
+   競合はゲームごとに新しい方を優先する。 */
+(function () {
+  'use strict';
+  var GAME = 'survive-against-the-monsters';
+  var EXACT = ["survive-against-the-monsters-record-v1"];
+  var PREFIX = [];
+  var DB = 'https://centi-83e4b-default-rtdb.firebaseio.com';
+  var META_KEY = 'blox-game-sync-v1:' + GAME;
+  var code = '';
+  try {
+    var m = JSON.parse(localStorage.getItem('blox-sync-v1') || 'null');
+    if (m && m.code) code = String(m.code);
+  } catch (e) {}
+  if (!code) return;
+
+  var meta = { code: code, baseTs: 0, dirtyTs: 0, hash: '' };
+  try {
+    var mm = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+    if (mm && mm.code === code) meta = Object.assign(meta, mm);
+  } catch (e) {}
+
+  var proto = Object.getPrototypeOf(localStorage);
+  var origSet = proto.setItem;
+  var origRemove = proto.removeItem;
+  var ready = false;
+  var queue = [];
+  var pushing = false;
+  var pushTimer = null;
+  var badge = null;
+
+  function isKey(k) {
+    k = String(k);
+    if (EXACT.indexOf(k) >= 0) return true;
+    for (var i = 0; i < PREFIX.length; i++) if (k.indexOf(PREFIX[i]) === 0) return true;
+    return false;
+  }
+  function snapshot() {
+    var o = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && isKey(k)) o[k] = localStorage.getItem(k);
+    }
+    return o;
+  }
+  function hashOf(o) {
+    var s = JSON.stringify(o), h = 5381;
+    for (var i = 0; i < s.length; i++) h = (((h << 5) + h) + s.charCodeAt(i)) >>> 0;
+    return h.toString(36) + ':' + s.length;
+  }
+  function isEmpty(o) { return Object.keys(o).length === 0; }
+  function saveMeta() {
+    try { origSet.call(localStorage, META_KEY, JSON.stringify(meta)); } catch (e) {}
+  }
+  function showBadge() {
+    if (badge || !document.body) return;
+    badge = document.createElement('div');
+    badge.textContent = '🔄 同期しています…';
+    badge.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483647;' +
+      'background:rgba(0,0,0,.75);color:#fff;font:13px sans-serif;padding:6px 12px;' +
+      'border-radius:999px;pointer-events:none';
+    document.body.appendChild(badge);
+  }
+  function hideBadge() { if (badge) { badge.remove(); badge = null; } }
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', function () { if (!ready) showBadge(); });
+  else showBadge();
+
+  function markDirty() {
+    if (!meta.dirtyTs) { meta.dirtyTs = Date.now(); saveMeta(); }
+    schedulePush();
+  }
+  proto.setItem = function (k, v) {
+    if (this === localStorage && isKey(k)) {
+      if (!ready) { queue.push([String(k), String(v)]); return; }
+      var r = origSet.apply(this, arguments);
+      markDirty();
+      return r;
+    }
+    return origSet.apply(this, arguments);
+  };
+  proto.removeItem = function (k) {
+    if (this === localStorage && isKey(k)) {
+      if (!ready) { queue.push([String(k), null]); return; }
+      var r = origRemove.apply(this, arguments);
+      markDirty();
+      return r;
+    }
+    return origRemove.apply(this, arguments);
+  };
+  function flushQueue() {
+    var q = queue; queue = [];
+    q.forEach(function (pair) {
+      try {
+        if (pair[1] === null) origRemove.call(localStorage, pair[0]);
+        else origSet.call(localStorage, pair[0], pair[1]);
+      } catch (e) {}
+    });
+  }
+
+  async function encodePayload(obj) {
+    var s = JSON.stringify(obj);
+    if (s.length > 40000 && window.CompressionStream) {
+      try {
+        var stream = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
+        var buf = await new Response(stream).arrayBuffer();
+        var bytes = new Uint8Array(buf), bin = '';
+        for (var i = 0; i < bytes.length; i += 0x8000)
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        return 'gz:' + btoa(bin);
+      } catch (e) {}
+    }
+    return s;
+  }
+  async function decodePayload(s) {
+    if (typeof s !== 'string') return null;
+    if (s.indexOf('gz:') === 0) {
+      var bin = atob(s.slice(3));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      s = await new Response(stream).text();
+    }
+    return JSON.parse(s);
+  }
+  async function fetchRemote() {
+    var r = await fetch(DB + '/centi/rooms/' + code + '.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var room = await r.json();
+    if (!room || !room.seen) return null;
+    var best = null;
+    Object.values(room.seen).forEach(function (ev) {
+      if (ev && ev.kind === 'blox-game' && ev.game === GAME && ev.snap &&
+          (!best || ev.ts > best.ts)) best = ev;
+    });
+    if (!best) return null;
+    var data = await decodePayload(best.snap);
+    if (!data || typeof data.keys !== 'object' || !data.keys) return null;
+    return { ts: best.ts, keys: data.keys };
+  }
+  async function putEvent(ts, keys) {
+    var payload = await encodePayload({ v: 1, game: GAME, ts: ts, keys: keys });
+    var from = 'blox';
+    try { from = String(localStorage.getItem('burorai-profile-id') || 'blox').slice(0, 40); } catch (e) {}
+    var key = 'ev' + from + '_' + ts + '_' + Math.random().toString(36).slice(2, 8);
+    var body = JSON.stringify({
+      from: from, upTo: 0, ts: ts, kind: 'blox-game', game: GAME, snap: payload
+    });
+    var r = await fetch(DB + '/centi/rooms/' + code + '/seen/' + key + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: body,
+      keepalive: body.length < 60000
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  }
+  function applyRemote(remote) {
+    var cur = snapshot();
+    Object.keys(cur).forEach(function (k) {
+      if (!(k in remote.keys)) { try { origRemove.call(localStorage, k); } catch (e) {} }
+    });
+    Object.keys(remote.keys).forEach(function (k) {
+      if (isKey(k)) { try { origSet.call(localStorage, k, String(remote.keys[k])); } catch (e) {} }
+    });
+    meta.baseTs = remote.ts;
+    meta.hash = hashOf(snapshot());
+    meta.dirtyTs = 0;
+    saveMeta();
+    queue = [];
+    /* ゲームが新しいセーブを読み直せるよう1回だけ再読み込みする */
+    var guard = 'blox-game-sync-reloaded:' + GAME;
+    try {
+      if (sessionStorage.getItem(guard) === String(remote.ts)) { ready = true; hideBadge(); return; }
+      sessionStorage.setItem(guard, String(remote.ts));
+    } catch (e) {}
+    location.reload();
+  }
+  function schedulePush() {
+    if (!ready) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { push(); }, 2500);
+  }
+  async function push() {
+    if (pushing || !ready) return;
+    var snap = snapshot(), h = hashOf(snap);
+    if (isEmpty(snap) && !meta.baseTs && !meta.hash) {
+      if (meta.dirtyTs) { meta.dirtyTs = 0; saveMeta(); }
+      return;
+    }
+    if (h === meta.hash) {
+      if (meta.dirtyTs) { meta.dirtyTs = 0; saveMeta(); }
+      return;
+    }
+    pushing = true;
+    try {
+      var remote = null;
+      try { remote = await fetchRemote(); } catch (e) {}
+      if (remote && remote.ts > meta.baseTs && !isEmpty(remote.keys) &&
+          !(meta.dirtyTs && meta.dirtyTs > remote.ts)) {
+        pushing = false;
+        applyRemote(remote);
+        return;
+      }
+      var ts = Math.max(Date.now(), meta.baseTs + 1, remote ? remote.ts + 1 : 0);
+      await putEvent(ts, snap);
+      meta.baseTs = ts;
+      meta.hash = hashOf(snapshot());
+      /* 送信中にさらに変更されていたら dirty のまま次回送る */
+      if (meta.hash === h) meta.dirtyTs = 0;
+      saveMeta();
+      if (meta.dirtyTs) schedulePush();
+    } catch (e) {
+      /* オフライン等。dirty のまま残し、後で再試行する */
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(function () { push(); }, 30000);
+    }
+    pushing = false;
+  }
+  async function pullCheck() {
+    if (!ready || pushing) return;
+    try {
+      var remote = await fetchRemote();
+      if (!remote || remote.ts <= meta.baseTs) return;
+      if (isEmpty(remote.keys) && !isEmpty(snapshot())) return;
+      var h = hashOf(snapshot());
+      var localChanged = meta.dirtyTs > 0 && h !== meta.hash;
+      if (localChanged && meta.dirtyTs > remote.ts) { push(); return; }
+      if (!localChanged) applyRemote(remote);
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { if (meta.dirtyTs) push(); }
+    else pullCheck();
+  });
+  window.addEventListener('pagehide', function () { if (meta.dirtyTs) push(); });
+
+  (async function init() {
+    var remote = null, timedOut = false;
+    try {
+      remote = await Promise.race([
+        fetchRemote(),
+        new Promise(function (res) { setTimeout(function () { timedOut = true; res(null); }, 6000); })
+      ]);
+    } catch (e) {}
+    if (!timedOut && remote && remote.ts > meta.baseTs &&
+        !(isEmpty(remote.keys) && !isEmpty(snapshot()))) {
+      var h = hashOf(snapshot());
+      var localChanged = meta.dirtyTs > 0 && h !== meta.hash;
+      if (!(localChanged && meta.dirtyTs > remote.ts)) { applyRemote(remote); return; }
+      ready = true; hideBadge(); flushQueue(); push(); return;
+    }
+    ready = true; hideBadge(); flushQueue();
+    if (hashOf(snapshot()) !== meta.hash) {
+      if (!meta.dirtyTs) { meta.dirtyTs = Date.now(); saveMeta(); }
+      schedulePush();
+    }
+  })();
+})();
+</script>
 </head>
 <body>
 <div id="game"></div><div id="look"></div>
 <div id="hud"><div id="top"><div class="chip" id="floor">🏠 1F</div><div class="chip" id="status">探索中</div><div class="chip" id="objective">目的：家を探索してメモ6枚を探す</div><button id="reset" type="button">最初に戻る</button></div><div class="avatarChip" id="hudAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div><div id="cross"></div><div id="prompt"></div><div id="hint">WASD：移動　クリック→マウス：視点　E：ドア開閉・調べる　Shift：走る</div></div>
 <div id="mobile"><div id="pad"><span></span><button data-key="KeyW">▲</button><span></span><button data-key="KeyA">◀</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button></div><div id="actions"><button id="run">走る</button><button id="use">調べる</button></div></div>
-<div id="toast"></div>
-<div id="overlay"><div id="panel"><h1>Survive Against<br>The Monsters<br><span style="color:#d6e7ff">3F HOME</span></h1><div class="avatarChip" id="titleAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div><p>3階建ての家を自由に探索しよう。リビング、キッチン、寝室、書斎、浴室など、たくさんの部屋がある。家の中のメモ6枚を探してみよう！</p><p>PC：WASDで移動／クリックしてマウスで視点操作／Eで調べる／Shiftで走る<br>スマホ：左のボタンで移動／右側をスワイプして視点操作</p><button id="start" disabled>読み込み中…</button></div></div>
+<div id="toast"></div><div id="completeRecord"></div>
+<div id="overlay"><div id="panel"><h1>Survive Against<br>The Monsters<br><span style="color:#d6e7ff">3F HOME</span></h1><div class="avatarChip" id="titleAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div><p>3階建ての家を自由に探索しよう。リビング、キッチン、寝室、書斎、浴室など、たくさんの部屋がある。家の中のメモ6枚を探してみよう！</p><p>PC：WASDで移動／クリックしてマウスで視点操作／Eで調べる／Shiftで走る<br>スマホ：左のボタンで移動／右側をスワイプして視点操作</p><div class="recordLine" id="recordLine"></div><button id="start" disabled>読み込み中…</button></div></div>
 <script>setTimeout(()=>{if(!document.body.dataset.ready){const b=document.querySelector('#start');if(b)b.textContent='読み込みに失敗したかも…通信を確認して再読み込みしてね'}},9000);</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -117,7 +383,53 @@ const noteDefs=[
  {x:13.2,y:8.4+.94,z:-8,f:2,msg:'「3階には浴室がある」'},
  {x:12.5,y:8.4+.82,z:8,f:2,msg:'「3階のソファ。ゆっくり家を見て回ろう」'}];
 for(const nd of noteDefs){const m=new THREE.Mesh(new THREE.BoxGeometry(.34,.045,.25),new THREE.MeshStandardMaterial({color:0xe8dfb8}));m.position.set(nd.x,nd.y,nd.z);m.rotation.y=.4;scene.add(m);notes.push(m);
- interactables.push({mesh:m,x:nd.x,y:floors[nd.f],z:nd.z,label:'メモを読む',action:()=>{if(!m.userData.found){m.userData.found=true;m.material.color.set(0x6e9f74);found++;document.querySelector('#objective').textContent=found>=6?'メモ 6/6 コンプリート！':'メモ '+found+'/6';toast(found>=6?'メモを全部見つけた！🎉':nd.msg)}}})}
+ interactables.push({mesh:m,x:nd.x,y:floors[nd.f],z:nd.z,label:'メモを読む',action:()=>{if(!m.userData.found){m.userData.found=true;m.material.color.set(0x6e9f74);found++;onNoteFound(nd.msg)}}})}
+/* ===== 記録セーブ（ブロックス同期対象） =====
+   項目はアシスタントが決めた：プレイ回数／メモ6枚コンプリート回数／
+   最速コンプリートタイム／最多メモ収集数。途中の進行（枚数・位置）は同期しない。
+   マージ規則：回数・最多は大きい方、ベストタイムは小さい方。
+   同期されない影コピーを端末内に持ち、古い同期セーブで記録が消えないようにする。 */
+const RECORD_KEY='survive-against-the-monsters-record-v1';
+const RECORD_SHADOW_KEY='survive-against-the-monsters-record-shadow-v1';
+function cleanRecord(r){const n=v=>(typeof v==='number'&&isFinite(v)&&v>0)?Math.floor(v):0;
+ return{plays:n(r&&r.plays),clears:n(r&&r.clears),bestTime:n(r&&r.bestTime),bestGot:Math.min(6,n(r&&r.bestGot))}}
+function readRecordKey(k){try{return cleanRecord(JSON.parse(localStorage.getItem(k)||'null'))}catch(e){return cleanRecord(null)}}
+function mergeRecords(a,b){return{plays:Math.max(a.plays,b.plays),clears:Math.max(a.clears,b.clears),
+ bestTime:a.bestTime&&b.bestTime?Math.min(a.bestTime,b.bestTime):(a.bestTime||b.bestTime),
+ bestGot:Math.max(a.bestGot,b.bestGot)}}
+let record=mergeRecords(readRecordKey(RECORD_KEY),readRecordKey(RECORD_SHADOW_KEY));
+let runStartedAt=0;
+function saveRecord(){try{localStorage.setItem(RECORD_KEY,JSON.stringify(record));
+ localStorage.setItem(RECORD_SHADOW_KEY,JSON.stringify(record))}catch(e){}}
+try{const raw=localStorage.getItem(RECORD_KEY);
+ if(raw&&JSON.stringify(record)!==raw)saveRecord();}catch(e){}
+function fmtTime(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function recordText(){if(!record.plays)return'記録はまだない。メモ6枚を集めてみよう！';
+ let t='プレイ '+record.plays+'回　｜　コンプリート '+record.clears+'回';
+ if(record.bestTime)t+='　｜　ベストタイム '+fmtTime(record.bestTime);
+ t+='　｜　最多メモ '+record.bestGot+'/6';return t}
+function showRecord(){const el=document.querySelector('#recordLine');if(el)el.textContent=recordText()}
+function showCompleteRecord(){const el=document.querySelector('#completeRecord');
+ if(el){el.textContent='🎉 メモ6枚コンプリート！　'+recordText();el.classList.add('show')}}
+function hideCompleteRecord(){const el=document.querySelector('#completeRecord');
+ if(el)el.classList.remove('show')}
+function refreshRecord(){const before=JSON.stringify(record);
+ record=mergeRecords(record,mergeRecords(readRecordKey(RECORD_KEY),readRecordKey(RECORD_SHADOW_KEY)));
+ if(JSON.stringify(record)!==before){saveRecord();showRecord()}}
+addEventListener('focus',refreshRecord);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRecord()});
+function onNoteFound(msg){
+ if(found>record.bestGot)record.bestGot=found;
+ if(found>=6){record.clears++;
+  const t=runStartedAt?Math.round((performance.now()-runStartedAt)/1000):0;
+  if(t>0&&(!record.bestTime||t<record.bestTime))record.bestTime=t;
+  saveRecord();
+  document.querySelector('#objective').textContent='メモ 6/6 コンプリート！';
+  toast('メモを全部見つけた！🎉'+(t>0?' タイム '+fmtTime(t):''));
+  showCompleteRecord();
+ }else{saveRecord();
+  document.querySelector('#objective').textContent='メモ '+found+'/6';toast(msg)}
+ showRecord()}
 const player={x:0,y:1.65,z:13.5,yaw:0,pitch:0,speed:4.4};camera.position.set(player.x,player.y,player.z);
 const hand=new THREE.Group();hand.position.set(.43,-.43,-.72);camera.add(hand);const skin=new THREE.MeshStandardMaterial({color:0xc9956b,roughness:.92}),sleeveMat=new THREE.MeshStandardMaterial({color:0x345b83,roughness:.94});const arm=new THREE.Mesh(new THREE.BoxGeometry(.22,.42,.24),sleeveMat);arm.position.set(0,-.19,0);hand.add(arm);const cuff=new THREE.Mesh(new THREE.BoxGeometry(.235,.09,.25),new THREE.MeshStandardMaterial({color:0x253f5d,roughness:.95}));cuff.position.set(0,-.42,0);hand.add(cuff);const palm=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.12),skin);palm.position.set(0,-.58,-.015);hand.add(palm);for(let i=0;i<4;i++){const finger=new THREE.Mesh(new THREE.BoxGeometry(.052,.19,.105),skin);finger.position.set(-.09+i*.06,-.79,-.02);hand.add(finger)}const thumb=new THREE.Mesh(new THREE.BoxGeometry(.075,.17,.11),skin);thumb.position.set(-.17,-.63,-.015);thumb.rotation.z=-.48;hand.add(thumb);
 
@@ -566,13 +878,13 @@ let touchStart=null;const look=document.querySelector('#look');look.addEventList
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 const runBtn=document.querySelector('#run');runBtn.addEventListener('pointerdown',e=>{e.preventDefault();run=!run;runBtn.classList.toggle('on',run)});document.querySelector('#use').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
 if(matchMedia('(pointer:coarse)').matches)document.querySelector('#hint').textContent='左ボタン：移動　右側スワイプ：視点　調べるボタン：ドア・メモ';
-const startBtn=document.querySelector('#start');startBtn.disabled=false;startBtn.textContent='探索を開始する';document.body.dataset.ready='1';
-startBtn.onclick=()=>{overlay.style.display='none';started=true;document.body.dataset.started='1';applyAvatarChips();toast('探索開始！広い家を見て回ろう');
+const startBtn=document.querySelector('#start');startBtn.disabled=false;startBtn.textContent='探索を開始する';document.body.dataset.ready='1';showRecord();
+startBtn.onclick=()=>{overlay.style.display='none';started=true;record.plays++;saveRecord();showRecord();runStartedAt=performance.now();hideCompleteRecord();document.body.dataset.started='1';applyAvatarChips();toast('探索開始！広い家を見て回ろう');
  if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();};
 document.querySelector('#reset').addEventListener('click',()=>{player.x=0;player.y=1.65;player.z=13.5;player.yaw=0;player.pitch=0;stairLevel=-1;
  for(const d of doors){d.open=false;d.target=0;d.angle=0;d.collider.open=false;d.group.rotation.y=0}
  for(const m of notes){m.userData.found=false;m.material.color.set(0xe8dfb8)}found=0;
- document.querySelector('#objective').textContent='目的：家を探索してメモ6枚を探す';toast('最初に戻った')});
+ document.querySelector('#objective').textContent='目的：家を探索してメモ6枚を探す';record.plays++;saveRecord();showRecord();runStartedAt=performance.now();hideCompleteRecord();toast('最初に戻った')});
 function update(dt){if(!started)return;
  let forward=(keys.KeyS?1:0)-(keys.KeyW?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);const len=Math.hypot(forward,side)||1;forward/=len;side/=len;const sp=player.speed*(run?1.55:1);const dx=(Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side)*sp*dt,dz=(Math.cos(player.yaw)*forward-Math.sin(player.yaw)*side)*sp*dt;
  const trapped=blocked(player.x,player.z);if(trapped||!blocked(player.x+dx,player.z))player.x+=dx;if(trapped||!blocked(player.x,player.z+dz))player.z+=dz;
