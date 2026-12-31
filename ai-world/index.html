@@ -128,6 +128,7 @@ const ICONS = ["🤖","🦊","🐼","🦉","🐸","🦁","🐰","🐙","🦄","�
 const OMAKASE_NAMES_M = ["ソラ","レン","カイ","ユウト","ハル","リク","タクミ","ショウ","ダイキ","コウ","アキラ","ユウキ"];
 const OMAKASE_NAMES_F = ["ユイ","アオイ","ハナ","ミオ","リン","サクラ","ユナ","アカリ","ヒカリ","モモ","カエデ","ツキ"];
 const OMAKASE_PERS = ["明るくておしゃべり","おっとりマイペース","好奇心が強い","真面目で努力家","いたずら好き","優しくて面倒見がいい","クールで冷静","負けず嫌い","夢見がち","世話焼き","のんびり屋","探究心が強い"];
+const OMAKASE_FEATURES = ["よく笑う","帽子がトレードマーク","歌うのが好き","星を見るのが好き","手先が器用","足が速い","絵を描くのが得意","料理が得意","声が大きい","いつも眠そう","力持ち","字がきれい","踊るのが好き","物知り","方向音痴","笑い声が特徴的"];
 
 let worldCode = localStorage.getItem(LS_CODE) || "";
 let roomMeta = null;
@@ -226,7 +227,7 @@ function refold(){
       case "ai-create":
         if(ev.ai&&ev.ai.id&&!st.ais[ev.ai.id]){
           st.ais[ev.ai.id]=Object.assign({
-            gender:"",birthAge:0,personality:"",icon:"🤖",alive:true,
+            gender:"",birthAge:0,personality:"",feature:"",icon:"🤖",alive:true,
             spouseId:null,parents:[],children:[],job:"",money:0,history:[]
           },ev.ai);
         }
@@ -351,6 +352,7 @@ async function createAi(fields){
   const ai={
     id:uid("ai"), name:fields.name, gender:fields.gender,
     birthAge:fields.age, createdAt:Date.now(), personality:fields.personality,
+    feature:fields.feature||"",
     icon:pickIcon(), alive:true, spouseId:null, parents:[], children:[],
     job:"", money:0, history:[{ts:Date.now(),text:"TKに作られた"}]
   };
@@ -364,6 +366,7 @@ function openCreateAi(){
     +"<label>性別</label><div class='seg' id='aiGender'><button data-g='男' class='sel'>男</button><button data-g='女'>女</button></div>"
     +"<label>年齢（最初）</label><input type='number' id='aiAge' min='0' max='200' value='20'>"
     +"<label>性格</label><input type='text' id='aiPers' maxlength='60' placeholder='例：明るくておしゃべり'>"
+    +"<label>特徴</label><input type='text' id='aiFeature' maxlength='80' placeholder='例：帽子がトレードマーク（空でもOK）'>"
     +"<p class='muted'>年齢は現実の1時間で1歳上がるよ⏰ アイコンは自動で付くよ😆</p>",
     [{label:"おまかせで作る🎲",fn:async()=>{
         const g=Math.random()<0.5?"男":"女";
@@ -373,7 +376,8 @@ function openCreateAi(){
           name:names[Math.floor(Math.random()*names.length)],
           gender:g,
           age:Math.floor(Math.random()*41),
-          personality:OMAKASE_PERS[Math.floor(Math.random()*OMAKASE_PERS.length)]
+          personality:OMAKASE_PERS[Math.floor(Math.random()*OMAKASE_PERS.length)],
+          feature:OMAKASE_FEATURES[Math.floor(Math.random()*OMAKASE_FEATURES.length)]
         });
       }},
      {label:"この内容で作る🤖",primary:true,fn:async()=>{
@@ -381,8 +385,9 @@ function openCreateAi(){
         if(!name){toast("名前を入れてね👀");return}
         const age=Math.max(0,Math.min(200,parseInt($("aiAge").value||"0",10)||0));
         const pers=$("aiPers").value.trim()||"ふつう";
+        const feature=$("aiFeature").value.trim();
         closeModal();
-        await createAi({name:name,gender:gender,age:age,personality:pers});
+        await createAi({name:name,gender:gender,age:age,personality:pers,feature:feature});
       }}]);
   $("aiGender").querySelectorAll("button").forEach(b=>b.onclick=()=>{
     gender=b.dataset.g;
@@ -535,9 +540,9 @@ function render(){
           return "<div class='aicard"+(openAiId===a.id?" open":"")+"'><div class='head' data-ai='"+esc(a.id)+"'>"
             +"<div class='av'>"+esc(a.icon)+"</div><div style='flex:1;min-width:0'>"
             +"<div class='nm'>"+esc(a.name)+"<span class='badge"+(a.alive===false?" dead":"")+"'>"+(a.alive===false?"死亡🕊️":"生きてる")+"</span></div>"
-            +"<div class='meta'>"+esc(a.gender)+" ・ "+ageOf(a)+"歳 ・ "+esc(a.personality)+"</div></div><span>›</span></div>"
+            +"<div class='meta'>"+esc(a.gender)+" ・ "+ageOf(a)+"歳 ・ "+esc(a.personality)+(a.feature?" ・ 特徴："+esc(a.feature):"")+"</div></div><span>›</span></div>"
             +"<div class='detail'>"
-            +"性別："+esc(a.gender)+"<br>年齢："+ageOf(a)+"歳（最初は"+(a.birthAge||0)+"歳）<br>性格："+esc(a.personality)+"<br>"
+            +"性別："+esc(a.gender)+"<br>年齢："+ageOf(a)+"歳（最初は"+(a.birthAge||0)+"歳）<br>性格："+esc(a.personality)+"<br>特徴："+esc(a.feature||"—")+"<br>"
             +"結婚相手："+esc(spouse)+"<br>親："+esc(parents)+"<br>子供："+esc(children)+"<br>"
             +"仕事："+esc(a.job||"—")+"<br>所持マニー："+(a.money||0)+"マニー💴<br>"
             +"生まれた日："+fmtDate(a.createdAt)+"<br>"
