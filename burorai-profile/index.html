@@ -364,7 +364,7 @@ const ANIM_STATES=[['idle','待機','🧍'],['walk','歩く','🚶'],['run','走
 function bundleParams(id){const b=BUNDLES.find(x=>x[0]===id)||BUNDLES[0];return b[3];}
 const HAIR_EMOJI={spiky:'🦔',messy:'🌀',cap:'🧢',flat:'💇',mohawk:'🎸',long:'👩',bun:'🍡',afro:'🪩',twintail:'🎀',ponytail:'🐴',buzz:'🧑‍🦲',none:'🥚'};
 function bgCss(id){const b=BACKGROUNDS.find(x=>x[0]===id)||BACKGROUNDS[0];return b[3];}
-function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'banzai',bundle:'normal',ownedBundles:[],ownedOutfits:[],reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
+function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'banzai',bundle:'normal',ownedBundles:[],ownedOutfits:[],ownedAccessories:[],reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function hexCss(c){const n=(typeof c==='number'&&isFinite(c))?(c&0xffffff):0x888888;return '#'+n.toString(16).padStart(6,'0');}
 function num(v){return (typeof v==='number'&&isFinite(v)&&v>0)?Math.floor(v):0;}
@@ -2063,6 +2063,7 @@ function myLocal(){
   if(!rawPf.bundle)pf.bundle='normal';
   if(!Array.isArray(pf.ownedBundles))pf.ownedBundles=[];
   if(!Array.isArray(pf.ownedOutfits))pf.ownedOutfits=[];
+  if(!Array.isArray(pf.ownedAccessories))pf.ownedAccessories=[];
   return{save:save,stats:st,profile:pf,
     history:Array.isArray(st.history)?st.history:[]};
 }
@@ -2183,6 +2184,62 @@ function buyOutfit(id){
   persistOwnedOutfit(id);
   return{ok:true,money:b.money};
 }
+/* ---------- アクセサリー購入（5〜25マニー） ----------
+   ギア5・服装と同じ仕組み。購入記録 purchases に 'acc-<id>' で残し、
+   ブロックス側の残高再計算と同期マージで二重引き・復活を防ぐ。
+   すでに装備しているアクセサリーは無償で所持済みにする（没収しない）。 */
+const ACC_PRICES={bow:5,flower:5,star:5,cap:5,catEars:10,bunnyEars:10,glasses:10,tail:10,scarfRed:10,scarfBlue:10,sunglasses:15,eyepatch:15,headphones:15,backpack:15,capeRed:20,capeBlack:20,sword:20,shield:20,halo:20,crown:25,wingsAngel:25,wingsDevil:25};
+function accPrice(id){return ACC_PRICES[id]||0;}
+function accName(id){const a=ACCESSORIES.find(x=>x[0]===id);return a?a[1]:id;}
+function ownedAccessoryIds(){
+  const ids=new Set();
+  const pf=myLocal().profile;
+  (Array.isArray(pf.ownedAccessories)?pf.ownedAccessories:[]).forEach(id=>{if(accPrice(id))ids.add(id);});
+  const b=bloxState();
+  if(b&&Array.isArray(b.ownedAccessories))b.ownedAccessories.forEach(id=>{if(accPrice(id))ids.add(id);});
+  if(b&&Array.isArray(b.purchases))b.purchases.forEach(x=>{
+    if(x&&typeof x.id==='string'&&x.id.indexOf('acc-')===0){
+      const id=x.id.slice(4);if(accPrice(id))ids.add(id);
+    }
+  });
+  return ids;
+}
+function ownsAccessory(id){return !accPrice(id)||ownedAccessoryIds().has(id);}
+function persistOwnedAccessory(id){
+  if(!accPrice(id))return;
+  const pf=myLocal().profile;
+  if(!Array.isArray(pf.ownedAccessories))pf.ownedAccessories=[];
+  if(pf.ownedAccessories.indexOf(id)<0){pf.ownedAccessories.push(id);writeProfile(pf);}
+  const b=bloxState();
+  if(b){
+    if(!Array.isArray(b.ownedAccessories))b.ownedAccessories=[];
+    if(b.ownedAccessories.indexOf(id)<0){b.ownedAccessories.push(id);lsSet(BLOX_LS_KEY,JSON.stringify(b));}
+  }
+  notifyBloxMoney();
+}
+function ensureAccessoryGrandfather(){
+  /* すでに装備しているアクセサリーは、そのまま使える（無償で所持済みにする） */
+  try{
+    const equipped=myLocal().profile.accessories||[];
+    equipped.forEach(id=>{if(accPrice(id)&&!ownsAccessory(id))persistOwnedAccessory(id);});
+  }catch(e){}
+}
+function buyAccessory(id){
+  const price=accPrice(id);
+  if(!price||ownsAccessory(id))return{ok:true,already:true};
+  const b=bloxState()||{money:0,ownedGames:[],usedCodes:[],username:'プレイヤー'};
+  const money=Math.max(0,Math.floor(Number(b.money)||0));
+  if(money<price)return{ok:false,money:money};
+  b.money=money-price;
+  if(!Array.isArray(b.purchases))b.purchases=[];
+  if(!b.purchases.some(x=>x&&x.id==='acc-'+id))b.purchases.push({id:'acc-'+id,price:price});
+  if(!Array.isArray(b.ownedAccessories))b.ownedAccessories=[];
+  if(b.ownedAccessories.indexOf(id)<0)b.ownedAccessories.push(id);
+  lsSet(BLOX_LS_KEY,JSON.stringify(b));
+  persistOwnedAccessory(id);
+  return{ok:true,money:b.money};
+}
+
 function ensureIdentity(){
   let id=lsGet(ID_KEY),joined=parseInt(lsGet(JOINED_KEY)||'0',10);
   if(!id){id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);lsSet(ID_KEY,id);}
@@ -2373,6 +2430,7 @@ function openPerson(id){personId=id;showScreen('Person');renderPerson();}
 let draft=null,editTab='all',animSub='bundle',editAnimState='idle',reactMsg='';
 let previewBundle=null,bundleMsg='',bundleBuyConfirm=false;
 let outfitMsg='',outfitBuyConfirm=null,outfitPrev=null;
+let accMsg='',accBuyConfirm=null;
 function scrollBuyRow(id){
   /* 購入ボタンが固定表示のプレビュー／タブの下に隠れない位置へスクロールする */
   const br=document.getElementById(id);
@@ -2386,8 +2444,10 @@ const EDIT_TABS=[['all','すべて'],['body','ボディ'],['hair','髪'],['face'
 function openEdit(){
   ensureGear5Grandfather();
   ensureOutfitGrandfather();
+  ensureAccessoryGrandfather();
   previewBundle=null;bundleMsg='';bundleBuyConfirm=false;
   outfitMsg='';outfitBuyConfirm=null;outfitPrev=null;
+  accMsg='';accBuyConfirm=null;
   const m=myLocal();
   draft=JSON.parse(JSON.stringify(m.profile));
   if(!Array.isArray(draft.accessories))draft.accessories=[];
@@ -2396,6 +2456,8 @@ function openEdit(){
   if(!draft.bundle)draft.bundle='normal';
   if(!Array.isArray(draft.ownedBundles))draft.ownedBundles=[];
   if(!Array.isArray(draft.ownedOutfits))draft.ownedOutfits=[];
+  if(!Array.isArray(draft.ownedAccessories))draft.ownedAccessories=[];
+  ownedAccessoryIds().forEach(id=>{if(draft.ownedAccessories.indexOf(id)<0)draft.ownedAccessories.push(id);});
   if(!draft.body)draft.body='normal';
   if(!draft.outfit)draft.outfit='plain';
   editAnimState='idle';reactMsg='';
@@ -2540,16 +2602,94 @@ function renderEdit(){
     section('🎨 ベーシックなズボンの色を選択する',
       colorCards('pants',PART_COLORS,'ズボンの色',()=>{draft.outfit='plain';outfitBuyConfirm=null;outfitPrev=null;outfitMsg='';}));
   }
-  if(show('acc'))section('👑 アクセサリ（好きなだけ装備することができます！）',ACCESSORIES.map(a=>{
-    const on=draft.accessories.indexOf(a[0])>=0;
-    return itemCard({thumbHTML:a[2],name:a[1],sub:on?'装備しています':'アクセサリ',sel:on,
-      onTap:()=>{
-        const i=draft.accessories.indexOf(a[0]);
-        if(i>=0)draft.accessories.splice(i,1);else draft.accessories.push(a[0]);
+  if(show('acc')){
+    const wrap=document.createElement('div');wrap.className='editSection';
+    wrap.innerHTML='<h3>👑 アクセサリ（好きなだけ装備することができます！）</h3>';
+    const bal=document.createElement('p');bal.className='note';bal.id='accBalance';
+    bal.textContent='💴 あなたのマニーの残高は '+bloxMoney().toLocaleString('ja-JP')+' マニーです。アクセサリは 5〜25 マニーで購入することができます！';
+    wrap.appendChild(bal);
+    if(accMsg){
+      const msg=document.createElement('p');msg.className='reactMsg';msg.id='accMsg';
+      msg.setAttribute('aria-live','polite');msg.textContent=accMsg;
+      wrap.appendChild(msg);
+    }
+    const grid=document.createElement('div');grid.className='itemGrid';
+    ACCESSORIES.forEach(a=>{
+      const price=accPrice(a[0]),locked=price>0&&!ownsAccessory(a[0]);
+      const on=draft.accessories.indexOf(a[0])>=0;
+      grid.appendChild(itemCard({
+        thumbHTML:a[2],name:a[1],
+        sub:locked?('💴 '+price+' マニー'+(accBuyConfirm===a[0]?'・プレビューしています':'')):(on?'装備しています':'所持しています'),
+        sel:on,
+        onTap:()=>{
+          /* 別の未購入アクセサリをプレビュー中なら、先にプレビューを戻す */
+          if(accBuyConfirm&&accBuyConfirm!==a[0]){
+            const pi=draft.accessories.indexOf(accBuyConfirm);
+            if(pi>=0)draft.accessories.splice(pi,1);
+            accBuyConfirm=null;accMsg='';
+          }
+          if(locked){
+            if(accBuyConfirm===a[0]){
+              /* プレビュー中のカードをもう一度タップしたらキャンセル */
+              const i=draft.accessories.indexOf(a[0]);
+              if(i>=0)draft.accessories.splice(i,1);
+              accBuyConfirm=null;accMsg='';
+            }else{
+              if(draft.accessories.indexOf(a[0])<0)draft.accessories.push(a[0]);
+              accBuyConfirm=a[0];
+              accMsg=bloxMoney()>=price
+                ?'👑 '+a[1]+'を '+price+' マニーで購入しますか？プレビューで見た目を試すことができます！'
+                :'😢 あなたのマニーが足りません。'+a[1]+'は '+price+' マニーです。コードを引き換えると、マニーが増えます！';
+            }
+          }else{
+            const i=draft.accessories.indexOf(a[0]);
+            if(i>=0)draft.accessories.splice(i,1);else draft.accessories.push(a[0]);
+            accMsg='';
+          }
+          draft.headphones=draft.accessories.indexOf('headphones')>=0;
+          renderEdit();
+          scrollBuyRow('accBuyRow');
+        }
+      }));
+    });
+    wrap.appendChild(grid);
+    if(accBuyConfirm&&!ownsAccessory(accBuyConfirm)){
+      const id=accBuyConfirm,price=accPrice(id),name=accName(id);
+      const row=document.createElement('div');row.className='rowBtns';row.id='accBuyRow';
+      const enough=bloxMoney()>=price;
+      const buy=document.createElement('button');buy.type='button';
+      buy.className='btn btn-green';buy.id='accBuyBtn';
+      buy.textContent='💴 '+price+' マニーで購入する';
+      buy.disabled=!enough;
+      buy.addEventListener('click',()=>{
+        const r=buyAccessory(id);
+        if(r.ok){
+          if(!Array.isArray(draft.ownedAccessories))draft.ownedAccessories=[];
+          if(draft.ownedAccessories.indexOf(id)<0)draft.ownedAccessories.push(id);
+          if(draft.accessories.indexOf(id)<0)draft.accessories.push(id);
+          accBuyConfirm=null;
+          accMsg='🎉 '+name+'を購入しました！あなたの残高は '+bloxMoney().toLocaleString('ja-JP')+' マニーになりました。「変更を保存する」を押してください！';
+        }else{
+          accMsg='😢 あなたのマニーが足りません。'+name+'は '+price+' マニーです。コードを引き換えると、マニーが増えます！';
+        }
         draft.headphones=draft.accessories.indexOf('headphones')>=0;
         renderEdit();
-      }});
-  }));
+      });
+      const cancel=document.createElement('button');cancel.type='button';
+      cancel.className='btn btn-gray';cancel.id='accBuyCancel';
+      cancel.textContent='キャンセルする';
+      cancel.addEventListener('click',()=>{
+        const i=draft.accessories.indexOf(id);
+        if(i>=0)draft.accessories.splice(i,1);
+        accBuyConfirm=null;accMsg='';
+        draft.headphones=draft.accessories.indexOf('headphones')>=0;
+        renderEdit();
+      });
+      row.appendChild(cancel);row.appendChild(buy);
+      wrap.appendChild(row);
+    }
+    rows.appendChild(wrap);
+  }
   if(show('bg'))section('🌈 あなたの背景を選択する',BACKGROUNDS.map(b=>itemCard({
     thumbHTML:'<span class="bgThumb">'+bgSceneSVG(b[0])+'</span>',
     name:b[2]+' '+b[1],sub:'背景',sel:draft.background===b[0],
@@ -2685,6 +2825,13 @@ function renderEdit(){
 async function saveEdit(){
   ensureGear5Grandfather();
   ensureOutfitGrandfather();
+  ensureAccessoryGrandfather();
+  /* 未購入のアクセサリは保存時に外れる（プレビュー分だけ） */
+  if(!Array.isArray(draft.accessories))draft.accessories=[];
+  draft.accessories=draft.accessories.filter(id=>ownsAccessory(id));
+  if(!Array.isArray(draft.ownedAccessories))draft.ownedAccessories=[];
+  ownedAccessoryIds().forEach(id=>{if(draft.ownedAccessories.indexOf(id)<0)draft.ownedAccessories.push(id);});
+  accBuyConfirm=null;
   if(outfitPrice(draft.outfit)&&!ownsOutfit(draft.outfit)){
     const o=outfitDef(draft.outfit);
     if(!outfitPrev){
@@ -2732,6 +2879,7 @@ function setEmbedView(view){
 function init(){
   ensureIdentity();
   ensureGear5Grandfather();
+  ensureAccessoryGrandfather();
   if(EMBED_BLOX)window.addEventListener('message',e=>{
     if(e.origin!==location.origin)return;
     if(e.data&&e.data.type==='blox-profile-view')setEmbedView(e.data.view);
