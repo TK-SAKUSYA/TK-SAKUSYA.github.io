@@ -1,7 +1,7 @@
 {
   "name": "3D空間",
   "short_name": "3D空間",
-  "description": "ロビーのゲートから、フラット・オービー・シティの3つのワールドへ行くことができるオンラインの3D空間です。",
+  "description": "あなたはロビーのゲートから、フラット・オービー・シティ・Remaining Worldの4つのワールドへ行くことができるオンラインの3D空間です。Remaining Worldにあなたが置いた物は、一生残ります。",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
