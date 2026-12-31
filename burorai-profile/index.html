@@ -1612,7 +1612,7 @@ function applyAnim(slot,now){
   const bp=bundleParams(av.bundle);
   const t=now/1000;
   let aLz=-bp.armSpread,aLx=bp.armBase,aRz=bp.armSpread,aRx=bp.armBase;
-  let lLz=.03,lLx=0,lRz=-.03,lRx=0,y=0,pitch=0,roll=0,headZ=0,zOff=0;
+  let lLz=.03,lLx=0,lRz=-.03,lRx=0,y=0,pitch=0,roll=0,headZ=0,headX=0,zOff=0;
   let scaleY=1,scaleXZ=1,spin=0,tint=0,steamOn=false;
   const nika=!!bp.nika;
   const q=ph=>bp.step?Math.floor(ph*bp.step)/bp.step:ph;
@@ -1735,27 +1735,29 @@ function applyAnim(slot,now){
       pitch=bp.lean*.35;
       roll=Math.sin(ph*.7)*bp.sway;
       headZ=Math.sin(ph*.55)*bp.sway*1.4;
-      if(nika){ /* ギア5：その場でぴょんぴょん、腕ぶんぶん */
-        const bp2=t*5.4;
-        y=Math.abs(Math.sin(bp2))*.24;
-        aLz=-2.35+Math.sin(bp2)*.65;aRz=2.35-Math.sin(bp2)*.65;
-        aLx=Math.sin(bp2*2)*.55;aRx=-Math.sin(bp2*2)*.55;
-        lLx=Math.sin(bp2)*.6;lRx=-Math.sin(bp2)*.6;
-        lLz=.16;lRz=-.16;
-        roll=Math.sin(bp2)*.13;headZ=Math.sin(bp2)*.16;pitch=Math.sin(bp2*2)*.07;
-        scaleY=1+Math.sin(bp2*2)*.08;scaleXZ=1-Math.sin(bp2*2)*.045;
+      if(nika){ /* ギア5待機：後ろに倒れて浮いたまま大笑い。両脚を高く蹴り上げ足裏を前に向け交互にバタバタ、片手は鼻/顔、もう片手はお腹、頭を傾ける（参考ポーズ） */
+        const bp2=t*5.2,laugh=Math.sin(bp2),kick=Math.sin(t*10.5);
+        y=.38+Math.abs(Math.sin(bp2))*.15; /* 浮いたまま上下に弾む */
+        pitch=-.5+Math.sin(bp2*2)*.05; /* 体全体を後傾（正面は+Zなので負） */
+        roll=laugh*.17; /* 左右に揺れる */
+        headZ=.34+laugh*.13;headX=-.28+Math.sin(bp2*2)*.06; /* 頭を傾けて顔を上げて笑う */
+        lLx=-2.05+kick*.36;lRx=-2.05-kick*.36; /* 両脚を前方高く上げ、交互にバタバタ蹴る（脚は1本パーツで膝なし） */
+        lLz=-.52+Math.sin(t*10.5+1.2)*.06;lRz=.52-Math.sin(t*10.5+1.2)*.06; /* 脚を左右に開く */
+        aLz=2.08+laugh*.07;aLx=.52+Math.sin(bp2*2)*.06; /* 左手（画面左）を鼻/顔の前へ */
+        aRz=-1.02-laugh*.06;aRx=-.72+Math.sin(bp2*2+1)*.05; /* 右手をお腹へ */
+        scaleY=1+Math.sin(bp2*2)*.04;scaleXZ=1-Math.sin(bp2*2)*.02;
       }
     }
   }
   P.armL.rotation.set(aLx,0,aLz);P.armR.rotation.set(aRx,0,aRz);
   P.legL.rotation.set(lLx,0,lLz);P.legR.rotation.set(lRx,0,lRz);
-  if(P.head)P.head.rotation.set(0,0,headZ);
+  if(P.head)P.head.rotation.set(headX,0,headZ);
   g.position.y=y;g.position.z=zOff;g.rotation.x=pitch;g.rotation.z=roll;
   if(spin)g.rotation.y+=spin;
   g.scale.set(scaleXZ,scaleY,scaleXZ);
   updateSteam(slot,now,steamOn);
   applyTint(slot,tint);
-  slot.lastPose={armLx:aLx,armLz:aLz,armRx:aRx,armRz:aRz,legLx:lLx,legRx:lRx,y:y,pitch:pitch,roll:roll,
+  slot.lastPose={armLx:aLx,armLz:aLz,armRx:aRx,armRz:aRz,legLx:lLx,legLz:lLz,legRx:lRx,legRz:lRz,headX:headX,headZ:headZ,y:y,pitch:pitch,roll:roll,
     scaleY:scaleY,spin:spin,tint:tint,steam:slot.steam?slot.steam.length:0,
     state:slot.reaction?'reaction':(slot.state||'idle'),reaction:slot.reaction?slot.reaction.id:null,bundle:av.bundle||'normal'};
 }
