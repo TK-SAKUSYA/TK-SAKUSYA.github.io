@@ -364,7 +364,7 @@ const ANIM_STATES=[['idle','待機','🧍'],['walk','歩く','🚶'],['run','走
 function bundleParams(id){const b=BUNDLES.find(x=>x[0]===id)||BUNDLES[0];return b[3];}
 const HAIR_EMOJI={spiky:'🦔',messy:'🌀',cap:'🧢',flat:'💇',mohawk:'🎸',long:'👩',bun:'🍡',afro:'🪩',twintail:'🎀',ponytail:'🐴',buzz:'🧑‍🦲',none:'🥚'};
 function bgCss(id){const b=BACKGROUNDS.find(x=>x[0]===id)||BACKGROUNDS[0];return b[3];}
-function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'banzai',bundle:'normal',ownedBundles:[],reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
+function defaultAvatar(){return{name:'YOU',skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,hair:'spiky',hairColor:0x111827,face:'smile',headphones:true,message:'',accessories:[],background:'plain',pose:'banzai',bundle:'normal',ownedBundles:[],ownedOutfits:[],reaction:'banzai',reactions:['banzai'],body:'normal',outfit:'plain'};}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function hexCss(c){const n=(typeof c==='number'&&isFinite(c))?(c&0xffffff):0x888888;return '#'+n.toString(16).padStart(6,'0');}
 function num(v){return (typeof v==='number'&&isFinite(v)&&v>0)?Math.floor(v):0;}
@@ -2062,6 +2062,7 @@ function myLocal(){
   syncReactionFields(pf);
   if(!rawPf.bundle)pf.bundle='normal';
   if(!Array.isArray(pf.ownedBundles))pf.ownedBundles=[];
+  if(!Array.isArray(pf.ownedOutfits))pf.ownedOutfits=[];
   return{save:save,stats:st,profile:pf,
     history:Array.isArray(st.history)?st.history:[]};
 }
@@ -2126,6 +2127,60 @@ function buyGear5(){
   if(b.ownedBundles.indexOf('gear5')<0)b.ownedBundles.push('gear5');
   lsSet(BLOX_LS_KEY,JSON.stringify(b));
   persistOwnedGear5();
+  return{ok:true,money:b.money};
+}
+/* ---------- 服装購入（ベーシック・パーカー以外は有料） ----------
+   ギア5と同じ仕組み。購入記録 purchases に 'outfit-<id>' で残し、
+   ブロックス側の残高再計算と同期マージで二重引き・復活を防ぐ。
+   すでに着ている有料服装は無償で所持済みにする（没収しない）。 */
+const OUTFIT_PRICES={stripe:25,soccer:25,camo:50,school:50,jacket:50,suit:50,pirate:50,ninja:50,kimono:75,armor:75,hero:75};
+function outfitPrice(id){return OUTFIT_PRICES[id]||0;}
+function ownedOutfitIds(){
+  const ids=new Set();
+  const pf=myLocal().profile;
+  (Array.isArray(pf.ownedOutfits)?pf.ownedOutfits:[]).forEach(id=>{if(outfitPrice(id))ids.add(id);});
+  const b=bloxState();
+  if(b&&Array.isArray(b.ownedOutfits))b.ownedOutfits.forEach(id=>{if(outfitPrice(id))ids.add(id);});
+  if(b&&Array.isArray(b.purchases))b.purchases.forEach(x=>{
+    if(x&&typeof x.id==='string'&&x.id.indexOf('outfit-')===0){
+      const id=x.id.slice(7);if(outfitPrice(id))ids.add(id);
+    }
+  });
+  return ids;
+}
+function ownsOutfit(id){return !outfitPrice(id)||ownedOutfitIds().has(id);}
+function persistOwnedOutfit(id){
+  if(!outfitPrice(id))return;
+  const pf=myLocal().profile;
+  if(!Array.isArray(pf.ownedOutfits))pf.ownedOutfits=[];
+  if(pf.ownedOutfits.indexOf(id)<0){pf.ownedOutfits.push(id);writeProfile(pf);}
+  const b=bloxState();
+  if(b){
+    if(!Array.isArray(b.ownedOutfits))b.ownedOutfits=[];
+    if(b.ownedOutfits.indexOf(id)<0){b.ownedOutfits.push(id);lsSet(BLOX_LS_KEY,JSON.stringify(b));}
+  }
+  notifyBloxMoney();
+}
+function ensureOutfitGrandfather(){
+  /* すでに有料服装を着ている人は、そのまま使える（無償で所持済みにする） */
+  try{
+    const cur=myLocal().profile.outfit||'plain';
+    if(outfitPrice(cur)&&!ownsOutfit(cur))persistOwnedOutfit(cur);
+  }catch(e){}
+}
+function buyOutfit(id){
+  const price=outfitPrice(id);
+  if(!price||ownsOutfit(id))return{ok:true,already:true};
+  const b=bloxState()||{money:0,ownedGames:[],usedCodes:[],username:'プレイヤー'};
+  const money=Math.max(0,Math.floor(Number(b.money)||0));
+  if(money<price)return{ok:false,money:money};
+  b.money=money-price;
+  if(!Array.isArray(b.purchases))b.purchases=[];
+  if(!b.purchases.some(x=>x&&x.id==='outfit-'+id))b.purchases.push({id:'outfit-'+id,price:price});
+  if(!Array.isArray(b.ownedOutfits))b.ownedOutfits=[];
+  if(b.ownedOutfits.indexOf(id)<0)b.ownedOutfits.push(id);
+  lsSet(BLOX_LS_KEY,JSON.stringify(b));
+  persistOwnedOutfit(id);
   return{ok:true,money:b.money};
 }
 function ensureIdentity(){
@@ -2317,11 +2372,22 @@ function openPerson(id){personId=id;showScreen('Person');renderPerson();}
 /* 編集（Robloxアバターエディタ風：タブ＋アイテムカード） */
 let draft=null,editTab='all',animSub='bundle',editAnimState='idle',reactMsg='';
 let previewBundle=null,bundleMsg='',bundleBuyConfirm=false;
+let outfitMsg='',outfitBuyConfirm=null,outfitPrev=null;
+function scrollBuyRow(id){
+  /* 購入ボタンが固定表示のプレビュー／タブの下に隠れない位置へスクロールする */
+  const br=document.getElementById(id);
+  if(!br)return;
+  const offset=window.innerWidth<900?455:120;
+  const y=br.getBoundingClientRect().top+window.scrollY-offset;
+  window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+}
 const EDIT_TABS=[['all','すべて'],['body','ボディ'],['hair','髪'],['face','顔'],['clothes','服装'],
   ['acc','アクセサリ'],['bg','背景'],['anim','アニメ'],['profile','プロフィール']];
 function openEdit(){
   ensureGear5Grandfather();
+  ensureOutfitGrandfather();
   previewBundle=null;bundleMsg='';bundleBuyConfirm=false;
+  outfitMsg='';outfitBuyConfirm=null;outfitPrev=null;
   const m=myLocal();
   draft=JSON.parse(JSON.stringify(m.profile));
   if(!Array.isArray(draft.accessories))draft.accessories=[];
@@ -2329,6 +2395,7 @@ function openEdit(){
   syncReactionFields(draft);
   if(!draft.bundle)draft.bundle='normal';
   if(!Array.isArray(draft.ownedBundles))draft.ownedBundles=[];
+  if(!Array.isArray(draft.ownedOutfits))draft.ownedOutfits=[];
   if(!draft.body)draft.body='normal';
   if(!draft.outfit)draft.outfit='plain';
   editAnimState='idle';reactMsg='';
@@ -2398,17 +2465,80 @@ function renderEdit(){
       sel:draft.face===f[0],onTap:()=>{draft.face=f[0];renderEdit();}});
   }));
   if(show('clothes')){
-    section('👕 服装のコーディネートを選択する',OUTFITS.map(o=>itemCard({
-      thumbHTML:'<img class="thumbImg" alt="" src="'+outfitThumb(o.id,o.id==='plain'?hexCss(draft.shirt):null,o.id==='plain'?hexCss(draft.pants):null)+'">',
-      name:o.emoji+' '+o.name,sub:'服装',sel:(draft.outfit||'plain')===o.id,
-      onTap:()=>{draft.outfit=o.id;
-        if(o.id!=='plain'){draft.shirt=o.shirt;draft.pants=o.pants;}
-        renderEdit();}
-    })));
+    const wrap=document.createElement('div');wrap.className='editSection';
+    wrap.innerHTML='<h3>👕 服装のコーディネートを選択する</h3>';
+    const bal=document.createElement('p');bal.className='note';bal.id='outfitBalance';
+    bal.textContent='💴 あなたのマニーの残高は '+bloxMoney().toLocaleString('ja-JP')+' マニーです。ベーシックとパーカーは無料で、その他の服装は 25〜75 マニーで購入することができます！';
+    wrap.appendChild(bal);
+    if(outfitMsg){
+      const msg=document.createElement('p');msg.className='reactMsg';msg.id='outfitMsg';
+      msg.setAttribute('aria-live','polite');msg.textContent=outfitMsg;
+      wrap.appendChild(msg);
+    }
+    const grid=document.createElement('div');grid.className='itemGrid';
+    OUTFITS.forEach(o=>{
+      const price=outfitPrice(o.id),locked=price>0&&!ownsOutfit(o.id);
+      grid.appendChild(itemCard({
+        thumbHTML:'<img class="thumbImg" alt="" src="'+outfitThumb(o.id,o.id==='plain'?hexCss(draft.shirt):null,o.id==='plain'?hexCss(draft.pants):null)+'">',
+        name:o.emoji+' '+o.name,
+        sub:locked?('💴 '+price+' マニー'+(outfitBuyConfirm===o.id?'・プレビューしています':'')):(price>0?'所持しています':'服装'),
+        sel:(draft.outfit||'plain')===o.id,
+        onTap:()=>{
+          if(locked){
+            if(!outfitBuyConfirm)outfitPrev={outfit:draft.outfit||'plain',shirt:draft.shirt,pants:draft.pants};
+            draft.outfit=o.id;draft.shirt=o.shirt;draft.pants=o.pants;
+            outfitBuyConfirm=o.id;
+            outfitMsg=bloxMoney()>=price
+              ?'👕 '+o.name+'を '+price+' マニーで購入しますか？プレビューで見た目を試すことができます！'
+              :'😢 あなたのマニーが足りません。'+o.name+'は '+price+' マニーです。コードを引き換えると、マニーが増えます！';
+          }else{
+            draft.outfit=o.id;
+            if(o.id!=='plain'){draft.shirt=o.shirt;draft.pants=o.pants;}
+            outfitBuyConfirm=null;outfitPrev=null;outfitMsg='';
+          }
+          renderEdit();
+          scrollBuyRow('outfitBuyRow');
+        }
+      }));
+    });
+    wrap.appendChild(grid);
+    if(outfitBuyConfirm&&!ownsOutfit(outfitBuyConfirm)){
+      const o=outfitDef(outfitBuyConfirm),price=outfitPrice(o.id);
+      const row=document.createElement('div');row.className='rowBtns';row.id='outfitBuyRow';
+      const enough=bloxMoney()>=price;
+      const buy=document.createElement('button');buy.type='button';
+      buy.className='btn btn-green';buy.id='outfitBuyBtn';
+      buy.textContent='💴 '+price+' マニーで購入する';
+      buy.disabled=!enough;
+      buy.addEventListener('click',()=>{
+        const r=buyOutfit(o.id);
+        if(r.ok){
+          if(!Array.isArray(draft.ownedOutfits))draft.ownedOutfits=[];
+          if(draft.ownedOutfits.indexOf(o.id)<0)draft.ownedOutfits.push(o.id);
+          draft.outfit=o.id;draft.shirt=o.shirt;draft.pants=o.pants;
+          outfitBuyConfirm=null;outfitPrev=null;
+          outfitMsg='🎉 '+o.name+'を購入しました！あなたの残高は '+bloxMoney().toLocaleString('ja-JP')+' マニーになりました。「変更を保存する」を押してください！';
+        }else{
+          outfitMsg='😢 あなたのマニーが足りません。'+o.name+'は '+price+' マニーです。コードを引き換えると、マニーが増えます！';
+        }
+        renderEdit();
+      });
+      const cancel=document.createElement('button');cancel.type='button';
+      cancel.className='btn btn-gray';cancel.id='outfitBuyCancel';
+      cancel.textContent='キャンセルする';
+      cancel.addEventListener('click',()=>{
+        if(outfitPrev){draft.outfit=outfitPrev.outfit;draft.shirt=outfitPrev.shirt;draft.pants=outfitPrev.pants;}
+        outfitBuyConfirm=null;outfitPrev=null;outfitMsg='';
+        renderEdit();
+      });
+      row.appendChild(cancel);row.appendChild(buy);
+      wrap.appendChild(row);
+    }
+    rows.appendChild(wrap);
     section('🎨 ベーシックなシャツの色（選択するとベーシックになります）',
-      colorCards('shirt',PART_COLORS,'服の色',()=>{draft.outfit='plain';}));
+      colorCards('shirt',PART_COLORS,'服の色',()=>{draft.outfit='plain';outfitBuyConfirm=null;outfitPrev=null;outfitMsg='';}));
     section('🎨 ベーシックなズボンの色を選択する',
-      colorCards('pants',PART_COLORS,'ズボンの色',()=>{draft.outfit='plain';}));
+      colorCards('pants',PART_COLORS,'ズボンの色',()=>{draft.outfit='plain';outfitBuyConfirm=null;outfitPrev=null;outfitMsg='';}));
   }
   if(show('acc'))section('👑 アクセサリ（好きなだけ装備することができます！）',ACCESSORIES.map(a=>{
     const on=draft.accessories.indexOf(a[0])>=0;
@@ -2475,8 +2605,7 @@ function renderEdit(){
               draft.bundle=bd[0];previewBundle=null;bundleBuyConfirm=false;bundleMsg='';
             }
             renderEdit();
-            const br=document.getElementById('bundleBuyRow');
-            if(br)br.scrollIntoView({behavior:'smooth',block:'center'});
+            scrollBuyRow('bundleBuyRow');
           }
         }));
       });
@@ -2555,6 +2684,21 @@ function renderEdit(){
 }
 async function saveEdit(){
   ensureGear5Grandfather();
+  ensureOutfitGrandfather();
+  if(outfitPrice(draft.outfit)&&!ownsOutfit(draft.outfit)){
+    const o=outfitDef(draft.outfit);
+    if(!outfitPrev){
+      const cur=myLocal().profile;
+      outfitPrev={outfit:cur.outfit||'plain',shirt:cur.shirt,pants:cur.pants};
+    }
+    editTab='clothes';outfitBuyConfirm=draft.outfit;
+    outfitMsg='👕 '+o.name+'は '+outfitPrice(o.id)+' マニーで購入すると、選択して保存することができます！';
+    renderEdit();
+    scrollBuyRow('outfitBuyRow');
+    return;
+  }
+  if(!Array.isArray(draft.ownedOutfits))draft.ownedOutfits=[];
+  ownedOutfitIds().forEach(id=>{if(draft.ownedOutfits.indexOf(id)<0)draft.ownedOutfits.push(id);});
   if(draft.bundle==='gear5'&&!ownsGear5()){
     editTab='anim';animSub='bundle';previewBundle='gear5';bundleBuyConfirm=true;
     bundleMsg='☁️ ギア5バンドルは '+GEAR5_PRICE+' マニーで購入すると、選択して保存することができます！';
