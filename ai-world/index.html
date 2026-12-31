@@ -86,6 +86,10 @@ h2.sec{font-size:16px;margin:4px 0 12px}
 .seg{display:flex;gap:8px;margin:4px 0 12px}
 .seg button{flex:1;padding:11px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:15px;cursor:pointer}
 .seg button.sel{background:var(--accent);color:#fff;font-weight:700;border-color:var(--accent)}
+.icongrid{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.icongrid button{width:44px;height:44px;font-size:24px;border-radius:11px;border:1px solid var(--border);background:var(--bg);cursor:pointer}
+.icongrid button.sel{background:var(--accent);border-color:var(--accent)}
+.editbtn{margin-top:11px}
 </style>
 </head>
 <body>
@@ -150,7 +154,7 @@ function rand(n){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const arr=new Uint32
 function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,9)}
 function toast(t){const el=$("toast");el.textContent=t;el.style.display="block";clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",2600)}
 function fmtDate(ts){if(!ts)return "—";const d=new Date(ts);return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
-function ageOf(ai,now){now=now||Date.now();return Math.max(0,(ai.birthAge||0)+Math.floor((now-(ai.createdAt||now))/3600000))}
+function ageOf(ai,now){now=now||Date.now();const base=(ai.ageBase!=null?ai.ageBase:(ai.birthAge||0));const at=(ai.ageBaseAt!=null?ai.ageBaseAt:(ai.createdAt||now));return Math.max(0,base+Math.floor((now-at)/3600000))}
 function aiName(id){const a=state.ais[id];return a?a.name:id}
 function aliveAis(){return Object.values(state.ais).filter(a=>a.alive!==false)}
 
@@ -395,6 +399,50 @@ function openCreateAi(){
   });
 }
 
+/* ---------- AI編集（TK） ---------- */
+function openEditAi(aiId){
+  const ai=state.ais[aiId];
+  if(!ai)return;
+  if(ai.alive===false){toast("死亡したAIは編集できないよ🕊️");return}
+  let gender=ai.gender==="女"?"女":"男";
+  let icon=ai.icon||"🤖";
+  const iconBtns=ICONS.map(i=>"<button type='button' data-icon='"+esc(i)+"' class='"+(i===icon?"sel":"")+"'>"+esc(i)+"</button>").join("");
+  openModal("AIを編集✏️",
+    "<label>名前</label><input type='text' id='editName' maxlength='20' value='"+esc(ai.name)+"'>"
+    +"<label>性別</label><div class='seg' id='editGender'><button data-g='男' class='"+(gender==="男"?"sel":"")+"'>男</button><button data-g='女' class='"+(gender==="女"?"sel":"")+"'>女</button></div>"
+    +"<label>年齢</label><input type='number' id='editAge' min='0' max='200' value='"+ageOf(ai)+"'>"
+    +"<label>性格</label><input type='text' id='editPers' maxlength='60' value='"+esc(ai.personality||"")+"'>"
+    +"<label>特徴</label><input type='text' id='editFeature' maxlength='80' placeholder='例：帽子がトレードマーク（空でもOK）' value='"+esc(ai.feature||"")+"'>"
+    +"<label>アイコン</label><div class='icongrid' id='editIcons'>"+iconBtns+"</div>"
+    +"<p class='muted'>家族・結婚相手・子供・歴史・仕事・マニーはそのまま残るよ📌 年齢は保存した時点から現実の1時間で1歳上がるよ⏰</p>",
+    [{label:"やめる",fn:closeModal},
+     {label:"保存する✏️",primary:true,fn:async()=>{
+        const name=$("editName").value.trim();
+        if(!name){toast("名前を入れてね👀");return}
+        const age=Math.max(0,Math.min(200,parseInt($("editAge").value||"0",10)||0));
+        const patch={
+          name:name, gender:gender,
+          ageBase:age, ageBaseAt:Date.now(),
+          personality:$("editPers").value.trim()||"ふつう",
+          feature:$("editFeature").value.trim(),
+          icon:icon
+        };
+        closeModal();
+        try{
+          await appendEvent({type:"ai-update",by:"tk",aiId:aiId,patch:patch},"tk");
+          toast(icon+" "+name+" を編集したよ✏️");
+        }catch(e){toast("保存できなかったよ💦 通信を確認してね")}
+      }}]);
+  $("editGender").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    gender=b.dataset.g;
+    $("editGender").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));
+  });
+  $("editIcons").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    icon=b.dataset.icon;
+    $("editIcons").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));
+  });
+}
+
 /* ---------- 投稿 ---------- */
 async function postMessage(chatId,text){
   const msg={id:uid("m"),chatId:chatId,authorId:"tk",text:text,createdAt:Date.now(),deleted:false};
@@ -547,12 +595,16 @@ function render(){
             +"仕事："+esc(a.job||"—")+"<br>所持マニー："+(a.money||0)+"マニー💴<br>"
             +"生まれた日："+fmtDate(a.createdAt)+"<br>"
             +(a.alive===false?"死んだ日："+fmtDate(a.deathAt)+"<br>":"")
-            +"歴史：<br>"+hist+"</div></div>";
+            + "歴史：<br>"+hist
+            +(a.alive===false?"<p class='muted'>死亡したAIは編集できないよ🕊️</p>"
+              :"<button class='secondary editbtn' data-edit='"+esc(a.id)+"'>✏️ このAIを編集</button>")
+            +"</div></div>";
         }).join("")
         :"<div class='empty'><div class='big'>📖</div>図鑑はまだ空っぽやで<br>AIを作ったら載るよ🤖</div>");
     main.querySelectorAll("[data-ai]").forEach(h=>h.onclick=()=>{
       openAiId=openAiId===h.dataset.ai?null:h.dataset.ai; render();
     });
+    main.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEditAi(b.dataset.edit));
   }
   else if(tab==="news"){
     main.innerHTML="<h2 class='sec'>📰 ニュース</h2>"
