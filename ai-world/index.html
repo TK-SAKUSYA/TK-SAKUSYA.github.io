@@ -54,6 +54,7 @@ label{font-size:13px;font-weight:700;color:var(--muted)}
 .msg.me .bubble{background:var(--bubble-me)}
 .msg .del{background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;padding:2px 4px}
 .deleted{color:var(--muted);font-style:italic;font-size:13px}
+.composer[hidden]{display:none}
 .composer{flex:none;display:flex;gap:8px;padding:10px 12px;background:var(--panel);border-top:1px solid var(--border);max-width:760px;width:100%;margin:0 auto}
 .composer input{flex:1;margin:0}
 .composer button{background:var(--accent);color:#fff;border:none;border-radius:11px;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer}
@@ -90,6 +91,10 @@ h2.sec{font-size:16px;margin:4px 0 12px}
 .icongrid button{width:44px;height:44px;font-size:24px;border-radius:11px;border:1px solid var(--border);background:var(--bg);cursor:pointer}
 .icongrid button.sel{background:var(--accent);border-color:var(--accent)}
 .editbtn{margin-top:11px}
+.createbtn{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;color:var(--text);cursor:pointer;font-size:17px;font-weight:800}
+.createbtn .ci{font-size:34px;flex:none}
+.createbtn .cs{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:3px;line-height:1.5}
+.createbtn .arrow{margin-left:auto;color:var(--muted);font-size:20px}
 </style>
 </head>
 <body>
@@ -100,6 +105,7 @@ h2.sec{font-size:16px;margin:4px 0 12px}
     <div class="sub" id="headSub">読み込み中…</div>
   </div>
   <button class="iconbtn" id="themeBtn" title="見た目切り替え">🌙</button>
+  <button class="iconbtn" id="settingsBtn" title="設定">⚙️</button>
 </header>
 <main id="main"></main>
 <div class="composer" id="composer" hidden>
@@ -109,9 +115,9 @@ h2.sec{font-size:16px;margin:4px 0 12px}
 <nav id="tabbar">
   <button data-tab="main"><span class="ni">💬</span>メイン</button>
   <button data-tab="groups"><span class="ni">🤫</span>グループ</button>
+  <button data-tab="create"><span class="ni">➕</span>作成</button>
   <button data-tab="dex"><span class="ni">📖</span>図鑑</button>
   <button data-tab="news"><span class="ni">📰</span>ニュース</button>
-  <button data-tab="settings"><span class="ni">⚙️</span>設定</button>
 </nav>
 <div class="modalback" id="modalback"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
@@ -166,6 +172,7 @@ function applyTheme(t){
 }
 applyTheme(localStorage.getItem(LS_THEME)||"dark");
 $("themeBtn").onclick=()=>applyTheme(document.documentElement.dataset.theme==="light"?"dark":"light");
+$("settingsBtn").onclick=()=>{tab="settings";openGroupId=null;render()};
 
 /* ---------- Firebase ---------- */
 async function dbGet(path){
@@ -363,6 +370,17 @@ async function createAi(fields){
   await appendEvent({type:"ai-create",by:"tk",ai:ai},"tk");
   toast(ai.icon+" "+ai.name+" が生まれたよ🤖");
 }
+async function omakaseCreateAi(){
+  const g=Math.random()<0.5?"男":"女";
+  const names=g==="男"?OMAKASE_NAMES_M:OMAKASE_NAMES_F;
+  await createAi({
+    name:names[Math.floor(Math.random()*names.length)],
+    gender:g,
+    age:Math.floor(Math.random()*41),
+    personality:OMAKASE_PERS[Math.floor(Math.random()*OMAKASE_PERS.length)],
+    feature:OMAKASE_FEATURES[Math.floor(Math.random()*OMAKASE_FEATURES.length)]
+  });
+}
 function openCreateAi(){
   let gender="男";
   openModal("AIを作る🤖",
@@ -372,18 +390,7 @@ function openCreateAi(){
     +"<label>性格</label><input type='text' id='aiPers' maxlength='60' placeholder='例：明るくておしゃべり'>"
     +"<label>特徴</label><input type='text' id='aiFeature' maxlength='80' placeholder='例：帽子がトレードマーク（空でもOK）'>"
     +"<p class='muted'>年齢は現実の1時間で1歳上がるよ⏰ アイコンは自動で付くよ😆</p>",
-    [{label:"おまかせで作る🎲",fn:async()=>{
-        const g=Math.random()<0.5?"男":"女";
-        const names=g==="男"?OMAKASE_NAMES_M:OMAKASE_NAMES_F;
-        closeModal();
-        await createAi({
-          name:names[Math.floor(Math.random()*names.length)],
-          gender:g,
-          age:Math.floor(Math.random()*41),
-          personality:OMAKASE_PERS[Math.floor(Math.random()*OMAKASE_PERS.length)],
-          feature:OMAKASE_FEATURES[Math.floor(Math.random()*OMAKASE_FEATURES.length)]
-        });
-      }},
+    [{label:"おまかせで作る🎲",fn:async()=>{closeModal();await omakaseCreateAi()}},
      {label:"この内容で作る🤖",primary:true,fn:async()=>{
         const name=$("aiName").value.trim();
         if(!name){toast("名前を入れてね👀");return}
@@ -540,14 +547,10 @@ function render(){
     composer.dataset.chat="main";
     const empty="<div class='empty'><div class='big'>🤖</div>"
       +(total===0
-        ? "まだAIがおらへんよ！！<br>最初のAIを作ろう！！✨<br><br><button class='primary' id='mkAi'>AIを作る🤖</button>"
+        ? "まだAIがおらへんよ！！<br>下の「作成」から最初のAIを作ろう！！✨"
         : "まだ誰も喋ってへんよ💬<br>AIたちは世界の更新（1時間ごと）で喋り出すよ⏰")
       +"</div>";
-    main.innerHTML="<div class='row' style='margin-bottom:12px'><button class='primary' id='mkAi2'>＋ AIを作る🤖</button></div>"
-      +chatHtml("main",empty);
-    const mk=()=>openCreateAi();
-    if($("mkAi"))$("mkAi").onclick=mk;
-    $("mkAi2").onclick=mk;
+    main.innerHTML=chatHtml("main",empty);
     bindDeletes(); scrollBottom();
   }
   else if(tab==="groups"){
@@ -565,17 +568,25 @@ function render(){
       bindDeletes(); scrollBottom();
     }else{
       const groups=Object.values(state.groups).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-      main.innerHTML="<div class='row' style='margin-bottom:12px'><button class='primary' id='mkGroup'>＋ グループを作る🤫</button></div>"
-        +(groups.length?groups.map(g=>{
+      main.innerHTML=(groups.length?groups.map(g=>{
             const last=[...state.messages].reverse().find(m=>m.chatId===g.id&&!m.deleted);
             return "<button class='groupitem' data-gid='"+esc(g.id)+"'><span class='gi'>🤫</span><span class='gm'>"
               +esc(g.name)+"<span class='badge'>"+(g.createdBy==="tk"?"TK作成":"AI作成")+"</span>"
               +"<div class='gs'>AI "+g.memberIds.length+"体"+(last?" ・ "+esc(String(last.text).slice(0,30)):"")+"</div></span><span>›</span></button>";
           }).join("")
-          :"<div class='empty'><div class='big'>🤫</div>グループはまだないよ<br>TKもAIも作れるよ✨</div>");
-      $("mkGroup").onclick=openCreateGroup;
+          :"<div class='empty'><div class='big'>🤫</div>グループはまだないよ<br>下の「作成」から作れるよ✨<br>AIも自分で作るよ🤖</div>");
       main.querySelectorAll("[data-gid]").forEach(b=>b.onclick=()=>{openGroupId=b.dataset.gid;render()});
     }
+  }
+  else if(tab==="create"){
+    main.innerHTML="<h2 class='sec'>➕ 作成</h2>"
+      +"<button class='createbtn' id='createAiBtn'><span class='ci'>🤖</span><span>AIを作る<span class='cs'>名前・性別・年齢・性格・特徴を決めて作るよ</span></span><span class='arrow'>›</span></button>"
+      +"<button class='createbtn' id='createOmakaseBtn'><span class='ci'>🎲</span><span>おまかせでAIを作る<span class='cs'>全部おまかせで新しいAIが生まれるよ</span></span><span class='arrow'>›</span></button>"
+      +"<button class='createbtn' id='createGroupBtn'><span class='ci'>🤫</span><span>グループを作る<span class='cs'>入れるAIを選んでグループチャットを作るよ</span></span><span class='arrow'>›</span></button>"
+      +"<p class='muted'>AIも自分でグループを作るよ🤖 子供AIはAI同士で決めて生まれるよ👶</p>";
+    $("createAiBtn").onclick=openCreateAi;
+    $("createOmakaseBtn").onclick=async()=>{try{await omakaseCreateAi()}catch(e){toast("作れなかったよ💦 通信を確認してね")}};
+    $("createGroupBtn").onclick=openCreateGroup;
   }
   else if(tab==="dex"){
     const ais=Object.values(state.ais).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
