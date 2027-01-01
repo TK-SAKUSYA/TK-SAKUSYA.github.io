@@ -663,10 +663,48 @@ const container=document.getElementById('game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x87ceeb); scene.fog=new THREE.Fog(0x87ceeb,45,95);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);
 camera.rotation.order='YXZ'; camera.rotation.set(0,0,0); // FPS視点はヨー(Y)→ピッチ(X)の順。ロール(Z)は常に0に固定する
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; if(THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace; if(THREE.ACESFilmicToneMapping){renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.08;} container.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff,.48));
-const sun=new THREE.DirectionalLight(0xffffff,.95); sun.position.set(20,35,15); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-40;sun.shadow.camera.right=40;sun.shadow.camera.top=40;sun.shadow.camera.bottom=-40; scene.add(sun);
-const hemi=new THREE.HemisphereLight(0xbfe3ff,0x3a5f2a,.62); scene.add(hemi);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; if(THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace; if(THREE.ACESFilmicToneMapping){renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;} container.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.34));
+const sun=new THREE.DirectionalLight(0xffffff,.95); sun.position.set(20,35,15); sun.castShadow=true; sun.shadow.mapSize.set(1536,1536); sun.shadow.bias=-0.0004; sun.shadow.normalBias=.03; sun.shadow.camera.left=-40;sun.shadow.camera.right=40;sun.shadow.camera.top=40;sun.shadow.camera.bottom=-40; scene.add(sun);
+const hemi=new THREE.HemisphereLight(0xbfe3ff,0x3a5f2a,.5); scene.add(hemi);
+// ---------- 軽量グラフィック（HDRI風環境反射／ほこり／太陽グロー） ----------
+let gfxDust=null, gfxSunGlow=null;
+function gfxDotTex(){ const c=document.createElement('canvas'); c.width=c.height=64;
+  const x=c.getContext('2d'); const g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.4,'rgba(255,255,255,.45)'); g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); }
+(function gfxInit(){
+  try{ // 手続き生成の環境マップ（空グラデーション＋太陽）→ PMREMでHDRI風ライティング＆反射
+    const c=document.createElement('canvas'); c.width=512; c.height=256;
+    const x=c.getContext('2d'); const g=x.createLinearGradient(0,0,0,256);
+    g.addColorStop(0,'#5f87b8'); g.addColorStop(.45,'#a8c4de'); g.addColorStop(.55,'#8fa583'); g.addColorStop(1,'#3d4a33');
+    x.fillStyle=g; x.fillRect(0,0,512,256);
+    const sg=x.createRadialGradient(150,72,2,150,72,70);
+    sg.addColorStop(0,'rgba(255,246,214,1)'); sg.addColorStop(.25,'rgba(255,226,160,.75)'); sg.addColorStop(1,'rgba(255,226,160,0)');
+    x.fillStyle=sg; x.fillRect(0,0,512,256);
+    const tex=new THREE.CanvasTexture(c); tex.mapping=THREE.EquirectangularReflectionMapping;
+    if(THREE.SRGBColorSpace) tex.colorSpace=THREE.SRGBColorSpace;
+    const pm=new THREE.PMREMGenerator(renderer);
+    scene.environment=pm.fromEquirectangular(tex).texture;
+    tex.dispose(); pm.dispose();
+  }catch(e){}
+  try{ // 漂うほこり（ボリューメトリック風の空気感・240点だけ）
+    const N=240, pos=new Float32Array(N*3);
+    for(let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*60; pos[i*3+1]=.3+Math.random()*6.5; pos[i*3+2]=(Math.random()-.5)*60; }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    gfxDust=new THREE.Points(geo,new THREE.PointsMaterial({size:.14,map:gfxDotTex(),transparent:true,opacity:.32,
+      color:0xfff3d6,depthWrite:false,blending:THREE.AdditiveBlending}));
+    gfxDust.frustumCulled=false; scene.add(gfxDust);
+    // 太陽グロー（ブルーム風スプライト）
+    gfxSunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:gfxDotTex(),color:0xffe9b0,transparent:true,
+      opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+    gfxSunGlow.position.set(52,72,39); gfxSunGlow.scale.set(46,46,1); scene.add(gfxSunGlow);
+  }catch(e){}
+})();
+function gfxTick(dt){ const tt=performance.now()*.001;
+  if(gfxDust){ gfxDust.rotation.y=tt*.008; gfxDust.position.y=Math.sin(tt*.35)*.18; }
+  if(gfxSunGlow) gfxSunGlow.material.opacity=.46+Math.sin(tt*1.7)*.05; }
+
 
 // Materials helpers
 const texCache={}, matCache={};
@@ -737,7 +775,7 @@ function canvasTex(kind,base,line){ const k=kind+base; if(texCache[k]) return te
   t.anisotropy=4; texCache[k]=t; return t; }
 function mat(c){
   if(matCache[c]) return matCache[c];
-  const m=new THREE.MeshStandardMaterial({color:c,roughness:.72,metalness:.06});
+  const m=new THREE.MeshStandardMaterial({color:c,roughness:.68,metalness:.08,envMapIntensity:.5});
   matCache[c]=m; return m;
 }
 function surfaceKind(c){
@@ -760,7 +798,9 @@ function floorMat(c,w,d){
   const line=kind==='metal'?'rgba(148,163,184,.42)':'rgba(100,116,139,.5)';
   const t=canvasTex(kind,hex,line).clone(); t.needsUpdate=true; t.wrapS=t.wrapT=THREE.RepeatWrapping;
   t.repeat.set(rx,ry);
-  const m=new THREE.MeshStandardMaterial({map:t,roughness:kind==='metal'?.48:.82,metalness:kind==='metal'?.28:.03});
+  const bt=t.clone(); bt.needsUpdate=true; bt.colorSpace=''; // 同じ手続きテクスチャを凹凸にも使う（ノーマル風）
+  const m=new THREE.MeshStandardMaterial({map:t,bumpMap:bt,bumpScale:kind==='metal'?.012:.028,
+    roughness:kind==='metal'?.42:.78,metalness:kind==='metal'?.35:.04,envMapIntensity:.45});
   matCache[key]=m; return m;
 }
 function box(w,h,d,c,x,y,z,parent){
@@ -1172,7 +1212,7 @@ function buildViewmodel(def){
   window._umbrellaClosed=null; window._umbrellaOpen=null; window._minigunBarrels=null; gunGroup.visible=true;
   if(!def) return;
   const id=def.id, G=gunGroup;
-  const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?.5:r,metalness:m===undefined?.3:m});
+  const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?.5:r,metalness:m===undefined?.3:m,envMapIntensity:.75});
   const glow=c=>new THREE.MeshBasicMaterial({color:c});
   function part(geo,c,x,y,z,rx,ry,rz,material){
     const mesh=new THREE.Mesh(geo,material||M(c));
@@ -2956,7 +2996,7 @@ function buildAvatar3D(av,name){
       B(.5,.4,.08,0x7c828c,-.34,1.5,.3,{rz:.24});
       B(.44,.34,.08,0x7c828c,.38,1.08,.3,{rz:-.2});
     }else if(bodyId==='slime'){
-      const slimeMat=new THREE.MeshLambertMaterial({color:0x4ade80,transparent:true,opacity:.74});
+      const slimeMat=new THREE.MeshStandardMaterial({color:0x4ade80,transparent:true,opacity:.74,roughness:.22,metalness:0,emissive:0x14532d,emissiveIntensity:.4,envMapIntensity:.8});
       head.material=slimeMat;
       if(outfitId==='plain'){torsoMesh.material=slimeMat.clone();}
       else{(Array.isArray(torsoMesh.material)?torsoMesh.material:[torsoMesh.material])
@@ -4117,7 +4157,9 @@ function addParticles(pos,color,n){
 }
 let muzzleFlash=null;
 function showMuzzle(){ if(!muzzleFlash){ muzzleFlash=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.95}));
-  muzzleFlash.position.set(0,.06,-.85); gunGroup.add(muzzleFlash); }
+  muzzleFlash.position.set(0,.06,-.85); gunGroup.add(muzzleFlash);
+    const mg=new THREE.Sprite(new THREE.SpriteMaterial({map:gfxDotTex(),color:0xffc65c,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}));
+    mg.scale.set(.6,.6,1); muzzleFlash.add(mg); }
   muzzleFlash.visible=true; muzzleFlash.scale.setScalar(1+Math.random()*.9);
   clearTimeout(showMuzzle._t); showMuzzle._t=setTimeout(()=>{ if(muzzleFlash)muzzleFlash.visible=false; },45); }
 function shoot(){ if(window._playerDead)return; if(window._equipUntil&&performance.now()<window._equipUntil) return;
@@ -6375,6 +6417,7 @@ function animate(){
     } else { window._cloakAnim=0; layoutViewmodel(); gunGroup.rotation.x=0; gunGroup.rotation.z=0; }
   }
   updateRubberArms(dt);
+  gfxTick(dt);
   renderer.render(scene,camera);
 }
 let inRange=false, rangeTargets=[], rangeHitCount=0, savedLoadout=null;
