@@ -2941,6 +2941,16 @@ function makeAvatar(prof,showName){
 }
 function showBubble(p,text,now){p.bubble.userData.setText(text);p.bubbleUntil=now+5200;}
 
+/* gfx-light: 手続き生成HDRI風環境/凹凸/キラキラ/発光（外部ファイルなし・軽量版） */
+let gfxBumpTex=null,gfxSpark=null,gfxGlowTex=null,gfxLastUp=0;
+function gfxEnv(renderer,scene,top,mid,bot){try{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,top);g.addColorStop(.52,mid);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,256,128);const sun=x.createRadialGradient(70,34,2,70,34,52);sun.addColorStop(0,'rgba(255,246,214,.95)');sun.addColorStop(.25,'rgba(255,214,150,.45)');sun.addColorStop(1,'rgba(255,214,150,0)');x.fillStyle=sun;x.fillRect(0,0,256,128);const cool=x.createRadialGradient(196,44,2,196,44,64);cool.addColorStop(0,'rgba(140,190,255,.55)');cool.addColorStop(1,'rgba(140,190,255,0)');x.fillStyle=cool;x.fillRect(0,0,256,128);const tex=new THREE.CanvasTexture(c);tex.mapping=THREE.EquirectangularReflectionMapping;tex.colorSpace=THREE.SRGBColorSpace;const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(tex).texture;tex.dispose();pm.dispose();}catch(e){}}
+function gfxBump(){if(gfxBumpTex)return gfxBumpTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,128,128);for(let i=0;i<900;i++){const v=96+Math.floor(Math.random()*64);x.fillStyle='rgb('+v+','+v+','+v+')';x.fillRect(Math.random()*128,Math.random()*128,2,2);}x.strokeStyle='rgba(60,60,60,.55)';for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,128);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(128,i*32);x.stroke();}gfxBumpTex=new THREE.CanvasTexture(c);gfxBumpTex.wrapS=gfxBumpTex.wrapT=THREE.RepeatWrapping;gfxBumpTex.repeat.set(8,3);return gfxBumpTex;}
+function gfxGlowTexture(){if(gfxGlowTex)return gfxGlowTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.38)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);gfxGlowTex=new THREE.CanvasTexture(c);return gfxGlowTex;}
+function gfxSparkles(scene,count,box,color,size){const pos=new Float32Array(count*3),base=new Float32Array(count*3),ph=new Float32Array(count);for(let i=0;i<count;i++){base[i*3]=box[0]+Math.random()*(box[3]-box[0]);base[i*3+1]=box[1]+Math.random()*(box[4]-box[1]);base[i*3+2]=box[2]+Math.random()*(box[5]-box[2]);ph[i]=Math.random()*6.28;}pos.set(base);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));gfxSpark=new THREE.Points(geo,new THREE.PointsMaterial({color,size,map:gfxGlowTexture(),transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));gfxSpark.userData={base,ph};gfxSpark.frustumCulled=false;scene.add(gfxSpark);return gfxSpark;}
+function gfxGlow(scene,x,y,z,scale,color,opacity){const s=new THREE.Sprite(new THREE.SpriteMaterial({color,map:gfxGlowTexture(),transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending}));s.position.set(x,y,z);s.scale.set(scale,scale,1);scene.add(s);return s;}
+function gfxTick(t){if(!gfxSpark)return;const p=gfxSpark.geometry.attributes.position,b=gfxSpark.userData.base,ph=gfxSpark.userData.ph;for(let i=0;i<ph.length;i++){p.array[i*3]=b[i*3]+Math.sin(t*.35+ph[i])*.35;p.array[i*3+1]=b[i*3+1]+Math.sin(t*.6+ph[i]*1.7)*.28;}p.needsUpdate=true;}
+function gfxUpgrade(root){if(!root||!root.traverse)return;root.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach((m,idx)=>{if(m&&m.isMeshLambertMaterial){const nm=new THREE.MeshStandardMaterial({color:m.color,map:m.map||null,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,transparent:m.transparent,opacity:m.opacity,roughness:.55,metalness:.06,envMapIntensity:.4});if(Array.isArray(o.material))o.material[idx]=nm;else o.material=nm;}else if(m&&m.isMeshStandardMaterial&&m.envMapIntensity===1){m.envMapIntensity=.45;}});});}
+function gfxUpgradeThrottled(root,t){if(t-gfxLastUp<1)return;gfxLastUp=t;gfxUpgrade(root);}
 /* ---------- シーン基本 ---------- */
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x14142b);
@@ -2949,11 +2959,12 @@ const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $id('gl').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdfe8ff,0x2a2440,1.55));
-const sun=new THREE.DirectionalLight(0xffffff,1.9);
+gfxEnv(renderer,scene,'#8fb4e8','#e8c9a8','#191930');gfxSparkles(scene,90,[-20,.3,-20,20,8,20],0xbfd4ff,.18);gfxGlow(scene,0,7,-16,16,0x7c3aed,.18);gfxGlow(scene,0,3,3,9,0xffd166,.1);scene.add(new THREE.HemisphereLight(0xdfe8ff,0x2a2440,1.25));
+const sun=new THREE.DirectionalLight(0xffffff,1.75);
 sun.position.set(-24,42,26);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-34;sun.shadow.camera.right=34;
@@ -2988,10 +2999,10 @@ function canvasTex(w,h,draw){
   });
   g.tex.wrapS=g.tex.wrapT=THREE.RepeatWrapping;g.tex.repeat.set(3,3);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(46,46),
-    new THREE.MeshStandardMaterial({map:g.tex,roughness:.95}));
+    new THREE.MeshStandardMaterial({map:g.tex,roughness:.88,metalness:.08,bumpMap:gfxBump(),bumpScale:.25,envMapIntensity:.35}));
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;lobby.add(ground);
   const outer=new THREE.Mesh(new THREE.PlaneGeometry(400,400),
-    new THREE.MeshStandardMaterial({color:0x10101f,roughness:1}));
+    new THREE.MeshStandardMaterial({color:0x10101f,roughness:.95,metalness:.05,envMapIntensity:.3}));
   outer.rotation.x=-Math.PI/2;outer.position.y=-.06;lobby.add(outer);
   const ring=new THREE.Mesh(new THREE.RingGeometry(4.6,5.05,48),
     new THREE.MeshBasicMaterial({color:0x7c3aed,transparent:true,opacity:.75,side:THREE.DoubleSide}));
@@ -3006,6 +3017,7 @@ function canvasTex(w,h,draw){
     box(lobby,w,.14,d,trimC,x,1.16,z,{emissive:trimC,emissiveIntensity:.55,noShadow:true});};
   mk(44,.7,0,21.4);mk(.7,44,-21.4,0);mk(.7,44,21.4,0);mk(44,.7,0,-21.4);
 }
+[[-4.2,0xef4444],[4.2,0x3b82f6]].forEach(function(a){const cone=new THREE.Mesh(new THREE.ConeGeometry(3.2,9,24,1,true),new THREE.MeshBasicMaterial({color:a[1],transparent:true,opacity:.055,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));cone.position.set(a[0],5.2,STAGE.cz);scene.add(cone);}); /* ボリューメトリック風ライトシャフト */
 const colliders=[];
 { /* 対戦ステージ */
   box(lobby,17,.8,8.6,0x1d1d33,0,.4,STAGE.cz);
@@ -3570,7 +3582,7 @@ function loop(){
   if(me)me.person.group.visible=mode==='match'||camera.position.distanceTo(camTarget)>3.4;
   sun.position.set(camTarget.x-24,42,camTarget.z+26);
   sun.target.position.copy(camTarget);
-  renderer.render(scene,camera);
+  gfxTick(now/1000);gfxUpgradeThrottled(scene,now/1000);renderer.render(scene,camera);
   if(firstFrame){
     firstFrame=false;
     const el=$id('loading3d');if(el)el.style.display='none';
