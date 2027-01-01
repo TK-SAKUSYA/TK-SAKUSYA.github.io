@@ -528,7 +528,7 @@ function textSprite(text,scale=1,bg='#082f49dd',fg='#ffffff',border='#38bdf8'){
   while(fs>22&&x.measureText(text).width>580){fs-=3;x.font='900 '+fs+'px system-ui';}
   x.fillStyle=fg;x.fillText(text,320,74);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xd6d6d6})); /* 文字系はブルームで白飛びしないよう少し暗く */
   spr.scale.set(4.4*scale,.96*scale,1);return spr;
 }
 function nameSprite(name){
@@ -541,21 +541,21 @@ function nameSprite(name){
   while(fs>24&&x.measureText(name).width>w-44){fs-=3;x.font='900 '+fs+'px system-ui';}
   x.fillText(name,256,58);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xd6d6d6})); /* 文字系はブルームで白飛びしないよう少し暗く */
   spr.scale.set(3.1,.67,1);return spr;
 }
 function bubbleSprite(){
   const c=document.createElement('canvas');c.width=640;c.height=220;
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xd6d6d6})); /* 文字系はブルームで白飛びしないよう少し暗く */
   spr.scale.set(4.6,1.58,1);spr.visible=false;
   spr.userData.setText=t=>{
     const x=c.getContext('2d');x.clearRect(0,0,640,220);
     x.fillStyle='#fffffff2';x.beginPath();x.roundRect(14,10,612,158,36);x.fill();
     x.beginPath();x.moveTo(290,164);x.lineTo(350,164);x.lineTo(320,212);x.closePath();x.fill();
     x.strokeStyle='#0ea5e9';x.lineWidth=6;x.beginPath();x.roundRect(14,10,612,158,36);x.stroke();
-    x.fillStyle='#1f2937';x.textAlign='center';x.textBaseline='middle';
-    let fs=52;x.font='800 '+fs+'px system-ui';
+    x.fillStyle='#111827';x.textAlign='center';x.textBaseline='middle';
+    let fs=52;x.font='900 '+fs+'px system-ui';
     const lines=[];let cur='';
     for(const ch of t){if(x.measureText(cur+ch).width>540&&cur){lines.push(cur);cur=ch;}else cur+=ch;}
     if(cur)lines.push(cur);
