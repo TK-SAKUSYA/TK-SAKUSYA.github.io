@@ -648,16 +648,64 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;   // カラーグレーディング
+renderer.toneMappingExposure = 1.12;
 $('game').appendChild(renderer.domElement);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x536477, 2.1);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.1);
 sun.position.set(-18, 30, 14);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -0.0004; sun.shadow.normalBias = .03;
 sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
 scene.add(sun);
+/* ---------- 軽量グラフィック（HDRI風環境反射／ほこり／太陽グロー） ---------- */
+let gfxDust = null, gfxSunGlow = null;
+function gfxDotTex() { const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.4, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+(function gfxInit() {
+  try { // 手続き生成の環境マップ → PMREMでHDRI風ライティング＆反射（外部ファイルなし）
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#5b84b4'); g.addColorStop(.45, '#a4c2dc'); g.addColorStop(.55, '#7e8b96'); g.addColorStop(1, '#39424e');
+    x.fillStyle = g; x.fillRect(0, 0, 512, 256);
+    const sg = x.createRadialGradient(170, 70, 2, 170, 70, 72);
+    sg.addColorStop(0, 'rgba(255,246,214,1)'); sg.addColorStop(.25, 'rgba(255,226,160,.75)'); sg.addColorStop(1, 'rgba(255,226,160,0)');
+    x.fillStyle = sg; x.fillRect(0, 0, 512, 256);
+    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromEquirectangular(tex).texture;
+    tex.dispose(); pm.dispose();
+  } catch (e) {}
+  try { // 漂うほこり（ボリューメトリック風・220点だけ）と太陽グロー（ブルーム風）
+    const N = 220, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { pos[i*3] = (Math.random()-.5)*84; pos[i*3+1] = .4 + Math.random()*7.5; pos[i*3+2] = (Math.random()-.5)*84; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    gfxDust = new THREE.Points(geo, new THREE.PointsMaterial({ size: .15, map: gfxDotTex(), transparent: true,
+      opacity: .3, color: 0xfff3d6, depthWrite: false, blending: THREE.AdditiveBlending }));
+    gfxDust.frustumCulled = false; gfxDust.userData.gfx = true; scene.add(gfxDust);
+    gfxSunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gfxDotTex(), color: 0xffe9b0, transparent: true,
+      opacity: .48, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    gfxSunGlow.position.set(-48, 66, 38); gfxSunGlow.scale.set(52, 52, 1);
+    gfxSunGlow.userData.gfx = true; scene.add(gfxSunGlow);
+  } catch (e) {}
+})();
+function gfxTick() { const tt = performance.now() * .001;
+  if (gfxDust) { gfxDust.rotation.y = tt * .007; gfxDust.position.y = Math.sin(tt * .32) * .2; }
+  if (gfxSunGlow) gfxSunGlow.material.opacity = .44 + Math.sin(tt * 1.6) * .05; }
+/* テクスチャの凹凸版（ノーマル風bump）をキャッシュして使い回す */
+const gfxBumpCache = new WeakMap();
+function gfxBump(tex) { if (!tex) return null;
+  let m = gfxBumpCache.get(tex); if (!m) { m = new Map(); gfxBumpCache.set(tex, m); }
+  const k = tex.repeat.x + 'x' + tex.repeat.y;
+  if (!m.has(k)) { const b = tex.clone(); b.needsUpdate = true; b.colorSpace = ''; m.set(k, b); }
+  return m.get(k); }
+
 
 /* ---------- 状態 ---------- */
 let players = [], summons = [], floaters = [];
@@ -697,7 +745,8 @@ city: makePatternTexture('#7d8b9c', '#cfe8f5', 'city')
 };
 const trimTexture = makePatternTexture('#35465a', '#a4d5e8', 'grid');
 function box(parent, w, h, d, color, x, y, z, texture = null, opts = {}) {
-const mat = new THREE.MeshStandardMaterial({ color, roughness:.85, map: texture || null,
+const mat = new THREE.MeshStandardMaterial({ color, roughness:.78, metalness:.04, envMapIntensity:.45,
+map: texture || null, bumpMap: gfxBump(texture), bumpScale:.02,
 transparent:!!opts.transparent, opacity: opts.opacity?? 1,
 emissive: opts.emissive || 0x000000, emissiveIntensity: opts.emissiveIntensity || 0});
 const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -776,14 +825,14 @@ function clearWorld() {
   for (const s of [...summons]) scene.remove(s.group);
   for (const f of [...floaters]) { scene.remove(f.spr); f.tex.dispose(); }
   players = []; summons = []; floaters = [];
-  for (const o of [...scene.children]) if (o !== sun && o !== hemi) scene.remove(o);
+  for (const o of [...scene.children]) if (o !== sun && o !== hemi && !o.userData.gfx) scene.remove(o);
 }
 function buildMap(type) {
   const sky = { arena: 0x8fc8e8, grass: 0x9fd8f0, city: 0xb9d4e8 }[type];
   scene.background = new THREE.Color(sky);
   scene.fog = new THREE.Fog(sky, 52, 125);
-  hemi.intensity = type === 'city' ? 2.7 : 2.1;   // シティを明るく
-  sun.intensity = type === 'city' ? 2.6 : 2.1;
+  hemi.intensity = type === 'city' ? 2.4 : 1.9;   // シティを明るく
+  sun.intensity = type === 'city' ? 2.5 : 2.0;
   const groundTex = groundTextures[type].clone();
   groundTex.needsUpdate = true; groundTex.repeat.set(14, 14);
   const ground = box(scene, 100, 1, 100, 0xffffff, 0, -.55, 0, groundTex);
@@ -820,7 +869,7 @@ function buildMap(type) {
       const h = 5 + Math.random() * 13;
       box(scene, 5, h, 5, cols[i % 3], x, h / 2, z, groundTextures.city);
       for (let y = 2; y < h; y += 3)
-        box(scene, 3, .3, .16, 0xbfeaff, x, y, z - 2.58, null, { emissive: 0x9fdcff, emissiveIntensity: .55, noShadow: true });
+        box(scene, 3, .3, .16, 0xbfeaff, x, y, z - 2.58, null, { emissive: 0x9fdcff, emissiveIntensity: .95, noShadow: true });
     }
   }
 }
@@ -830,7 +879,7 @@ function buildMap(type) {
    プロフィール無しの端末は従来通りの見た目。正面は -z 方向。 */
 function part(parent, geo, color, x, y, z, opts = {}) {
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    color, roughness: .85, transparent: !!opts.transparent, opacity: opts.opacity ?? 1,
+    color, roughness: .72, metalness: .03, envMapIntensity: .5, transparent: !!opts.transparent, opacity: opts.opacity ?? 1,
     emissive: opts.emissive || 0x000000, emissiveIntensity: opts.emissiveIntensity || 0 }));
   m.position.set(x, y, z);
   if (opts.rx) m.rotation.x = opts.rx;
@@ -1161,7 +1210,7 @@ function buildProfileAvatar(av,name){
   if(special){skin=0x050505;shirt=0x0b0d12;pants=0x5b3a29;hair='none';face='cube';acc.delete('headphones');}
   if(wata){skin=0xf8fafc;shirt=0x111318;pants=0x111318;hair='wataame';hairC=0x9a4a1f;face='wataame';acc.delete('headphones');}
   const g=new THREE.Group();
-  const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+  const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7,metalness:.04,envMapIntensity:.5});
   let curParent=null,headGroupRef=null;
   const shadeN0=(c,f)=>{const r=Math.min(255,((c>>16)&255)*f),gg=Math.min(255,((c>>8)&255)*f),b=Math.min(255,(c&255)*f);
     return (Math.round(r)<<16)|(Math.round(gg)<<8)|Math.round(b);};
@@ -1605,7 +1654,7 @@ function buildProfileAvatar(av,name){
       B(.5,.4,.08,0x7c828c,-.34,1.5,.3,{rz:.24});
       B(.44,.34,.08,0x7c828c,.38,1.08,.3,{rz:-.2});
     }else if(bodyId==='slime'){
-      const slimeMat=new THREE.MeshLambertMaterial({color:0x4ade80,transparent:true,opacity:.74});
+      const slimeMat=new THREE.MeshStandardMaterial({color:0x4ade80,transparent:true,opacity:.74,roughness:.22,metalness:0,emissive:0x14532d,emissiveIntensity:.4,envMapIntensity:.8});
       head.material=slimeMat;
       if(outfitId==='plain'){torsoMesh.material=slimeMat.clone();}
       else{(Array.isArray(torsoMesh.material)?torsoMesh.material:[torsoMesh.material])
@@ -2601,6 +2650,7 @@ function loop(t) {
   const dt = Math.min((t - lastTime) / 1000 || 0, .04);
   lastTime = t;
   update(dt);
+  gfxTick();
   renderer.render(scene, camera);
 }
 requestAnimationFrame(loop);
