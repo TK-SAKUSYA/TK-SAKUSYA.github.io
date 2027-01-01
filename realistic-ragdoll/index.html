@@ -76,7 +76,7 @@ canvas{display:block}
 <div id="game"></div>
 <div id="titleBar" class="panel"><h1>🦴 超リアルなラグドール</h1><p>道具と装置で自由に遊んでください。あなただけは無敵です。</p></div>
 <div id="avatarChip" class="panel"><canvas id="avatarCanvas" width="60" height="80"></canvas><div id="avatarName">YOU</div><button class="smallBtn" id="reactBtn">✌️</button></div>
-<button class="smallBtn panel" id="helpBtn">？ あそびかた</button>
+<button class="smallBtn panel" id="helpBtn">？ あそびかた・設定</button>
 <div id="toast" class="panel"></div>
 <div id="statusPanel" class="panel">
  <canvas id="bodyCanvas" width="112" height="184"></canvas>
@@ -2648,11 +2648,11 @@ function refreshUI(){if(btn)btn.textContent='画質：'+LABELS[quality]+' ▾';i
 function showToast(msg){if(!toast)return;toast.textContent=msg;toast.style.opacity='1';setTimeout(()=>{toast.style.opacity='0';},3600);}
 function buildUI(){if(btn||!document.body)return;
  const wrap=document.createElement('div');wrap.id='gfxq-wrap';
- wrap.style.cssText='position:fixed;right:8px;top:46%;z-index:99999;font-family:sans-serif;text-align:right;';
+ wrap.style.cssText='position:static;margin:12px auto 6px;font-family:sans-serif;text-align:center;';
  btn=document.createElement('button');btn.id='gfxq-btn';btn.type='button';
  btn.style.cssText='background:rgba(10,15,26,.72);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(3px);';
  menu=document.createElement('div');menu.id='gfxq-menu';
- menu.style.cssText='display:none;margin-top:6px;background:rgba(10,15,26,.88);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:6px;min-width:104px;';
+ menu.style.cssText='display:none;margin:6px auto 0;background:rgba(10,15,26,.88);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:6px;width:fit-content;min-width:140px;text-align:left;';
  const head=document.createElement('div');head.textContent='画質';head.style.cssText='color:#cbd5e1;font-size:11px;font-weight:700;padding:2px 6px 5px;text-align:left;';menu.appendChild(head);
  ['beautiful','normal','light'].forEach(q=>{const b=document.createElement('button');b.type='button';b.dataset.q=q;b.textContent=LABELS[q];
   b.style.cssText='display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:7px 9px;font-size:13px;font-weight:700;cursor:pointer;';
@@ -2661,7 +2661,7 @@ function buildUI(){if(btn||!document.body)return;
  document.addEventListener('click',()=>{if(menu)menu.style.display='none';});
  toast=document.createElement('div');toast.id='gfxq-toast';
  toast.style.cssText='position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;background:rgba(10,15,26,.85);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;font-family:sans-serif;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap;';
- wrap.appendChild(btn);wrap.appendChild(menu);document.body.appendChild(wrap);document.body.appendChild(toast);refreshUI();}
+ var lbl=document.createElement('div');lbl.textContent='設定';lbl.style.cssText='color:#cbd5e1;font-size:11px;font-weight:700;letter-spacing:.12em;margin-bottom:5px;';wrap.appendChild(lbl);wrap.appendChild(btn);wrap.appendChild(menu);var help=document.getElementById('helpBtn');if(help)help.addEventListener('click',function(){var body=document.getElementById('sheetBody');if(body)body.appendChild(wrap);refreshUI();});document.body.appendChild(toast);refreshUI();}
 if(document.body)buildUI();else document.addEventListener('DOMContentLoaded',buildUI);
 function applySceneBoosts(){if(!sceneRef)return;const beautiful=quality==='beautiful',light=quality==='light';
  sceneRef.traverse(o=>{
@@ -2709,7 +2709,7 @@ function fpsTick(now){const dt=now-lastFrameT;lastFrameT=now;
  if(el>=5){st.fps=Math.round(fpsFrames/el);
   if(st.fps<24){const next=quality==='beautiful'?'normal':'light';st.autoDowngraded++;
    setQuality(next,false);
-   if(!toastShown){toastShown=true;showToast('重いため画質を「'+LABELS[next]+'」に下げました（画質ボタンで変更できます）');}
+   if(!toastShown){toastShown=true;showToast('重いため画質を「'+LABELS[next]+'」に下げました（「あそびかた・設定」の画質ボタンで変更できます）');}
   }else{fpsStart=now;fpsFrames=0;}
   syncInfo();}}
 const VERT='varying vec2 vUv;void main(){vUv=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}';
