@@ -515,7 +515,7 @@ const ACC_PRICES={bow:5,flower:5,star:5,cap:5,catEars:10,bunnyEars:10,glasses:10
 const BG_PRICES={auraRed:200,auraBlue:200,sky:200,sunset:200,night:200,sakura:200,ocean:200,rainbow:200,gold:200,dark:200};
 function sanitizeBlox(s){
   const b={money:0,ownedGames:[],usedCodes:[],username:'プレイヤー',itemsRefunded:false,
-    gamesRefunded:false,ownedBundles:[],ownedOutfits:[],ownedAccessories:[],ownedBackgrounds:[],purchases:[]};
+    gamesRefunded:false,ownedBundles:[],ownedOutfits:[],ownedAccessories:[],ownedBackgrounds:[],purchases:[],grants:[]};
   if(!s||typeof s!=='object')return b;
   b.money=Math.max(0,Math.floor(Number(s.money)||0));
   b.gamesRefunded=!!s.gamesRefunded;b.itemsRefunded=!!s.itemsRefunded;
@@ -544,6 +544,17 @@ function sanitizeBlox(s){
     if(p.id.indexOf('acc-')===0&&!b.ownedAccessories.includes(p.id.slice(4)))b.ownedAccessories.push(p.id.slice(4));
     if(p.id.indexOf('bg-')===0&&!b.ownedBackgrounds.includes(p.id.slice(3)))b.ownedBackgrounds.push(p.id.slice(3));
   });
+  /* ゲームで獲得したマニーの記録（韻を踏む等）。ブロックス本体と同じ扱い */
+  if(Array.isArray(s.grants)){
+    const seenG=new Set();
+    s.grants.forEach(g=>{
+      if(!g||typeof g.id!=='string'||seenG.has(g.id))return;
+      const amt=Math.floor(Number(g.amt)||0);
+      if(amt<=0||amt>10000)return;
+      seenG.add(g.id);b.grants.push({id:g.id.slice(0,80),amt:amt});
+    });
+    b.grants=b.grants.slice(-3000);
+  }
   return b;
 }
 function derivedMoney(b){
@@ -552,6 +563,8 @@ function derivedMoney(b){
   b.usedCodes.forEach(c=>{m+=BLOX_CODES[c]||0;});
   [...new Map((b.purchases||[]).map(p=>[p.id,p])).values()]
     .forEach(p=>{m-=Number(p.price)||0;});
+  [...new Map((b.grants||[]).map(g=>[g.id,g])).values()]
+    .forEach(g=>{m+=Number(g.amt)||0;});
   return Math.max(0,m);
 }
 function mergeBlox(remoteB,localB){
@@ -565,9 +578,10 @@ function mergeBlox(remoteB,localB){
     ownedOutfits:[...new Set([...r.ownedOutfits,...l.ownedOutfits])],
     ownedAccessories:[...new Set([...r.ownedAccessories,...l.ownedAccessories])],
     ownedBackgrounds:[...new Set([...r.ownedBackgrounds,...l.ownedBackgrounds])],
-    purchases:[...r.purchases,...l.purchases]};
+    purchases:[...r.purchases,...l.purchases],
+    grants:[...(r.grants||[]),...(l.grants||[])]};
   /* コードも購入も無い端末（残高だけある旧データ等）は残高を消さない */
-  merged.money=(merged.usedCodes.length||merged.purchases.length)
+  merged.money=(merged.usedCodes.length||merged.purchases.length||merged.grants.length)
     ?derivedMoney(merged):Math.max(r.money,l.money);
   return sanitizeBlox(merged);
 }
