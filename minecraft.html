@@ -350,7 +350,7 @@ button:active{filter:brightness(.92);box-shadow:inset -2px -2px 0 #ffffff44,inse
 <section class="screen active" id="title"><div class="menu"><h1>BLOCKCRAFT</h1><div class="splash">ブロックを掘ろう！</div><div class="sub">A BLOCK WORLD ADVENTURE</div><div class="avatarChip" id="titleAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div><button class="primary" id="play">▶ プレイ</button><button id="options">設定</button><button id="titleHelp">？ あそびかた</button><p class="hint">ブロックを集め、探検し、自分だけの世界を作ろう。</p></div></section>
 <section class="screen" id="select"><div class="menu"><h2>ワールドを選択</h2><div id="worldList"></div><button class="primary" id="newFromList">＋ 新しいワールド</button><button id="backTitle">戻る</button></div></section>
 <section class="screen" id="create"><div class="menu"><h2>ワールドを作成</h2><div class="field"><label>ワールド名</label><input id="wname" value="新しいワールド" maxlength="28"></div><div class="field"><label>シード値</label><input id="seed" placeholder="空欄ならランダム"></div><div class="field"><label>ワールドタイプ</label><select id="wtype"><option value="normal">通常</option><option value="mountain">山岳地帯</option><option value="desert">砂漠</option><option value="snow">雪原</option><option value="flat">スーパーフラット</option></select></div><div class="field"><label>ゲームモード</label><select id="mode"><option value="survival">サバイバル</option><option value="creative">クリエイティブ</option><option value="adventure">アドベンチャー</option></select></div><div class="field"><label>難易度</label><select id="difficulty"><option value="peaceful">ピースフル</option><option value="easy">イージー</option><option value="normal" selected>ノーマル</option><option value="hard">ハード</option></select></div><button class="primary" id="createStart">ワールドを作成</button><button id="backSelect">戻る</button></div></section>
-<section class="screen" id="settings"><div class="menu"><h2>設定</h2><div class="field"><label>描画距離</label><select id="distance"><option value="1">短い</option><option value="2" selected>普通</option><option value="3">遠い</option></select></div><div class="field"><label>視点感度</label><input id="sensitivity" type="range" min="1" max="10" value="5"></div><div class="field"><label>画質</label><select id="quality"><option value="low">軽量</option><option value="medium" selected>標準</option><option value="high">高画質</option></select></div><button class="primary" id="saveSettings">完了</button><button id="backSettings">戻る</button></div></section>
+<section class="screen" id="settings"><div class="menu"><h2>設定</h2><div class="field"><label>描画距離</label><select id="distance"><option value="1">短い</option><option value="2" selected>普通</option><option value="3">遠い</option></select></div><div class="field"><label>視点感度</label><input id="sensitivity" type="range" min="1" max="10" value="5"></div><div class="field"><label>画質</label><select id="quality"><option value="high">綺麗</option><option value="medium">普通</option><option value="low">軽い</option></select></div><button class="primary" id="saveSettings">完了</button><button id="backSettings">戻る</button></div></section>
 <section class="screen" id="pause"><div class="menu"><h2>ゲームメニュー</h2><button class="primary" id="resume">ゲームに戻る</button><button id="saveExit">保存して終了</button><button id="pauseSettings">設定</button><button id="pauseHelp">？ あそびかた</button><button class="danger" id="quit">タイトルへ</button></div></section>
 <section class="screen" id="inventory"><div class="menu"><h2>インベントリ</h2><div class="grid" id="invGrid"></div><button class="primary" id="closeInv">閉じる</button></div></section>
 <section class="screen" id="help"><div class="menu"><h2>？ あそびかた</h2><div class="help-list">
@@ -367,7 +367,7 @@ button:active{filter:brightness(.92);box-shadow:inset -2px -2px 0 #ffffff44,inse
 <section class="screen" id="death"><div class="menu"><h2>死んでしまった！</h2><p id="deathMsg">落下ダメージで倒れた…</p><button class="primary" id="respawn">リスポーン</button><button id="deathTitle">タイトルへ</button></div></section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>
 (()=>{'use strict';const $=id=>document.getElementById(id),screens=[...document.querySelectorAll('.screen')];function show(id){screens.forEach(s=>s.classList.toggle('active',s.id===id));if(document.pointerLockElement)document.exitPointerLock()}function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1500)}
-let settings={distance:2,sensitivity:5,quality:'medium'};try{Object.assign(settings,JSON.parse(localStorage.getItem('bc_settings')||'{}'))}catch{}$('distance').value=settings.distance;$('sensitivity').value=settings.sensitivity;$('quality').value=settings.quality;
+let settings={distance:2,sensitivity:5,quality:'high'},bcHadQuality=false;try{const _bs=JSON.parse(localStorage.getItem('bc_settings')||'{}');bcHadQuality=!!_bs.quality;Object.assign(settings,_bs)}catch{}try{const _gq={beautiful:'high',normal:'medium',light:'low'}[localStorage.getItem('blox-gfx-quality-v1')];if(_gq)settings.quality=_gq}catch{}$('distance').value=settings.distance;$('sensitivity').value=settings.sensitivity;$('quality').value=settings.quality;
 let world=null,scene,camera,renderer,clock,ray,active=false,locked=false,map=new Map(),chunks=new Map(),chunkMeshes=[],editIndex=new Map(),heightCache=new Map(),heightCacheKey='',inventory={},selected=0,edits={},yaw=0,pitch=0,velocity=0,ground=false,gameTime=480,health=20,hunger=20,keys={},touch={},lastChunk='',mineHeld=false,mineTime=0,mineId=null,mineCooldown=0,cowHitTimer=1,crackMesh=null,crackStage=-1,lastTouchAt=0,skyTick=0,cowTick=0,lastSkyF=-1,statusCache='',cowGeo=null,cowMats=null,cows=[],mobMeshes=[],feetY=0,eyeH=1.62,hemiLight=null,sunLight=null,stars=null,moonMesh=null,helpReturn='title',gfxEnvTex=null,gfxDust=null,gfxSunGlow=null,dragLook=null,airPeakY=null,lastVitalsKey='';
 const types=['grass','dirt','stone','cobble','sand','leaves','wood','planks','crafting','snow'],icons=['🟩','🟫','🪨','🧱','🟨','🍃','🪵','🟫','🛠️','⬜'],blockNames=['草ブロック','土ブロック','石ブロック','丸石ブロック','砂ブロック','オークの葉っぱ','オークの原木','オークの板材','作業台','雪ブロック'],mats={};
 function pixelTexture(type,face='side'){const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.imageSmoothingEnabled=false;const palette={grass:['#7cbd42','#69a83b','#589234'],leaves:['#397d2d','#2e6d27','#245b20'],wood:['#80552f','#684326','#52351e'],planks:['#bd8a50','#a97640','#936337'],crafting:['#9a6838','#79502c','#56391f'],dirt:['#866043','#765236','#68472f'],stone:['#888888','#777777','#686868'],cobble:['#777777','#686868','#555555'],sand:['#e6d39a','#d9c487','#cbb477'],snow:['#ffffff','#eef4fb','#dbe7f2']},p=palette[type];x.fillStyle=p[0];x.fillRect(0,0,16,16);
@@ -422,8 +422,8 @@ function chunk(cx,cz){const id=cx+','+cz;if(chunks.has(id))return;const ch={ids:
 function updateChunks(){const cx=Math.floor(camera.position.x/16)*16,cz=Math.floor(camera.position.z/16)*16,r=+settings.distance>=3?2:1;for(let x=-r;x<=r;x++)for(let z=-r;z<=r;z++)chunk(cx+x*16,cz+z*16);const rebuild=new Set();for(const [id,ch] of [...chunks]){const p=id.split(','),x=+p[0],z=+p[1];if(Math.abs(x-cx)>(r+1)*16||Math.abs(z-cz)>(r+1)*16){for(const bid of ch.ids)map.delete(bid);for(const m of ch.meshes){scene.remove(m);m.geometry.dispose();const i=chunkMeshes.indexOf(m);if(i>=0)chunkMeshes.splice(i,1)}chunks.delete(id);rebuild.add((x-16)+','+z);rebuild.add((x+16)+','+z);rebuild.add(x+','+(z-16));rebuild.add(x+','+(z+16))}}for(const id of rebuild)buildChunkMesh(id)}
 function save(){if(!world)return;world.player=[camera.position.x,feetY+1.62,camera.position.z,yaw,pitch];world.inventory={...inventory};world.edits=edits;world.gameTime=gameTime;world.health=health;world.hunger=hunger;localStorage.setItem('bc_world_'+world.id,JSON.stringify(world))}
 function makeSky(){if(stars&&moonMesh){scene.add(stars);scene.add(moonMesh);return}const pts=[];for(let i=0;i<420;i++){const a=Math.random()*Math.PI*2,e=Math.acos(Math.random()*.95),r=130;pts.push(Math.cos(a)*Math.sin(e)*r,Math.cos(e)*r+4,Math.sin(a)*Math.sin(e)*r)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));stars=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false}));scene.add(stars);moonMesh=new THREE.Mesh(new THREE.CircleGeometry(6,24),new THREE.MeshBasicMaterial({color:0xf4f1de,transparent:true,opacity:0,depthWrite:false,fog:false}));scene.add(moonMesh)}
-function updateSky(force){if(!scene||!camera)return;const f=skyFactorAt(gameTime);if(force||Math.abs(f-lastSkyF)>.002){lastSkyF=f;_skyC.copy(SKY_NIGHT).lerp(SKY_DAY,f);if(f>.02&&f<.75)_skyC.lerp(SKY_DUSK,(0.75-f)*.55);scene.background.copy(_skyC);if(scene.fog){scene.fog.color.copy(_skyC);const d=+settings.distance,near=d>=3?55:d===2?40:28,far=d>=3?150:d===2?105:72,k=0.55+0.45*f;scene.fog.near=near*k;scene.fog.far=far*k}if(hemiLight)hemiLight.intensity=.22+1.28*f;if(sunLight)sunLight.intensity=.05+1.45*f;if(stars)stars.material.opacity=(1-f)*.95;for(const t of types){const mm=mats[t];(Array.isArray(mm)?mm:[mm]).forEach(m=>{if(m)m.envMapIntensity=.04+.38*f})}if(gfxDust)gfxDust.material.opacity=.1+.38*f;if(gfxSunGlow)gfxSunGlow.material.opacity=.55*f;if(moonMesh)moonMesh.material.opacity=Math.max(0,Math.min(1,(0.55-f)*2))}if(stars)stars.position.copy(camera.position);if(gfxDust){gfxDust.position.copy(camera.position);gfxDust.rotation.y+=.0006}if(gfxSunGlow)gfxSunGlow.position.set(camera.position.x-62,camera.position.y+58,camera.position.z+40);if(moonMesh){const a=(gameTime/1440)*Math.PI*2;moonMesh.position.set(camera.position.x+Math.sin(a)*95,camera.position.y+Math.max(18,Math.cos(a)*70+30),camera.position.z-95);moonMesh.lookAt(camera.position)}}
-function load(w){world=w;edits=w.edits||{};cows=[];mobMeshes=[];inventory={};types.forEach(t=>inventory[t]=+(w.inventory?.[t]||0));inventory.beef=+(w.inventory?.beef||0);inventory.leather=+(w.inventory?.leather||0);gameTime=w.gameTime??480;health=w.health??20;if(!(health>0))health=20;hunger=w.hunger??20;airPeakY=null;lastVitalsKey='';scene=new THREE.Scene();scene.background=new THREE.Color(0x87c9f0);scene.fog=new THREE.Fog(0x87c9f0,40,105);camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,240);camera.rotation.order='YXZ';hemiLight=new THREE.HemisphereLight(0xd9f3ff,0x596044,1.5);scene.add(hemiLight);sunLight=new THREE.DirectionalLight(0xfff0d0,1.5);sunLight.position.set(-20,35,15);sunLight.castShadow=settings.quality!=='low';sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-26;sunLight.shadow.camera.right=26;sunLight.shadow.camera.top=26;sunLight.shadow.camera.bottom=-26;sunLight.shadow.camera.near=1;sunLight.shadow.camera.far=110;sunLight.shadow.bias=-0.0005;sunLight.shadow.normalBias=.04;scene.add(sunLight);scene.add(sunLight.target);gfxSetupScene();makeSky();chunkMeshes=[];map.clear();chunks.clear();editIndex.clear();for(const k of Object.keys(edits)){const p=k.split(',');indexEdit(+p[0],+p[2],k)}heightCache.clear();heightCacheKey='';lastSkyF=-1;statusCache='';skyTick=0;cowTick=0;resetMineProgress();mineHeld=false;if(!crackMesh){crackMesh=new THREE.Mesh(crackGeo,crackMat);crackMesh.renderOrder=2;crackMesh.matrixAutoUpdate=false}crackMesh.visible=false;scene.add(crackMesh);velocity=0;eyeH=1.62;const p=(Array.isArray(w.player)&&w.player.length>=3&&w.player.every(v=>Number.isFinite(+v)))?w.player.map(Number):null;const sp=findSpawn();if(p){camera.position.set(p[0],p[1],p[2]);feetY=p[1]-1.62;yaw=p[3]||0;pitch=p[4]||0}else{camera.position.set(sp.x,sp.feetY+eyeH,sp.z);feetY=sp.feetY;yaw=sp.yaw;pitch=sp.pitch}camera.rotation.set(pitch,yaw,0,'YXZ');lastChunk='';updateChunks();if(p&&isStuckPosition(camera.position.x,feetY,camera.position.z)){camera.position.set(sp.x,sp.feetY+eyeH,sp.z);feetY=sp.feetY;yaw=sp.yaw;pitch=sp.pitch;camera.rotation.set(pitch,yaw,0,'YXZ');lastChunk='';updateChunks();setTimeout(()=>toast('安全な場所へ移動したよ🏠'),350)}ground=true;spawnCows();active=true;$('hud').classList.add('show');hotbar();status();updateSky(true);show('');renderer.render(scene,camera);if(!localStorage.getItem('bc_help_seen'))openHelp('game');else if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()}
+function updateSky(force){if(!scene||!camera)return;const f=skyFactorAt(gameTime);if(force||Math.abs(f-lastSkyF)>.002){lastSkyF=f;_skyC.copy(SKY_NIGHT).lerp(SKY_DAY,f);if(f>.02&&f<.75)_skyC.lerp(SKY_DUSK,(0.75-f)*.55);scene.background.copy(_skyC);if(scene.fog){scene.fog.color.copy(_skyC);const d=+settings.distance,near=d>=3?55:d===2?40:28,far=d>=3?150:d===2?105:72,k=0.55+0.45*f;scene.fog.near=near*k;scene.fog.far=far*k}const _bq=window.__GFX&&__GFX.quality==='beautiful';if(hemiLight)hemiLight.intensity=(_bq?.14:.22)+(_bq?1.0:1.28)*f;if(sunLight)sunLight.intensity=.05+(_bq?1.85:1.45)*f;if(stars)stars.material.opacity=(1-f)*.95;for(const t of types){const mm=mats[t];(Array.isArray(mm)?mm:[mm]).forEach(m=>{if(m)m.envMapIntensity=(_bq?.06:.04)+(_bq?.65:.38)*f})}if(gfxDust)gfxDust.material.opacity=.1+.38*f;if(gfxSunGlow)gfxSunGlow.material.opacity=(_bq?.85:.55)*f;if(moonMesh)moonMesh.material.opacity=Math.max(0,Math.min(1,(0.55-f)*2))}if(stars)stars.position.copy(camera.position);if(gfxDust){gfxDust.position.copy(camera.position);gfxDust.rotation.y+=.0006}if(gfxSunGlow)gfxSunGlow.position.set(camera.position.x-62,camera.position.y+58,camera.position.z+40);if(moonMesh){const a=(gameTime/1440)*Math.PI*2;moonMesh.position.set(camera.position.x+Math.sin(a)*95,camera.position.y+Math.max(18,Math.cos(a)*70+30),camera.position.z-95);moonMesh.lookAt(camera.position)}}
+function load(w){world=w;edits=w.edits||{};cows=[];mobMeshes=[];inventory={};types.forEach(t=>inventory[t]=+(w.inventory?.[t]||0));inventory.beef=+(w.inventory?.beef||0);inventory.leather=+(w.inventory?.leather||0);gameTime=w.gameTime??480;health=w.health??20;if(!(health>0))health=20;hunger=w.hunger??20;airPeakY=null;lastVitalsKey='';scene=new THREE.Scene();scene.background=new THREE.Color(0x87c9f0);scene.fog=new THREE.Fog(0x87c9f0,40,105);camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,240);camera.rotation.order='YXZ';hemiLight=new THREE.HemisphereLight(0xd9f3ff,0x596044,1.5);scene.add(hemiLight);sunLight=new THREE.DirectionalLight(0xfff0d0,1.5);sunLight.position.set(-20,35,15);sunLight.castShadow=settings.quality!=='low';sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-26;sunLight.shadow.camera.right=26;sunLight.shadow.camera.top=26;sunLight.shadow.camera.bottom=-26;sunLight.shadow.camera.near=1;sunLight.shadow.camera.far=110;sunLight.shadow.bias=-0.0005;sunLight.shadow.normalBias=.04;scene.add(sunLight);scene.add(sunLight.target);gfxSetupScene();GFXQ.apply();makeSky();chunkMeshes=[];map.clear();chunks.clear();editIndex.clear();for(const k of Object.keys(edits)){const p=k.split(',');indexEdit(+p[0],+p[2],k)}heightCache.clear();heightCacheKey='';lastSkyF=-1;statusCache='';skyTick=0;cowTick=0;resetMineProgress();mineHeld=false;if(!crackMesh){crackMesh=new THREE.Mesh(crackGeo,crackMat);crackMesh.renderOrder=2;crackMesh.matrixAutoUpdate=false}crackMesh.visible=false;scene.add(crackMesh);velocity=0;eyeH=1.62;const p=(Array.isArray(w.player)&&w.player.length>=3&&w.player.every(v=>Number.isFinite(+v)))?w.player.map(Number):null;const sp=findSpawn();if(p){camera.position.set(p[0],p[1],p[2]);feetY=p[1]-1.62;yaw=p[3]||0;pitch=p[4]||0}else{camera.position.set(sp.x,sp.feetY+eyeH,sp.z);feetY=sp.feetY;yaw=sp.yaw;pitch=sp.pitch}camera.rotation.set(pitch,yaw,0,'YXZ');lastChunk='';updateChunks();if(p&&isStuckPosition(camera.position.x,feetY,camera.position.z)){camera.position.set(sp.x,sp.feetY+eyeH,sp.z);feetY=sp.feetY;yaw=sp.yaw;pitch=sp.pitch;camera.rotation.set(pitch,yaw,0,'YXZ');lastChunk='';updateChunks();setTimeout(()=>toast('安全な場所へ移動したよ🏠'),350)}ground=true;spawnCows();active=true;$('hud').classList.add('show');hotbar();status();updateSky(true);show('');GFXQ.render(scene,camera);if(!localStorage.getItem('bc_help_seen'))openHelp('game');else if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()}
 function hotbar(){const h=$('hotbar');h.innerHTML='';types.forEach((t,i)=>{const d=document.createElement('div');const empty=world?.gameMode==='survival'&&!inventory[t];d.className='slot'+(i===selected?' active':'')+(empty?' empty':'');d.title=blockNames[i];d.innerHTML='<small>'+((i+1)%10)+'</small>'+icons[i]+'<b>'+(world?.gameMode==='creative'?'∞':(inventory[t]||0))+'</b>';d.onclick=()=>{selected=i;hotbar()};h.append(d)})}
 function renderVitals(){const key=world.gameMode+'|'+Math.round(health)+'|'+Math.round(hunger);if(key===lastVitalsKey)return;lastVitalsKey=key;const v=$('vitals');if(world.gameMode==='creative'){v.style.visibility='hidden';return}v.style.visibility='visible';const units=Math.max(0,Math.min(20,Math.round(health))),fu=Math.max(0,Math.min(20,Math.round(hunger)));let hh='',ff='';for(let i=0;i<10;i++){hh+='<span class="heart '+(units>=2*i+2?'full':units===2*i+1?'half':'empty')+'">♥</span>';ff+='<span class="food '+(fu>=2*i+2?'full':fu===2*i+1?'half':'empty')+'">🍗</span>'}$('hearts').innerHTML=hh;$('hungerIcons').innerHTML=ff}
 function status(){const b=biome(Math.floor(camera.position.x),Math.floor(camera.position.z)),h=Math.floor(gameTime/60)%24,m=Math.floor(gameTime%60);const a='🌍 '+world.name+'｜'+b+' '+Math.floor(camera.position.x)+','+Math.floor(camera.position.z),c=(h>=6&&h<18?'☀ ':'☾ ')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');const key=a+'|'+c;renderVitals();if(key===statusCache)return;statusCache=key;$('worldInfo').textContent=a;$('status').textContent=c}
@@ -459,11 +459,199 @@ function placeAt(x,y,z){if(!world||world.gameMode==='adventure')return false;con
 function place(){if(!active||world.gameMode==='adventure')return;const h=target();if(!h)return;placeAt(h.x+h.normal.x,h.y+h.normal.y,h.z+h.normal.z)}
 function inventoryOpen(){if(!active)return;active=false;stopMine();$('hud').classList.remove('show');const g=$('invGrid');g.innerHTML='';types.forEach((t,i)=>{const b=document.createElement('button');b.innerHTML=icons[i]+'<br>'+blockNames[i]+'<br>'+(world.gameMode==='creative'?'∞':(inventory[t]||0));b.onclick=()=>{selected=i;hotbar();inventoryClose()};g.append(b)});const drops=document.createElement('p');drops.textContent='🥩 牛肉 '+(inventory.beef||0)+'　👜 革 '+(inventory.leather||0);g.append(drops);const craft=document.createElement('button');craft.className='primary';craft.textContent='🛠️ クラフト';craft.onclick=craftMenu;g.append(craft);show('inventory')}
 function craftMenu(){const g=$('invGrid');g.innerHTML='';const wrap=document.createElement('div');wrap.className='craft-layout';const heading=document.createElement('div');heading.className='craft-title';heading.textContent='クラフト';wrap.append(heading);const left=document.createElement('div');left.className='craft-side';['wood',null,null,null].forEach((t,i)=>{const s=document.createElement('div');s.className='craft-slot';s.textContent=t?'🪵':'';left.append(s)});const right=document.createElement('div');right.className='craft-result';const arrow=document.createElement('span');arrow.textContent='➡';const out=document.createElement('button');out.textContent='🟫';out.title='オークの板材 ×4';out.disabled=world.gameMode==='survival'&&(inventory.wood||0)<1;out.onclick=()=>{if(world.gameMode==='survival')inventory.wood--;inventory.planks=(inventory.planks||0)+4;hotbar();craftMenu()};right.append(arrow,out);wrap.append(left,right);const left2=document.createElement('div');left2.className='craft-side';['planks','planks','planks','planks'].forEach(()=>{const s=document.createElement('div');s.className='craft-slot';s.textContent='🟫';left2.append(s)});const right2=document.createElement('div');right2.className='craft-result';const arrow2=document.createElement('span');arrow2.textContent='➡';const out2=document.createElement('button');out2.textContent='🛠️';out2.title='作業台 ×1';out2.disabled=world.gameMode==='survival'&&(inventory.planks||0)<4;out2.onclick=()=>{if(world.gameMode==='survival')inventory.planks-=4;inventory.crafting=(inventory.crafting||0)+1;hotbar();craftMenu()};right2.append(arrow2,out2);wrap.append(left2,right2);g.append(wrap);const label=document.createElement('div');label.className='craft-title';label.textContent='インベントリ';g.append(label);types.forEach((t,i)=>{const b=document.createElement('button');b.textContent=icons[i]+' '+(world.gameMode==='creative'?'∞':(inventory[t]||0));b.title=blockNames[i];b.disabled=world.gameMode==='survival'&&!(inventory[t]||0);b.onclick=()=>{selected=i;hotbar();inventoryClose()};g.append(b)});const back=document.createElement('button');back.textContent='戻る';back.onclick=inventoryOpen;g.append(back)}function inventoryClose(){active=true;$('hud').classList.add('show');show('');if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()}
-function pixelRatioFor(){return Math.min(devicePixelRatio,settings.quality==='low'?.65:settings.quality==='high'?1:0.8)}
-function init(){renderer=new THREE.WebGLRenderer({antialias:settings.quality!=='low',stencil:false,powerPreference:'high-performance'});renderer.setPixelRatio(pixelRatioFor());renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=settings.quality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').append(renderer.domElement);clock=new THREE.Clock();ray=new THREE.Raycaster();renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault())}init();
+/* ===== 本物のブルーム＋画質切り替え（綺麗／普通／軽い）=====
+   自前ポストプロセス: シーン→HDRレンダーターゲット→明部抽出→2段階ガウスブラー→合成。
+   外部ファイルなし。失敗時は従来描画へフォールバック。HUD(DOM)には効かない。
+   手動選択は localStorage 'blox-gfx-quality-v1'（全ゲーム共通）。未選択時は綺麗で開始し、
+   平均24fps未満が約5秒続くと1段だけ自動降格（セッション内のみ・保存しない）。 */
+const GFXQ=(()=>{
+  const KEY='blox-gfx-quality-v1', LABEL={beautiful:'綺麗',normal:'普通',light:'軽い'};
+  const ALIAS={beautiful:'beautiful',high:'beautiful',kirei:'beautiful',normal:'normal',medium:'normal',light:'light',low:'light'};
+  let saved=null; try{ saved=ALIAS[localStorage.getItem(KEY)]||null; }catch(e){}
+  let quality=saved||'beautiful', manual=!!saved, renderer=null, hooks={}, bloom=null, bloomFailed=false;
+  let lastT=0, accT=0, accF=0, graceUntil=0, lastFps=0, noticeEl=null, btnEl=null, menuEl=null, noticeShown=false;
+  function pixelRatio(){ const caps=hooks.pixelRatios||{beautiful:1.5,normal:1.5,light:.8};
+    return Math.min(window.devicePixelRatio||1, caps[quality]||1.5); }
+  function notice(msg){ if(noticeShown)return; noticeShown=true; try{
+    if(!noticeEl){ noticeEl=document.createElement('div');
+      noticeEl.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translateX(-50%);z-index:9999;background:rgba(10,20,35,.88);color:#fff;border-radius:999px;padding:8px 18px;font:700 13px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .35s;white-space:nowrap';
+      document.body.appendChild(noticeEl); }
+    noticeEl.textContent=msg; noticeEl.style.opacity='1';
+    clearTimeout(noticeEl._t); noticeEl._t=setTimeout(()=>{noticeEl.style.opacity='0';},3500);
+  }catch(e){} }
+  function refreshBtn(){ if(btnEl) btnEl.textContent='画質：'+LABEL[quality];
+    if(menuEl) menuEl.querySelectorAll('button').forEach(b=>{
+      b.style.background=b.dataset.q===quality?'#0ea5e9':'rgba(255,255,255,.12)';
+      b.style.color='#fff'; }); }
+  function apply(){
+    if(!renderer) return;
+    try{
+      renderer.setPixelRatio(pixelRatio());
+      if(hooks.onResize) hooks.onResize();
+      const wantShadow=quality!=='light';
+      if(renderer.shadowMap.enabled!==wantShadow){ renderer.shadowMap.enabled=wantShadow;
+        const sc=hooks.scene&&hooks.scene();
+        if(sc) sc.traverse(o=>{ const ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+          ms.forEach(m=>{ m.needsUpdate=true; }); }); }
+      const sun=hooks.sun&&hooks.sun(), hemi=hooks.hemi&&hooks.hemi();
+      if(sun){ sun.castShadow=wantShadow;
+        const sz=quality==='beautiful'?2048:1024;
+        if(sun.shadow&&sun.shadow.mapSize.x!==sz){ sun.shadow.mapSize.set(sz,sz);
+          if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
+        if(hooks.sunIntensity) sun.intensity=hooks.sunIntensity[quality]; }
+      if(hemi&&hooks.hemiIntensity) hemi.intensity=hooks.hemiIntensity[quality];
+      const dust=hooks.dust&&hooks.dust(); if(dust) dust.visible=quality!=='light';
+      renderer.toneMappingExposure=quality==='beautiful'?1.08:1.12;
+      if(hooks.onApply) hooks.onApply(quality);
+    }catch(e){}
+    refreshBtn();
+  }
+  function setQuality(q,isManual){
+    if(!LABEL[q]) return;
+    quality=q;
+    if(isManual){ manual=true; try{ localStorage.setItem(KEY,q); }catch(e){} }
+    accT=0; accF=0; lastT=0; graceUntil=performance.now()+2500;
+    apply();
+  }
+  function tick(now){
+    if(manual||quality==='light') return;
+    if(!lastT){ lastT=now; return; }
+    const dt=now-lastT; lastT=now;
+    if(now<graceUntil||document.hidden){ accT=0; accF=0; return; }
+    accT+=Math.min(dt,1000); accF++;
+    if(accT>=5000){ lastFps=Math.round(accF/(accT/1000)); accT=0; accF=0;
+      if(lastFps<24){ const next=quality==='beautiful'?'normal':'light';
+        setQuality(next,false);
+        notice('重いみたいなので画質を「'+LABEL[next]+'」に下げました'); } }
+  }
+  const VERT='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+  function shader(frag,uniforms){ return new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:frag,
+    uniforms,depthTest:false,depthWrite:false}); }
+  function makeBloom(){
+    const rt=(w,h,depth,samples)=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,
+      minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:!!depth,samples:samples||0});
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,2,0,0,2],2));
+    const quad=new THREE.Mesh(geo,null); quad.frustumCulled=false;
+    const qScene=new THREE.Scene(); qScene.add(quad);
+    const qCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    const bright=shader('uniform sampler2D tD;varying vec2 vUv;'+
+      'void main(){vec3 c=texture2D(tD,vUv).rgb;float l=dot(c,vec3(0.2126,0.7152,0.0722));'+
+      'float k=smoothstep(1.15,1.75,l);gl_FragColor=vec4(c*k,1.0);}',{tD:{value:null}});
+    const blur=shader('uniform sampler2D tD;uniform vec2 uDir;varying vec2 vUv;'+
+      'void main(){vec3 s=texture2D(tD,vUv).rgb*0.227027;'+
+      's+=(texture2D(tD,vUv+uDir*1.3846).rgb+texture2D(tD,vUv-uDir*1.3846).rgb)*0.316216;'+
+      's+=(texture2D(tD,vUv+uDir*3.2308).rgb+texture2D(tD,vUv-uDir*3.2308).rgb)*0.070270;'+
+      'gl_FragColor=vec4(s,1.0);}',{tD:{value:null},uDir:{value:new THREE.Vector2()}});
+    const comp=shader('uniform sampler2D tS;uniform sampler2D tB1;uniform sampler2D tB2;uniform float uBloom;uniform float uExposure;varying vec2 vUv;'+
+      'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}'+
+      'void main(){vec3 c=texture2D(tS,vUv).rgb;'+
+      'c+=(texture2D(tB1,vUv).rgb*0.45+texture2D(tB2,vUv).rgb*0.65)*0.85*uBloom;'+
+      'c=aces(c*uExposure);'+
+      'float l=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(vec3(l),c,1.26);'+
+      'c=(c-0.5)*1.09+0.5;'+
+      'float vig=smoothstep(1.25,0.45,length(vUv-0.5)*1.6);c*=mix(0.82,1.0,vig);'+
+      'c=clamp(c,0.0,1.0);'+
+      'c=mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c));'+
+      'gl_FragColor=vec4(c,1.0);}',{tS:{value:null},tB1:{value:null},tB2:{value:null},uBloom:{value:0.75},uExposure:{value:1.0}});
+    return {rt,quad,qScene,qCam,bright,blur,comp,w:0,h:0,sceneRT:null,a:null,b:null,c:null,d:null};
+  }
+  function ensureBloom(){
+    if(bloomFailed) return false;
+    try{
+      if(!bloom) bloom=makeBloom();
+      const size=new THREE.Vector2(); renderer.getDrawingBufferSize(size);
+      const w=Math.max(2,Math.floor(size.x)), h=Math.max(2,Math.floor(size.y));
+      if(bloom.w!==w||bloom.h!==h){
+        [bloom.sceneRT,bloom.a,bloom.b,bloom.c,bloom.d].forEach(r=>{ if(r) r.dispose(); });
+        const hw=Math.max(2,w>>1), hh=Math.max(2,h>>1), qw=Math.max(2,w>>2), qh=Math.max(2,h>>2);
+        bloom.sceneRT=bloom.rt(w,h,true,4);
+        bloom.a=bloom.rt(hw,hh); bloom.b=bloom.rt(hw,hh);
+        bloom.c=bloom.rt(qw,qh); bloom.d=bloom.rt(qw,qh);
+        bloom.w=w; bloom.h=h; bloom.hw=hw; bloom.hh=hh; bloom.qw=qw; bloom.qh=qh;
+      }
+      return true;
+    }catch(e){ bloomFailed=true; return false; }
+  }
+  function pass(mat,target){ bloom.quad.material=mat; renderer.setRenderTarget(target);
+    renderer.render(bloom.qScene,bloom.qCam); }
+  function render(scene,camera){
+    tick(performance.now());
+    if(quality!=='beautiful'||!ensureBloom()){ renderer.render(scene,camera); return; }
+    try{
+      renderer.setRenderTarget(bloom.sceneRT); renderer.render(scene,camera);
+      bloom.bright.uniforms.tD.value=bloom.sceneRT.texture; pass(bloom.bright,bloom.a);
+      for(let i=0;i<2;i++){ const s=1+i*1.6;
+        bloom.blur.uniforms.tD.value=bloom.a.texture;
+        bloom.blur.uniforms.uDir.value.set(s/bloom.hw,0); pass(bloom.blur,bloom.b);
+        bloom.blur.uniforms.tD.value=bloom.b.texture;
+        bloom.blur.uniforms.uDir.value.set(0,s/bloom.hh); pass(bloom.blur,bloom.a); }
+      bloom.blur.uniforms.tD.value=bloom.a.texture;
+      bloom.blur.uniforms.uDir.value.set(1.5/bloom.qw,1.5/bloom.qh); pass(bloom.blur,bloom.c);
+      for(let i=0;i<2;i++){ const s=1.2+i*2.0;
+        bloom.blur.uniforms.tD.value=bloom.c.texture;
+        bloom.blur.uniforms.uDir.value.set(s/bloom.qw,0); pass(bloom.blur,bloom.d);
+        bloom.blur.uniforms.tD.value=bloom.d.texture;
+        bloom.blur.uniforms.uDir.value.set(0,s/bloom.qh); pass(bloom.blur,bloom.c); }
+      bloom.comp.uniforms.tS.value=bloom.sceneRT.texture;
+      bloom.comp.uniforms.tB1.value=bloom.a.texture;
+      bloom.comp.uniforms.tB2.value=bloom.c.texture;
+      pass(bloom.comp,null);
+    }catch(e){ bloomFailed=true;
+      try{ renderer.setRenderTarget(null); renderer.render(scene,camera); }catch(_){} }
+  }
+  function buildButton(topPx){
+    try{
+      btnEl=document.createElement('button'); btnEl.id='gfxQualityBtn';
+      btnEl.style.cssText='position:fixed;right:10px;top:calc(env(safe-area-inset-top) + '+topPx+'px);z-index:9000;background:rgba(10,25,45,.82);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;font:800 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+      menuEl=document.createElement('div');
+      menuEl.style.cssText='position:fixed;right:10px;top:calc(env(safe-area-inset-top) + '+(topPx+44)+'px);z-index:9001;background:rgba(10,25,45,.94);border-radius:16px;padding:10px;display:none;flex-direction:column;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.45);min-width:132px';
+      const ttl=document.createElement('div'); ttl.textContent='画質';
+      ttl.style.cssText='color:#bae6fd;font:900 13px system-ui,sans-serif;text-align:center';
+      menuEl.appendChild(ttl);
+      ['beautiful','normal','light'].forEach(q=>{ const b=document.createElement('button');
+        b.textContent=LABEL[q]; b.dataset.q=q; b.dataset.gfxq=q;
+        b.style.cssText='border:0;border-radius:999px;padding:8px 14px;font:800 14px system-ui,sans-serif;cursor:pointer';
+        b.addEventListener('click',ev=>{ ev.stopPropagation(); setQuality(q,true);
+          menuEl.style.display='none'; });
+        menuEl.appendChild(b); });
+      btnEl.addEventListener('click',ev=>{ ev.stopPropagation();
+        menuEl.style.display=menuEl.style.display==='flex'?'none':'flex'; refreshBtn(); });
+      [btnEl,menuEl].forEach(el=>{ el.addEventListener('pointerdown',ev=>ev.stopPropagation());
+        el.addEventListener('touchstart',ev=>ev.stopPropagation(),{passive:true}); });
+      document.body.appendChild(btnEl); document.body.appendChild(menuEl);
+      refreshBtn();
+    }catch(e){}
+  }
+  function init(r,h,opts){
+    renderer=r; hooks=h||{};
+    if(opts&&opts.initialQuality&&!saved) quality=opts.initialQuality;
+    if(opts&&opts.initialManual&&!saved) manual=true;
+    graceUntil=performance.now()+2500;
+    if(opts&&opts.buttonTop!=null) buildButton(opts.buttonTop);
+    apply();
+  }
+  function buttonsHTML(){ return '<div style="display:flex;gap:8px;margin:6px 0 2px">'+
+    ['beautiful','normal','light'].map(q=>'<button type="button" data-gfxq="'+q+
+    '" onclick="window.__bloxGfx&&window.__bloxGfx.setQuality(\''+q+'\',true)" style="flex:1;padding:11px 4px;border-radius:12px;font-weight:900;cursor:pointer;border:2px solid '+
+    (q===quality?'#38bdf8':'rgba(255,255,255,.3)')+';background:'+
+    (q===quality?'rgba(56,189,248,.35)':'rgba(255,255,255,.08)')+';color:inherit">'+LABEL[q]+'</button>').join('')+'</div>'; }
+  const api={init,render,apply,buttonsHTML,refreshButtons:refreshBtn,
+    setQuality:(q,isManual)=>{ setQuality(q,isManual!==false); return quality; },
+    getQuality:()=>quality, isManual:()=>manual, label:q=>LABEL[q]||q,
+    bloomActive:()=>quality==='beautiful'&&!bloomFailed,
+    get quality(){return quality;}, get manual(){return manual;},
+    get lastFps(){return lastFps;},_setBloom:(b,e)=>{if(bloom){if(b!=null)bloom.comp.uniforms.uBloom.value=b;if(e!=null)bloom.comp.uniforms.uExposure.value=e;}}};
+  try{ window.__GFX=api; window.__bloxGfx=api; }catch(e){}
+  return api;
+})();
+
+function pixelRatioFor(){return Math.min(devicePixelRatio,settings.quality==='low'?.65:settings.quality==='high'?1.5:0.8)}
+function init(){renderer=new THREE.WebGLRenderer({antialias:settings.quality!=='low',stencil:false,powerPreference:'high-performance'});renderer.setPixelRatio(pixelRatioFor());renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=settings.quality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').append(renderer.domElement);GFXQ.init(renderer,{scene:()=>scene,sun:()=>sunLight,hemi:()=>hemiLight,dust:()=>gfxDust,pixelRatios:{beautiful:1.5,normal:.8,light:.65},onResize:()=>renderer.setSize(innerWidth,innerHeight),onApply:q=>{settings.quality={beautiful:'high',normal:'medium',light:'low'}[q];const _qs=$('quality');if(_qs)_qs.value=settings.quality;chunkMeshes.forEach(m=>{m.castShadow=m.receiveShadow=q!=='light'});if(sunLight)sunLight.castShadow=q!=='light';if(scene&&camera)updateSky(true);}},{initialQuality:{high:'beautiful',medium:'normal',low:'light'}[settings.quality],initialManual:bcHadQuality});clock=new THREE.Clock();ray=new THREE.Raycaster();renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault())}init();
 function openHelp(from){helpReturn=from;active=false;stopMine();show('help')}
 function closeHelp(){try{localStorage.setItem('bc_help_seen','1')}catch{}if(helpReturn==='game'&&world){active=true;$('hud').classList.add('show');show('');if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()}else show(helpReturn)}
-$('play').onclick=()=>{listWorlds();show('select')};$('options').onclick=()=>show('settings');$('titleHelp').onclick=()=>openHelp('title');$('pauseHelp').onclick=()=>openHelp('pause');$('helpBtn').onclick=()=>openHelp('game');$('closeHelp').onclick=closeHelp;$('newFromList').onclick=()=>show('create');$('backTitle').onclick=()=>show('title');$('backSelect').onclick=()=>show('select');$('createStart').onclick=create;$('saveSettings').onclick=()=>{settings={distance:+$('distance').value,sensitivity:+$('sensitivity').value,quality:$('quality').value};localStorage.setItem('bc_settings',JSON.stringify(settings));renderer.setPixelRatio(pixelRatioFor());show(world&&active?'pause':world?'pause':'title');if(world)updateSky(true)};$('backSettings').onclick=()=>show(world?'pause':'title');$('pauseBtn').onclick=()=>{stopMine();active=false;save();$('hud').classList.remove('show');show('pause')};$('resume').onclick=()=>{active=true;$('hud').classList.add('show');show('');if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()};$('saveExit').onclick=()=>{stopMine();save();active=false;$('hud').classList.remove('show');show('title')};$('quit').onclick=()=>{stopMine();save();active=false;$('hud').classList.remove('show');show('title')};$('pauseSettings').onclick=()=>show('settings');$('invBtn').onclick=inventoryOpen;$('closeInv').onclick=inventoryClose;$('respawn').onclick=respawn;$('deathTitle').onclick=()=>{health=20;hunger=20;const sp=findSpawn();camera.position.set(sp.x,sp.feetY+1.62,sp.z);feetY=sp.feetY;yaw=sp.yaw;pitch=sp.pitch;save();show('title')};
+$('play').onclick=()=>{listWorlds();show('select')};$('options').onclick=()=>show('settings');$('titleHelp').onclick=()=>openHelp('title');$('pauseHelp').onclick=()=>openHelp('pause');$('helpBtn').onclick=()=>openHelp('game');$('closeHelp').onclick=closeHelp;$('newFromList').onclick=()=>show('create');$('backTitle').onclick=()=>show('title');$('backSelect').onclick=()=>show('select');$('createStart').onclick=create;$('saveSettings').onclick=()=>{settings={distance:+$('distance').value,sensitivity:+$('sensitivity').value,quality:$('quality').value};localStorage.setItem('bc_settings',JSON.stringify(settings));renderer.setPixelRatio(pixelRatioFor());GFXQ.setQuality({high:'beautiful',medium:'normal',low:'light'}[settings.quality]);show(world&&active?'pause':world?'pause':'title');if(world)updateSky(true)};$('backSettings').onclick=()=>show(world?'pause':'title');$('pauseBtn').onclick=()=>{stopMine();active=false;save();$('hud').classList.remove('show');show('pause')};$('resume').onclick=()=>{active=true;$('hud').classList.add('show');show('');if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()};$('saveExit').onclick=()=>{stopMine();save();active=false;$('hud').classList.remove('show');show('title')};$('quit').onclick=()=>{stopMine();save();active=false;$('hud').classList.remove('show');show('title')};$('pauseSettings').onclick=()=>show('settings');$('invBtn').onclick=inventoryOpen;$('closeInv').onclick=inventoryClose;$('respawn').onclick=respawn;$('deathTitle').onclick=()=>{health=20;hunger=20;const sp=findSpawn();camera.position.set(sp.x,sp.feetY+1.62,sp.z);feetY=sp.feetY;yaw=sp.yaw;pitch=sp.pitch;save();show('title')};
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 renderer.domElement.addEventListener('pointerdown',e=>{if(!active)return;if(e.pointerType==='mouse'){dragLook={x:e.clientX,y:e.clientY,id:e.pointerId};if(!locked&&!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()}});
 renderer.domElement.addEventListener('pointermove',e=>{if(!active||locked||!dragLook||e.pointerId!==dragLook.id)return;const dx=e.clientX-dragLook.x,dy=e.clientY-dragLook.y;dragLook.moved=(dragLook.moved||0)+Math.abs(dx)+Math.abs(dy);if(dragLook.moved>10&&mineHeld)stopMine();const s=settings.sensitivity*.0009;yaw-=dx*s;pitch=Math.max(-1.48,Math.min(1.48,pitch-dy*s));camera.rotation.set(pitch,yaw,0,'YXZ');dragLook.x=e.clientX;dragLook.y=e.clientY});
@@ -495,7 +683,7 @@ if(clock.elapsedTime-infoTick>1){infoTick=clock.elapsedTime;status()}
 cowTick+=dt;if(cowTick>=1/30){updateCows(cowTick);cowTick=0}
 if(world.gameMode==='survival'){hunger=Math.max(0,hunger-hungerRate(moving,sprinting)*dt);if(world.difficulty==='peaceful'||hunger>=18)health=Math.min(20,health+dt*.15);if(hunger<=0&&world.difficulty!=='peaceful')health=Math.max(1,health-dt*.05)}
 }else if(crackMesh)crackMesh.visible=false;
-renderAccum+=dt;if(scene&&camera&&renderAccum>=1/45){if(sunLight&&sunLight.castShadow){sunLight.position.set(camera.position.x-24,camera.position.y+42,camera.position.z+18);sunLight.target.position.copy(camera.position)}renderer.render(scene,camera);renderAccum=0}}
+renderAccum+=dt;if(scene&&camera&&renderAccum>=1/45){if(sunLight&&sunLight.castShadow){sunLight.position.set(camera.position.x-24,camera.position.y+42,camera.position.z+18);sunLight.target.position.copy(camera.position)}GFXQ.render(scene,camera);renderAccum=0}}
 window.__BLOCKCRAFT__={height,findSpawn,isTree,surfaceType,skyFactorAt,hungerRate,eyeHeightFor,groundTopAt,playerBlocked,isStuckPosition,tryMove,collectBlock,placeAt,place,target,startMine,stopMine,updateMining,hardnessFor,crackStageFor,fallDamageFor,onLand,applyDamage,respawn,renderVitals,buildChunkMesh,updateCows,load,create,hotbar,getState:()=>({world,scene,renderer,camera,feetY,inventory,selected,map,chunks,chunkMeshes,cows,gameTime,hunger,health,active,mineId,mineTime,mineHeld,crackStage,crackMesh,yaw,pitch,airPeakY,velocity,ground}),setState:o=>{if('world'in o)world=o.world;if('feetY'in o)feetY=o.feetY;if('selected'in o)selected=o.selected;if('ground'in o)ground=o.ground;if('edits'in o)edits=o.edits;if('inventory'in o)inventory=o.inventory;if('yaw'in o)yaw=o.yaw;if('pitch'in o)pitch=o.pitch;if('gameTime'in o)gameTime=o.gameTime;if('health'in o)health=o.health;if('hunger'in o)hunger=o.hunger;if('velocity'in o)velocity=o.velocity;if('airPeakY'in o)airPeakY=o.airPeakY}};
 loop();addEventListener('resize',()=>{if(camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}renderer.setSize(innerWidth,innerHeight)});
 })();
