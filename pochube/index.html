@@ -235,40 +235,48 @@ body{height:100dvh;min-height:100dvh;user-select:none;-webkit-user-select:none}
 #window{top:calc(214px + env(safe-area-inset-top));right:14px;width:104px;height:118px}
 #poster{top:calc(214px + env(safe-area-inset-top));left:14px;width:80px;height:100px;font-size:38px}
 #shieldWall{top:calc(326px + env(safe-area-inset-top));left:14px;font-size:23px}
-#avatarWrap{bottom:218px;z-index:4}
-#avatarCanvas{width:min(64vw,320px);height:auto}
+#avatarWrap{bottom:170px;z-index:4}
+#avatarCanvas{width:min(72vw,340px);height:auto}
 #avatarWrap.feverGlow{filter:drop-shadow(0 0 26px #ffd54a) drop-shadow(0 0 54px #ff3b30)}
-#desk{bottom:214px;width:min(84vw,430px);height:20px}
-#props{bottom:230px;width:min(94vw,500px);font-size:52px}
-#cameraProp{bottom:238px;right:12px;font-size:54px}
+#desk{bottom:166px;width:min(84vw,430px);height:20px}
+#props{bottom:182px;width:min(94vw,500px);font-size:52px}
+#cameraProp{bottom:190px;right:12px;font-size:54px}
 #feverBanner{top:calc(212px + env(safe-area-inset-top));z-index:9;font-size:16px;max-width:94vw}
 .flyCard{bottom:60%}
 #tapHint{position:absolute;left:50%;top:calc(238px + env(safe-area-inset-top));width:max-content;max-width:92vw;transform:translateX(-50%);z-index:8;background:#e62117;color:#fff;font-weight:900;font-size:16px;padding:7px 16px;border-radius:99px;box-shadow:0 6px 20px #e62117aa;pointer-events:none;white-space:nowrap;animation:hintPulse .6s ease-in-out infinite alternate}
 @keyframes hintPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.09)}}
 #tapHint.hide{display:none}
-#latestVideo{position:absolute;left:12px;right:12px;bottom:calc(168px + env(safe-area-inset-bottom));z-index:20;margin:0;background:#14141cd9;backdrop-filter:blur(4px);min-height:54px}
-#comboWrap{position:absolute;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:20;margin:0}
+#latestVideo{position:absolute;left:12px;right:12px;bottom:calc(102px + env(safe-area-inset-bottom));z-index:20;margin:0;background:#14141cd9;backdrop-filter:blur(4px);min-height:54px}
+#comboWrap{position:absolute;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;margin:0}
 #comboLabel{text-shadow:0 2px 6px #000,0 0 10px #000}
 #comboTrack{background:#00000088}
-#buyBtn{position:absolute;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:21;margin:0;width:auto;background:#1c1c26e6}
-#bottomNav{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:21;margin:0}
-#bottomNav button{background:#14141cd9;backdrop-filter:blur(4px)}
+#buyBtn{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;margin:0;width:auto;background:#1c1c26e6}
+/* 5ボタンは画面の左右サイドに縦配置（左3・右2） */
+.sideNav{position:absolute;top:52%;transform:translateY(-50%);z-index:22;display:flex;flex-direction:column;gap:10px;margin:0}
+#sideNavL{left:8px}
+#sideNavR{right:8px}
+.sideNav button{width:64px;min-height:62px;padding:7px 2px;border-radius:16px;background:#14141cc9;backdrop-filter:blur(4px);color:#fff;font-size:10px;font-weight:900;white-space:nowrap;box-shadow:0 4px 14px #00000066;touch-action:manipulation}
+.sideNav button span{display:block;font-size:22px;line-height:1.15}
+.sideNav button:active{background:#e62117}
+#navReact{font-size:9px}
 @media(max-height:700px){
- #avatarCanvas{width:min(52vw,240px)}
- #avatarWrap{bottom:196px}
- #desk{bottom:182px}#props{bottom:198px;font-size:42px}#cameraProp{bottom:176px;font-size:44px}
+ #avatarCanvas{width:min(56vw,260px)}
+ #avatarWrap{bottom:150px}
+ #desk{bottom:146px}#props{bottom:162px;font-size:42px}#cameraProp{bottom:158px;font-size:44px}
+ .sideNav{top:54%}
+ .sideNav button{width:58px;min-height:56px}
  #window{width:84px;height:96px}#poster{width:64px;height:80px}
  #tapHint{top:calc(220px + env(safe-area-inset-top))}
 }
 
 /* ===== 3Dアバター（ブロックスの本物の3Dモデル） ===== */
-#avatar3d{position:relative;width:min(64vw,320px);aspect-ratio:240/288;margin:0 auto;display:none}
+#avatar3d{position:relative;width:min(72vw,340px);aspect-ratio:240/288;margin:0 auto;display:none}
 #avatar3d canvas{display:block;width:100%;height:100%}
 #avatarAura{position:absolute;inset:-6% -14%;border-radius:50%;opacity:.85;pointer-events:none;display:none;filter:blur(2px)}
 #avatarWrap.avatar3dOn #avatar3d{display:block}
 #avatarWrap.avatar3dOn #avatarCanvas{display:none}
 #avatarWrap.avatar3dOn{animation:none!important}
-@media(max-height:700px){#avatar3d{width:min(52vw,240px)}}
+@media(max-height:700px){#avatar3d{width:min(56vw,260px)}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 <script>
@@ -615,10 +623,12 @@ body{height:100dvh;min-height:100dvh;user-select:none;-webkit-user-select:none}
 </div>
 <div id="comboWrap"><div id="comboLabel"></div><div id="comboTrack"><div id="comboFill"></div></div></div>
 <button id="buyBtn"><span id="buyLabel">次の強化</span><span class="price" id="buyPrice"></span></button>
-<nav id="bottomNav">
+<nav class="sideNav" id="sideNavL">
   <button id="navRank"><span>👑</span>ランキング</button>
   <button id="navShield"><span>🛡️</span>盾</button>
   <button id="navRebirth"><span>🔁</span>転生</button>
+</nav>
+<nav class="sideNav" id="sideNavR">
   <button id="navReact"><span>🙌</span>リアクション</button>
   <button id="navSettings"><span>⚙️</span>設定</button>
 </nav>
@@ -2260,7 +2270,7 @@ function startBgm(){
 
 /* ===== 演出 ===== */
 /* ===== ドーパミン演出エンジン ===== */
-const FX_VERSION='avatar3d-20270101';
+const FX_VERSION='sidenav-20270101';
 function fxLevel(){return S.fx===0?0:(S.fx===1?1:2);}
 function fxCount(n){const l=fxLevel();return l===2?n:(l===1?Math.max(1,Math.round(n*.45)):Math.max(1,Math.round(n*.18)));}
 function vibrate(pat){if(S.vibrate&&navigator.vibrate){try{navigator.vibrate(pat);}catch(e){}}}
