@@ -136,7 +136,7 @@ input[type=range]{flex:1}
 @keyframes noticePop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 #bigNotice .t{font-size:27px;font-weight:900;line-height:1.3}
 #bigNotice .s{font-size:15px;font-weight:800;margin-top:6px}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#000d;color:#fff;padding:10px 18px;border-radius:99px;font-weight:900;font-size:14px;opacity:0;transition:all .25s;z-index:90;pointer-events:none;max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(236px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#000d;color:#fff;padding:10px 18px;border-radius:99px;font-weight:900;font-size:14px;opacity:0;transition:all .25s;z-index:90;pointer-events:none;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .reactGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .reactBtn{background:#2a2a33;color:#fff;border-radius:14px;padding:12px 4px;font-weight:900;font-size:12px}
@@ -219,6 +219,47 @@ body.shake{animation:screenShake .32s ease}
 @keyframes giftBounce{from{transform:translateY(0) rotate(-6deg) scale(1)}to{transform:translateY(-14px) rotate(6deg) scale(1.12)}}
 #rewardAmount.pop{animation:statPop .5s ease}
 @media(max-height:700px){#room{height:238px}#avatarCanvas{width:92px;height:123px}}
+
+/* ===== 全画面シーン＋アバタータップ ===== */
+html,body{height:100dvh;overflow:hidden;touch-action:none}
+body{height:100dvh;min-height:100dvh;user-select:none;-webkit-user-select:none}
+#room{position:absolute;inset:0;margin:0;height:auto;border-radius:0;z-index:1;cursor:pointer;touch-action:none;box-shadow:none}
+#room.combo-hot{box-shadow:inset 0 0 0 3px #ff9800,inset 0 0 60px #ff980088}
+#room.combo-fire{box-shadow:inset 0 0 0 4px #ff3b30,inset 0 0 90px #ff3b30bb}
+#topbar{position:absolute;top:0;left:0;right:0;z-index:20;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:linear-gradient(180deg,#000000b8,#00000066 78%,transparent);pointer-events:none}
+.stat{background:#14141cd9;backdrop-filter:blur(4px)}
+#goalBar{position:absolute;top:calc(122px + env(safe-area-inset-top));left:12px;right:12px;z-index:20;margin:0;background:#14141cd9;backdrop-filter:blur(4px)}
+#goalTrack{position:absolute;top:calc(158px + env(safe-area-inset-top));left:12px;right:12px;z-index:20;margin:0;background:#00000088}
+#roomName{top:calc(176px + env(safe-area-inset-top));left:12px}
+#recBadge{top:calc(176px + env(safe-area-inset-top));right:12px}
+#window{top:calc(214px + env(safe-area-inset-top));right:14px;width:104px;height:118px}
+#poster{top:calc(214px + env(safe-area-inset-top));left:14px;width:80px;height:100px;font-size:38px}
+#shieldWall{top:calc(326px + env(safe-area-inset-top));left:14px;font-size:23px}
+#avatarWrap{bottom:218px;z-index:4}
+#avatarCanvas{width:min(64vw,320px);height:auto}
+#avatarWrap.feverGlow{filter:drop-shadow(0 0 26px #ffd54a) drop-shadow(0 0 54px #ff3b30)}
+#desk{bottom:214px;width:min(84vw,430px);height:20px}
+#props{bottom:230px;width:min(94vw,500px);font-size:52px}
+#cameraProp{bottom:238px;right:12px;font-size:54px}
+#feverBanner{top:calc(212px + env(safe-area-inset-top));z-index:9;font-size:16px;max-width:94vw}
+.flyCard{bottom:60%}
+#tapHint{position:absolute;left:50%;top:calc(238px + env(safe-area-inset-top));width:max-content;max-width:92vw;transform:translateX(-50%);z-index:8;background:#e62117;color:#fff;font-weight:900;font-size:16px;padding:7px 16px;border-radius:99px;box-shadow:0 6px 20px #e62117aa;pointer-events:none;white-space:nowrap;animation:hintPulse .6s ease-in-out infinite alternate}
+@keyframes hintPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.09)}}
+#tapHint.hide{display:none}
+#latestVideo{position:absolute;left:12px;right:12px;bottom:calc(168px + env(safe-area-inset-bottom));z-index:20;margin:0;background:#14141cd9;backdrop-filter:blur(4px);min-height:54px}
+#comboWrap{position:absolute;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:20;margin:0}
+#comboLabel{text-shadow:0 2px 6px #000,0 0 10px #000}
+#comboTrack{background:#00000088}
+#buyBtn{position:absolute;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:21;margin:0;width:auto;background:#1c1c26e6}
+#bottomNav{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:21;margin:0}
+#bottomNav button{background:#14141cd9;backdrop-filter:blur(4px)}
+@media(max-height:700px){
+ #avatarCanvas{width:min(52vw,240px)}
+ #avatarWrap{bottom:196px}
+ #desk{bottom:182px}#props{bottom:198px;font-size:42px}#cameraProp{bottom:176px;font-size:44px}
+ #window{width:84px;height:96px}#poster{width:64px;height:80px}
+ #tapHint{top:calc(220px + env(safe-area-inset-top))}
+}
 </style>
 <script>
 /* ブロックス ゲームセーブ同期
@@ -552,17 +593,17 @@ body.shake{animation:screenShake .32s ease}
   <div id="cameraProp">📷</div>
   <div id="feverBanner"><span id="feverText">🔥 バズりフィーバー ×7 🔥</span><div id="feverBar"></div></div>
   <div id="commentLayer"></div>
+  <div id="tapHint">👆 アバターをぽちぽち！</div>
 </div>
 
 <div id="latestVideo">
   <div id="thumb">▶️</div>
   <div>
     <div id="latestTitle">まだ動画がありません</div>
-    <div id="latestMeta">下のボタンをぽちっと押して初投稿！</div>
+    <div id="latestMeta">アバターを押して初投稿！</div>
   </div>
 </div>
 <div id="comboWrap"><div id="comboLabel"></div><div id="comboTrack"><div id="comboFill"></div></div></div>
-<button id="tapBtn">📹 動画を投稿する！<small>ぽちぽち連打で稼ごう</small></button>
 <button id="buyBtn"><span id="buyLabel">次の強化</span><span class="price" id="buyPrice"></span></button>
 <nav id="bottomNav">
   <button id="navRank"><span>👑</span>ランキング</button>
@@ -1193,7 +1234,7 @@ function startBgm(){
 
 /* ===== 演出 ===== */
 /* ===== ドーパミン演出エンジン ===== */
-const FX_VERSION='dopamine-20270101';
+const FX_VERSION='fullscreen-avatar-20270101';
 function fxLevel(){return S.fx===0?0:(S.fx===1?1:2);}
 function fxCount(n){const l=fxLevel();return l===2?n:(l===1?Math.max(1,Math.round(n*.45)):Math.max(1,Math.round(n*.18)));}
 function vibrate(pat){if(S.vibrate&&navigator.vibrate){try{navigator.vibrate(pat);}catch(e){}}}
@@ -1397,6 +1438,7 @@ function render(){
  if(S.money<cost&&cost>0&&(S.money/cost)>ratio){goalText='🛒 次の強化：'+upgradeName(S.upgradeIndex);goalNext='あと'+fmtMoney(cost-S.money);ratio=S.money/cost;}
  $('goalText').textContent=goalText;$('goalNext').textContent=goalNext;
  $('goalFill').style.width=Math.min(100,ratio*100)+'%';
+ $('tapHint').classList.toggle('hide',!(S.genre&&S.videos<3));
  renderRoom();
 }
 
@@ -1409,7 +1451,7 @@ function scheduleFever(first){
 function startFever(){
  feverUntil=Date.now()+15000;S.feverCount++;
  $('room').classList.add('fever');$('feverBanner').classList.add('show');
- $('tapBtn').classList.add('feverBtn');
+ $('avatarWrap').classList.add('feverGlow');
  bigNotice('🔥 バズりフィーバー！！','15秒間 収入×7！！ぽちぽち連打！！','🔥');
  flashFx('rainbow');screenShake();confettiRain(80);
  vibrate([60,40,60,40,90]);
@@ -1417,7 +1459,7 @@ function startFever(){
 }
 function endFever(){
  feverUntil=0;$('room').classList.remove('fever');$('feverBanner').classList.remove('show');
- $('tapBtn').classList.remove('feverBtn');
+ $('avatarWrap').classList.remove('feverGlow');
  scheduleFever(false);
 }
 function gain(views,money,subs){
@@ -1478,8 +1520,8 @@ function tapVideo(ev){
  roomEl.classList.toggle('combo-hot',combo>=12&&combo<28);
  roomEl.classList.toggle('combo-fire',combo>=28);
  if(combo>0&&combo%15===0)vibrate(18);
- const tx=(ev&&ev.clientX)||centerOf($('tapBtn')).x;
- const ty=(ev&&ev.clientY)||centerOf($('tapBtn')).y;
+ const tx=(ev&&ev.clientX)||centerOf($('avatarWrap')).x;
+ const ty=(ev&&ev.clientY)||centerOf($('avatarWrap')).y;
  burst(tx,ty,crit?34:10+Math.min(10,Math.floor(combo/3)),
   crit?['coin','bill','star','play']:['coin','coin','bill','star','play'],
   {spread:crit?380:250});
@@ -1738,11 +1780,11 @@ function initGenre(){
   S.genre=b.dataset.genre;S.startedAt=Date.now();
   $('genreOverlay').classList.remove('show');
   scheduleFever(true);render();save();checkRewards();postRanking(true);
-  toast('📹 投稿ボタンをぽちぽち連打！');
+  toast('👆 アバターをぽちぽち連打！');
  });
  if(!S.genre)$('genreOverlay').classList.add('show');
 }
-$('tapBtn').addEventListener('pointerdown',e=>{e.preventDefault();tapVideo(e);});
+$('room').addEventListener('pointerdown',e=>{e.preventDefault();tapVideo(e);});
 $('buyBtn').addEventListener('click',buyUpgrade);
 $('navRank').onclick=()=>{ensureAudio();openRanking();};
 $('navShield').onclick=()=>{ensureAudio();openShields();};
