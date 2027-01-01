@@ -759,7 +759,11 @@ const __bloxGfx=(()=>{ try{
    renderer.setRenderTarget(dst); renderer.render(b.quadScene,b.quadCam); }
  function renderBeautiful(){ const b=initBloom(); if(!b){ renderer.render(scene,camera); return; }
    syncSize(b);
+   /* 文字スプライト（レイヤー1: 名前・吹き出し・浮かぶ文字）はブルーム対象外。
+      シーン描画から外して明部抽出に入れず、合成の後に上描きするので光ってにじまない */
+   camera.layers.disable(1);
    renderer.setRenderTarget(b.rtScene); renderer.render(scene,camera);
+   camera.layers.enable(1);
    pass(b,b.bright,b.rtScene,b.rtA);
    const tx=1/Math.max(2,b.w>>1), ty=1/Math.max(2,b.h>>1);
    b.blur.uniforms.uTexel.value.set(tx,ty);
@@ -767,7 +771,11 @@ const __bloxGfx=(()=>{ try{
      b.blur.uniforms.uDir.value.set(1,0); pass(b,b.blur,b.rtA,b.rtB);
      b.blur.uniforms.uDir.value.set(0,1); pass(b,b.blur,b.rtB,b.rtA); }
    b.quad.material=b.comp; b.comp.uniforms.tScene.value=b.rtScene.texture; b.comp.uniforms.tBloom.value=b.rtA.texture;
-   renderer.setRenderTarget(null); renderer.render(b.quadScene,b.quadCam); }
+   renderer.setRenderTarget(null); renderer.render(b.quadScene,b.quadCam);
+   const bg=scene.background; scene.background=null; renderer.autoClear=false;
+   camera.layers.disable(0);
+   try{ renderer.render(scene,camera); }
+   finally{ camera.layers.enable(0); renderer.autoClear=true; scene.background=bg; } }
  function applyScene(){ try{
    const q=quality, lf=q==='beautiful'?1.32:1, hf=q==='beautiful'?1.14:1;
    scene.traverse(o=>{
@@ -819,7 +827,8 @@ const __bloxGfx=(()=>{ try{
  function render(){ frame++; autoCheck(performance.now());
    if(frame%150===0)applyScene();
    if(quality==='beautiful'&&!bloomBroken){ try{ renderBeautiful(); return; }
-     catch(e){ bloomBroken=true; try{renderer.setRenderTarget(null);}catch(_){} } }
+     catch(e){ bloomBroken=true; try{renderer.setRenderTarget(null); renderer.autoClear=true;
+       camera.layers.enable(0); camera.layers.enable(1);}catch(_){} } }
    renderer.render(scene,camera); }
  function buttonsHTML(){ return '<div style="display:flex;gap:8px;margin:6px 0 2px">'+ORDER.map(q=>
    '<button type="button" data-gfxq="'+q+'" onclick="window.__bloxGfx&&window.__bloxGfx.setQuality(\''+q+'\',true)" style="flex:1;padding:11px 4px;border-radius:12px;font-weight:900;cursor:pointer;border:2px solid '+(q===quality?'#38bdf8':'rgba(255,255,255,.3)')+';background:'+(q===quality?'rgba(56,189,248,.35)':'rgba(255,255,255,.08)')+';color:inherit">'+LABEL[q]+'</button>').join('')+'</div>'; }
@@ -829,6 +838,7 @@ const __bloxGfx=(()=>{ try{
    b.classList.toggle('active',on); }); }catch(e){} }
  const api={getQuality:()=>quality,isManual:()=>manual,setQuality,buttonsHTML,refreshButtons,render,
    label:q=>LABEL[q]||q, bloomActive:()=>quality==='beautiful'&&!!bloom&&!bloomBroken};
+ try{ camera.layers.enable(1); }catch(e){}
  window.__bloxGfx=api; apply(); return api;
 }catch(e){ const api={getQuality:()=>'normal',isManual:()=>false,setQuality:q=>q,buttonsHTML:()=>'',refreshButtons:()=>{},label:q=>q,bloomActive:()=>false,render:()=>renderer.render(scene,camera)};
  window.__bloxGfx=api; return api; } })();
@@ -907,6 +917,7 @@ while (fontSize > 18 && ((x.measureText(p.name) || {}).width || 0) > 336) {
 x.fillStyle = '#ffffff'; x.fillText(p.name, 192, 49);
 const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
 const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false}));
+spr.layers.set(1); /* 文字レイヤー（ブルーム対象外） */
 spr.scale.set(2.7,.68, 1); spr.position.set(0, 3.55, 0);
 p.group.add(spr); p.nameTag = spr;
 }
@@ -920,6 +931,7 @@ const label = word.length > 17? word.slice(0, 16) + '…': word;
 x.fillText('✍ ' + label, 256, 65);
 const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
 const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false}));
+spr.layers.set(1); /* 文字レイヤー（ブルーム対象外） */
 spr.scale.set(4.4, 1.24, 1); spr.position.set(0, 4.6, 0);
 owner.group.add(spr);
 setTimeout(() => { owner.group.remove(spr); tex.dispose();}, 2600);
@@ -933,6 +945,7 @@ x.lineWidth = 10; x.strokeStyle = '#000000aa'; x.strokeText(text, 160, 55);
 x.fillStyle = color; x.fillText(text, 160, 55);
 const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
 const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false}));
+spr.layers.set(1); /* 文字レイヤー（ブルーム対象外） */
 spr.scale.set(2.4 * scale,.82 * scale, 1);
 spr.position.set(pos.x + (Math.random() -.5) *.8, pos.y + 3.1, pos.z);
 scene.add(spr);
