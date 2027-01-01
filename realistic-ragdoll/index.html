@@ -454,11 +454,11 @@ const SHIRTS=[0x2563eb,0xdc2626,0x16a34a,0xf59e0b,0x9333ea,0xec4899,0x0ea5e9,0xf
 const PANTS=[0x1e3a5f,0x111827,0x57534e,0x365314,0x7f1d1d,0x0f766e];
 const HAIRS=[0x111827,0x3b2314,0x6b4423,0x9ca3af,0xd6c08a];
 /* ===== Three.js セットアップ ===== */
-const renderer=new THREE.WebGLRenderer({antialias:true});
+/* GFX-LIGHT: 手続き生成HDRI風環境+ノーマル+発光スプライト(外部ファイルなし) */let __gfxN=null,__gfxGlow=null;function __gfxInit(){try{const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);[[0,'#2f7fd0'],[.42,'#7dd3fc'],[.6,'#e0f2fe'],[.72,'#d6c9a8'],[1,'#8a7a5a']].forEach(s=>gr.addColorStop(s[0],s[1]));x.fillStyle=gr;x.fillRect(0,0,512,256);[[130,100,85,'rgba(255,250,220,1)'],[390,125,55,'rgba(255,255,255,.65)']].forEach(s=>{const rg=x.createRadialGradient(s[0],s[1],0,s[0],s[1],s[2]);rg.addColorStop(0,s[3]);rg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=rg;x.fillRect(s[0]-s[2],s[1]-s[2],s[2]*2,s[2]*2);});const et=new THREE.CanvasTexture(c);et.mapping=THREE.EquirectangularReflectionMapping;if('colorSpace' in et)et.colorSpace=THREE.SRGBColorSpace;const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(et).texture;et.dispose();pm.dispose();const S=128,h=new Float32Array(S*S);let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};for(let o=0;o<4;o++){const n=4<<o,g=[];for(let i=0;i<(n+1)*(n+1);i++)g.push(rnd());const amp=1/(o+1);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const fx=i/S*n,fy=j/S*n,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy;const v=(a,b)=>g[(b%(n))* (n+1)+(a%(n))];const sm=t=>t*t*(3-2*t);h[j*S+i]+=amp*((v(ix,iy)*(1-sm(tx))+v(ix+1,iy)*sm(tx))*(1-sm(ty))+(v(ix,iy+1)*(1-sm(tx))+v(ix+1,iy+1)*sm(tx))*sm(ty));}}const nc=document.createElement('canvas');nc.width=nc.height=S;const nx=nc.getContext('2d');const img=nx.createImageData(S,S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const dx=h[j*S+(i+1)%S]-h[j*S+(i-1+S)%S],dy=h[((j+1)%S)*S+i]-h[((j-1+S)%S)*S+i];const inv=1/Math.hypot(dx*2.2,dy*2.2,1),k=(j*S+i)*4;img.data[k]=(-dx*2.2*inv*.5+.5)*255;img.data[k+1]=(dy*2.2*inv*.5+.5)*255;img.data[k+2]=(inv*.5+.5)*255;img.data[k+3]=255;}nx.putImageData(img,0,0);__gfxN=new THREE.CanvasTexture(nc);__gfxN.wrapS=__gfxN.wrapT=THREE.RepeatWrapping;__gfxN.repeat.set(6,6);const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d');const gg=gx.createRadialGradient(64,64,0,64,64,64);gg.addColorStop(0,'rgba(255,255,255,1)');gg.addColorStop(.35,'rgba(255,255,255,.45)');gg.addColorStop(1,'rgba(255,255,255,0)');gx.fillStyle=gg;gx.fillRect(0,0,128,128);__gfxGlow=new THREE.CanvasTexture(gc);window.__GFX={env:!!scene.environment,normal:!!__gfxN};}catch(e){window.__GFX={error:String(e)};}}function __gfxSprite(color,scale,opacity){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:__gfxGlow,color:color,transparent:true,opacity:opacity,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(scale,scale,1);return s;}const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;if('outputColorSpace' in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;
 $("game").appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x7dd3fc);
@@ -469,11 +469,11 @@ const sun=new THREE.DirectionalLight(0xffffff,1.35);
 sun.position.set(45,70,25);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
-scene.add(sun);
+sun.shadow.bias=-0.0006;scene.add(sun);scene.add(sun.target);__gfxInit();/* ほこり/花粉パーティクル(軽量) */window.__gfxDust=(()=>{const n=200,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*110;pos[i*3+1]=.4+Math.random()*12;pos[i*3+2]=(Math.random()-.5)*110;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const p=new THREE.Points(g,new THREE.PointsMaterial({color:0xfff7d6,size:.22,map:__gfxGlow,transparent:true,opacity:.38,depthWrite:false}));scene.add(p);return p;})();const __sunGlow=__gfxSprite(0xfff3c4,26,.55);__sunGlow.position.set(120,95,65);scene.add(__sunGlow);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
 const MATS={};
-function mat(c){if(!MATS[c])MATS[c]=new THREE.MeshLambertMaterial({color:c});return MATS[c];}
+function mat(c){if(!MATS[c])MATS[c]=new THREE.MeshStandardMaterial({color:c,roughness:.8,metalness:.03,envMapIntensity:.5,normalMap:__gfxN,normalScale:new THREE.Vector2(.12,.12)});return MATS[c];}
 function box(parent,w,h,d,c,x,y,z,shadow){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
  m.position.set(x||0,y||0,z||0);
@@ -570,7 +570,7 @@ function buildPool(g){
  box(g,2,0.9,12,0x38bdf8,18,0.45,-26);   // 西縁
  box(g,2,0.9,12,0x38bdf8,34,0.45,-26);   // 東縁
  const water=new THREE.Mesh(new THREE.PlaneGeometry(14,12),
-   new THREE.MeshLambertMaterial({color:0x0ea5e9,transparent:true,opacity:0.78}));
+   new THREE.MeshStandardMaterial({color:0x0ea5e9,roughness:.14,metalness:.05,envMapIntensity:1.3,normalMap:(()=>{const t=__gfxN.clone();t.needsUpdate=true;t.repeat.set(5,5);return t;})(),normalScale:new THREE.Vector2(.3,.3),transparent:true,opacity:0.78}));
  water.rotation.x=-Math.PI/2;water.position.set(26,0.55,-26);g.add(water);
  poolWater=water;
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(14,12),mat(0x0369a1));
@@ -2638,6 +2638,7 @@ function loop(){
  const dtReal=Math.min(clock.getDelta(),0.3);
  const steps=Math.max(1,Math.min(10,Math.round(dtReal*60)));
  for(let s=0;s<steps;s++)stepGame(1/60);
+ if(window.__gfxDust){__gfxDust.rotation.y+=dtReal*.012;__gfxDust.position.y=Math.sin(performance.now()*.0002)*.3;}
  renderer.render(scene,camera);
 }
 function stepGame(dt){
