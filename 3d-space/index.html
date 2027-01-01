@@ -56,7 +56,7 @@ button:active{transform:scale(.96)}
 #loading .sub{font-size:17px;font-weight:800}
 @media(pointer:coarse){#joy{display:block}#hint{display:none}}
 #chatInput::placeholder{font-size:13.5px}
-@media(max-width:560px){#worldPill{font-size:13.5px;padding:8px 11px}#worldPill .on{font-size:11.5px;margin-left:6px}#topBtns{gap:8px}.topBtn{width:50px;height:50px;font-size:24px}#jumpBtn{width:76px;height:76px}#chatBox{width:calc(100vw - 92px)}}
+@media(max-width:560px){#worldPill{font-size:12.5px;padding:8px 9px}#worldPill .on{font-size:10.5px;margin-left:5px}#topBtns{gap:5px}.topBtn{width:44px;height:44px;font-size:22px}#jumpBtn{width:76px;height:76px}#chatBox{width:calc(100vw - 92px)}}
 </style>
 </head>
 <body>
@@ -67,6 +67,7 @@ button:active{transform:scale(.96)}
   <button class="topBtn" id="chatBtn" title="チャットを開く">💬</button>
   <button class="topBtn" id="emoteBtn" title="リアクションを選択する">🎭</button>
   <button class="topBtn" id="invBtn" title="インベントリを開く（E）">🎒</button>
+  <button class="topBtn" id="settingsBtn" title="設定を開く">⚙️</button>
 </div>
 <div id="chatBox">
   <div id="chatList"></div>
@@ -88,6 +89,10 @@ button:active{transform:scale(.96)}
 <div class="sheet" id="emoteSheet">
   <div class="ttl"><span>🎭 あなたのリアクション</span><button class="closeX" id="emoteClose">✕</button></div>
   <div id="emoteGrid"></div>
+</div>
+<div class="sheet" id="settingsSheet">
+  <div class="ttl"><span>⚙️ あなたの設定</span><button class="closeX" id="settingsClose">✕</button></div>
+  <div id="settingsBody"></div>
 </div>
 
 <script type="module">
@@ -482,7 +487,7 @@ const GFXQ=(()=>{
   return api;
 })();
 
-GFXQ.init(renderer,{scene:()=>scene,sun:()=>sun,hemi:()=>hemi,dust:()=>window.__gfxDust,sunIntensity:{beautiful:2.65,normal:2.2,light:2.2},hemiIntensity:{beautiful:1.1,normal:1.3,light:1.4},onResize:()=>renderer.setSize(innerWidth,innerHeight)},{buttonTop:70});
+GFXQ.init(renderer,{scene:()=>scene,sun:()=>sun,hemi:()=>hemi,dust:()=>window.__gfxDust,sunIntensity:{beautiful:2.65,normal:2.2,light:2.2},hemiIntensity:{beautiful:1.1,normal:1.3,light:1.4},onResize:()=>renderer.setSize(innerWidth,innerHeight)});
 
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
@@ -2464,7 +2469,7 @@ function renderInventory(){
 }
 function openInventory(){
   if(!canInventory()){return false;}
-  closeSheet('emoteSheet');renderInventory();
+  closeSheet('emoteSheet');closeSheet('settingsSheet');renderInventory();
   $('invSheet').style.display='block';return true;
 }
 function toggleInventory(){
@@ -2528,9 +2533,24 @@ function actionPress(){
 }
 $('invBtn').onclick=toggleInventory;
 $('invClose').onclick=()=>closeSheet('invSheet');
-$('emoteBtn').onclick=()=>{closeSheet('invSheet');renderEmotes();
+$('emoteBtn').onclick=()=>{closeSheet('invSheet');closeSheet('settingsSheet');renderEmotes();
   $('emoteSheet').style.display=$('emoteSheet').style.display==='block'?'none':'block';};
 $('emoteClose').onclick=()=>closeSheet('emoteSheet');
+function renderSettings(){
+  // 画質はプレイ画面に常時表示せず、設定シートから変更する
+  $('settingsBody').innerHTML=
+    '<div style="font-weight:900;font-size:16px;margin:0 2px 8px">画質</div>'+
+    '<p style="color:#6b7280;font-weight:700;font-size:13px;line-height:1.55;margin:0 2px 12px">画質を選択してください。選択は、すべてのゲームで共通です。</p>'+
+    '<div class="tabs" style="margin-bottom:2px">'+
+    ['beautiful','normal','light'].map(q=>'<button class="tab'+(GFXQ.getQuality()===q?' sel':'')+
+      '" data-gfxq="'+q+'">'+GFXQ.label(q)+'</button>').join('')+'</div>';
+  $('settingsBody').querySelectorAll('[data-gfxq]').forEach(b=>b.onclick=()=>{
+    GFXQ.setQuality(b.dataset.gfxq,true); renderSettings();
+  });
+}
+$('settingsBtn').onclick=()=>{closeSheet('invSheet');closeSheet('emoteSheet');renderSettings();
+  $('settingsSheet').style.display=$('settingsSheet').style.display==='block'?'none':'block';};
+$('settingsClose').onclick=()=>closeSheet('settingsSheet');
 $('delBtn').onclick=toggleDelete;
 $('actionBtn').onclick=actionPress;
 $('chatBtn').onclick=()=>{
