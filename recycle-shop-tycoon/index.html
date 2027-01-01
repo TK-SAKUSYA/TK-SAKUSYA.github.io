@@ -1064,9 +1064,15 @@ const GFXQ=(()=>{
     renderer.render(bloom.qScene,bloom.qCam); }
   function render(scene,camera){
     tick(performance.now());
+    /* 文字スプライト（レイヤー1: 吹き出し・名前・看板・値札）は通常描画でも見えるようにする */
+    try{ camera.layers.enable(1); }catch(e){}
     if(quality!=='beautiful'||!ensureBloom()){ renderer.render(scene,camera); return; }
     try{
+      /* 文字はブルーム対象外: シーン描画から外して明部抽出に入れず、合成の後に上描きする。
+         白い吹き出しが光ってにじまず、周りの光も文字の上に乗らない */
+      camera.layers.disable(1);
       renderer.setRenderTarget(bloom.sceneRT); renderer.render(scene,camera);
+      camera.layers.enable(1);
       bloom.bright.uniforms.tD.value=bloom.sceneRT.texture; pass(bloom.bright,bloom.a);
       for(let i=0;i<2;i++){ const s=1+i*1.6;
         bloom.blur.uniforms.tD.value=bloom.a.texture;
@@ -1084,8 +1090,14 @@ const GFXQ=(()=>{
       bloom.comp.uniforms.tB1.value=bloom.a.texture;
       bloom.comp.uniforms.tB2.value=bloom.c.texture;
       pass(bloom.comp,null);
+      const bg=scene.background; scene.background=null; renderer.autoClear=false;
+      camera.layers.disable(0);
+      try{ renderer.render(scene,camera); }
+      finally{ camera.layers.enable(0); renderer.autoClear=true; scene.background=bg; }
     }catch(e){ bloomFailed=true;
-      try{ renderer.setRenderTarget(null); renderer.render(scene,camera); }catch(_){} }
+      try{ renderer.setRenderTarget(null); renderer.autoClear=true;
+        camera.layers.enable(0); camera.layers.enable(1);
+        renderer.render(scene,camera); }catch(_){} }
   }
   function buildButton(topPx){
     try{
@@ -1194,6 +1206,7 @@ function textSprite(text, scale=1, bg='#052e16dd', fg='#ffffff'){
   x.fillStyle=fg; x.fillText(text,256,66);
   const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
   const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  spr.layers.set(1); /* 文字レイヤー（ブルーム対象外） */
   spr.scale.set(3.6*scale,.9*scale,1);
   return spr;
 }
@@ -1206,6 +1219,7 @@ function floater(pos,text,color='#fde68a'){
   x.fillStyle=color; x.fillText(text,192,55);
   const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
   const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  spr.layers.set(1); /* 文字レイヤー（ブルーム対象外） */
   spr.scale.set(3,.86,1); spr.position.set(pos.x,pos.y+3.4,pos.z);
   scene.add(spr); floaters.push({spr,tex,life:1.4});
 }
@@ -2296,7 +2310,7 @@ function buildStore(){
     box(storeGroup,W/2-4,2.6,.15,0xbae6fd,s*(W/4+1.5),1.7,D/2-.1,{transparent:true,opacity:.45,noShadow:true});
   // 看板
   const sign=textSprite('♻️ '+(S?S.shopName:'あなたのお店'),1.25,'#14532dee');
-  sign.material.depthTest=true;
+  sign.material.depthTest=true; sign.layers.set(0); /* 壁の後ろで隠れる深度判定を保つため通常レイヤー（暗い背景で自己発光なし） */
   sign.position.set(0,5.9,D/2+.4); storeGroup.add(sign);
   box(storeGroup,W*.7,.35,.4,trimC,0,5.1,D/2+.2);
   // 査定カウンター＆レジ（拡張で増える）
