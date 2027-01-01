@@ -225,7 +225,7 @@ function sbox(w,h,d,mat,x,y,z,solid,parent){
 }
 function signB(lines,bg,fg,w,x,y,z,ry){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*0.375),
-  new THREE.MeshBasicMaterial({map:signTexture(lines,bg,fg)}));
+  new THREE.MeshBasicMaterial({map:signTexture(lines,bg,fg),color:0xadadad})); /* 看板文字はブルーム閾値(0.74)未満に暗くして白飛び防止 */
  m.position.set(x+OX,y,z);m.rotation.y=ry||0;school.add(m);return m;
 }
 /* 壁（x方向に伸びる、z固定）。gaps=[[a,b],...] はドア等の開口 */
@@ -326,7 +326,7 @@ function emojiSprite(emoji,scale){
  const c=document.createElement("canvas");c.width=c.height=128;
  const g=c.getContext("2d");g.font="96px sans-serif";g.textAlign="center";g.textBaseline="middle";
  g.fillText(emoji,64,70);
- const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,color:0xadadad})); /* 絵文字表示はブルームで光らせない */
  sp.scale.set(scale||1.15,scale||1.15,1);return sp;
 }
 function addPickup(itemId,x,y,z){
@@ -655,7 +655,7 @@ function buildSchool(){
  const cabDoorL=box(0.14,3.1,1.05,SM.metal,-1.55,1.55,-0.55,cab);
  const cabDoorR=box(0.14,3.1,1.05,SM.metal,-1.55,1.55,0.55,cab);
  const cabSign=new THREE.Mesh(new THREE.PlaneGeometry(1.7,0.64),
-  new THREE.MeshBasicMaterial({map:signTexture(["1F"],"#141a33","#3ec6e0")}));
+  new THREE.MeshBasicMaterial({map:signTexture(["1F"],"#141a33","#3ec6e0"),color:0xadadad}));
  cabSign.position.set(-1.66,2.9,0);cabSign.rotation.y=-Math.PI/2;cab.add(cabSign);
  cab.position.set(36.3+OX,0,-18.5);
  B.elevator={cab,cabDoorL,cabDoorR,cabSign,y:0,floor:0,target:0,dir:1,wait:0,moving:false,door:1,
