@@ -1944,7 +1944,7 @@ function textSprite(text,scale=1,bg='#082f49dd',fg='#ffffff',border='#38bdf8'){
   while(fs>22&&x.measureText(text).width>580){fs-=3;x.font='900 '+fs+'px system-ui';}
   x.fillStyle=fg;x.fillText(text,320,74);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルーム閾値(0.5)未満に暗くして白飛び防止 */
   spr.scale.set(4.4*scale,.96*scale,1);return spr;
 }
 function nameSprite(name){
@@ -1957,21 +1957,21 @@ function nameSprite(name){
   while(fs>24&&x.measureText(name).width>w-44){fs-=3;x.font='900 '+fs+'px system-ui';}
   x.fillText(name,256,58);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルーム閾値(0.5)未満に暗くして白飛び防止 */
   spr.scale.set(3.1,.67,1);return spr;
 }
 function bubbleSprite(){
   const c=document.createElement('canvas');c.width=640;c.height=220;
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルーム閾値(0.5)未満に暗くして白飛び防止 */
   spr.scale.set(4.6,1.58,1);spr.visible=false;
   spr.userData.setText=t=>{
     const x=c.getContext('2d');x.clearRect(0,0,640,220);
     x.fillStyle='#fffffff2';x.beginPath();x.roundRect(14,10,612,158,36);x.fill();
     x.beginPath();x.moveTo(290,164);x.lineTo(350,164);x.lineTo(320,212);x.closePath();x.fill();
     x.strokeStyle='#0ea5e9';x.lineWidth=6;x.beginPath();x.roundRect(14,10,612,158,36);x.stroke();
-    x.fillStyle='#1f2937';x.textAlign='center';x.textBaseline='middle';
-    let fs=52;x.font='800 '+fs+'px system-ui';
+    x.fillStyle='#111827';x.textAlign='center';x.textBaseline='middle';
+    let fs=52;x.font='900 '+fs+'px system-ui';
     const lines=[];let cur='';
     for(const ch of t){if(x.measureText(cur+ch).width>540&&cur){lines.push(cur);cur=ch;}else cur+=ch;}
     if(cur)lines.push(cur);
@@ -3263,7 +3263,7 @@ const colliders=[];
     x.fillText('🎤 RHYME BATTLE 🎤',w/2,248);
   });
   const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(13.5,3.95),
-    new THREE.MeshBasicMaterial({map:sign.tex}));
+    new THREE.MeshBasicMaterial({map:sign.tex,color:0xb0b0b0}));
   signMesh.position.set(0,7.6,-17.42);lobby.add(signMesh);
   /* スピーカースタック＋マイクスタンド */
   [-10.6,10.6].forEach(sx=>{
@@ -3334,7 +3334,7 @@ function makeBoard(x,z,ry,tex,w2,h2){
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
   box(g,w2+.5,h2+.5,.35,0x26264a,0,h2/2+1.1,0);
   const face=new THREE.Mesh(new THREE.PlaneGeometry(w2,h2),
-    new THREE.MeshBasicMaterial({map:tex}));
+    new THREE.MeshBasicMaterial({map:tex,color:0xb0b0b0}));
   face.position.set(0,h2/2+1.1,.2);g.add(face);
   box(g,.35,1.2,.35,0x17172c,-w2/2+.6,.6,0);
   box(g,.35,1.2,.35,0x17172c,w2/2-.6,.6,0);
@@ -3402,7 +3402,7 @@ function groundY(x,z){
 function plateSprite(){
   const c=document.createElement('canvas');c.width=512;c.height=132;
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルーム閾値(0.5)未満に暗くして白飛び防止 */
   spr.scale.set(3.3,.85,1);spr.position.y=3.95;spr.renderOrder=5;
   spr.userData.set=(name,level,status)=>{
     const x=c.getContext('2d');x.clearRect(0,0,512,132);
@@ -3431,7 +3431,7 @@ function plateSprite(){
 function emojiSprite(){
   const c=document.createElement('canvas');c.width=220;c.height=220;
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルーム閾値(0.5)未満に暗くして白飛び防止 */
   spr.scale.set(1.5,1.5,1);spr.position.y=5.1;spr.visible=false;spr.renderOrder=6;
   spr.userData.set=em=>{
     const x=c.getContext('2d');x.clearRect(0,0,220,220);
