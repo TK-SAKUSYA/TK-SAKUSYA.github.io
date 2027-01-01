@@ -1062,7 +1062,168 @@ function updateAvatarArm(dt,speed,sprint){
 refreshAvatar();
 addEventListener('focus',refreshAvatar);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshAvatar();});
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.25);let steps=Math.max(1,Math.ceil(dt/.04));for(let i=0;i<steps;i++)update(dt/steps);if(renderer&&scene)renderer.render(scene,camera)}
+/* GFX-STRONG: 本物のブルーム(明部抽出+多段ブラー+合成)+画質切り替え 綺麗/普通/軽い */
+const __gfxQ=(()=>{const CFG={"threshold": 1.1, "knee": 0.4, "strength": 0.42, "exposure": 0.94, "saturation": 1.3, "contrast": 1.14, "vignette": 0.24, "spriteDim": 0.22};
+const KEY='blox-gfx-quality-v1',LABELS={beautiful:'綺麗',normal:'普通',light:'軽い'};
+const norm=v=>({beautiful:'beautiful',high:'beautiful','綺麗':'beautiful',normal:'normal',medium:'normal','普通':'normal',light:'light',low:'light','軽い':'light'})[v]||null;
+let manual=false,quality='beautiful';
+try{const s=norm(localStorage.getItem(KEY));if(s){quality=s;manual=true;}}catch(e){}
+const st={quality,manual,bloomFailed:false,autoDowngraded:0,frames:0,fps:0};
+let renderer=null,sceneRef=null,basePR=1,baseExposure=1,baseShadow=true,ready=false,appliedShadow=null,frameNo=0;
+let rtScene=null,levels=[],fsScene=null,fsCam=null,matBright=null,matBlur=null,matComp=null,rtW=0,rtH=0;
+const origLight=new WeakMap(),origEnv=new WeakMap(),origPoints=new WeakMap(),origSprite=new WeakMap();
+let btn=null,menu=null,toast=null;
+function refreshUI(){if(btn)btn.textContent='画質：'+LABELS[quality]+' ▾';if(menu)[...menu.children].forEach(b=>{if(!b.dataset||!b.dataset.q)return;const on=b.dataset.q===quality;b.style.background=on?'#2563eb':'transparent';b.style.color=on?'#fff':'#e5e7eb';});}
+function showToast(msg){if(!toast)return;toast.textContent=msg;toast.style.opacity='1';setTimeout(()=>{toast.style.opacity='0';},3600);}
+function buildUI(){if(btn||!document.body)return;
+ const wrap=document.createElement('div');wrap.id='gfxq-wrap';
+ wrap.style.cssText='position:fixed;right:8px;top:46%;z-index:99999;font-family:sans-serif;text-align:right;';
+ btn=document.createElement('button');btn.id='gfxq-btn';btn.type='button';
+ btn.style.cssText='background:rgba(10,15,26,.72);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(3px);';
+ menu=document.createElement('div');menu.id='gfxq-menu';
+ menu.style.cssText='display:none;margin-top:6px;background:rgba(10,15,26,.88);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:6px;min-width:104px;';
+ const head=document.createElement('div');head.textContent='画質';head.style.cssText='color:#cbd5e1;font-size:11px;font-weight:700;padding:2px 6px 5px;text-align:left;';menu.appendChild(head);
+ ['beautiful','normal','light'].forEach(q=>{const b=document.createElement('button');b.type='button';b.dataset.q=q;b.textContent=LABELS[q];
+  b.style.cssText='display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:7px 9px;font-size:13px;font-weight:700;cursor:pointer;';
+  b.addEventListener('click',e=>{e.stopPropagation();setQuality(q,true);menu.style.display='none';});menu.appendChild(b);});
+ btn.addEventListener('click',e=>{e.stopPropagation();menu.style.display=menu.style.display==='none'?'block':'none';refreshUI();});
+ document.addEventListener('click',()=>{if(menu)menu.style.display='none';});
+ toast=document.createElement('div');toast.id='gfxq-toast';
+ toast.style.cssText='position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;background:rgba(10,15,26,.85);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;font-family:sans-serif;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap;';
+ wrap.appendChild(btn);wrap.appendChild(menu);document.body.appendChild(wrap);document.body.appendChild(toast);refreshUI();}
+if(document.body)buildUI();else document.addEventListener('DOMContentLoaded',buildUI);
+function applySceneBoosts(){if(!sceneRef)return;const beautiful=quality==='beautiful',light=quality==='light';
+ sceneRef.traverse(o=>{
+  if(o.isDirectionalLight||o.isHemisphereLight||o.isAmbientLight){const mult=beautiful?(o.isDirectionalLight?1.25:0.88):1;
+   let rec=origLight.get(o);if(!rec){rec={orig:o.intensity,applied:o.intensity};origLight.set(o,rec);}
+   else if(Math.abs(o.intensity-rec.applied)>1e-4){rec.orig=o.intensity;}
+   rec.applied=rec.orig*mult;o.intensity=rec.applied;
+   if(o.isDirectionalLight&&o.castShadow&&o.shadow){const s=beautiful?2048:1024;
+    if(o.shadow.mapSize.x!==s){o.shadow.mapSize.set(s,s);if(o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}}}}
+  if(o.isPoints){let rec=origPoints.get(o);if(!rec){rec={visible:o.visible};origPoints.set(o,rec);}
+   o.visible=light?false:rec.visible;}
+  if(o.isSprite&&o.material&&CFG.spriteDim){let rec=origSprite.get(o.material);
+   if(!rec){rec={orig:o.material.opacity,applied:o.material.opacity};origSprite.set(o.material,rec);}
+   else if(Math.abs(o.material.opacity-rec.applied)>1e-4){rec.orig=o.material.opacity;}
+   rec.applied=rec.orig*(beautiful?CFG.spriteDim:1);o.material.opacity=rec.applied;}
+  const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
+  mats.forEach(m=>{if(m&&'envMapIntensity' in m){let rec=origEnv.get(m);
+   if(!rec){rec={orig:m.envMapIntensity,applied:m.envMapIntensity};origEnv.set(m,rec);}
+   else if(Math.abs(m.envMapIntensity-rec.applied)>1e-4){rec.orig=m.envMapIntensity;}
+   rec.applied=rec.orig*(beautiful?1.45:1);m.envMapIntensity=rec.applied;}});
+ });}
+function applyRenderer(){if(!renderer||!ready)return;
+ const pr=quality==='light'?Math.min(basePR,1):basePR;
+ if(Math.abs(renderer.getPixelRatio()-pr)>1e-4){const size=renderer.getSize(new THREE.Vector2());
+  renderer.setPixelRatio(pr);renderer.setSize(size.x,size.y,false);}
+ const sh=quality==='light'?false:baseShadow;
+ if(appliedShadow!==sh){renderer.shadowMap.enabled=sh;appliedShadow=sh;
+  if(sceneRef)sceneRef.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
+   ms.forEach(m=>{if(m)m.needsUpdate=true;});});}
+ renderer.toneMappingExposure=baseExposure*(quality==='beautiful'?CFG.exposure:1);
+ applySceneBoosts();}
+function setQuality(q,byUser){q=norm(q);if(!q)return;quality=q;st.quality=q;
+ if(byUser){manual=true;st.manual=true;try{localStorage.setItem(KEY,q);}catch(e){}}
+ resetFpsWindow();applyRenderer();refreshUI();syncInfo();}
+function syncInfo(){st.quality=quality;st.manual=manual;
+ try{window.__GFX=Object.assign({},window.__GFX||{},{quality,manual,bloom:quality==='beautiful'&&!st.bloomFailed,bloomFailed:st.bloomFailed,autoDowngraded:st.autoDowngraded,fps:st.fps});}catch(e){}}
+let fpsStart=0,fpsFrames=0,graceUntil=0,toastShown=false,lastFrameT=0;
+function resetFpsWindow(){fpsStart=performance.now();fpsFrames=0;graceUntil=performance.now()+3500;}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resetFpsWindow();});
+function fpsTick(now){const dt=now-lastFrameT;lastFrameT=now;
+ if(manual||quality==='light'||document.hidden){fpsStart=now;fpsFrames=0;return;}
+ if(dt>2500){fpsStart=now;fpsFrames=0;return;}
+ if(now<graceUntil){fpsStart=now;fpsFrames=0;return;}
+ fpsFrames++;const el=(now-fpsStart)/1000;
+ if(el>=5){st.fps=Math.round(fpsFrames/el);
+  if(st.fps<24){const next=quality==='beautiful'?'normal':'light';st.autoDowngraded++;
+   setQuality(next,false);
+   if(!toastShown){toastShown=true;showToast('重いため画質を「'+LABELS[next]+'」に下げました（画質ボタンで変更できます）');}
+  }else{fpsStart=now;fpsFrames=0;}
+  syncInfo();}}
+const VERT='varying vec2 vUv;void main(){vUv=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}';
+function makeRT(w,h,depth,samples){return new THREE.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),
+ {type:THREE.HalfFloatType,format:THREE.RGBAFormat,depthBuffer:!!depth,stencilBuffer:false,
+  minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,samples:samples||0});}
+function ensureTargets(w,h){if(rtScene&&rtW===w&&rtH===h)return;
+ [rtScene,...levels.flatMap(l=>[l.a,l.b])].forEach(r=>{if(r)r.dispose();});
+ rtW=w;rtH=h;rtScene=makeRT(w,h,true,2);levels=[];
+ [2,4,8].forEach(d=>{const lw=Math.max(2,Math.floor(w/d)),lh=Math.max(2,Math.floor(h/d));
+  levels.push({a:makeRT(lw,lh,false,0),b:makeRT(lw,lh,false,0),w:lw,h:lh});});}
+function ensurePasses(){if(fsScene)return;
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
+ matBright=new THREE.ShaderMaterial({vertexShader:VERT,depthTest:false,depthWrite:false,
+  uniforms:{tD:{value:null},uTh:{value:CFG.threshold},uKnee:{value:CFG.knee}},
+  fragmentShader:'uniform sampler2D tD;uniform float uTh;uniform float uKnee;varying vec2 vUv;'+
+   'void main(){vec3 c=texture2D(tD,vUv).rgb;float l=max(c.r,max(c.g,c.b));'+
+   'float s=smoothstep(uTh,uTh+uKnee,l);gl_FragColor=vec4(c*s,1.0);}'});
+ matBlur=new THREE.ShaderMaterial({vertexShader:VERT,depthTest:false,depthWrite:false,
+  uniforms:{tD:{value:null},uDir:{value:new THREE.Vector2(1,0)},uTexel:{value:new THREE.Vector2(1/256,1/256)}},
+  fragmentShader:'uniform sampler2D tD;uniform vec2 uDir;uniform vec2 uTexel;varying vec2 vUv;'+
+   'void main(){vec2 o=uDir*uTexel*1.35;vec3 c=texture2D(tD,vUv).rgb*0.227027;'+
+   'c+=(texture2D(tD,vUv+o).rgb+texture2D(tD,vUv-o).rgb)*0.1945946;'+
+   'c+=(texture2D(tD,vUv+o*2.0).rgb+texture2D(tD,vUv-o*2.0).rgb)*0.1216216;'+
+   'c+=(texture2D(tD,vUv+o*3.0).rgb+texture2D(tD,vUv-o*3.0).rgb)*0.0540541;'+
+   'c+=(texture2D(tD,vUv+o*4.0).rgb+texture2D(tD,vUv-o*4.0).rgb)*0.0162162;'+
+   'gl_FragColor=vec4(c,1.0);}'});
+ matComp=new THREE.ShaderMaterial({vertexShader:VERT,depthTest:false,depthWrite:false,
+  uniforms:{tScene:{value:null},tB0:{value:null},tB1:{value:null},tB2:{value:null},
+   uStrength:{value:CFG.strength},uExposure:{value:1},uSat:{value:CFG.saturation},
+   uContrast:{value:CFG.contrast},uVig:{value:CFG.vignette}},
+  fragmentShader:'uniform sampler2D tScene;uniform sampler2D tB0;uniform sampler2D tB1;uniform sampler2D tB2;'+
+   'uniform float uStrength;uniform float uExposure;uniform float uSat;uniform float uContrast;uniform float uVig;varying vec2 vUv;'+
+   'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}'+
+   'void main(){vec3 c=texture2D(tScene,vUv).rgb;'+
+   'vec3 b=texture2D(tB0,vUv).rgb*0.5+texture2D(tB1,vUv).rgb*0.75+texture2D(tB2,vUv).rgb*1.0;'+
+   'c+=b*uStrength;c*=uExposure/0.6;c=aces(c);'+
+   'float l=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(vec3(l),c,uSat);'+
+   'c=(c-0.5)*uContrast+0.5;'+
+   'float d=length(vUv-0.5)*1.4142;c*=1.0-uVig*smoothstep(0.55,1.25,d);'+
+   'c=clamp(c,0.0,1.0);c=mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c));'+
+   'gl_FragColor=vec4(c,1.0);}'});
+ fsScene=new THREE.Scene();fsCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+ const mesh=new THREE.Mesh(geo,matBright);mesh.frustumCulled=false;fsScene.add(mesh);fsScene.userData.mesh=mesh;}
+function pass(mat,target){fsScene.userData.mesh.material=mat;renderer.setRenderTarget(target);renderer.render(fsScene,fsCam);}
+function renderBloom(scene,camera){
+ const db=renderer.getDrawingBufferSize(new THREE.Vector2());
+ ensureTargets(db.x,db.y);ensurePasses();
+ const prevTM=renderer.toneMapping,prevRT=renderer.getRenderTarget();
+ try{renderer.toneMapping=THREE.NoToneMapping;
+  renderer.setRenderTarget(rtScene);renderer.render(scene,camera);
+  renderer.toneMapping=prevTM;
+  matBright.uniforms.tD.value=rtScene.texture;pass(matBright,levels[0].a);
+  let src=levels[0].a;
+  levels.forEach(lv=>{
+   matBlur.uniforms.uTexel.value.set(1/lv.w,1/lv.h);
+   matBlur.uniforms.tD.value=src.texture;matBlur.uniforms.uDir.value.set(1,0);pass(matBlur,lv.b);
+   matBlur.uniforms.tD.value=lv.b.texture;matBlur.uniforms.uDir.value.set(0,1);pass(matBlur,lv.a);
+   src=lv.a;});
+  matComp.uniforms.tScene.value=rtScene.texture;
+  matComp.uniforms.tB0.value=levels[0].a.texture;
+  matComp.uniforms.tB1.value=levels[1].a.texture;
+  matComp.uniforms.tB2.value=levels[2].a.texture;
+  matComp.uniforms.uExposure.value=baseExposure*CFG.exposure;
+  pass(matComp,null);
+ }catch(e){renderer.toneMapping=prevTM;renderer.setRenderTarget(prevRT);throw e;}
+ renderer.setRenderTarget(prevRT);}
+function render(r,scene,camera){
+ if(!ready){renderer=r;sceneRef=scene;basePR=r.getPixelRatio();baseExposure=r.toneMappingExposure||1;
+  baseShadow=r.shadowMap.enabled;ready=true;resetFpsWindow();applyRenderer();buildUI();syncInfo();}
+ sceneRef=scene;frameNo++;st.frames=frameNo;
+ fpsTick(performance.now());
+ if(frameNo%90===0&&quality!=='normal')applySceneBoosts();
+ if(quality==='beautiful'&&!st.bloomFailed){
+  try{renderBloom(scene,camera);return;}
+  catch(e){st.bloomFailed=true;syncInfo();
+   try{renderer.setRenderTarget(null);}catch(_){}}}
+ r.render(scene,camera);}
+const api={render,setQuality,get quality(){return quality;},get manual(){return manual;},state:st,config:CFG};
+try{window.__GFXQ=api;}catch(e){}
+syncInfo();return api;})();
+function __gfxRender(r,scene,camera){__gfxQ.render(r,scene,camera);}
+
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.25);let steps=Math.max(1,Math.ceil(dt/.04));for(let i=0;i<steps;i++)update(dt/steps);if(renderer&&scene)__gfxRender(renderer,scene,camera)}
 let loadingThree=false;
 function showBootError(err){$('overlay').style.display='grid';$('hud').style.display='none';$('menu').innerHTML='<h1 style="font-size:42px">GAME <span>ERROR</span></h1><div class="sub">INITIALIZATION FAILED</div><p class="desc">3Dエンジンの読み込み、または描画の開始に失敗したよ。<br><small style="color:#ffb6b6">'+String(err&&err.message||err||'不明なエラー').replace(/[<>&]/g,'')+'</small></p><button id="retry">再読み込みして再挑戦</button><div class="foot">通信環境を確認してから再挑戦してね。</div>';$('retry').onclick=()=>location.reload()}
 function loadThreeFallback(){return new Promise((resolve,reject)=>{const urls=['https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js','https://unpkg.com/three@0.152.2/build/three.min.js'];let i=0;function next(){if(window.THREE){resolve();return}if(i>=urls.length){reject(new Error('3Dライブラリを読み込めない（CDN接続エラー）'));return}let sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>window.THREE?resolve():next();sc.onerror=next;document.head.appendChild(sc)}next()})}
