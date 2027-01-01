@@ -188,7 +188,7 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x5a7a4a,1.3));
+const hemi=new THREE.HemisphereLight(0xffffff,0x5a7a4a,1.3); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2dd,2.2);
 sun.position.set(-30,55,25);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
@@ -283,7 +283,7 @@ function gfxSetupScene(){
   pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const dust=new THREE.Points(pg,new THREE.PointsMaterial({map:gfxGlowTex,color:0xfff2cc,size:.09,
     transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
-  dust.frustumCulled=false; scene.add(dust);
+  dust.frustumCulled=false; scene.add(dust); window.__gfxDust=dust;
   let last=performance.now();
   (function drift(now){
     requestAnimationFrame(drift);
@@ -294,6 +294,196 @@ function gfxSetupScene(){
   })(last);
 }
 gfxSetupScene();
+/* ===== 本物のブルーム＋画質切り替え（綺麗／普通／軽い）=====
+   自前ポストプロセス: シーン→HDRレンダーターゲット→明部抽出→2段階ガウスブラー→合成。
+   外部ファイルなし。失敗時は従来描画へフォールバック。HUD(DOM)には効かない。
+   手動選択は localStorage 'blox-gfx-quality-v1'（全ゲーム共通）。未選択時は綺麗で開始し、
+   平均24fps未満が約5秒続くと1段だけ自動降格（セッション内のみ・保存しない）。 */
+const GFXQ=(()=>{
+  const KEY='blox-gfx-quality-v1', LABEL={beautiful:'綺麗',normal:'普通',light:'軽い'};
+  const ALIAS={beautiful:'beautiful',high:'beautiful',kirei:'beautiful',normal:'normal',medium:'normal',light:'light',low:'light'};
+  let saved=null; try{ saved=ALIAS[localStorage.getItem(KEY)]||null; }catch(e){}
+  let quality=saved||'beautiful', manual=!!saved, renderer=null, hooks={}, bloom=null, bloomFailed=false;
+  let lastT=0, accT=0, accF=0, graceUntil=0, lastFps=0, noticeEl=null, btnEl=null, menuEl=null, noticeShown=false;
+  function pixelRatio(){ const caps=hooks.pixelRatios||{beautiful:1.5,normal:1.5,light:.8};
+    return Math.min(window.devicePixelRatio||1, caps[quality]||1.5); }
+  function notice(msg){ if(noticeShown)return; noticeShown=true; try{
+    if(!noticeEl){ noticeEl=document.createElement('div');
+      noticeEl.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translateX(-50%);z-index:9999;background:rgba(10,20,35,.88);color:#fff;border-radius:999px;padding:8px 18px;font:700 13px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .35s;white-space:nowrap';
+      document.body.appendChild(noticeEl); }
+    noticeEl.textContent=msg; noticeEl.style.opacity='1';
+    clearTimeout(noticeEl._t); noticeEl._t=setTimeout(()=>{noticeEl.style.opacity='0';},3500);
+  }catch(e){} }
+  function refreshBtn(){ if(btnEl) btnEl.textContent='画質：'+LABEL[quality];
+    if(menuEl) menuEl.querySelectorAll('button').forEach(b=>{
+      b.style.background=b.dataset.q===quality?'#0ea5e9':'rgba(255,255,255,.12)';
+      b.style.color='#fff'; }); }
+  function apply(){
+    if(!renderer) return;
+    try{
+      renderer.setPixelRatio(pixelRatio());
+      if(hooks.onResize) hooks.onResize();
+      const wantShadow=quality!=='light';
+      if(renderer.shadowMap.enabled!==wantShadow){ renderer.shadowMap.enabled=wantShadow;
+        const sc=hooks.scene&&hooks.scene();
+        if(sc) sc.traverse(o=>{ const ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+          ms.forEach(m=>{ m.needsUpdate=true; }); }); }
+      const sun=hooks.sun&&hooks.sun(), hemi=hooks.hemi&&hooks.hemi();
+      if(sun){ sun.castShadow=wantShadow;
+        const sz=quality==='beautiful'?2048:1024;
+        if(sun.shadow&&sun.shadow.mapSize.x!==sz){ sun.shadow.mapSize.set(sz,sz);
+          if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
+        if(hooks.sunIntensity) sun.intensity=hooks.sunIntensity[quality]; }
+      if(hemi&&hooks.hemiIntensity) hemi.intensity=hooks.hemiIntensity[quality];
+      const dust=hooks.dust&&hooks.dust(); if(dust) dust.visible=quality!=='light';
+      renderer.toneMappingExposure=quality==='beautiful'?1.08:1.12;
+      if(hooks.onApply) hooks.onApply(quality);
+    }catch(e){}
+    refreshBtn();
+  }
+  function setQuality(q,isManual){
+    if(!LABEL[q]) return;
+    quality=q;
+    if(isManual){ manual=true; try{ localStorage.setItem(KEY,q); }catch(e){} }
+    accT=0; accF=0; lastT=0; graceUntil=performance.now()+2500;
+    apply();
+  }
+  function tick(now){
+    if(manual||quality==='light') return;
+    if(!lastT){ lastT=now; return; }
+    const dt=now-lastT; lastT=now;
+    if(now<graceUntil||document.hidden){ accT=0; accF=0; return; }
+    accT+=Math.min(dt,1000); accF++;
+    if(accT>=5000){ lastFps=Math.round(accF/(accT/1000)); accT=0; accF=0;
+      if(lastFps<24){ const next=quality==='beautiful'?'normal':'light';
+        setQuality(next,false);
+        notice('重いみたいなので画質を「'+LABEL[next]+'」に下げました'); } }
+  }
+  const VERT='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+  function shader(frag,uniforms){ return new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:frag,
+    uniforms,depthTest:false,depthWrite:false}); }
+  function makeBloom(){
+    const rt=(w,h,depth,samples)=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,
+      minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:!!depth,samples:samples||0});
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,2,0,0,2],2));
+    const quad=new THREE.Mesh(geo,null); quad.frustumCulled=false;
+    const qScene=new THREE.Scene(); qScene.add(quad);
+    const qCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    const bright=shader('uniform sampler2D tD;varying vec2 vUv;'+
+      'void main(){vec3 c=texture2D(tD,vUv).rgb;float l=dot(c,vec3(0.2126,0.7152,0.0722));'+
+      'float k=smoothstep(1.15,1.75,l);gl_FragColor=vec4(c*k,1.0);}',{tD:{value:null}});
+    const blur=shader('uniform sampler2D tD;uniform vec2 uDir;varying vec2 vUv;'+
+      'void main(){vec3 s=texture2D(tD,vUv).rgb*0.227027;'+
+      's+=(texture2D(tD,vUv+uDir*1.3846).rgb+texture2D(tD,vUv-uDir*1.3846).rgb)*0.316216;'+
+      's+=(texture2D(tD,vUv+uDir*3.2308).rgb+texture2D(tD,vUv-uDir*3.2308).rgb)*0.070270;'+
+      'gl_FragColor=vec4(s,1.0);}',{tD:{value:null},uDir:{value:new THREE.Vector2()}});
+    const comp=shader('uniform sampler2D tS;uniform sampler2D tB1;uniform sampler2D tB2;uniform float uBloom;uniform float uExposure;varying vec2 vUv;'+
+      'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}'+
+      'void main(){vec3 c=texture2D(tS,vUv).rgb;'+
+      'c+=(texture2D(tB1,vUv).rgb*0.45+texture2D(tB2,vUv).rgb*0.65)*0.85*uBloom;'+
+      'c=aces(c*uExposure);'+
+      'float l=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(vec3(l),c,1.26);'+
+      'c=(c-0.5)*1.09+0.5;'+
+      'float vig=smoothstep(1.25,0.45,length(vUv-0.5)*1.6);c*=mix(0.82,1.0,vig);'+
+      'c=clamp(c,0.0,1.0);'+
+      'c=mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c));'+
+      'gl_FragColor=vec4(c,1.0);}',{tS:{value:null},tB1:{value:null},tB2:{value:null},uBloom:{value:0.75},uExposure:{value:1.0}});
+    return {rt,quad,qScene,qCam,bright,blur,comp,w:0,h:0,sceneRT:null,a:null,b:null,c:null,d:null};
+  }
+  function ensureBloom(){
+    if(bloomFailed) return false;
+    try{
+      if(!bloom) bloom=makeBloom();
+      const size=new THREE.Vector2(); renderer.getDrawingBufferSize(size);
+      const w=Math.max(2,Math.floor(size.x)), h=Math.max(2,Math.floor(size.y));
+      if(bloom.w!==w||bloom.h!==h){
+        [bloom.sceneRT,bloom.a,bloom.b,bloom.c,bloom.d].forEach(r=>{ if(r) r.dispose(); });
+        const hw=Math.max(2,w>>1), hh=Math.max(2,h>>1), qw=Math.max(2,w>>2), qh=Math.max(2,h>>2);
+        bloom.sceneRT=bloom.rt(w,h,true,4);
+        bloom.a=bloom.rt(hw,hh); bloom.b=bloom.rt(hw,hh);
+        bloom.c=bloom.rt(qw,qh); bloom.d=bloom.rt(qw,qh);
+        bloom.w=w; bloom.h=h; bloom.hw=hw; bloom.hh=hh; bloom.qw=qw; bloom.qh=qh;
+      }
+      return true;
+    }catch(e){ bloomFailed=true; return false; }
+  }
+  function pass(mat,target){ bloom.quad.material=mat; renderer.setRenderTarget(target);
+    renderer.render(bloom.qScene,bloom.qCam); }
+  function render(scene,camera){
+    tick(performance.now());
+    if(quality!=='beautiful'||!ensureBloom()){ renderer.render(scene,camera); return; }
+    try{
+      renderer.setRenderTarget(bloom.sceneRT); renderer.render(scene,camera);
+      bloom.bright.uniforms.tD.value=bloom.sceneRT.texture; pass(bloom.bright,bloom.a);
+      for(let i=0;i<2;i++){ const s=1+i*1.6;
+        bloom.blur.uniforms.tD.value=bloom.a.texture;
+        bloom.blur.uniforms.uDir.value.set(s/bloom.hw,0); pass(bloom.blur,bloom.b);
+        bloom.blur.uniforms.tD.value=bloom.b.texture;
+        bloom.blur.uniforms.uDir.value.set(0,s/bloom.hh); pass(bloom.blur,bloom.a); }
+      bloom.blur.uniforms.tD.value=bloom.a.texture;
+      bloom.blur.uniforms.uDir.value.set(1.5/bloom.qw,1.5/bloom.qh); pass(bloom.blur,bloom.c);
+      for(let i=0;i<2;i++){ const s=1.2+i*2.0;
+        bloom.blur.uniforms.tD.value=bloom.c.texture;
+        bloom.blur.uniforms.uDir.value.set(s/bloom.qw,0); pass(bloom.blur,bloom.d);
+        bloom.blur.uniforms.tD.value=bloom.d.texture;
+        bloom.blur.uniforms.uDir.value.set(0,s/bloom.qh); pass(bloom.blur,bloom.c); }
+      bloom.comp.uniforms.tS.value=bloom.sceneRT.texture;
+      bloom.comp.uniforms.tB1.value=bloom.a.texture;
+      bloom.comp.uniforms.tB2.value=bloom.c.texture;
+      pass(bloom.comp,null);
+    }catch(e){ bloomFailed=true;
+      try{ renderer.setRenderTarget(null); renderer.render(scene,camera); }catch(_){} }
+  }
+  function buildButton(topPx){
+    try{
+      btnEl=document.createElement('button'); btnEl.id='gfxQualityBtn';
+      btnEl.style.cssText='position:fixed;right:10px;top:calc(env(safe-area-inset-top) + '+topPx+'px);z-index:9000;background:rgba(10,25,45,.82);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;font:800 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+      menuEl=document.createElement('div');
+      menuEl.style.cssText='position:fixed;right:10px;top:calc(env(safe-area-inset-top) + '+(topPx+44)+'px);z-index:9001;background:rgba(10,25,45,.94);border-radius:16px;padding:10px;display:none;flex-direction:column;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.45);min-width:132px';
+      const ttl=document.createElement('div'); ttl.textContent='画質';
+      ttl.style.cssText='color:#bae6fd;font:900 13px system-ui,sans-serif;text-align:center';
+      menuEl.appendChild(ttl);
+      ['beautiful','normal','light'].forEach(q=>{ const b=document.createElement('button');
+        b.textContent=LABEL[q]; b.dataset.q=q; b.dataset.gfxq=q;
+        b.style.cssText='border:0;border-radius:999px;padding:8px 14px;font:800 14px system-ui,sans-serif;cursor:pointer';
+        b.addEventListener('click',ev=>{ ev.stopPropagation(); setQuality(q,true);
+          menuEl.style.display='none'; });
+        menuEl.appendChild(b); });
+      btnEl.addEventListener('click',ev=>{ ev.stopPropagation();
+        menuEl.style.display=menuEl.style.display==='flex'?'none':'flex'; refreshBtn(); });
+      [btnEl,menuEl].forEach(el=>{ el.addEventListener('pointerdown',ev=>ev.stopPropagation());
+        el.addEventListener('touchstart',ev=>ev.stopPropagation(),{passive:true}); });
+      document.body.appendChild(btnEl); document.body.appendChild(menuEl);
+      refreshBtn();
+    }catch(e){}
+  }
+  function init(r,h,opts){
+    renderer=r; hooks=h||{};
+    if(opts&&opts.initialQuality&&!saved) quality=opts.initialQuality;
+    if(opts&&opts.initialManual&&!saved) manual=true;
+    graceUntil=performance.now()+2500;
+    if(opts&&opts.buttonTop!=null) buildButton(opts.buttonTop);
+    apply();
+  }
+  function buttonsHTML(){ return '<div style="display:flex;gap:8px;margin:6px 0 2px">'+
+    ['beautiful','normal','light'].map(q=>'<button type="button" data-gfxq="'+q+
+    '" onclick="window.__bloxGfx&&window.__bloxGfx.setQuality(\''+q+'\',true)" style="flex:1;padding:11px 4px;border-radius:12px;font-weight:900;cursor:pointer;border:2px solid '+
+    (q===quality?'#38bdf8':'rgba(255,255,255,.3)')+';background:'+
+    (q===quality?'rgba(56,189,248,.35)':'rgba(255,255,255,.08)')+';color:inherit">'+LABEL[q]+'</button>').join('')+'</div>'; }
+  const api={init,render,apply,buttonsHTML,refreshButtons:refreshBtn,
+    setQuality:(q,isManual)=>{ setQuality(q,isManual!==false); return quality; },
+    getQuality:()=>quality, isManual:()=>manual, label:q=>LABEL[q]||q,
+    bloomActive:()=>quality==='beautiful'&&!bloomFailed,
+    get quality(){return quality;}, get manual(){return manual;},
+    get lastFps(){return lastFps;},_setBloom:(b,e)=>{if(bloom){if(b!=null)bloom.comp.uniforms.uBloom.value=b;if(e!=null)bloom.comp.uniforms.uExposure.value=e;}}};
+  try{ window.__GFX=api; window.__bloxGfx=api; }catch(e){}
+  return api;
+})();
+
+GFXQ.init(renderer,{scene:()=>scene,sun:()=>sun,hemi:()=>hemi,dust:()=>window.__gfxDust,sunIntensity:{beautiful:2.65,normal:2.2,light:2.2},hemiIntensity:{beautiful:1.1,normal:1.3,light:1.4},onResize:()=>renderer.setSize(innerWidth,innerHeight)},{buttonTop:70});
+
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
@@ -2845,7 +3035,7 @@ function loop(){
   if(player.person)player.person.group.visible=camera.position.distanceTo(target)>3.6;
   sun.position.set(player.pos.x-30,55,player.pos.z+25);
   sun.target.position.copy(player.pos);
-  renderer.render(scene,camera);
+  GFXQ.render(scene,camera);
   if(firstFrame){firstFrame=false;$('loading').style.display='none';
     ;}
 }
