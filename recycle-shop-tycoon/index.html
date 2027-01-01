@@ -453,6 +453,7 @@ input[type=range]{width:100%;accent-color:#f59e0b;height:40px;margin:4px 0 10px}
       <button class="tab" data-tab="research">研究</button>
       <button class="tab" data-tab="staff">スタッフ</button>
       <button class="tab" data-tab="record">記録</button>
+      <button class="tab" data-tab="settings">設定</button>
     </div>
     <div id="manageBody"></div>
   </div>
@@ -1132,7 +1133,7 @@ const GFXQ=(()=>{
   return api;
 })();
 
-GFXQ.init(renderer,{scene:()=>scene,sun:()=>sun,hemi:()=>hemi,dust:()=>window.__gfxDust,sunIntensity:{beautiful:2.65,normal:2.2,light:2.2},hemiIntensity:{beautiful:1.1,normal:1.3,light:1.4},onResize:()=>renderer.setSize(innerWidth,innerHeight)},{buttonTop:10});
+GFXQ.init(renderer,{scene:()=>scene,sun:()=>sun,hemi:()=>hemi,dust:()=>window.__gfxDust,sunIntensity:{beautiful:2.65,normal:2.2,light:2.2},hemiIntensity:{beautiful:1.1,normal:1.3,light:1.4},onResize:()=>renderer.setSize(innerWidth,innerHeight)});
 
 
 addEventListener('resize', ()=>{
@@ -4699,6 +4700,17 @@ function renderManage(){
       S.money-=cost; S.staff[st.id]++;
       save(); updateTopbar(); renderManage(); refreshStaffNPCs();
       toast(st.name+'は「'+rankName(S.staff[st.id])+'」Lv'+S.staff[st.id]+'になりました！');
+    }));
+  }
+  else if(manageTab==='settings'){
+    // 画質はプレイ画面に常時表示せず、経営画面の設定タブから変更する
+    body.innerHTML='<div class="secTtl">画質</div>'+
+      '<p class="note">画質を選択してください。選択は、すべてのゲームで共通です。</p>'+
+      '<div style="display:flex;gap:8px">'+
+      ['beautiful','normal','light'].map(q=>'<button class="tab'+(GFXQ.getQuality()===q?' sel':'')+
+        '" data-gfxq="'+q+'">'+GFXQ.label(q)+'</button>').join('')+'</div>';
+    body.querySelectorAll('[data-gfxq]').forEach(b=>b.addEventListener('click',()=>{
+      GFXQ.setQuality(b.dataset.gfxq,true); renderManage();
     }));
   }
   else{ // record（スタッフルームの管理画面）
