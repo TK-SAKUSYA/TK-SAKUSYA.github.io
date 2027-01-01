@@ -834,18 +834,117 @@ scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.Fog(0x87ceeb, 55, 130);
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 220);
 const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x4a6741, 2.0));
-const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x4a6741, 1.3));
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.2);
 sun.position.set(-16,30,12); sun.castShadow = true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-30; sun.shadow.camera.right=30;
 sun.shadow.camera.top=30; sun.shadow.camera.bottom=-30;
+sun.shadow.bias=-0.0004; sun.shadow.normalBias=.03;
 scene.add(sun);
+/* ===== 軽量グラフィック（手続き生成のみ・外部ファイルなし） =====
+   HDRI風環境マップ / ノーマル凹凸 / 発光スプライト(ブルーム風) / ほこり粒子 */
+function gfxEnvTexture(){
+  const c=document.createElement('canvas'); c.width=512; c.height=256;
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'#2f6fb8'); g.addColorStop(.42,'#8fd0f5'); g.addColorStop(.55,'#dff3ff');
+  g.addColorStop(.58,'#9db98a'); g.addColorStop(1,'#4a6741');
+  x.fillStyle=g; x.fillRect(0,0,512,256);
+  const sun=x.createRadialGradient(150,62,2,150,62,90);
+  sun.addColorStop(0,'rgba(255,252,230,1)'); sun.addColorStop(.18,'rgba(255,240,190,.85)');
+  sun.addColorStop(1,'rgba(255,240,190,0)');
+  x.fillStyle=sun; x.fillRect(0,0,512,256);
+  x.fillStyle='rgba(255,255,255,.55)';
+  for(const [cx,cy,w] of [[60,52,90],[300,38,120],[430,74,80],[210,86,70]]){
+    x.beginPath(); x.ellipse(cx,cy,w,13,0,0,7); x.fill();
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.mapping=THREE.EquirectangularReflectionMapping; t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+function gfxNormalTexture(){
+  const S=128, h=new Float32Array(S*S);
+  let seed=1234567; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0; return seed/4294967296;};
+  const lat=[]; for(let i=0;i<17*17;i++) lat.push(rnd());
+  const latAt=(x,y)=>lat[((y&15)*17)+(x&15)];
+  for(let y=0;y<S;y++) for(let x=0;x<S;x++){
+    let v=0, amp=1, f=4;
+    for(let o=0;o<3;o++){
+      const gx=x/S*f, gy=y/S*f, ix=Math.floor(gx), iy=Math.floor(gy);
+      const fx=gx-ix, fy=gy-iy, sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
+      const a=latAt(ix,iy), b=latAt(ix+1,iy), cc=latAt(ix,iy+1), d=latAt(ix+1,iy+1);
+      v+=amp*((a+(b-a)*sx)*(1-sy)+(cc+(d-cc)*sx)*sy); amp*=.5; f*=2;
+    }
+    h[y*S+x]=v;
+  }
+  const c=document.createElement('canvas'); c.width=c.height=S;
+  const x=c.getContext('2d'), img=x.createImageData(S,S);
+  for(let yy=0;yy<S;yy++) for(let xx=0;xx<S;xx++){
+    const dx=h[yy*S+((xx+1)%S)]-h[yy*S+((xx+S-1)%S)];
+    const dy=h[((yy+1)%S)*S+xx]-h[((yy+S-1)%S)*S+xx];
+    const i=(yy*S+xx)*4;
+    img.data[i]=Math.max(0,Math.min(255,128-dx*160));
+    img.data[i+1]=Math.max(0,Math.min(255,128+dy*160));
+    img.data[i+2]=255; img.data[i+3]=255;
+  }
+  x.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  return t;
+}
+function gfxGlowTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const x=c.getContext('2d');
+  const g=x.createRadialGradient(64,64,2,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.35,'rgba(255,255,255,.45)');
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g; x.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const gfxNormal=gfxNormalTexture();
+const gfxGlowTex=gfxGlowTexture();
+function gfxMaybeGlow(mesh,opts,size){
+  if(!opts || !(opts.emissiveIntensity>=.65) || !opts.emissive) return;
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:gfxGlowTex,color:opts.emissive,
+    transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending}));
+  spr.scale.set(size,size,1); mesh.add(spr);
+}
+function gfxSetupScene(){
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  scene.environment=pmrem.fromEquirectangular(gfxEnvTexture()).texture;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.12;
+  /* 太陽の発光（ブルーム風＋ボリューメトリック風の光だまり） */
+  const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:gfxGlowTex,color:0xfff0be,
+    transparent:true,opacity:.55,depthWrite:false,depthTest:false,fog:false,
+    blending:THREE.AdditiveBlending}));
+  sunGlow.scale.set(46,46,1); sunGlow.renderOrder=-1;
+  sunGlow.position.set(-58,72,44); scene.add(sunGlow);
+  /* ほこり・キラキラ粒子（軽量:140個、カメラ周囲を漂う） */
+  const N=140, pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*46; pos[i*3+1]=Math.random()*7+.3; pos[i*3+2]=(Math.random()-.5)*46; }
+  const pg=new THREE.BufferGeometry();
+  pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const dust=new THREE.Points(pg,new THREE.PointsMaterial({map:gfxGlowTex,color:0xfff2cc,size:.09,
+    transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
+  dust.frustumCulled=false; scene.add(dust);
+  let last=performance.now();
+  (function drift(now){
+    requestAnimationFrame(drift);
+    const dt=Math.min(.05,(now-last)/1000); last=now;
+    dust.rotation.y+=dt*.012;
+    dust.position.set(camera.position.x,Math.sin(now/2400)*.25,camera.position.z);
+    sunGlow.position.set(camera.position.x-58,72,camera.position.z+44);
+  })(last);
+}
+gfxSetupScene();
+
 addEventListener('resize', ()=>{
   camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
@@ -853,17 +952,22 @@ addEventListener('resize', ()=>{
 
 function box(parent,w,h,d,color,x,y,z,opts={}){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-    new THREE.MeshStandardMaterial({color, roughness:.85,
+    new THREE.MeshStandardMaterial({color,
+      roughness:opts.roughness??(opts.transparent?.08:.85),
+      metalness:opts.metalness??(opts.transparent?.15:0),
+      envMapIntensity:opts.transparent?1.6:.55,
+      normalMap:gfxNormal, normalScale:new THREE.Vector2(.16,.16),
       transparent:!!opts.transparent, opacity:opts.opacity??1,
       emissive:opts.emissive||0x000000, emissiveIntensity:opts.emissiveIntensity||0}));
   m.position.set(x,y,z);
   if(opts.rx)m.rotation.x=opts.rx; if(opts.ry)m.rotation.y=opts.ry; if(opts.rz)m.rotation.z=opts.rz;
   m.castShadow=!opts.noShadow; m.receiveShadow=true;
+  gfxMaybeGlow(m,opts,Math.max(w,h,d)*2.4);
   parent.add(m); return m;
 }
 const ball=(p,r,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),
-  new THREE.MeshStandardMaterial({color:c,roughness:.8,transparent:!!o?.transparent,opacity:o?.opacity??1}));
-  m.position.set(x,y,z); m.castShadow=!o?.noShadow; if(o?.sx||o?.sy||o?.sz)m.scale.set(o.sx||1,o.sy||1,o.sz||1); p.add(m); return m;};
+  new THREE.MeshStandardMaterial({color:c,roughness:o?.transparent?.08:.8,metalness:o?.transparent?.15:0,envMapIntensity:o?.transparent?1.6:.55,normalMap:gfxNormal,normalScale:new THREE.Vector2(.12,.12),transparent:!!o?.transparent,opacity:o?.opacity??1,emissive:o?.emissive||0,emissiveIntensity:o?.emissiveIntensity||0}));
+  m.position.set(x,y,z); m.castShadow=!o?.noShadow; gfxMaybeGlow(m,o,r*5); if(o?.sx||o?.sy||o?.sz)m.scale.set(o.sx||1,o.sy||1,o.sz||1); p.add(m); return m;};
 const cone=(p,r,h,c,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),
   new THREE.MeshStandardMaterial({color:c,roughness:.85}));
   m.position.set(x,y,z); if(o.rx)m.rotation.x=o.rx; if(o.rz)m.rotation.z=o.rz;
@@ -1645,7 +1749,7 @@ function buildAvatar3D(av,name){
       B(.5,.4,.08,0x7c828c,-.34,1.5,.3,{rz:.24});
       B(.44,.34,.08,0x7c828c,.38,1.08,.3,{rz:-.2});
     }else if(bodyId==='slime'){
-      const slimeMat=new THREE.MeshLambertMaterial({color:0x4ade80,transparent:true,opacity:.74});
+      const slimeMat=new THREE.MeshLambertMaterial({color:0x4ade80,transparent:true,opacity:.74,emissive:0x16a34a,emissiveIntensity:.38});
       head.material=slimeMat;
       if(outfitId==='plain'){torsoMesh.material=slimeMat.clone();}
       else{(Array.isArray(torsoMesh.material)?torsoMesh.material:[torsoMesh.material])
@@ -1985,7 +2089,7 @@ function buildStore(){
   ftex.wrapS=ftex.wrapT=THREE.RepeatWrapping; ftex.repeat.set(W/4,D/4);
   ftex.colorSpace=THREE.SRGBColorSpace;
   const floor=new THREE.Mesh(new THREE.BoxGeometry(W,.12,D),
-    new THREE.MeshStandardMaterial({map:ftex,roughness:.9}));
+    new THREE.MeshStandardMaterial({map:ftex,roughness:.38,metalness:.08,envMapIntensity:1.15,normalMap:(()=>{const n=gfxNormal.clone();n.needsUpdate=true;n.repeat.set(16,12);return n;})(),normalScale:new THREE.Vector2(.1,.1)}));
   floor.position.y=0; floor.receiveShadow=true; storeGroup.add(floor);
   // 壁
   const wallC=0xfde68a, trimC=0x15803d;
