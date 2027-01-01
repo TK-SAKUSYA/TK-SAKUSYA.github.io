@@ -1032,26 +1032,79 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+if(THREE.ACESFilmicToneMapping){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.85;}
+if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
 $("game").appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x8fa3c7,0.95));
+scene.add(new THREE.HemisphereLight(0xffffff,0x8fa3c7,0.55));
 const sun=new THREE.DirectionalLight(0xffffff,0.75);
 sun.position.set(18,30,12);sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);
+sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.0004;
+if("normalBias" in sun.shadow)sun.shadow.normalBias=0.03;
 sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;
 scene.add(sun);
+/* ---------- 軽量グラフィック（HDRI風環境反射／ほこり／天井グロー） ---------- */
+window.__gfxDusts=[];
+window.__gfxDotTex=function(){const c=document.createElement("canvas");c.width=c.height=64;
+ const x=c.getContext("2d");const g=x.createRadialGradient(32,32,0,32,32,32);
+ g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.4,"rgba(255,255,255,.45)");g.addColorStop(1,"rgba(255,255,255,0)");
+ x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);};
+/* 手続き生成の凹凸テクスチャ（ノーマル風bump）。battle.jsからも使う */
+window.__gfxBump=function(rx,ry,style){const c=document.createElement("canvas");c.width=c.height=256;
+ const x=c.getContext("2d");x.fillStyle="#808080";x.fillRect(0,0,256,256);
+ let seed=987654;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+ for(let i=0;i<5200;i++){const v=90+Math.floor(rnd()*80);x.fillStyle="rgb("+v+","+v+","+v+")";
+  x.fillRect(rnd()*256,rnd()*256,2,2);}
+ x.strokeStyle="rgba(40,40,40,.85)";x.lineWidth=3;
+ if(style==="plank"){for(let yy=0;yy<=256;yy+=42){x.beginPath();x.moveTo(0,yy);x.lineTo(256,yy);x.stroke();}}
+ else if(style==="tile"){for(let i=0;i<=256;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,256);x.stroke();
+  x.beginPath();x.moveTo(0,i);x.lineTo(256,i);x.stroke();}}
+ const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(rx,ry);return tx;};
+window.__gfxDust=function(parent,cx,cy,cz,sx,sy,sz,n){
+ try{const pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){pos[i*3]=cx+(Math.random()-.5)*sx;pos[i*3+1]=cy+Math.random()*sy;pos[i*3+2]=cz+(Math.random()-.5)*sz;}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.13,map:window.__gfxDotTex(),transparent:true,
+   opacity:.3,color:0xfff3d6,depthWrite:false,blending:THREE.AdditiveBlending}));
+  pts.frustumCulled=false;parent.add(pts);window.__gfxDusts.push(pts);return pts;}catch(e){return null;}};
+(function gfxInit(){
+ try{/* 手続き生成の環境マップ→PMREMでHDRI風ライティング＆反射（外部ファイルなし） */
+  const c=document.createElement("canvas");c.width=512;c.height=256;
+  const x=c.getContext("2d");const g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,"#6d8cb5");g.addColorStop(.45,"#b6c9de");g.addColorStop(.55,"#8b93a0");g.addColorStop(1,"#454c59");
+  x.fillStyle=g;x.fillRect(0,0,512,256);
+  const sg=x.createRadialGradient(150,70,2,150,70,72);
+  sg.addColorStop(0,"rgba(255,246,214,1)");sg.addColorStop(.25,"rgba(255,226,160,.75)");sg.addColorStop(1,"rgba(255,226,160,0)");
+  x.fillStyle=sg;x.fillRect(0,0,512,256);
+  const tex=new THREE.CanvasTexture(c);tex.mapping=THREE.EquirectangularReflectionMapping;
+  if(THREE.sRGBEncoding!==undefined)tex.encoding=THREE.sRGBEncoding;
+  const pm=new THREE.PMREMGenerator(renderer);
+  scene.environment=pm.fromEquirectangular(tex).texture;
+  tex.dispose();pm.dispose();
+ }catch(e){}
+ /* ロビーのほこり（ボリューメトリック風・170点だけ） */
+ window.__gfxDust(scene,0,.6,2,48,8.5,52,170);
+ try{/* 天井ライトのグロー（ブルーム風スプライト） */
+  for(let i=0;i<5;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:window.__gfxDotTex(),
+   color:0xdff2ff,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending}));
+   s.position.set(0,13.3,-20+i*11);s.scale.set(17,3.4,1);scene.add(s);}
+ }catch(e){}
+})();
+window.__gfxTick=function(t){window.__gfxDusts.forEach((d,i)=>{
+ d.rotation.y=t*.006*(i%2? -1:1);d.position.y=Math.sin(t*.3+i)*.16;});};
 
 const MAT={
- white:new THREE.MeshLambertMaterial({color:0xf4f7fb}),
- wall:new THREE.MeshLambertMaterial({color:0xe8edf5}),
- gray:new THREE.MeshLambertMaterial({color:0xb9c2d4}),
- dark:new THREE.MeshLambertMaterial({color:0x232838}),
- floor:new THREE.MeshLambertMaterial({color:0x39415c}),
- yellow:new THREE.MeshBasicMaterial({color:0xffd83d}),
- purple:new THREE.MeshBasicMaterial({color:0x8b7bff}),
- cyan:new THREE.MeshBasicMaterial({color:0x3ec6e0}),
- red:new THREE.MeshLambertMaterial({color:0xc81e3a}),
- green:new THREE.MeshLambertMaterial({color:0x1e7d46}),
- trunk:new THREE.MeshLambertMaterial({color:0x6b4423})
+ white:new THREE.MeshStandardMaterial({color:0xf4f7fb,roughness:.85,metalness:0,envMapIntensity:.45,bumpMap:window.__gfxBump(8,3,"tile"),bumpScale:.015}),
+ wall:new THREE.MeshStandardMaterial({color:0xe8edf5,roughness:.92,metalness:0,envMapIntensity:.4,bumpMap:window.__gfxBump(14,4,"tile"),bumpScale:.02}),
+ gray:new THREE.MeshStandardMaterial({color:0xb9c2d4,roughness:.45,metalness:.35,envMapIntensity:.7}),
+ dark:new THREE.MeshStandardMaterial({color:0x232838,roughness:.6,metalness:.2,envMapIntensity:.5}),
+ floor:new THREE.MeshStandardMaterial({color:0x39415c,roughness:.5,metalness:.08,envMapIntensity:.8,bumpMap:window.__gfxBump(18,20,"tile"),bumpScale:.02}),
+ yellow:new THREE.MeshBasicMaterial({color:0xffd83d,toneMapped:false}),
+ purple:new THREE.MeshBasicMaterial({color:0x8b7bff,toneMapped:false}),
+ cyan:new THREE.MeshBasicMaterial({color:0x3ec6e0,toneMapped:false}),
+ red:new THREE.MeshStandardMaterial({color:0xc81e3a,roughness:.55,metalness:.05,envMapIntensity:.5}),
+ green:new THREE.MeshStandardMaterial({color:0x1e7d46,roughness:.8,metalness:0,envMapIntensity:.4}),
+ trunk:new THREE.MeshStandardMaterial({color:0x6b4423,roughness:.9,metalness:0,envMapIntensity:.35,bumpMap:window.__gfxBump(2,4,"plank"),bumpScale:.03})
 };
 const colliders=[]; // {minX,maxX,minZ,maxZ}
 function box(w,h,d,mat,x,y,z,parent,collide){
@@ -1069,7 +1122,9 @@ function signTexture(lines,bg,fg){
  g.fillStyle=fg;g.textAlign="center";g.textBaseline="middle";
  g.font="900 62px sans-serif";g.fillText(lines[0],256,lines[1]?68:96);
  if(lines[1]){g.font="700 40px sans-serif";g.fillText(lines[1],256,136);}
- return new THREE.CanvasTexture(c);
+ const tx=new THREE.CanvasTexture(c);
+ if(THREE.sRGBEncoding!==undefined)tx.encoding=THREE.sRGBEncoding;
+ return tx;
 }
 function sign(lines,bg,fg,w,x,y,z,ry){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*0.375),
@@ -2666,6 +2721,7 @@ function collide(pos){
 function animate(){
  requestAnimationFrame(animate);
  const rawDt=Math.min(clock.getDelta(),0.25),t=clock.elapsedTime;
+ if(window.__gfxTick)window.__gfxTick(t);
  if(typeof Battle!=="undefined"&&Battle.active){
   const steps=Math.max(1,Math.ceil(rawDt/0.033));
   for(let i=0;i<steps;i++)Battle.update(rawDt/steps,t);

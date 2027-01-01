@@ -188,31 +188,34 @@ function solidsNearWide(x,z){ // セル境界でも取りこぼさない
  }
  return out;
 }
+const _gb=(rx,ry,s)=>window.__gfxBump?window.__gfxBump(rx,ry,s):null;
 const SM={
- wall:new THREE.MeshLambertMaterial({color:0xf3ead8}),
- wallLow:new THREE.MeshLambertMaterial({color:0x9fc3a8}),
- floor:new THREE.MeshLambertMaterial({color:0xc9a06b}),
- corr:new THREE.MeshLambertMaterial({color:0x8fa8c8}),
- roof:new THREE.MeshLambertMaterial({color:0x7d8aa0}),
- white:new THREE.MeshLambertMaterial({color:0xf7fafc}),
- dark:new THREE.MeshLambertMaterial({color:0x2d3748}),
- wood:new THREE.MeshLambertMaterial({color:0xa9743f}),
- deskTop:new THREE.MeshLambertMaterial({color:0xe3c493}),
- chair:new THREE.MeshLambertMaterial({color:0x4a6fa5}),
- board:new THREE.MeshLambertMaterial({color:0x1e5c46}),
- eboard:new THREE.MeshBasicMaterial({color:0x223a55}),
- glass:new THREE.MeshLambertMaterial({color:0x9fd4ef,transparent:true,opacity:0.55}),
- metal:new THREE.MeshLambertMaterial({color:0xb9c2d4}),
- red:new THREE.MeshLambertMaterial({color:0xc81e3a}),
- green:new THREE.MeshLambertMaterial({color:0x2e8b57}),
- grass:new THREE.MeshLambertMaterial({color:0x4da457}),
- dirt:new THREE.MeshLambertMaterial({color:0xcbb27f}),
- pave:new THREE.MeshLambertMaterial({color:0x98a4b8}),
- water:new THREE.MeshLambertMaterial({color:0x2fa8d8,transparent:true,opacity:0.72}),
- poolWall:new THREE.MeshLambertMaterial({color:0xe8f4fa}),
- yellow:new THREE.MeshBasicMaterial({color:0xffd83d}),
- black:new THREE.MeshLambertMaterial({color:0x1a1a1a})
+ wall:new THREE.MeshStandardMaterial({color:0xf3ead8,roughness:.92,metalness:0,envMapIntensity:.4,bumpMap:_gb(10,3,"tile"),bumpScale:.018}),
+ wallLow:new THREE.MeshStandardMaterial({color:0x9fc3a8,roughness:.85,metalness:0,envMapIntensity:.4}),
+ floor:new THREE.MeshStandardMaterial({color:0xc9a06b,roughness:.62,metalness:.03,envMapIntensity:.55,bumpMap:_gb(8,8,"plank"),bumpScale:.02}),
+ corr:new THREE.MeshStandardMaterial({color:0x8fa8c8,roughness:.55,metalness:.05,envMapIntensity:.6,bumpMap:_gb(12,12,"tile"),bumpScale:.015}),
+ roof:new THREE.MeshStandardMaterial({color:0x7d8aa0,roughness:.85,metalness:0,envMapIntensity:.4,bumpMap:_gb(10,10,"tile"),bumpScale:.02}),
+ white:new THREE.MeshStandardMaterial({color:0xf7fafc,roughness:.85,metalness:0,envMapIntensity:.45}),
+ dark:new THREE.MeshStandardMaterial({color:0x2d3748,roughness:.6,metalness:.2,envMapIntensity:.5}),
+ wood:new THREE.MeshStandardMaterial({color:0xa9743f,roughness:.8,metalness:0,envMapIntensity:.4,bumpMap:_gb(3,3,"plank"),bumpScale:.02}),
+ deskTop:new THREE.MeshStandardMaterial({color:0xe3c493,roughness:.55,metalness:.02,envMapIntensity:.55}),
+ chair:new THREE.MeshStandardMaterial({color:0x4a6fa5,roughness:.5,metalness:.1,envMapIntensity:.55}),
+ board:new THREE.MeshStandardMaterial({color:0x1e5c46,roughness:.75,metalness:0,envMapIntensity:.4}),
+ eboard:new THREE.MeshBasicMaterial({color:0x223a55,toneMapped:false}),
+ glass:new THREE.MeshStandardMaterial({color:0x9fd4ef,transparent:true,opacity:0.5,roughness:.12,metalness:.1,envMapIntensity:1}),
+ metal:new THREE.MeshStandardMaterial({color:0xb9c2d4,roughness:.32,metalness:.65,envMapIntensity:.9}),
+ red:new THREE.MeshStandardMaterial({color:0xc81e3a,roughness:.55,metalness:.05,envMapIntensity:.5}),
+ green:new THREE.MeshStandardMaterial({color:0x2e8b57,roughness:.8,metalness:0,envMapIntensity:.4}),
+ grass:new THREE.MeshStandardMaterial({color:0x4da457,roughness:.95,metalness:0,envMapIntensity:.35,bumpMap:_gb(16,16,"noise"),bumpScale:.03}),
+ dirt:new THREE.MeshStandardMaterial({color:0xcbb27f,roughness:.95,metalness:0,envMapIntensity:.35,bumpMap:_gb(10,10,"noise"),bumpScale:.03}),
+ pave:new THREE.MeshStandardMaterial({color:0x98a4b8,roughness:.85,metalness:0,envMapIntensity:.45,bumpMap:_gb(14,14,"tile"),bumpScale:.02}),
+ water:new THREE.MeshStandardMaterial({color:0x2fa8d8,transparent:true,opacity:0.72,roughness:.15,metalness:.05,envMapIntensity:1.1}),
+ poolWall:new THREE.MeshStandardMaterial({color:0xe8f4fa,roughness:.7,metalness:0,envMapIntensity:.5,bumpMap:_gb(8,3,"tile"),bumpScale:.015}),
+ yellow:new THREE.MeshBasicMaterial({color:0xffd83d,toneMapped:false}),
+ black:new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.6,metalness:.1,envMapIntensity:.4})
 };
+/* 学校のほこり（ボリューメトリック風・200点だけ） */
+if(window.__gfxDust)window.__gfxDust(school,OX,.6,-5,88,12,80,200);
 function sbox(w,h,d,mat,x,y,z,solid,parent){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
  m.position.set(x+OX,y,z);m.castShadow=false;m.receiveShadow=true;
@@ -1363,8 +1366,8 @@ function buildViewModel(){
  camera.add(viewModel);
  if(!scene.children.includes(camera))scene.add(camera);
  const st=curStat();if(!st)return;
- const dark=new THREE.MeshLambertMaterial({color:0x232838});
- const wood=new THREE.MeshLambertMaterial({color:0xa9743f});
+ const dark=new THREE.MeshStandardMaterial({color:0x232838,roughness:.45,metalness:.5,envMapIntensity:.8});
+ const wood=new THREE.MeshStandardMaterial({color:0xa9743f,roughness:.7,metalness:0,envMapIntensity:.5});
  const add=(w,h,d,mat,x,y,z,rx,rz)=>{
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(rz)m.rotation.z=rz;
@@ -1546,7 +1549,7 @@ function startMatch(){
  B.roofUnlocked=false;B.hasKey=false;B.statsCounted=false;
  S.stats.duelsPlayed++;save();
  school.visible=true;
- scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=0.62;});
+ scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=0.38;});
  npcs.forEach(n=>n.c.g.visible=false);
  scene.background=new THREE.Color(0x9fd4ef);
  scene.fog=new THREE.Fog(0xcfe8f7,90,240);
@@ -1633,7 +1636,7 @@ function exitToLobby(){
  $b("battleUI").style.display="none";
  document.body.classList.remove("battleOn");
  school.visible=false;
- scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=0.95;});
+ scene.traverse(o=>{if(o.isHemisphereLight)o.intensity=0.55;});
  if(B.cpChar)B.cpChar.g.visible=false;
  npcs.forEach(n=>n.c.g.visible=true);
  scene.background=new THREE.Color(0xdfe9f5);
