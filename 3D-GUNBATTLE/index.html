@@ -929,8 +929,8 @@ function floorMat(c,w,d){
   const t=canvasTex(kind,hex,line).clone(); t.needsUpdate=true; t.wrapS=t.wrapT=THREE.RepeatWrapping;
   t.repeat.set(rx,ry);
   const bt=t.clone(); bt.needsUpdate=true; bt.colorSpace=''; // 同じ手続きテクスチャを凹凸にも使う（ノーマル風）
-  const m=new THREE.MeshStandardMaterial({map:t,bumpMap:bt,bumpScale:kind==='metal'?.012:.028,
-    roughness:kind==='metal'?.42:.78,metalness:kind==='metal'?.35:.04,envMapIntensity:.45});
+  const m=new THREE.MeshStandardMaterial({map:t,bumpMap:bt,bumpScale:kind==='metal'?.035:.07,
+    roughness:kind==='metal'?.34:.82,metalness:kind==='metal'?.55:.04,envMapIntensity:.65});
   matCache[key]=m; return m;
 }
 function box(w,h,d,c,x,y,z,parent){
@@ -3480,8 +3480,8 @@ playerAvatar=new THREE.Group();
 const _pa=makeRobloxAvatar(playerAvatar,{skin:0xf5cd30,shirt:0x2563eb,pants:0x1e3a5f,accent:0xff3d2e,face:'smile',hair:'spiky',hairColor:0x111827,headphones:true});
 playerAvatar.userData.parts=_pa; playerAvatar.scale.setScalar(.86); playerAvatar.visible=false;
 { const cv=document.createElement('canvas'); cv.width=256; cv.height=64; const cx=cv.getContext('2d');
-  cx.fillStyle='rgba(0,0,0,.55)'; cx.beginPath(); cx.roundRect(28,8,200,48,24); cx.fill();
-  cx.fillStyle='#fff'; cx.font='900 34px sans-serif'; cx.textAlign='center'; cx.fillText('YOU',128,44);
+  cx.fillStyle='#ffffff'; cx.beginPath(); cx.roundRect(28,8,200,48,24); cx.fill(); cx.strokeStyle='rgba(17,24,39,.85)'; cx.lineWidth=4; cx.stroke();
+  cx.fillStyle='#111827'; cx.font='900 34px sans-serif'; cx.textAlign='center'; cx.fillText('YOU',128,44);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false,color:0xc2c2c2})); /* 名前表示はブルームで光らせない */
   sp.scale.set(1.5,.38,1); sp.position.y=3.05; playerAvatar.add(sp);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.62,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.32}));
@@ -5285,7 +5285,7 @@ $('btnJump').addEventListener('touchstart',e=>{e.preventDefault(); jump();},{pas
 $('btnReload').addEventListener('touchstart',e=>{e.preventDefault();startReload();},{passive:false}); $('btnReload').addEventListener('click',startReload);
 $('btnCrouch').addEventListener('touchstart',e=>{e.preventDefault();mobileCrouch=true;},{passive:false}); $('btnCrouch').addEventListener('touchend',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mousedown',()=>mobileCrouch=true); $('btnCrouch').addEventListener('mouseup',()=>mobileCrouch=false); $('btnCrouch').addEventListener('mouseleave',()=>mobileCrouch=false);
 function jump(){ if(!(playing||inLobby)||uiOpen())return; if(playing&&roundPhase!=='fight'&&roundPhase!=='range')return; if(isCrouching&&!isSliding)return;
-  if(player.onGround){ isSliding=false; slideCooldown=.22; player.vel.y=8.6; player.onGround=false; jumpsLeft=1; }
+  if(player.onGround){ isSliding=false; slideCooldown=.22; player.vel.y=8.6; player.onGround=false; jumpsLeft=1; beep(420,.1,'sine',.06,760); }
   else if(!inLobby&&curDef()&&['fist','bow','dagger','grappler','wings'].includes(curDef().id)&&jumpsLeft>0){ jumpsLeft--; player.vel.y=8.2; beep(520,.09,'sine',.08,900); if(typeof unlockAch==='function')unlockAch('athlete'); }
 }
 
@@ -6938,8 +6938,8 @@ function applyProfile(){
     window._playerHead=parts.head;
   playerAvatar.userData.parts=parts; playerAvatar.scale.setScalar(.86);
   const cv=document.createElement('canvas'); cv.width=320; cv.height=64; const cx=cv.getContext('2d');
-  cx.fillStyle='rgba(0,0,0,.55)'; cx.beginPath(); cx.roundRect(20,8,280,48,24); cx.fill();
-  cx.fillStyle='#fff'; cx.font='900 32px sans-serif'; cx.textAlign='center'; cx.fillText('🔥'+(saveStats.wins||0)+' '+(pf.name||'YOU')+' 🖥️',160,44);
+  cx.fillStyle='#ffffff'; cx.beginPath(); cx.roundRect(20,8,280,48,24); cx.fill(); cx.strokeStyle='rgba(17,24,39,.85)'; cx.lineWidth=4; cx.stroke();
+  cx.fillStyle='#111827'; cx.font='900 32px sans-serif'; cx.textAlign='center'; cx.fillText('🔥'+(saveStats.wins||0)+' '+(pf.name||'YOU')+' 🖥️',160,44);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false,color:0xc2c2c2})); /* 名前表示はブルームで光らせない */
   sp.scale.set(1.7,.34,1); sp.position.y=3.05; playerAvatar.add(sp);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.62,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.32}));
@@ -7537,8 +7537,8 @@ function applyRemoteState(pid,d){ if(pid===undefined||pid===myPid)return;
     if(enemies.includes(e)&&e===enemies[0])foeName=d.name;
     if(e.nameLabel){ e.g.remove(e.nameLabel); }
     const cv=document.createElement('canvas'); cv.width=320; cv.height=64; const cx=cv.getContext('2d');
-    cx.fillStyle='rgba(0,0,0,.55)'; cx.beginPath(); cx.roundRect(20,8,280,48,24); cx.fill();
-    cx.fillStyle=enemies.includes(e)?'#fca5a5':'#93c5fd'; cx.font='900 30px sans-serif'; cx.textAlign='center';
+    cx.fillStyle='#ffffff'; cx.beginPath(); cx.roundRect(20,8,280,48,24); cx.fill(); cx.strokeStyle=enemies.includes(e)?'#dc2626':'#2563eb'; cx.lineWidth=5; cx.stroke();
+    cx.fillStyle='#111827'; cx.font='900 30px sans-serif'; cx.textAlign='center';
     cx.fillText(d.name,160,44);
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false,color:0xc2c2c2})); /* 名前表示はブルームで光らせない */
     sp.scale.set(1.6,.32,1); sp.position.y=3.0; e.g.add(sp); e.nameLabel=sp;
