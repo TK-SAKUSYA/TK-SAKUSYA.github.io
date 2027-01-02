@@ -1599,8 +1599,9 @@ function drawLuffy(){
   var tag=AV?(AV.name+(gear?' ギア2':'')):(gear?'ルフィ ギア2':'ルフィ');
   ctx.font='bold 12px sans-serif';ctx.textAlign='center';
   var tagW=Math.max(68,ctx.measureText(tag).width+22);
-  ctx.fillStyle='rgba(7,20,38,0.72)';roundRect(P.x-tagW/2,P.y-172,tagW,19,9);ctx.fill();
-  ctx.fillStyle=gear?'#ff8fab':'#fff';
+  ctx.fillStyle='rgba(255,255,255,0.95)';roundRect(P.x-tagW/2,P.y-172,tagW,19,9);ctx.fill(); /* ブロックス標準：白い吹き出し＋黒文字 */
+  ctx.strokeStyle='rgba(17,24,39,0.35)';ctx.lineWidth=1;roundRect(P.x-tagW/2,P.y-172,tagW,19,9);ctx.stroke();
+  ctx.fillStyle=gear?'#be185d':'#111827';
   ctx.fillText(tag,P.x,P.y-158);
 }
 
