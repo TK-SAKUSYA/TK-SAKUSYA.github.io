@@ -263,6 +263,37 @@ function gfxGlowTexture(){
   return new THREE.CanvasTexture(c);
 }
 const gfxNormal=gfxNormalTexture();
+/* ブロックス標準: 質感強めの手続き生成グレイン（木目・石・金属の素地） */
+function gfxGrainTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=256;
+  const x=c.getContext('2d');
+  x.fillStyle='#f4f4f4'; x.fillRect(0,0,256,256);
+  let seed=987654321; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0; return seed/4294967296;};
+  for(let i=0;i<9000;i++){
+    const v=165+((rnd()*90)|0);
+    x.fillStyle='rgba('+v+','+v+','+v+','+(0.16+rnd()*0.3)+')';
+    x.fillRect(rnd()*256,rnd()*256,1+rnd()*2.4,1+rnd()*2.4);
+  }
+  for(let i=0;i<70;i++){ /* 木目・擦れのような横の筋 */
+    const y=rnd()*256, dark=rnd()>.45;
+    x.strokeStyle=dark?'rgba(90,90,90,'+(0.10+rnd()*0.16)+')':'rgba(255,255,255,'+(0.14+rnd()*0.2)+')';
+    x.lineWidth=.7+rnd()*1.8;
+    x.beginPath(); x.moveTo(-6,y);
+    x.bezierCurveTo(70,y+(rnd()*8-4),180,y+(rnd()*8-4),262,y+(rnd()*6-3));
+    x.stroke();
+  }
+  for(let i=0;i<26;i++){ /* 石のような斑点 */
+    const v=120+((rnd()*70)|0);
+    x.fillStyle='rgba('+v+','+v+','+v+','+(0.10+rnd()*0.14)+')';
+    x.beginPath(); x.ellipse(rnd()*256,rnd()*256,4+rnd()*16,2+rnd()*7,rnd()*3,0,7); x.fill();
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(2,2);
+  t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4;
+  return t;
+}
+const gfxGrain=gfxGrainTexture();
+
 const gfxGlowTex=gfxGlowTexture();
 function gfxMaybeGlow(mesh,opts,size){
   if(!opts || !(opts.emissiveIntensity>=.65) || !opts.emissive) return;
@@ -495,10 +526,12 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 function box(parent,w,h,d,color,x,y,z,opts={}){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
     new THREE.MeshStandardMaterial({color,
-      roughness:opts.roughness??(opts.transparent?.08:.85),
-      metalness:opts.metalness??(opts.transparent?.15:0),
-      envMapIntensity:opts.transparent?1.6:.55,
-      normalMap:gfxNormal,normalScale:new THREE.Vector2(.16,.16),
+      map:opts.map||(opts.transparent?null:gfxGrain),
+      bumpMap:opts.transparent?null:gfxGrain,bumpScale:.6,
+      roughness:opts.roughness??(opts.transparent?.08:.92),
+      metalness:opts.metalness??(opts.transparent?.15:.06),
+      envMapIntensity:opts.transparent?1.6:.85,
+      normalMap:gfxNormal,normalScale:new THREE.Vector2(.6,.6),
       transparent:!!opts.transparent,opacity:opts.opacity??1,
       emissive:opts.emissive||0x000000,emissiveIntensity:opts.emissiveIntensity||0}));
   m.position.set(x,y,z);
@@ -508,7 +541,7 @@ function box(parent,w,h,d,color,x,y,z,opts={}){
   parent.add(m);return m;
 }
 const ball=(p,r,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),
-  new THREE.MeshStandardMaterial({color:c,roughness:o?.transparent?.08:.75,metalness:o?.transparent?.15:0,envMapIntensity:o?.transparent?1.6:.55,normalMap:gfxNormal,normalScale:new THREE.Vector2(.12,.12),transparent:!!o?.transparent,opacity:o?.opacity??1,
+  new THREE.MeshStandardMaterial({color:c,map:o?.transparent?null:gfxGrain,bumpMap:o?.transparent?null:gfxGrain,bumpScale:.5,roughness:o?.transparent?.08:.85,metalness:o?.transparent?.15:.06,envMapIntensity:o?.transparent?1.6:.85,normalMap:gfxNormal,normalScale:new THREE.Vector2(.5,.5),transparent:!!o?.transparent,opacity:o?.opacity??1,
     emissive:o?.emissive||0,emissiveIntensity:o?.emissiveIntensity||0}));
   m.position.set(x,y,z);m.castShadow=!o?.noShadow;gfxMaybeGlow(m,o,r*5);if(o?.sx||o?.sy||o?.sz)m.scale.set(o.sx||1,o.sy||1,o.sz||1);p.add(m);return m;};
 const cone=(p,r,h,c,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),
@@ -536,8 +569,9 @@ function nameSprite(name){
   const x=c.getContext('2d');
   x.font='900 52px system-ui';x.textAlign='center';x.textBaseline='middle';
   const w=Math.min(500,x.measureText(name).width+56);
-  x.fillStyle='#00000088';x.beginPath();x.roundRect(256-w/2,14,w,82,40);x.fill();
-  x.fillStyle='#fff';let fs=52;
+  x.fillStyle='#ffffff';x.beginPath();x.roundRect(256-w/2,14,w,82,40);x.fill();
+  x.strokeStyle='#0ea5e9';x.lineWidth=5;x.stroke();
+  x.fillStyle='#000000';let fs=52;
   while(fs>24&&x.measureText(name).width>w-44){fs-=3;x.font='900 '+fs+'px system-ui';}
   x.fillText(name,256,58);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
@@ -551,10 +585,10 @@ function bubbleSprite(){
   spr.scale.set(4.6,1.58,1);spr.visible=false;
   spr.userData.setText=t=>{
     const x=c.getContext('2d');x.clearRect(0,0,640,220);
-    x.fillStyle='#fffffff2';x.beginPath();x.roundRect(14,10,612,158,36);x.fill();
+    x.fillStyle='#ffffff';x.beginPath();x.roundRect(14,10,612,158,36);x.fill();
     x.beginPath();x.moveTo(290,164);x.lineTo(350,164);x.lineTo(320,212);x.closePath();x.fill();
     x.strokeStyle='#0ea5e9';x.lineWidth=6;x.beginPath();x.roundRect(14,10,612,158,36);x.stroke();
-    x.fillStyle='#111827';x.textAlign='center';x.textBaseline='middle';
+    x.fillStyle='#000000';x.textAlign='center';x.textBaseline='middle';
     let fs=52;x.font='900 '+fs+'px system-ui';
     const lines=[];let cur='';
     for(const ch of t){if(x.measureText(cur+ch).width>540&&cur){lines.push(cur);cur=ch;}else cur+=ch;}
@@ -1650,12 +1684,14 @@ function groundTexture(c1,c2,cell=4,size=256){
   const c=document.createElement('canvas');c.width=c.height=size;
   const x=c.getContext('2d');const n=size/cell;
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){x.fillStyle=(i+j)%2?c1:c2;x.fillRect(i*cell,j*cell,cell,cell);}
+  for(let i=0;i<5200;i++){const v=110+((Math.random()*145)|0);x.fillStyle='rgba('+v+','+v+','+v+',.20)';x.fillRect(Math.random()*size,Math.random()*size,1.6,1.6);}
+  for(let i=0;i<60;i++){x.strokeStyle='rgba(60,60,60,.16)';x.lineWidth=1+Math.random()*1.6;const y=Math.random()*size;x.beginPath();x.moveTo(0,y);x.lineTo(size,y+(Math.random()*10-5));x.stroke();}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 function groundPlane(w,size,tex,rep,y=0){
   tex.repeat.set(rep,rep);
   const m=new THREE.Mesh(new THREE.BoxGeometry(size,.2,size),
-    new THREE.MeshStandardMaterial({map:tex,roughness:.5,metalness:.05,envMapIntensity:.9,normalMap:(()=>{const n=gfxNormal.clone();n.needsUpdate=true;n.repeat.set(rep,rep);return n;})(),normalScale:new THREE.Vector2(.12,.12)}));
+    new THREE.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.5,roughness:.72,metalness:.04,envMapIntensity:.9,normalMap:(()=>{const n=gfxNormal.clone();n.needsUpdate=true;n.repeat.set(rep,rep);return n;})(),normalScale:new THREE.Vector2(.5,.5)}));
   m.position.y=y-.1;m.receiveShadow=true;w.group.add(m);return m;
 }
 function makeGate(w,x,z,to,label,emoji,color,ry=0){
@@ -2340,6 +2376,7 @@ function placeTarget(){
   return{x,y:Math.max(0,y),z,ry};
 }
 function placeSelected(){
+  if(window.BloxSFX)BloxSFX.play('pop');
   if(!selected||!canInventory())return false;
   const mine=[...placed.values()].filter(r=>r.owner===MY_ID&&r.world===currentWorld).length;
   if(mine>=200){return false;}
@@ -2363,6 +2400,7 @@ function nearestPlaced(maxD,filter){
   return best;
 }
 function deleteNearest(){
+  if(window.BloxSFX)BloxSFX.play('hit');
   const rec=nearestPlaced(5.5);
   if(!rec){return false;}
   if(rec.owner!==MY_ID){return false;}
@@ -2499,6 +2537,7 @@ function addChat(name,text,mine){
   if(!$('chatBox').classList.contains('open')&&!mine)$('chatBtn').textContent='💬🔴';
 }
 function sendChat(text){
+  if(window.BloxSFX)BloxSFX.play('pop');
   text=String(text||'').trim().slice(0,80);if(!text)return false;
   addChat(PROFILE.name,text,true);
   showBubble(player.person,text,performance.now());
@@ -2543,7 +2582,10 @@ function renderSettings(){
     '<p style="color:#6b7280;font-weight:700;font-size:13px;line-height:1.55;margin:0 2px 12px">画質を選択してください。選択は、すべてのゲームで共通です。</p>'+
     '<div class="tabs" style="margin-bottom:2px">'+
     ['beautiful','normal','light'].map(q=>'<button class="tab'+(GFXQ.getQuality()===q?' sel':'')+
-      '" data-gfxq="'+q+'">'+GFXQ.label(q)+'</button>').join('')+'</div>';
+      '" data-gfxq="'+q+'">'+GFXQ.label(q)+'</button>').join('')+'</div>'+
+    '<div style="font-weight:900;font-size:16px;margin:16px 2px 8px">効果音</div>'+
+    '<p style="color:#6b7280;font-weight:700;font-size:13px;line-height:1.55;margin:0 2px 12px">効果音のオン／オフを選択してください。選択は、すべてのゲームで共通です。</p>'+
+    '<button class="tab" data-no-sfx="1" onclick="BloxSFX.toggle(this)">'+(window.BloxSFX?BloxSFX.label():'効果音：オン')+'</button>';
   $('settingsBody').querySelectorAll('[data-gfxq]').forEach(b=>b.onclick=()=>{
     GFXQ.setQuality(b.dataset.gfxq,true); renderSettings();
   });
@@ -2567,6 +2609,7 @@ function tryJump(){
   if(player.grounded){
     player.vy=player.equip.has('balloon')?12:10.2;
     player.grounded=false;
+    if(window.BloxSFX)BloxSFX.play('jump');
   }
 }
 /* ジョイスティック */
@@ -3095,6 +3138,87 @@ window.SPACE={
     npcs:npcs.map(n=>({x:n.p.group.position.x,z:n.p.group.position.z})),
     cars:cityCars.map(c=>({x:c.mesh.position.x,z:c.mesh.position.z,dir:c.dir}))};}
 };
+</script>
+
+<script>
+/* ===== ブロックス標準: 効果音（2027-01-02） =====
+   WebAudioで手続き生成（外部ファイルなし）。ミュートは全ゲーム共通保存。 */
+window.BloxSFX=(()=>{
+  const KEY='blox-sfx-muted-v1'; let muted=false;
+  try{muted=localStorage.getItem(KEY)==='1';}catch(e){}
+  let ctx=null,master=null;
+  function ensure(){
+    if(ctx)return ctx;
+    try{ctx=new (window.AudioContext||window.webkitAudioContext)();
+      master=ctx.createGain();master.gain.value=muted?0:0.5;
+      master.connect(ctx.destination);}catch(e){}
+    return ctx;
+  }
+  function tone(f0,f1,dur,type,vol,delay){
+    if(muted||!ensure())return;
+    if(ctx.state==='suspended')ctx.resume();
+    const t=ctx.currentTime+(delay||0);
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(vol||.3,t+.01);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.03);
+  }
+  function noise(dur,vol,freq,delay){
+    if(muted||!ensure())return;
+    if(ctx.state==='suspended')ctx.resume();
+    const t=ctx.currentTime+(delay||0);
+    const len=Math.max(1,(ctx.sampleRate*dur)|0);
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||1000;
+    const g=ctx.createGain();g.gain.value=vol||.25;
+    src.connect(f);f.connect(g);g.connect(master);src.start(t);
+  }
+  const S={
+    click:()=>tone(660,880,.07,'triangle',.22),
+    jump:()=>tone(300,640,.16,'sine',.32),
+    land:()=>noise(.08,.16,480),
+    hit:()=>{noise(.12,.38,900);tone(170,70,.15,'square',.18);},
+    coin:()=>{tone(988,988,.07,'square',.14);tone(1319,1319,.15,'square',.14,.07);},
+    good:()=>{[523,659,784].forEach((f,i)=>tone(f,f,.13,'triangle',.22,i*.07));},
+    bad:()=>tone(220,110,.25,'sawtooth',.16),
+    pop:()=>tone(500,920,.09,'sine',.28),
+    door:()=>{noise(.2,.2,650);tone(150,90,.2,'triangle',.14);},
+    step:()=>noise(.05,.06,560),
+    pickup:()=>{tone(740,740,.07,'triangle',.2);tone(1108,1108,.12,'triangle',.2,.06);},
+    scary:()=>tone(115,52,.85,'sawtooth',.2)
+  };
+  function play(n){try{if(S[n])S[n]();}catch(e){}}
+  function label(){return '効果音：'+(muted?'オフ':'オン');}
+  function toggle(btn){
+    muted=!muted;
+    try{localStorage.setItem(KEY,muted?'1':'0');}catch(e){}
+    if(master)master.gain.value=muted?0:0.5;
+    if(btn)btn.textContent=label();
+    if(!muted)play('click');
+  }
+  /* ボタン標準音（ジャンプボタンはジャンプ音。成功時フック済みゲームは除く） */
+  document.addEventListener('pointerdown',e=>{
+    const b=e.target&&e.target.closest?e.target.closest('button'):null;
+    if(!b||b.disabled)return;
+    if(b.id==='jumpBtn'){if(!true)play('jump');}
+    else if(!b.dataset||!b.dataset.noSfx)play('click');
+  },true);
+  addEventListener('keydown',e=>{
+    if(e.code==='Space'&&!e.repeat&&!true){
+      const tag=(document.activeElement&&document.activeElement.tagName)||'';
+      if(tag!=='INPUT'&&tag!=='TEXTAREA')play('jump');
+    }
+  });
+
+  return {play,label,toggle,get muted(){return muted;}};
+})();
 </script>
 </body>
 </html>
