@@ -54,7 +54,7 @@ button:hover{filter:brightness(1.15);transform:translateY(-1px)}button:active{tr
 #nub{position:absolute;width:42px;height:42px;left:37px;top:37px;border-radius:50%;background:#d9e7f0aa}
 #look{position:absolute;right:0;bottom:0;width:55%;height:58%;pointer-events:auto;touch-action:none}
 #action{position:absolute;right:25px;bottom:38px;pointer-events:auto;border-radius:50%;width:68px;height:68px;padding:0;background:#e1eaf2;color:#14202c;box-shadow:0 4px 0 #71899d}
-#jumpBtn{position:absolute;right:28px;bottom:118px;pointer-events:auto;border-radius:50%;width:60px;height:60px;padding:0;background:#2b3d4f;color:#dbe9f5;box-shadow:0 4px 0 #16222e;font-size:11px}
+#jumpBtn{position:absolute;right:24px;bottom:122px;pointer-events:auto;border-radius:50%;width:76px;height:76px;padding:0;background:#2b3d4f;color:#dbe9f5;box-shadow:0 4px 0 #16222e;font-size:34px}
 #runBtn{position:absolute;right:108px;bottom:38px;pointer-events:auto;border-radius:50%;width:60px;height:60px;padding:0;background:#4a1620;color:#ffd9de;box-shadow:0 4px 0 #26040b;font-size:11px}
 #runBtn.on{background:#a20d19}
 @media(pointer:coarse){#touch{display:block}#hint{bottom:170px}#bottom{display:none}#threat{bottom:218px;right:14px}}
@@ -382,7 +382,7 @@ h1{font-size:36px}
 <div id="threat">SANTA STATUS<br><b id="threatText">ROAMING</b></div>
 <div class="avatarChip" id="hudAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div>
 </div>
-<div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="runBtn">RUN</button><button id="jumpBtn">JUMP</button><button id="action">E</button></div>
+<div id="touch"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="runBtn">RUN</button><button id="jumpBtn" aria-label="ジャンプ">⬆️</button><button id="action">E</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
 <script>
 (()=>{
@@ -397,7 +397,8 @@ function saveRecord(){try{localStorage.setItem(RECORD_KEY,JSON.stringify(record)
 function fmtTime(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function recordText(){if(!record.plays)return'記録はまだない。20個集めて脱出せよ。';let t='プレイ '+record.plays+'回　｜　クリア '+record.clears+'回';if(record.clearsNightmare)t+='（NIGHTMARE '+record.clearsNightmare+'回）';if(record.bestTime)t+='　｜　ベストタイム '+fmtTime(record.bestTime);if(record.bestTimeNightmare)t+='　｜　NIGHTMAREベスト '+fmtTime(record.bestTimeNightmare);t+='　｜　最多収集 '+record.bestGot+'/20';return t}
 function showRecord(){let el=$('recordLine');if(el)el.textContent=recordText()}
-/* GFX-LIGHT: 手続き生成HDRI風環境+ノーマル+発光スプライト(外部ファイルなし) */let __gfxN=null,__gfxGlow=null;function __gfxInit(){try{const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);[[0,'#0a1424'],[.45,'#16283f'],[.62,'#2b4258'],[.75,'#1a2531'],[1,'#0d1218']].forEach(s=>gr.addColorStop(s[0],s[1]));x.fillStyle=gr;x.fillRect(0,0,512,256);[[90,150,70,'rgba(255,190,110,.95)'],[300,155,60,'rgba(255,170,90,.8)'],[430,140,55,'rgba(120,220,255,.75)'],[200,60,45,'rgba(190,215,255,.9)']].forEach(s=>{const rg=x.createRadialGradient(s[0],s[1],0,s[0],s[1],s[2]);rg.addColorStop(0,s[3]);rg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=rg;x.fillRect(s[0]-s[2],s[1]-s[2],s[2]*2,s[2]*2);});const et=new THREE.CanvasTexture(c);et.mapping=THREE.EquirectangularReflectionMapping;if('colorSpace' in et)et.colorSpace=THREE.SRGBColorSpace;const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(et).texture;et.dispose();pm.dispose();const S=128,h=new Float32Array(S*S);let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};for(let o=0;o<4;o++){const n=4<<o,g=[];for(let i=0;i<(n+1)*(n+1);i++)g.push(rnd());const amp=1/(o+1);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const fx=i/S*n,fy=j/S*n,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy;const v=(a,b)=>g[(b%(n))* (n+1)+(a%(n))];const sm=t=>t*t*(3-2*t);h[j*S+i]+=amp*((v(ix,iy)*(1-sm(tx))+v(ix+1,iy)*sm(tx))*(1-sm(ty))+(v(ix,iy+1)*(1-sm(tx))+v(ix+1,iy+1)*sm(tx))*sm(ty));}}const nc=document.createElement('canvas');nc.width=nc.height=S;const nx=nc.getContext('2d');const img=nx.createImageData(S,S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const dx=h[j*S+(i+1)%S]-h[j*S+(i-1+S)%S],dy=h[((j+1)%S)*S+i]-h[((j-1+S)%S)*S+i];const inv=1/Math.hypot(dx*2.2,dy*2.2,1),k=(j*S+i)*4;img.data[k]=(-dx*2.2*inv*.5+.5)*255;img.data[k+1]=(dy*2.2*inv*.5+.5)*255;img.data[k+2]=(inv*.5+.5)*255;img.data[k+3]=255;}nx.putImageData(img,0,0);__gfxN=new THREE.CanvasTexture(nc);__gfxN.wrapS=__gfxN.wrapT=THREE.RepeatWrapping;__gfxN.repeat.set(6,6);const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d');const gg=gx.createRadialGradient(64,64,0,64,64,64);gg.addColorStop(0,'rgba(255,255,255,1)');gg.addColorStop(.35,'rgba(255,255,255,.45)');gg.addColorStop(1,'rgba(255,255,255,0)');gx.fillStyle=gg;gx.fillRect(0,0,128,128);__gfxGlow=new THREE.CanvasTexture(gc);window.__GFX={env:!!scene.environment,normal:!!__gfxN};}catch(e){window.__GFX={error:String(e)};}}function __gfxSprite(color,scale,opacity){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:__gfxGlow,color:color,transparent:true,opacity:opacity,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(scale,scale,1);return s;}function mat(c,rough=1,em=0){return new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:rough<.5?.35:.04,envMapIntensity:.55,normalMap:__gfxN,normalScale:new THREE.Vector2(.16,.16),emissive:em?c:0,emissiveIntensity:em})}
+/* GFX-LIGHT: 手続き生成HDRI風環境+ノーマル+発光スプライト(外部ファイルなし) */let __gfxN=null,__gfxGlow=null;function __gfxInit(){try{const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);[[0,'#0a1424'],[.45,'#16283f'],[.62,'#2b4258'],[.75,'#1a2531'],[1,'#0d1218']].forEach(s=>gr.addColorStop(s[0],s[1]));x.fillStyle=gr;x.fillRect(0,0,512,256);[[90,150,70,'rgba(255,190,110,.95)'],[300,155,60,'rgba(255,170,90,.8)'],[430,140,55,'rgba(120,220,255,.75)'],[200,60,45,'rgba(190,215,255,.9)']].forEach(s=>{const rg=x.createRadialGradient(s[0],s[1],0,s[0],s[1],s[2]);rg.addColorStop(0,s[3]);rg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=rg;x.fillRect(s[0]-s[2],s[1]-s[2],s[2]*2,s[2]*2);});const et=new THREE.CanvasTexture(c);et.mapping=THREE.EquirectangularReflectionMapping;if('colorSpace' in et)et.colorSpace=THREE.SRGBColorSpace;const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(et).texture;et.dispose();pm.dispose();const S=128,h=new Float32Array(S*S);let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};for(let o=0;o<4;o++){const n=4<<o,g=[];for(let i=0;i<(n+1)*(n+1);i++)g.push(rnd());const amp=1/(o+1);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const fx=i/S*n,fy=j/S*n,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy;const v=(a,b)=>g[(b%(n))* (n+1)+(a%(n))];const sm=t=>t*t*(3-2*t);h[j*S+i]+=amp*((v(ix,iy)*(1-sm(tx))+v(ix+1,iy)*sm(tx))*(1-sm(ty))+(v(ix,iy+1)*(1-sm(tx))+v(ix+1,iy+1)*sm(tx))*sm(ty));}}const nc=document.createElement('canvas');nc.width=nc.height=S;const nx=nc.getContext('2d');const img=nx.createImageData(S,S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const dx=h[j*S+(i+1)%S]-h[j*S+(i-1+S)%S],dy=h[((j+1)%S)*S+i]-h[((j-1+S)%S)*S+i];const inv=1/Math.hypot(dx*2.2,dy*2.2,1),k=(j*S+i)*4;img.data[k]=(-dx*2.2*inv*.5+.5)*255;img.data[k+1]=(dy*2.2*inv*.5+.5)*255;img.data[k+2]=(inv*.5+.5)*255;img.data[k+3]=255;}nx.putImageData(img,0,0);__gfxN=new THREE.CanvasTexture(nc);__gfxN.wrapS=__gfxN.wrapT=THREE.RepeatWrapping;__gfxN.repeat.set(6,6);const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d');const gg=gx.createRadialGradient(64,64,0,64,64,64);gg.addColorStop(0,'rgba(255,255,255,1)');gg.addColorStop(.35,'rgba(255,255,255,.45)');gg.addColorStop(1,'rgba(255,255,255,0)');gx.fillStyle=gg;gx.fillRect(0,0,128,128);__gfxGlow=new THREE.CanvasTexture(gc);window.__GFX={env:!!scene.environment,normal:!!__gfxN};}catch(e){window.__GFX={error:String(e)};}}function __gfxSprite(color,scale,opacity){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:__gfxGlow,color:color,transparent:true,opacity:opacity,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(scale,scale,1);return s;}let __gfxGrain=null;function __grainTex(){if(__gfxGrain)return __gfxGrain;try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#f2f2f2';x.fillRect(0,0,256,256);let seed=1357911;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};for(let i=0;i<9000;i++){const v=160+((rnd()*95)|0);x.fillStyle='rgba('+v+','+v+','+v+','+(0.16+rnd()*0.3)+')';x.fillRect(rnd()*256,rnd()*256,1+rnd()*2.4,1+rnd()*2.4);}for(let i=0;i<80;i++){const y=rnd()*256;x.strokeStyle=rnd()>.45?'rgba(80,80,80,'+(0.10+rnd()*0.16)+')':'rgba(255,255,255,'+(0.14+rnd()*0.2)+')';x.lineWidth=.7+rnd()*1.8;x.beginPath();x.moveTo(-6,y);x.bezierCurveTo(70,y+(rnd()*8-4),180,y+(rnd()*8-4),262,y+(rnd()*6-3));x.stroke();}for(let i=0;i<30;i++){const v=115+((rnd()*70)|0);x.fillStyle='rgba('+v+','+v+','+v+','+(0.10+rnd()*0.14)+')';x.beginPath();x.ellipse(rnd()*256,rnd()*256,4+rnd()*16,2+rnd()*7,rnd()*3,0,7);x.fill();}__gfxGrain=new THREE.CanvasTexture(c);__gfxGrain.wrapS=__gfxGrain.wrapT=THREE.RepeatWrapping;__gfxGrain.repeat.set(2,2);if('colorSpace' in __gfxGrain)__gfxGrain.colorSpace=THREE.SRGBColorSpace;__gfxGrain.anisotropy=4;}catch(e){__gfxGrain=null;}return __gfxGrain;}
+function mat(c,rough=1,em=0){const g=__grainTex();return new THREE.MeshStandardMaterial({color:c,map:g,bumpMap:g,bumpScale:.6,roughness:rough,metalness:rough<.5?.55:.05,envMapIntensity:.8,normalMap:__gfxN,normalScale:new THREE.Vector2(.65,.65),emissive:em?c:0,emissiveIntensity:em})}
 function box(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function cylinder(rt,rb,h,m,x,y,z,n=8){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 function makeTree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);g.add(cylinder(.22*s,.3*s,1.1*s,mat('#493a31'),0,.55*s,0));for(let i=0;i<3;i++){let c=new THREE.Mesh(new THREE.ConeGeometry((1.25-i*.25)*s,1.65*s,7),mat(i===1?'#173b35':'#1b493d'));c.position.y=(1.25+i*.7)*s;c.castShadow=true;g.add(c)}scene.add(g);trees.push(g);colliders.push({x,z,r:.5*s})}
@@ -449,11 +450,11 @@ function resolveActorHouseCollision(actor,radius=.65){for(let h of houses){let d
 function reset(){health=100;stamina=100;got=0;alert=0;gameTime=0;lastHit=0;invuln=0;noise=0;ending=false;foundReindeer=false;trapClock=rand(7,12);trapCooldown=0;itemBuffs={};traps.forEach(t=>scene.remove(t));traps=[];if(flashLight){camera.remove(flashLight);flashLight=null}parts.forEach(p=>{p.userData.taken=false;p.visible=true});player.pos.set(0,1.65,57);camera.position.copy(player.pos);santa.position.set(0,0,32);if(reindeer)reindeer.position.set(15,0,-25);yaw=0;pitch=0;updateHud()}
 function updateHud(){$('health').style.width=health+'%';$('stamina').style.width=stamina+'%';$('parts').textContent=got+' / 20';$('threatText').textContent=alert>70?'HUNTING':alert>25?'SEARCHING':'ROAMING';$('threatText').style.color=alert>70?'#ff6262':'#f1d28a';$('objective').innerHTML=got<20?'目的：必須アイテムを20個集める<br>身近な物を街中で探そう':'目的：20個のアイテムを集めた！<br>北側のビーコンへ向かえ';if(itemBuffs.map)$('objective').innerHTML+='<br>地図：ビーコンは北側';if(itemBuffs.watch)$('objective').innerHTML+='<br>次の罠まで：約'+Math.max(0,Math.ceil(trapClock))+'秒';}
 function nearest(){near=null;let best=itemBuffs.bag?4.2:2.6;for(let p of parts)if(!p.userData.taken){let d=player.pos.distanceTo(p.position.clone().add(new THREE.Vector3(0,1,0)));if(d<best){best=d;near=p}}let db=player.pos.distanceTo(beacon.position);if(db<3.5&&db<best){best=db;near=beacon}for(let h of hides){let d=player.pos.distanceTo(h.position);if(d<best){best=d;near=h}}}
-function interact(){if(!running)return;avatarReach=1;nearest();if(!near){say('近くに調べられるものはない');return}if(near.userData.kind==='part'){near.userData.taken=true;near.visible=false;got++;if(got>record.bestGot){record.bestGot=got;saveRecord()}noise=12;applyItemEffect(near.userData.itemName);updateHud()}else if(near===beacon){if(got<20){say('まだ必要な物が足りない… ('+got+'/20)')}else finish(foundReindeer?'救難信号エンド':'雪の街から脱出',foundReindeer?'トナカイの警報をかわし、救難信号を送った。':'ビーコンが点灯した。遠くから救助のライトが近づいてくる。')}else{say('身を隠す…');player.hidden=itemBuffs.screw?7:4;alert=Math.max(0,alert-25)}}
+function interact(){if(!running)return;avatarReach=1;nearest();if(!near){say('近くに調べられるものはない');return}if(near.userData.kind==='part'){near.userData.taken=true;near.visible=false;got++;if(window.BloxSFX)BloxSFX.play('pickup');if(got>record.bestGot){record.bestGot=got;saveRecord()}noise=12;applyItemEffect(near.userData.itemName);updateHud()}else if(near===beacon){if(got<20){say('まだ必要な物が足りない… ('+got+'/20)')}else finish(foundReindeer?'救難信号エンド':'雪の街から脱出',foundReindeer?'トナカイの警報をかわし、救難信号を送った。':'ビーコンが点灯した。遠くから救助のライトが近づいてくる。')}else{say('身を隠す…');player.hidden=itemBuffs.screw?7:4;alert=Math.max(0,alert-25)}}
 function applyItemEffect(name){let msg='';switch(name){case '懐中電灯':if(!flashLight){flashLight=new THREE.PointLight('#fff0c2',2.1,22);flashLight.position.set(0,0,0);camera.add(flashLight)}msg='懐中電灯：暗闇を照らせる！';break;case '家の鍵':alert=Math.max(0,alert-18);msg='家の鍵：近くの古い物置の鍵が開いたようだ。';break;case '乾電池':if(flashLight)flashLight.intensity=3.2;else itemBuffs.battery=true;msg='乾電池：ライトの電力を強化！';break;case '携帯電話':noise=0;alert=Math.max(0,alert-14);msg='携帯電話：一瞬だけ救難電波を探した。';break;case '救急箱':health=Math.min(100,health+30);msg='救急箱：体力を回復！';break;case '工具箱':stamina=Math.min(100,stamina+45);msg='工具箱：走る力を回復！';break;case '地図':itemBuffs.map=true;msg='地図：ビーコンの位置を確認した！';break;case 'マッチ箱':alert=Math.max(0,alert-10);msg='マッチ箱：小さな明かりで気持ちを落ち着かせた。';break;case '毛布':player.hidden=6;msg='毛布：身を包んで足音を抑えた。';break;case 'ラジオ':noise=0;alert=Math.max(0,alert-22);msg='ラジオ：雑音にサンタの注意がそれた！';break;case '水筒':stamina=Math.min(100,stamina+28);msg='水筒：スタミナ回復！';break;case '食料缶':health=Math.min(100,health+8);stamina=Math.min(100,stamina+18);msg='食料缶：体力とスタミナを少し回復！';break;case 'ロープ':itemBuffs.rope=18;msg='ロープ：しばらく移動速度アップ！';break;case 'ドライバー':itemBuffs.screw=true;msg='ドライバー：隠れ場所の補強に使えそうだ。';break;case 'ハンマー':noise=42;alert=Math.max(0,alert-8);msg='ハンマー：遠くで大きな音が響いた！';break;case 'カセットテープ':itemBuffs.tape=true;msg='カセットテープ：録音に脱出ルートの手がかりがある。';break;case '時計':itemBuffs.watch=true;msg='時計：サンタの次の巡回タイミングを把握した。';break;case '手袋':itemBuffs.gloves=35;msg='手袋：トラップの影響をしばらく防げる！';break;case '小さなバッグ':itemBuffs.bag=true;msg='小さなバッグ：遠くのアイテムにも手が届きやすい！';break;case '非常用バッテリー':if(flashLight)flashLight.intensity=4;itemBuffs.power=true;msg='非常用バッテリー：ライトを最大出力に！';break;}say(msg,3000)}
 function makeTrap(x,z){let g=new THREE.Group(),dark=mat('#17191d'),metal=mat('#78818a',.45),red=mat('#5a080d');let base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.62,.1,12),dark);base.position.y=.08;g.add(base);for(let side of [-1,1]){let jaw=new THREE.Mesh(new THREE.TorusGeometry(.36,.07,6,12,Math.PI),metal);jaw.rotation.x=Math.PI/2;jaw.rotation.z=side*.12;jaw.position.set(side*.22,.19,0);g.add(jaw);for(let i=0;i<3;i++){let tooth=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,5),metal);tooth.position.set(side*.22+(i-1)*.16,.29,.28);g.add(tooth)}}let stainDot=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),red);stainDot.scale.set(1,.18,1);stainDot.position.y=.15;g.add(stainDot);g.position.set(x,.02,z);g.userData={life:34,used:false};scene.add(g);traps.push(g)}
 function finish(title,body){if(got>record.bestGot)record.bestGot=got;if(title!=='GAME OVER'){record.clears++;if(nightmare){record.clearsNightmare++;if(!record.bestTimeNightmare||gameTime<record.bestTimeNightmare)record.bestTimeNightmare=Math.round(gameTime)}else if(!record.bestTime||gameTime<record.bestTime)record.bestTime=Math.round(gameTime)}saveRecord();ending=true;running=false;document.exitPointerLock?.();$('overlay').style.display='grid';$('menu').innerHTML='<h1 style="font-size:54px">'+title+'</h1><div class="sub">ENDING UNLOCKED</div><p class="desc">'+body+'</p><p class="desc">必須アイテム '+got+'/20　｜　'+(nightmare?'NIGHTMARE':'NORMAL')+'　｜　タイム '+fmtTime(gameTime)+'</p><p class="desc">'+recordText()+'</p><div class="avatarChip endAvatar"><canvas width="96" height="128"></canvas><span class="avatarName"></span></div><button id="again">もう一度プレイ</button><div class="foot">SANTA IS COMING</div>';applyAvatarChips();$('again').onclick=()=>location.reload()}
-function hit(){if(invuln>0||player.hidden>0||captureActive)return;health=Math.max(0,health-28);lastHit=gameTime;invuln=2.5;knifeSwing=.65;alert=100;let flash=$('captureFlash');flash.classList.remove('active');void flash.offsetWidth;flash.classList.add('active');if(santa&&santa.userData.knife){santa.userData.knife.rotation.x=-1.35;santa.userData.knife.rotation.z=.85}if(health<=0){finish('GAME OVER','画面が赤く揺れ、鈴の音が途切れた。サンタの影がゆっくり近づいてくる……');return}captureActive=true;captureTimer=1.65;if(santa)santa.visible=false;$('captureScene').classList.add('show');$('hint').textContent='捕まった……';}
+function hit(){if(invuln>0||player.hidden>0||captureActive)return;health=Math.max(0,health-28);lastHit=gameTime;invuln=2.5;knifeSwing=.65;alert=100;let flash=$('captureFlash');flash.classList.remove('active');void flash.offsetWidth;flash.classList.add('active');if(santa&&santa.userData.knife){santa.userData.knife.rotation.x=-1.35;santa.userData.knife.rotation.z=.85}if(health<=0){finish('GAME OVER','画面が赤く揺れ、鈴の音が途切れた。サンタの影がゆっくり近づいてくる……');return}captureActive=true;if(window.BloxSFX)BloxSFX.play('scary');captureTimer=1.65;if(santa)santa.visible=false;$('captureScene').classList.add('show');$('hint').textContent='捕まった……';}
 function losClear(x1,z1,x2,z2){for(let h of houses){let hx=h.position.x,hz=h.position.z;let dx=x2-x1,dz=z2-z1;let tmin=0,tmax=1;let ok=true;
 for(let[origin,dir,lo,hi]of[[x1,dx,hx-2.5,hx+2.5],[z1,dz,hz-2.2,hz+2.2]]){if(Math.abs(dir)<1e-6){if(origin<lo||origin>hi){ok=false;break}}else{let ta=(lo-origin)/dir,tb=(hi-origin)/dir;if(ta>tb)[ta,tb]=[tb,ta];tmin=Math.max(tmin,ta);tmax=Math.min(tmax,tb);if(tmin>tmax){ok=false;break}}}
 if(ok&&tmax>0.02&&tmin<0.98)return false}return true}
@@ -1252,4 +1253,96 @@ $('action').onclick=interact;addEventListener('resize',()=>{if(camera&&renderer)
 })();
 </script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+
+<script>
+/* ===== ブロックス標準: 効果音（2027-01-02） =====
+   WebAudioで手続き生成（外部ファイルなし）。ミュートは全ゲーム共通保存。 */
+window.BloxSFX=(()=>{
+  const KEY='blox-sfx-muted-v1'; let muted=false;
+  try{muted=localStorage.getItem(KEY)==='1';}catch(e){}
+  let ctx=null,master=null;
+  function ensure(){
+    if(ctx)return ctx;
+    try{ctx=new (window.AudioContext||window.webkitAudioContext)();
+      master=ctx.createGain();master.gain.value=muted?0:0.34;
+      master.connect(ctx.destination);}catch(e){}
+    return ctx;
+  }
+  function tone(f0,f1,dur,type,vol,delay){
+    if(muted||!ensure())return;
+    if(ctx.state==='suspended')ctx.resume();
+    const t=ctx.currentTime+(delay||0);
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(vol||.3,t+.01);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.03);
+  }
+  function noise(dur,vol,freq,delay){
+    if(muted||!ensure())return;
+    if(ctx.state==='suspended')ctx.resume();
+    const t=ctx.currentTime+(delay||0);
+    const len=Math.max(1,(ctx.sampleRate*dur)|0);
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||1000;
+    const g=ctx.createGain();g.gain.value=vol||.25;
+    src.connect(f);f.connect(g);g.connect(master);src.start(t);
+  }
+  const S={
+    click:()=>tone(660,880,.07,'triangle',.22),
+    jump:()=>tone(300,640,.16,'sine',.32),
+    land:()=>noise(.08,.16,480),
+    hit:()=>{noise(.12,.38,900);tone(170,70,.15,'square',.18);},
+    coin:()=>{tone(988,988,.07,'square',.14);tone(1319,1319,.15,'square',.14,.07);},
+    good:()=>{[523,659,784].forEach((f,i)=>tone(f,f,.13,'triangle',.22,i*.07));},
+    bad:()=>tone(220,110,.25,'sawtooth',.16),
+    pop:()=>tone(500,920,.09,'sine',.28),
+    door:()=>{noise(.2,.2,650);tone(150,90,.2,'triangle',.14);},
+    step:()=>noise(.05,.06,560),
+    pickup:()=>{tone(740,740,.07,'triangle',.2);tone(1108,1108,.12,'triangle',.2,.06);},
+    scary:()=>tone(115,52,.85,'sawtooth',.2)
+  };
+  function play(n){try{if(S[n])S[n]();}catch(e){}}
+  function label(){return '効果音：'+(muted?'オフ':'オン');}
+  function toggle(btn){
+    muted=!muted;
+    try{localStorage.setItem(KEY,muted?'1':'0');}catch(e){}
+    if(master)master.gain.value=muted?0:0.34;
+    if(btn)btn.textContent=label();
+    if(!muted)play('click');
+  }
+  /* ボタン標準音（ジャンプボタンはジャンプ音。成功時フック済みゲームは除く） */
+  document.addEventListener('pointerdown',e=>{
+    const b=e.target&&e.target.closest?e.target.closest('button'):null;
+    if(!b||b.disabled)return;
+    if(b.id==='jumpBtn'){if(!false)play('jump');}
+    else if(!b.dataset||!b.dataset.noSfx)play('click');
+  },true);
+  addEventListener('keydown',e=>{
+    if(e.code==='Space'&&!e.repeat&&!false){
+      const tag=(document.activeElement&&document.activeElement.tagName)||'';
+      if(tag!=='INPUT'&&tag!=='TEXTAREA')play('jump');
+    }
+  });
+  /* 設定（画質）と同じ場所に効果音トグルを置く。プレイ中には浮かせない */
+  (function addToggle(){
+    const host=document.getElementById('gfxq-wrap');
+    if(!host){setTimeout(addToggle,300);return;}
+    if(document.getElementById('blox-sfx-toggle'))return;
+    const b=document.createElement('button');
+    b.id='blox-sfx-toggle';b.type='button';b.dataset.noSfx='1';
+    b.textContent=label();
+    b.style.cssText='display:block;margin:8px auto 0;background:rgba(10,15,26,.72);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;';
+    b.addEventListener('click',e=>{e.stopPropagation();toggle(b);});
+    host.appendChild(b);
+  })();
+  return {play,label,toggle,get muted(){return muted;}};
+})();
+</script>
 </body></html>
