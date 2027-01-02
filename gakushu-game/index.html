@@ -674,5 +674,47 @@ return orig.apply(this,arguments);};})();
   window.addEventListener('storage', function (e) { if (!e.key || e.key === 'br3d-save') render(); });
 })();
 </script>
+<script>
+/* ブロックス標準：効果音（ボタン・正解・不正解・クリア）。本体のビルド済みJSには触れず、
+   クリックと画面の文字の変化だけを見て鳴らす。失敗してもゲームは止めない。 */
+(function(){
+  'use strict';
+  var AC=null,lastPlay={},counts={};
+  function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();}catch(e){}return AC;}
+  function tone(f,t0,d,type,g,slide){var c=ac();if(!c)return;
+    var o=c.createOscillator(),gn=c.createGain(),s=c.currentTime+t0;
+    o.type=type||'sine';o.frequency.setValueAtTime(f,s);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),s+d);
+    gn.gain.setValueAtTime(g||.05,s);gn.gain.exponentialRampToValueAtTime(.0001,s+d);
+    o.connect(gn);gn.connect(c.destination);o.start(s);o.stop(s+d+.02);}
+  function play(kind){
+    var now=Date.now();if(now-(lastPlay[kind]||0)<700)return;lastPlay[kind]=now;
+    counts[kind]=(counts[kind]||0)+1;
+    if(kind==='tap')tone(660,0,.07,'triangle',.035,120);
+    else if(kind==='correct'){tone(880,0,.12,'sine',.06);tone(1318,.09,.18,'sine',.06);}
+    else if(kind==='wrong')tone(196,0,.28,'sawtooth',.045,-70);
+    else if(kind==='clear'){[523,659,784,1046].forEach(function(f,i){tone(f,i*.11,.22,'triangle',.06);});}
+  }
+  window.__gakushuSE={play:play,counts:counts};
+  document.addEventListener('pointerdown',function(e){
+    var el=e.target&&e.target.closest?e.target.closest('button,[role="button"]'):null;
+    if(el&&!el.disabled)play('tap');
+  },true);
+  var seen='';
+  function scan(){
+    var txt=(document.body&&document.body.innerText)||'';
+    if(txt===seen)return;var prev=seen;seen=txt;
+    if(!prev)return; /* 最初の表示では鳴らさない */
+    var has=function(k){return txt.indexOf(k)>=0&&prev.indexOf(k)<0;};
+    if(has('不正解')||has('残念'))play('wrong');
+    else if(has('正解'))play('correct');
+    if(has('クリア')||has('勝利'))play('clear');
+  }
+  try{new MutationObserver(function(){setTimeout(scan,60);})
+    .observe(document.body,{childList:true,subtree:true,characterData:true});}catch(e){}
+  setTimeout(scan,800);
+})();
+</script>
 </body>
 </html>
