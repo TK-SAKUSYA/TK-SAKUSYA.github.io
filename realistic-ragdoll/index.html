@@ -46,8 +46,8 @@ canvas{display:block}
 #nub{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.85);transform:translate(-50%,-50%)}
 .roundBtn{position:fixed;z-index:22;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(220,38,38,.85);color:#fff;font-weight:900;font-size:15px;display:none;cursor:pointer;font-family:inherit}
 .roundBtn:active{transform:scale(.93)}
-#btnUse{right:18px;bottom:calc(190px + env(safe-area-inset-bottom))}
-#btnJump{right:102px;bottom:calc(150px + env(safe-area-inset-bottom));width:58px;height:58px;background:rgba(15,23,42,.7);font-size:13px}
+#btnUse{right:104px;bottom:calc(176px + env(safe-area-inset-bottom));width:60px;height:60px;font-size:13px}
+#btnJump{right:18px;bottom:calc(150px + env(safe-area-inset-bottom));width:72px;height:72px;background:rgba(15,23,42,.7);font-size:15px}
 #btnDevice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(124px + env(safe-area-inset-bottom));z-index:26;display:none;background:#dc2626;color:#fff;border:3px solid #fff;border-radius:99px;font-weight:900;font-size:16px;padding:11px 22px;cursor:pointer;box-shadow:0 6px 20px rgba(220,38,38,.55);font-family:inherit}
 #btnDevice:active{transform:translateX(-50%) scale(.95)}
 #btnDevice:disabled{background:#475569;box-shadow:none}
@@ -93,6 +93,75 @@ canvas{display:block}
 <button class="roundBtn" id="btnUse">つかう</button>
 <button class="roundBtn" id="btnJump">跳ぶ</button>
 <div id="sheetWrap"><div id="sheet" class="panel"><div id="sheetBody"></div><button class="smallBtn" id="closeSheet">とじる</button></div></div>
+<script>
+/* ===== ブロックス標準 効果音（ジャンプ・ボタン・当たった音など） =====
+   音量は控えめ固定、ON/OFFは設定（画質ボタンの横）で切替・保存する。 */
+(function(){'use strict';
+var KEY='blox-sfx-muted-v1',ctx=null,master=null,last={};
+function muted(){try{return localStorage.getItem(KEY)==='1';}catch(e){return false;}}
+function ensure(){try{
+  if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+    ctx=new AC();master=ctx.createGain();master.gain.value=0.5;master.connect(ctx.destination);}
+  if(ctx.state==='suspended')ctx.resume();
+  return true;}catch(e){return false;}}
+function tone(f0,f1,dur,type,vol,delay){try{
+  var t=ctx.currentTime+(delay||0),o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.03);}catch(e){}}
+function noise(dur,vol,delay,fc){try{
+  var t=ctx.currentTime+(delay||0),len=Math.max(1,(ctx.sampleRate*dur)|0);
+  var buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=ctx.createBufferSource();src.buffer=buf;
+  var f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=fc||1200;
+  var g=ctx.createGain();g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f);f.connect(g);g.connect(master);src.start(t);}catch(e){}}
+window.bloxSfx=function(kind){
+  if(muted())return;
+  var now=performance.now(),gap=(kind==='hit'||kind==='shoot')?90:70;
+  if(last[kind]&&now-last[kind]<gap)return;last[kind]=now;
+  if(!ensure())return;
+  switch(kind){
+    case 'jump':tone(380,760,0.16,'triangle',0.16);break;
+    case 'land':noise(0.09,0.10,0,500);break;
+    case 'button':tone(660,880,0.08,'triangle',0.10);break;
+    case 'hit':noise(0.10,0.22,0,900);tone(180,70,0.12,'square',0.10);break;
+    case 'hurt':tone(300,120,0.18,'sawtooth',0.12);break;
+    case 'swing':noise(0.12,0.10,0,2400);break;
+    case 'shoot':noise(0.14,0.26,0,3200);tone(900,140,0.10,'square',0.08);break;
+    case 'coin':tone(1320,1320,0.09,'sine',0.12);tone(1760,1760,0.14,'sine',0.12,0.06);break;
+    case 'boom':noise(0.45,0.34,0,420);tone(120,36,0.42,'sine',0.26);break;
+    case 'splash':noise(0.28,0.14,0,1600);break;
+    default:tone(520,520,0.08,'triangle',0.10);
+  }};
+window.bloxSfxMuted=muted;
+/* ボタン音（専用の音がある操作ボタンは除く） */
+document.addEventListener('pointerdown',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(!b)return;
+  if(['btnJump','btnAtk','btnUse','btnE','btnRun','blox-sfx-toggle'].indexOf(b.id)>=0)return;
+  window.bloxSfx('button');
+},true);
+/* 設定（画質ボタン）の横に効果音ON/OFFを置く */
+function buildToggle(){
+  var wrap=document.getElementById('gfxq-wrap');
+  if(!wrap||document.getElementById('blox-sfx-toggle'))return;
+  var b=document.createElement('button');
+  b.id='blox-sfx-toggle';b.type='button';
+  b.style.cssText='background:rgba(10,15,26,.72);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(3px);margin-left:6px;';
+  function paint(){b.textContent=muted()?'🔇 効果音 OFF':'🔊 効果音 ON';}
+  b.addEventListener('click',function(e){e.stopPropagation();
+    try{localStorage.setItem(KEY,muted()?'0':'1');}catch(err){}
+    paint();if(!muted())window.bloxSfx('button');});
+  paint();wrap.appendChild(b);
+}
+setInterval(buildToggle,600);
+})();
+</script>
 <script>
 /* ブロックス ゲームセーブ同期
    ブロックスで同期コードを設定済みの端末では、このゲームのセーブ
@@ -473,7 +542,52 @@ sun.shadow.bias=-0.0006;scene.add(sun);scene.add(sun.target);__gfxInit();/* ほ�
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
 const MATS={};
-function mat(c){if(!MATS[c])MATS[c]=new THREE.MeshStandardMaterial({color:c,roughness:.8,metalness:.03,envMapIntensity:.5,normalMap:__gfxN,normalScale:new THREE.Vector2(.12,.12)});return MATS[c];}
+
+/* ブロックス標準 テクスチャ: 手続き生成の質感（粒・筋・斑）を全マテリアルに。
+   近白テクスチャ×色なので色味はそのまま、木目・石・金属の質感だけ強く出る。 */
+let __bloxMap=null,__bloxBump=null;
+function __bloxTexInit(){
+ if(__bloxMap||typeof document==='undefined')return;
+ try{
+  const S=256,c=document.createElement('canvas');c.width=c.height=S;
+  const x=c.getContext('2d');
+  x.fillStyle='#f0f0f0';x.fillRect(0,0,S,S);
+  let seed=12345;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  /* 木目・筋 */
+  for(let i=0;i<46;i++){const y0=rnd()*S;x.strokeStyle='rgba(90,70,50,'+(0.05+rnd()*0.13)+')';
+    x.lineWidth=0.6+rnd()*2.2;x.beginPath();
+    for(let px=0;px<=S;px+=16){const py=y0+Math.sin(px*0.05+i)*3+(rnd()-0.5)*3;
+      if(px===0)x.moveTo(px,py);else x.lineTo(px,py);}x.stroke();}
+  /* 石・金属の斑と粒 */
+  for(let i=0;i<2600;i++){const v=150+(rnd()*105)|0;
+    x.fillStyle='rgba('+v+','+v+','+v+','+(0.25+rnd()*0.5)+')';
+    const w=1+rnd()*3;x.fillRect(rnd()*S,rnd()*S,w,w);}
+  for(let i=0;i<130;i++){const v=90+(rnd()*70)|0;
+    x.fillStyle='rgba('+v+','+v+','+v+','+(0.18+rnd()*0.3)+')';
+    x.beginPath();x.arc(rnd()*S,rnd()*S,1.5+rnd()*5,0,6.29);x.fill();}
+  /* ひび・継ぎ目 */
+  x.strokeStyle='rgba(60,60,60,0.20)';x.lineWidth=1;
+  for(let i=0;i<10;i++){let px=rnd()*S,py=rnd()*S;x.beginPath();x.moveTo(px,py);
+    for(let k=0;k<5;k++){px+=(rnd()-0.5)*44;py+=(rnd()-0.5)*44;x.lineTo(px,py);}x.stroke();}
+  __bloxMap=new THREE.CanvasTexture(c);
+  __bloxMap.wrapS=__bloxMap.wrapT=THREE.RepeatWrapping;__bloxMap.repeat.set(2,2);
+  if('colorSpace' in __bloxMap)__bloxMap.colorSpace=THREE.SRGBColorSpace;
+  __bloxMap.anisotropy=4;
+  __bloxBump=new THREE.CanvasTexture(c);
+  __bloxBump.wrapS=__bloxBump.wrapT=THREE.RepeatWrapping;__bloxBump.repeat.set(2,2);
+ }catch(e){__bloxMap=null;__bloxBump=null;}
+}
+function __bloxPBR(c){
+ /* 色から質感を推定: 灰色=金属/石、茶系=木/土、白=つるつる、それ以外=標準 */
+ const r=(c>>16)&255,g=(c>>8)&255,b=c&255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+ const sat=mx?(mx-mn)/mx:0;
+ if(sat<0.16&&mx>64&&mx<238)return{roughness:0.42,metalness:0.55,env:0.95};
+ if(r>g&&g>b&&sat<0.68)return{roughness:0.94,metalness:0.02,env:0.45};
+ if(mx>228)return{roughness:0.55,metalness:0.08,env:0.7};
+ return{roughness:0.85,metalness:0.05,env:0.55};
+}
+function mat(c){if(!MATS[c]){__bloxTexInit();const p=__bloxPBR(c);
+ MATS[c]=new THREE.MeshStandardMaterial({color:c,map:__bloxMap,bumpMap:__bloxBump,bumpScale:.5,roughness:p.roughness,metalness:p.metalness,envMapIntensity:p.env,normalMap:__gfxN,normalScale:new THREE.Vector2(.5,.5)});}return MATS[c];}
 function box(parent,w,h,d,c,x,y,z,shadow){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
  m.position.set(x||0,y||0,z||0);
@@ -928,6 +1042,7 @@ function endRagdoll(p){
 }
 function damagePerson(p,amount,part,cause,opts){
  if(!p.alive||p.erased)return;
+ if(window.bloxSfx&&amount>=6)bloxSfx(String(cause||'').indexOf('爆発')>=0?'boom':cause==='溺死'?'splash':'hit');
  opts=opts||{};
  part=part||"torso";
  p.hp[part]-=amount;
@@ -1812,6 +1927,7 @@ function updateHeldMesh(){
  if(!avatar)return;
  if(heldMesh){avatar.userData.armR.remove(heldMesh);heldMesh=null;}
  const id=TOOLS[currentTool].id;
+  if(window.bloxSfx)bloxSfx(id==="gun"?'shoot':id==="grenade"?'swing':id==="flame"?'boom':id==="grab"?'button':'swing');
  if(id==="punch"||id==="kick")return;
  heldMesh=new THREE.Group();
  heldMesh.position.set(0,-1.12,0.18);
@@ -1893,7 +2009,7 @@ addEventListener("wheel",e=>{camDist=clamp(camDist+e.deltaY*0.02,6,34);},{passiv
 $("btnJump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 $("btnUse").addEventListener("pointerdown",e=>{e.preventDefault();useToolStart();});
 $("btnUse").addEventListener("pointerup",()=>useToolEnd());
-function jump(){if(player.onGround){player.vy=9.5;player.onGround=false;}}
+function jump(){if(player.onGround){player.vy=9.5;player.onGround=false;if(window.bloxSfx)bloxSfx('jump');}}
 
 /* ===== 道具 ===== */
 let grabbedPerson=null,balloonMesh=null,stringLine=null;
