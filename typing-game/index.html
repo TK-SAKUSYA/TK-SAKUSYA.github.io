@@ -415,7 +415,7 @@
 <body>
 <div class="wrap">
   <h1>⌨️ タイピング<span class="zap">ゲーム</span> ⚡</h1>
-  <p class="sub">ローマ字を打って、スコアを稼ごう！🔥</p>
+  <p class="sub">ローマ字を入力して、スコアを獲得してください。🔥</p>
   <div class="avatar-bar" id="avatar-bar" aria-label="あなたのアバター">
     <div class="av-svg" id="avatar-svg"></div>
     <div>
@@ -492,7 +492,7 @@
     </div>
   </section>
 
-  <footer>キーボードでも、画面のキーでも遊べるよ⌨️✨</footer>
+  <footer>キーボードでも、画面のキーでも遊べます。⌨️✨</footer>
 </div>
 
 <script>
@@ -817,7 +817,7 @@ function bloxAvatarSVG(p,w,h){
     holder.classList.toggle("gear5Idle",prof.bundle==="gear5");
     document.getElementById("avatar-name").textContent=name;
     document.getElementById("avatar-message").textContent=
-      message||(hasProfile?"ブロックスのアバター":"デフォルトアバター");
+      message||(hasProfile?"ブロックスのアバターです":"デフォルトのアバターです");
   }catch(_){
     var bar=document.getElementById("avatar-bar");
     if(bar)bar.style.display="none";
@@ -1058,7 +1058,7 @@ function refreshBest(){
   const b = getBest();
   $("best-line").innerHTML = b > 0
     ? "🏆 この設定のベストスコア：<b>" + b.toLocaleString() + "</b> 点"
-    : "🏆 まだ記録がないよ。最初の記録を作ろう！";
+    : "🏆 まだ記録がありません。最初の記録を作ってください。";
 }
 
 // 設定ボタン
