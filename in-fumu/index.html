@@ -1274,7 +1274,15 @@ let match=null;
 /* match: {mode:'practice'|'online', id, host, opp:{id,name,level,avatar},
    winsMe, winsOpp, turn, topic, phase, myAnswer, oppAnswer, startAt, timers[]} */
 function clearMatchTimers(){if(match){match.timers.forEach(t=>{clearTimeout(t);clearInterval(t);});match.timers=[];}}
-function later(fn,ms){const t=setTimeout(fn,ms);if(match)match.timers.push(t);return t;}
+/* timerfix-20270102: タイマーは予約した試合・ターンのものだけ実行する。
+   前のターンの制限時間タイマーが次のターンに漏れて発火し、
+   相手が書き終わったタイミングで自分の制限時間が終わって見えるバグの修正。 */
+function later(fn,ms){
+  const m=match,seq=m?(m.turnSeq||0):0;
+  const t=setTimeout(()=>{if(match!==m)return;if(m&&(m.turnSeq||0)!==seq)return;fn();},ms);
+  if(m)m.timers.push(t);
+  return t;
+}
 function renderPips(){
   const mk=(n,cls)=>[0,1,2,3,4].map(i=>'<div class="pip'+(i<n?' '+cls:'')+'"></div>').join('');
   $('myPips').innerHTML=mk(match?match.winsMe:0,'onMe');
@@ -1322,6 +1330,9 @@ function startTimerDisplay(deadline){
 function stopTimerDisplay(){if(timerInt){clearInterval(timerInt);timerInt=null;}}
 function beginTurn(topic,countdownMs){
   if(!match)return;
+  /* 前のターンのタイマー（制限時間・CP回答・判定待ち等）を全部消してから始める */
+  clearMatchTimers();stopTimerDisplay();
+  match.turnSeq=(match.turnSeq||0)+1;
   match.topic=topic;match.phase='countdown';match.myAnswer=null;match.oppAnswer=null;
   match.turnStartAt=Date.now()+countdownMs;
   hideBubbles();
@@ -1399,7 +1410,8 @@ function applyTurnResult(res){
   /* res: {topic,myWord,myScore,myTime,oppWord,oppScore,oppTime,winner:'me'|'opp'|null} */
   if(!match)return;
   match.phase='result';
-  stopTimerDisplay();setAnswerEnabled(false);
+  /* ターンが終わったら、そのターンのタイマーは残さない（次のターンへ漏らさない） */
+  clearMatchTimers();stopTimerDisplay();setAnswerEnabled(false);
   $('topicWord').textContent=res.topic;
   showBubble('me',res.myWord||'（時間切れ）',res.myWord?res.myScore:null);
   showBubble('opp',res.oppWord||'（時間切れ）',res.oppWord?res.oppScore:null);
@@ -1421,6 +1433,7 @@ function matchFinished(){return match&&(match.winsMe>=5||match.winsOpp>=5);}
 function finishMatch(iWon,reason){
   if(!match||match.phase==='finished')return;
   match.phase='finished';
+  match.turnSeq=(match.turnSeq||0)+1;
   clearMatchTimers();stopTimerDisplay();setAnswerEnabled(false);
   const mode=match.mode,matchId=match.id;
   let gainText='';
@@ -1533,6 +1546,7 @@ function scheduleCpAnswer(){
   later(()=>{
     if(!match||match.phase!=='answering')return;
     match.oppAnswer=ans;
+    if(!match.myAnswer)$('turnMsg').textContent='相手は回答しました。あなたの制限時間はまだ残っています！';
     maybeJudgePractice();
   },ans.elapsed);
 }
@@ -1711,10 +1725,15 @@ function handleEvent(ev){
       }
     }
   }else if(ev.kind==='answer'){
-    if(match&&match.mode==='online'&&match.host&&ev.matchId===match.id&&ev.from===match.opp.id&&ev.turn===match.turn){
-      match.hostAnswers[ev.from]={word:typeof ev.word==='string'?toHiragana(ev.word):null,
-        elapsed:typeof ev.elapsed==='number'?ev.elapsed:null};
-      hostJudgeIfReady();
+    if(match&&match.mode==='online'&&ev.matchId===match.id&&ev.from===match.opp.id&&ev.turn===match.turn){
+      if(match.host){
+        match.hostAnswers[ev.from]={word:typeof ev.word==='string'?toHiragana(ev.word):null,
+          elapsed:typeof ev.elapsed==='number'?ev.elapsed:null};
+        hostJudgeIfReady();
+      }
+      /* 相手が先に書き終わっても、自分の制限時間10秒は最後まで残る */
+      if(match.phase==='answering'&&!match.myAnswer)
+        $('turnMsg').textContent='相手は回答しました。あなたの制限時間はまだ残っています！';
     }
   }else if(ev.kind==='result'){
     if(match&&match.mode==='online'&&!match.host&&ev.matchId===match.id&&ev.from===match.opp.id){
@@ -1944,7 +1963,7 @@ function textSprite(text,scale=1,bg='#082f49dd',fg='#ffffff',border='#38bdf8'){
   while(fs>22&&x.measureText(text).width>580){fs-=3;x.font='900 '+fs+'px system-ui';}
   x.fillStyle=fg;x.fillText(text,320,74);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルーム閾値(0.5)未満に暗くして白飛び防止 */
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルームで白飛びしないよう少し暗く */
   spr.scale.set(4.4*scale,.96*scale,1);return spr;
 }
 function nameSprite(name){
@@ -1957,13 +1976,13 @@ function nameSprite(name){
   while(fs>24&&x.measureText(name).width>w-44){fs-=3;x.font='900 '+fs+'px system-ui';}
   x.fillText(name,256,58);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルーム閾値(0.5)未満に暗くして白飛び防止 */
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルームで白飛びしないよう少し暗く */
   spr.scale.set(3.1,.67,1);return spr;
 }
 function bubbleSprite(){
   const c=document.createElement('canvas');c.width=640;c.height=220;
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルーム閾値(0.5)未満に暗くして白飛び防止 */
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,color:0xb0b0b0})); /* 文字系はブルームで白飛びしないよう少し暗く */
   spr.scale.set(4.6,1.58,1);spr.visible=false;
   spr.userData.setText=t=>{
     const x=c.getContext('2d');x.clearRect(0,0,640,220);
