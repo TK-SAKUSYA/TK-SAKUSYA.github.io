@@ -416,6 +416,7 @@ body.playing:not(.writing) #mobile{display:block}
     <button class="seg-btn" data-gfxq="normal" onclick="window.__bloxGfx&&window.__bloxGfx.setQuality('normal',true)">普通</button>
     <button class="seg-btn" data-gfxq="light" onclick="window.__bloxGfx&&window.__bloxGfx.setQuality('light',true)">軽い</button>
   </div>
+  <button class="ghost" id="soundToggle">🔊 効果音：あり</button>
   <div class="small">1人プレイ・BOT最大11体 / 3Dサバイバル<br>
   PC：WASD移動・Spaceジャンプ・Shiftダッシュ・クリック攻撃・Cしゃがむ・Rリアクション<br>
   スマホ：左スティック移動・右ボタン操作・画面ドラッグで視点</div>
@@ -876,10 +877,11 @@ camera.updateProjectionMatrix();
 function makePatternTexture(base, accent, kind = 'grid') {
 const c = document.createElement('canvas'); c.width = 256; c.height = 256;
 const ctx = c.getContext('2d'); ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
-if (kind === 'grass') { for (let i = 0; i < 900; i++) { ctx.fillStyle = i % 3? '#ffffff18': accent; ctx.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 5 + Math.random() * 9);}}
-else if (kind === 'stone') { for (let y = 0; y < 256; y += 32) for (let x = 0; x < 256; x += 48) { ctx.fillStyle = (Math.floor(x / 48 + y / 32) % 2)? '#ffffff12': '#00000012'; ctx.fillRect(x + (y % 64? 0: 24), y, 46, 30); ctx.strokeStyle = '#17233435'; ctx.strokeRect(x + (y % 64? 0: 24), y, 46, 30);}}
+if (kind === 'grass') { for (let i = 0; i < 2600; i++) { ctx.fillStyle = i % 3? '#ffffff30': accent; ctx.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 5 + Math.random() * 9);}}
+else if (kind === 'stone') { for (let y = 0; y < 256; y += 32) for (let x = 0; x < 256; x += 48) { ctx.fillStyle = (Math.floor(x / 48 + y / 32) % 2)? '#ffffff2e': '#0000002e'; ctx.fillRect(x + (y % 64? 0: 24), y, 46, 30); ctx.strokeStyle = '#17233488'; ctx.lineWidth = 3; ctx.strokeRect(x + (y % 64? 0: 24), y, 46, 30);}}
 else if (kind === 'city') { for (let y = 12; y < 256; y += 38) for (let x = 12; x < 256; x += 42) { ctx.fillStyle = accent; ctx.fillRect(x, y, 22, 16); ctx.fillStyle = '#ffffff55'; ctx.fillRect(x + 3, y + 3, 5, 5);}}
-else { ctx.strokeStyle = accent; ctx.lineWidth = 3; for (let i = 0; i <= 256; i += 32) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();}}
+else { ctx.strokeStyle = accent; ctx.lineWidth = 5; for (let i = 0; i <= 256; i += 32) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();}}
+for (let i = 0; i < 2200; i++) { ctx.fillStyle = i % 2? '#00000022': '#ffffff22'; ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
 const t = new THREE.CanvasTexture(c);
 t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
 return t;
@@ -892,7 +894,7 @@ city: makePatternTexture('#7d8b9c', '#cfe8f5', 'city')
 const trimTexture = makePatternTexture('#35465a', '#a4d5e8', 'grid');
 function box(parent, w, h, d, color, x, y, z, texture = null, opts = {}) {
 const mat = new THREE.MeshStandardMaterial({ color, roughness:.78, metalness:.04, envMapIntensity:.45,
-map: texture || null, bumpMap: gfxBump(texture), bumpScale:.02,
+map: texture || null, bumpMap: gfxBump(texture), bumpScale:.06,
 transparent:!!opts.transparent, opacity: opts.opacity?? 1,
 emissive: opts.emissive || 0x000000, emissiveIntensity: opts.emissiveIntensity || 0});
 const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -906,15 +908,15 @@ parent.add(m); return m;
 function addNameTag(p) {
 const c = document.createElement('canvas'); c.width = 384; c.height = 96;
 const x = c.getContext('2d');
-x.fillStyle = '#07111ddd'; x.beginPath(); x.roundRect(8, 8, 368, 80, 22); x.fill();
-x.strokeStyle = p.isBot? '#ffc46a': '#79e4ff'; x.lineWidth = 6; x.stroke();
+x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(8, 8, 368, 80, 22); x.fill();
+x.strokeStyle = p.isBot? '#d97706': '#0284c7'; x.lineWidth = 6; x.stroke();
 x.textAlign = 'center'; x.textBaseline = 'middle';
 let fontSize = 42;
 x.font = 'bold ' + fontSize + 'px system-ui';
 while (fontSize > 18 && ((x.measureText(p.name) || {}).width || 0) > 336) {
   fontSize -= 2; x.font = 'bold ' + fontSize + 'px system-ui';
 }
-x.fillStyle = '#ffffff'; x.fillText(p.name, 192, 49);
+x.fillStyle = '#111827'; x.fillText(p.name, 192, 49);
 const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
 const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false}));
 spr.layers.set(1); /* 文字レイヤー（ブルーム対象外） */
@@ -924,9 +926,9 @@ p.group.add(spr); p.nameTag = spr;
 function addWriteBubble(owner, word) {
 const c = document.createElement('canvas'); c.width = 512; c.height = 144;
 const x = c.getContext('2d');
-x.fillStyle = '#07111eee'; x.beginPath(); x.roundRect(8, 8, 496, 112, 26); x.fill();
-x.strokeStyle = '#7de5ff'; x.lineWidth = 7; x.stroke();
-x.fillStyle = '#ffffff'; x.font = 'bold 38px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(8, 8, 496, 112, 26); x.fill();
+x.strokeStyle = '#0284c7'; x.lineWidth = 7; x.stroke();
+x.fillStyle = '#111827'; x.font = 'bold 38px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
 const label = word.length > 17? word.slice(0, 16) + '…': word;
 x.fillText('✍ ' + label, 256, 65);
 const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
@@ -2318,6 +2320,7 @@ const res = WS.calcDamage(target.hp, target.shield, amount, crouching? 0.35: 0);
 target.hp = res.hp; target.shield = res.shield;
 target.invuln = res.absorbed > 0 && res.dealt === 0?.35:.7;
 target.lastDamageAt = roundClock;
+if (target === players[0]) wsSfx('hurt'); else if (source.owner === players[0]) wsSfx('hit');
 if (source.owner && source.owner!== target) source.owner.dealt += res.total;
 if (source.element === 'ice') target.slowT = Math.max(target.slowT, 1.6);
 const pos = target.group.position;
@@ -2355,7 +2358,7 @@ target.killer = source.owner? { name: source.owner.name, word: source.word || '�
 if (source.owner && source.owner!== target) source.owner.kills++;
 // 持ち主が倒れたら召喚・装備も消える
 for (const s of [...summons]) if (s.owner === target) removeSummon(s);
-if (target === players[0]) {
+if (target === players[0]) { wsSfx('hurt');
 showNotice('💥 ' + target.name + ' OUT!', 2200);
 spectating = true;
 spectateTarget = nearestAliveTo(target);
@@ -2379,10 +2382,43 @@ scene.remove(s.group);
 const i = summons.indexOf(s);
 if (i >= 0) summons.splice(i, 1);
 }
+
+/* ===== 標準効果音（ジャンプ・ボタン・当たった音）。ミュートはタイトルで切替・保存 ===== */
+let wsAudioCtx=null;
+function wsSoundOn(){ try{ return localStorage.getItem('write-survive-sound')!=='off'; }catch(e){ return true; } }
+function wsSfx(kind){
+  if(!wsSoundOn()) return;
+  try{
+    if(!wsAudioCtx) wsAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(wsAudioCtx.state==='suspended') wsAudioCtx.resume();
+    const t0=wsAudioCtx.currentTime;
+    const tone=(f0,f1,dur,type,vol,delay)=>{
+      const o=wsAudioCtx.createOscillator(), g=wsAudioCtx.createGain(), s=t0+(delay||0);
+      o.type=type; o.frequency.setValueAtTime(f0,s);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),s+dur);
+      g.gain.setValueAtTime(vol,s); g.gain.exponentialRampToValueAtTime(.001,s+dur);
+      o.connect(g); g.connect(wsAudioCtx.destination); o.start(s); o.stop(s+dur+.02);
+    };
+    if(kind==='jump') tone(420,760,.13,'sine',.10);
+    else if(kind==='hit') tone(180,70,.12,'square',.12);
+    else if(kind==='hurt') tone(220,90,.18,'sawtooth',.12);
+    else if(kind==='kill'){ tone(660,660,.09,'square',.09); tone(990,990,.14,'square',.09,.09); }
+    else if(kind==='swing') tone(700,300,.08,'sine',.05);
+    else tone(660,660,.06,'square',.06); /* button */
+  }catch(e){}
+}
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('button')) wsSfx('button'); });
+(function(){ const b=document.getElementById('soundToggle'); if(!b) return;
+  const paint=()=>{ b.textContent=wsSoundOn()?'🔊 効果音：あり':'🔇 効果音：なし'; };
+  b.addEventListener('click',()=>{ try{ localStorage.setItem('write-survive-sound',wsSoundOn()?'off':'on'); }catch(e){} paint(); });
+  paint();
+})();
+
 function doAttack(p) {
 if (!p.alive || p.attackCd > 0 || writingOpen) return;
 p.attackCd =.6;
 p.swing = 1;
+if (p === players[0]) wsSfx('swing');
 const base = p.isBot? 8 * DIFF[difficulty].botDmgMul: 10;
 const bonus = p.weaponT > 0? p.weaponDmg: 0;
 const range = p.weaponT > 0? 3.9: 3.3;
@@ -2710,7 +2746,7 @@ function update(dt) {
     const speedMul = (dash ? 1.45 : 1) * (me.speedT > 0 ? 1.55 : 1) * (crouch ? .52 : 1);
     movePlayer(me, x, z, dt, speedMul);
     me.group.scale.y += ((crouch ? .68 : 1) - me.group.scale.y) * Math.min(1, dt * 12);
-    if (jumpQueued && me.onGround && !crouch) {
+    if (jumpQueued && me.onGround && !crouch) { wsSfx('jump');
       me.vy = me.speedT > 0 ? 10.5 : 8.2;
       me.onGround = false;
     }
