@@ -1227,17 +1227,17 @@ function gfxRender(){ try{ __bloxGfx.render(); }catch(e){ try{renderer.setRender
 
 
 const MAT={
- white:new THREE.MeshStandardMaterial({color:0xf4f7fb,roughness:.85,metalness:0,envMapIntensity:.45,bumpMap:window.__gfxBump(8,3,"tile"),bumpScale:.015}),
- wall:new THREE.MeshStandardMaterial({color:0xe8edf5,roughness:.92,metalness:0,envMapIntensity:.4,bumpMap:window.__gfxBump(14,4,"tile"),bumpScale:.02}),
+ white:new THREE.MeshStandardMaterial({color:0xf4f7fb,roughness:.85,metalness:0,envMapIntensity:.45,bumpMap:window.__gfxBump(8,3,"tile"),bumpScale:.045}),
+ wall:new THREE.MeshStandardMaterial({color:0xe8edf5,roughness:.92,metalness:0,envMapIntensity:.4,bumpMap:window.__gfxBump(14,4,"tile"),bumpScale:.06}),
  gray:new THREE.MeshStandardMaterial({color:0xb9c2d4,roughness:.45,metalness:.35,envMapIntensity:.7}),
  dark:new THREE.MeshStandardMaterial({color:0x232838,roughness:.6,metalness:.2,envMapIntensity:.5}),
- floor:new THREE.MeshStandardMaterial({color:0x39415c,roughness:.5,metalness:.08,envMapIntensity:.8,bumpMap:window.__gfxBump(18,20,"tile"),bumpScale:.02}),
+ floor:new THREE.MeshStandardMaterial({color:0x39415c,roughness:.5,metalness:.08,envMapIntensity:.8,bumpMap:window.__gfxBump(18,20,"tile"),bumpScale:.06}),
  yellow:new THREE.MeshBasicMaterial({color:0xffd83d,toneMapped:false}),
  purple:new THREE.MeshBasicMaterial({color:0x8b7bff,toneMapped:false}),
  cyan:new THREE.MeshBasicMaterial({color:0x3ec6e0,toneMapped:false}),
  red:new THREE.MeshStandardMaterial({color:0xc81e3a,roughness:.55,metalness:.05,envMapIntensity:.5}),
  green:new THREE.MeshStandardMaterial({color:0x1e7d46,roughness:.8,metalness:0,envMapIntensity:.4}),
- trunk:new THREE.MeshStandardMaterial({color:0x6b4423,roughness:.9,metalness:0,envMapIntensity:.35,bumpMap:window.__gfxBump(2,4,"plank"),bumpScale:.03})
+ trunk:new THREE.MeshStandardMaterial({color:0x6b4423,roughness:.9,metalness:0,envMapIntensity:.35,bumpMap:window.__gfxBump(2,4,"plank"),bumpScale:.09})
 };
 const colliders=[]; // {minX,maxX,minZ,maxZ}
 function box(w,h,d,mat,x,y,z,parent,collide){
@@ -2612,14 +2612,14 @@ function updateNameplate(){
  while(g.measureText(label).width>452&&size>26){size-=4;g.font=`900 ${size}px sans-serif`;}
  while(label.length>1&&g.measureText(label+"…").width>452)label=label.slice(0,-1)+"…";
  const w=Math.min(484,Math.max(150,g.measureText(label).width+52));
- g.fillStyle="rgba(16,19,35,.8)";
+ g.fillStyle="#ffffff";
  g.beginPath();
  const x=(512-w)/2,r=26;
  g.moveTo(x+r,14);g.lineTo(x+w-r,14);g.quadraticCurveTo(x+w,14,x+w,14+r);
  g.lineTo(x+w,72);g.quadraticCurveTo(x+w,98,x+w-r,98);g.lineTo(x+r,98);
  g.quadraticCurveTo(x,98,x,72);g.lineTo(x,14+r);g.quadraticCurveTo(x,14,x+r,14);g.fill();
- g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=4;g.stroke();
- g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";
+ g.strokeStyle="rgba(17,24,39,.85)";g.lineWidth=4;g.stroke();
+ g.fillStyle="#111827";g.textAlign="center";g.textBaseline="middle";
  g.fillText(label,256,58);
  if(nameplate.material.map)nameplate.material.map.dispose();
  nameplate.material.map=new THREE.CanvasTexture(c);
