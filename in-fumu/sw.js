@@ -1,4 +1,4 @@
-const CACHE='in-fumu-v7-timerfix';
+const CACHE='in-fumu-v8-bloxstd';
 const ASSETS=['./','./index.html','./manifest.webmanifest'];
 const THREE_CDN='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(async c=>{

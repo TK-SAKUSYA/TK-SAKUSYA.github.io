@@ -56,6 +56,7 @@ input{font-family:inherit}
 .howto{font-size:13px;line-height:1.9;color:#d8d8e6}
 .howto b{color:#ffd166}
 .credit{font-size:10px;color:#8a8aa2;line-height:1.6;margin-top:12px}
+.gfxRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12);font-size:13px;font-weight:800}
 .screen{display:none}
 .screen.show{display:block}
 .queuePanel{position:absolute;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:rgba(13,13,26,.86);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:16px 18px;text-align:center;backdrop-filter:blur(8px)}
@@ -451,7 +452,6 @@ body[data-screen="home"] #joy,body[data-screen="queue"] #joy{display:none}
    <button class="panelBtn" id="btnServer">🌐 サーバー</button>
    <button class="panelBtn" id="btnRank">👑 ランキング</button>
    <button class="panelBtn" id="btnHowto">🎤 遊び方</button>
-   <button class="panelBtn" id="btnGfx">✨ 画質：綺麗</button>
   </div>
   <div class="panel" id="serverPanel">
    <h2>🌐 サーバーのプレイヤー<span class="cnt" id="serverCnt"></span></h2>
@@ -463,6 +463,7 @@ body[data-screen="home"] #joy,body[data-screen="queue"] #joy{display:none}
   </div>
   <div class="panel" id="howtoPanel">
    <h2>🎤 遊び方</h2>
+   <div class="gfxRow"><span>⚙️ 設定</span><button class="panelBtn" id="btnGfx">✨ 画質：綺麗</button></div>
    <div class="howto">
     ロビーは自由に歩き回れます。ドラッグで視点が回り、ホイールやピンチでズームします。<br>
     お題の単語が表示されますので、<b>10秒</b>以内に韻を踏む単語を1つ入力してください。<br>
@@ -3238,10 +3239,20 @@ function canvasTex(w,h,draw){
     x.strokeStyle='rgba(255,255,255,.10)';x.lineWidth=3;
     for(let i=0;i<=n;i++){x.beginPath();x.moveTo(i*s,0);x.lineTo(i*s,512);x.stroke();
       x.beginPath();x.moveTo(0,i*s);x.lineTo(512,i*s);x.stroke();}
+    /* ブロックス標準：石の質感をはっきり（斑点・ひび・目地の影） */
+    let seed=987654321;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<5200;i++){const v=rnd();x.fillStyle=v<.5?'rgba(0,0,0,'+(.10+rnd()*.22)+')':'rgba(255,255,255,'+(.05+rnd()*.13)+')';
+      x.fillRect(rnd()*512,rnd()*512,1+rnd()*3,1+rnd()*3);}
+    x.strokeStyle='rgba(0,0,0,.30)';x.lineWidth=1.6;
+    for(let i=0;i<26;i++){let px=rnd()*512,py=rnd()*512;x.beginPath();x.moveTo(px,py);
+      for(let j=0;j<5;j++){px+=(rnd()-.5)*56;py+=(rnd()-.5)*56;x.lineTo(px,py);}x.stroke();}
+    x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=5;
+    for(let i=0;i<=n;i++){x.beginPath();x.moveTo(i*s+2,0);x.lineTo(i*s+2,512);x.stroke();
+      x.beginPath();x.moveTo(0,i*s+2);x.lineTo(512,i*s+2);x.stroke();}
   });
   g.tex.wrapS=g.tex.wrapT=THREE.RepeatWrapping;g.tex.repeat.set(3,3);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(46,46),
-    new THREE.MeshStandardMaterial({map:g.tex,roughness:.88,metalness:.08,bumpMap:gfxBump(),bumpScale:.25,envMapIntensity:.35}));
+    new THREE.MeshStandardMaterial({map:g.tex,roughness:.82,metalness:.10,bumpMap:gfxBump(),bumpScale:.7,envMapIntensity:.45}));
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;lobby.add(ground);
   const outer=new THREE.Mesh(new THREE.PlaneGeometry(400,400),
     new THREE.MeshStandardMaterial({color:0x10101f,roughness:.95,metalness:.05,envMapIntensity:.3}));
@@ -3410,6 +3421,81 @@ const floatNotes=[];
   spr.scale.set(1.15,1.15,1);lobby.add(spr);
   floatNotes.push({spr:spr,baseY:spr.position.y,ph:i*1.37});
 });
+/* ブロックス標準：テクスチャ質感強め（木目・石・金属・葉をはっきり、PBR風＋凹凸）
+   ロビーの単色マテリアルに色味から素材を推定してグレースケールの質感マップを当てる。
+   アバター（scene直下）は対象外。発光が強いもの・透明・既にmap有りは触らない。 */
+(function applyLobbyTextures(){
+  function makeTex(kind){
+    const S=256,c=document.createElement('canvas');c.width=c.height=S;
+    const x=c.getContext('2d');
+    let seed=kind.length*7919+kind.charCodeAt(0)*104729;
+    const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    x.fillStyle='#c9c9c9';x.fillRect(0,0,S,S);
+    if(kind==='wood'){
+      for(let i=0;i<46;i++){const y=rnd()*S;x.strokeStyle='rgba(70,45,20,'+(.25+rnd()*.45)+')';
+        x.lineWidth=1+rnd()*3.2;x.beginPath();x.moveTo(0,y);
+        for(let px=0;px<=S;px+=32)x.lineTo(px,y+Math.sin(px/38+i)*3+(rnd()-.5)*3);x.stroke();}
+      for(let i=0;i<7;i++){const kx=rnd()*S,ky=rnd()*S;
+        for(let r=9;r>1;r-=2.4){x.strokeStyle='rgba(60,38,16,.55)';x.lineWidth=1.6;
+          x.beginPath();x.ellipse(kx,ky,r*1.7,r,0,0,6.29);x.stroke();}}
+      x.fillStyle='rgba(50,32,12,.5)';x.fillRect(0,0,S,3);x.fillRect(0,S/2,S,3);
+    }else if(kind==='metal'){
+      for(let i=0;i<340;i++){const y=rnd()*S;x.strokeStyle=rnd()<.5?'rgba(40,44,54,'+(.12+rnd()*.3)+')':'rgba(255,255,255,'+(.10+rnd()*.28)+')';
+        x.lineWidth=1;x.beginPath();x.moveTo(0,y);x.lineTo(S,y+(rnd()-.5)*4);x.stroke();}
+      x.strokeStyle='rgba(30,34,44,.65)';x.lineWidth=4;x.strokeRect(3,3,S-6,S-6);
+      x.fillStyle='rgba(35,40,52,.8)';
+      [[16,16],[S-16,16],[16,S-16],[S-16,S-16]].forEach(p=>{x.beginPath();x.arc(p[0],p[1],5,0,6.29);x.fill();});
+    }else if(kind==='leaf'){
+      for(let i=0;i<900;i++){const v=rnd();x.fillStyle=v<.45?'rgba(8,40,18,'+(.25+rnd()*.4)+')':(v<.8?'rgba(30,110,55,'+(.25+rnd()*.4)+')':'rgba(190,255,200,'+(.12+rnd()*.25)+')');
+        x.beginPath();x.ellipse(rnd()*S,rnd()*S,3+rnd()*7,2+rnd()*4,rnd()*3.14,0,6.29);x.fill();}
+    }else{ /* stone */
+      for(let i=0;i<4200;i++){const v=rnd();x.fillStyle=v<.55?'rgba(20,20,34,'+(.10+rnd()*.30)+')':'rgba(255,255,255,'+(.06+rnd()*.20)+')';
+        x.fillRect(rnd()*S,rnd()*S,1+rnd()*3.4,1+rnd()*3.4);}
+      x.strokeStyle='rgba(15,15,28,.5)';x.lineWidth=2;
+      for(let i=0;i<20;i++){let px=rnd()*S,py=rnd()*S;x.beginPath();x.moveTo(px,py);
+        for(let j=0;j<5;j++){px+=(rnd()-.5)*64;py+=(rnd()-.5)*64;x.lineTo(px,py);}x.stroke();}
+      x.strokeStyle='rgba(10,10,22,.55)';x.lineWidth=5;
+      x.beginPath();x.moveTo(0,2);x.lineTo(S,2);x.moveTo(2,0);x.lineTo(2,S);x.stroke();
+    }
+    const t=new THREE.CanvasTexture(c);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    return t;
+  }
+  const texes={wood:makeTex('wood'),metal:makeTex('metal'),leaf:makeTex('leaf'),stone:makeTex('stone')};
+  const texCache={}; /* 種類×繰り返し数で共有してGPUテクスチャを増やさない */
+  function sharedTex(kind,rep){
+    const key=kind+':'+rep;
+    if(!texCache[key]){const t=texes[kind].clone();t.needsUpdate=true;t.repeat.set(rep,rep);texCache[key]=t;}
+    return texCache[key];
+  }
+  lobby.updateMatrixWorld(true);
+  lobby.traverse(o=>{
+    if(!o.isMesh||!o.material)return;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    const next=mats.map(m=>{
+      if(!m||!m.isMeshStandardMaterial||m.map||m.transparent)return m;
+      if((m.emissiveIntensity||0)>=.65)return m; /* ランプ等の発光はそのまま */
+      const col=m.color, r=col.r,g=col.g,b=col.b;
+      let kind='stone';
+      if(g>r*1.25&&g>b*1.15)kind='leaf';
+      else if(r>g*1.35&&g>b*1.25&&r<.62)kind='wood';
+      else if(r<.16&&g<.18&&b<.24)kind='metal';
+      const nm=m.clone();
+      const bb=new THREE.Box3().setFromObject(o),sz=new THREE.Vector3();bb.getSize(sz);
+      const rep=Math.max(1,Math.min(6,Math.round(Math.max(sz.x,sz.y,sz.z)/2.2)));
+      const tex=sharedTex(kind,rep);
+      nm.map=tex;nm.bumpMap=tex;nm.bumpScale=kind==='metal'?.35:.8;
+      nm.normalScale=new THREE.Vector2(.5,.5);
+      nm.color=col.clone().multiplyScalar(1.28); /* 質感マップで暗くなる分を補正 */
+      if(kind==='metal'){nm.roughness=.38;nm.metalness=.72;nm.envMapIntensity=.95;}
+      else if(kind==='wood'){nm.roughness=.72;nm.metalness=.02;nm.envMapIntensity=.5;}
+      else if(kind==='leaf'){nm.roughness=.92;nm.metalness=0;nm.envMapIntensity=.35;}
+      else{nm.roughness=.85;nm.metalness=.06;nm.envMapIntensity=.5;}
+      return nm;
+    });
+    o.material=Array.isArray(o.material)?next:next[0];
+  });
+})();
 function groundY(x,z){
   if(x>=STAGE.x1&&x<=STAGE.x2&&z>=STAGE.z1&&z<=STAGE.z2)return STAGE.top;
   if(x>=-3&&x<=3&&z>STAGE.z2&&z<=-7.2)return .4;
@@ -3428,19 +3514,19 @@ function plateSprite(){
     const label=String(name||'プレイヤー');
     x.font='900 46px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
     const w=Math.min(500,x.measureText(label).width+150);
-    x.fillStyle='rgba(8,8,20,.68)';
+    x.fillStyle='rgba(255,255,255,.95)'; /* ブロックス標準：白い吹き出し＋黒文字 */
     x.beginPath();x.roundRect(256-w/2,10,w,76,38);x.fill();
-    x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=4;x.stroke();
-    x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';
+    x.strokeStyle='rgba(17,24,39,.35)';x.lineWidth=4;x.stroke();
+    x.textAlign='center';x.textBaseline='middle';x.fillStyle='#111827';
     let fs=46;
     while(fs>24&&x.measureText(label).width>w-140){fs-=3;x.font='900 '+fs+'px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';}
     x.fillText(label,256-(w/2)+ (w-110)/2 + 8,50);
-    x.fillStyle='#ffd166';x.font='900 40px sans-serif';x.textAlign='right';
+    x.fillStyle='#b45309';x.font='900 40px sans-serif';x.textAlign='right';
     x.fillText('Lv'+level,256+w/2-22,50);
     if(status){
-      x.fillStyle='rgba(8,8,20,.55)';
+      x.fillStyle='rgba(255,255,255,.92)';
       x.beginPath();x.roundRect(256-118,90,236,36,18);x.fill();
-      x.fillStyle='#d5d5e6';x.font='700 25px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
+      x.fillStyle='#111827';x.font='700 25px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
       x.textAlign='center';x.fillText(status,256,109);
     }
     tex.needsUpdate=true;
